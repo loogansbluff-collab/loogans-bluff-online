@@ -18,6 +18,7 @@ import PerimeterDecor from "@/components/scene/PerimeterDecor";
 import SpawnMarker from "@/components/scene/SpawnMarker";
 import AerialControls from "@/components/scene/AerialControls";
 import StreetControls from "@/components/scene/StreetControls";
+import FirstPersonHands from "@/components/scene/FirstPersonHands";
 
 const AERIAL_START: [number, number, number] = [0, 42, 55];
 const AERIAL_TARGET: [number, number, number] = [0, 0, 20];
@@ -64,7 +65,14 @@ function TownScene() {
         <Lot key={lot.id} lot={lot} />
       ))}
 
-      {mode === "aerial" ? <AerialMode /> : <StreetControls />}
+      {mode === "aerial" ? (
+        <AerialMode />
+      ) : (
+        <>
+          <StreetControls />
+          <FirstPersonHands />
+        </>
+      )}
     </>
   );
 }
