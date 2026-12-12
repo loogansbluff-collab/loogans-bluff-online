@@ -200,10 +200,10 @@ export default function StreetControls() {
         // Trigger at the centered barber door before the solid wall.
         if (BARBER && useGameStore.getState().mode === "street" && movement.current.z < -0.001) {
           const [bx, , bz] = BARBER.position;
-          const threshold = bz + BARBER.size[2] / 2 + 0.55;
+          const threshold = bz + BARBER.size[2] / 2 + 0.75;
           const nextZ = camera.position.z + movement.current.z;
           const nextX = camera.position.x + movement.current.x;
-          if (camera.position.z >= threshold && nextZ <= threshold && Math.abs(nextX - bx) <= 0.55) {
+          if (camera.position.z >= bz + BARBER.size[2] / 2 + 0.39 && nextZ <= threshold && Math.abs(nextX - bx) <= 0.55) {
             if (enterInterior(BARBER.id)) return;
           }
         }

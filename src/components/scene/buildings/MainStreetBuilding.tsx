@@ -402,12 +402,12 @@ function BarberDoor({ z, worldX, worldZ }: { z: number; worldX: number; worldZ: 
   });
   return (
     <group>
-      <mesh position={[0, 1.15, z + 0.035]}>
+      <mesh position={[0, 1.15, z - 0.012]}>
         <boxGeometry args={[1.1, 2.3, 0.025]} />
-        <meshBasicMaterial color="#080e1b" />
+        <meshBasicMaterial color="#080e1b" toneMapped={false} />
       </mesh>
-      <group ref={hinge} position={[-0.55, 1.15, z - 0.035]}>
-        <FacadeBox position={[0.55, 0, 0]} size={[1.1, 2.3, 0.12]} color="#171717" />
+      <group ref={hinge} position={[-0.55, 1.15, z - 0.09]}>
+        <FacadeBox position={[0.55, 0, 0]} size={[1.1, 2.3, 0.12]} color="#ddd2b9" />
         <mesh position={[0.91, 0, -0.075]}><sphereGeometry args={[0.045, 10, 10]} /><meshStandardMaterial color="#d6b36a" /></mesh>
       </group>
     </group>

@@ -87,7 +87,11 @@ export default function WallFinish({ building }: WallFinishProps) {
       <group>
         <SouthSkin width={width} height={height} depth={depth} color="#ddd2b9" />
         <SideSkins width={width} height={height} depth={depth} color="#ddd2b9" />
-        <MatchingFrontDoor depth={depth} color="#ddd2b9" trim="#b9ae96" />
+        {/* The barber's animated door is owned by MainStreetBuilding.
+            Keep its original trim, but remove the duplicate static leaf and knob. */}
+        <SkinBox position={[-0.58, 1.15, -depth / 2 - 0.14]} size={[0.08, 2.4, 0.055]} color="#b9ae96" />
+        <SkinBox position={[0.58, 1.15, -depth / 2 - 0.14]} size={[0.08, 2.4, 0.055]} color="#b9ae96" />
+        <SkinBox position={[0, 2.35, -depth / 2 - 0.14]} size={[1.24, 0.08, 0.055]} color="#b9ae96" />
         {bands.map((y) => (
           <group key={y}>
             <SkinBox position={[0, y, frontZ]} size={[width, 0.045, 0.025]} color="#b9ae96" />
