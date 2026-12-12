@@ -1,6 +1,6 @@
 "use client";
 
-import { PointerLockControls } from "@react-three/drei";
+import GameMouseLook from "@/components/scene/GameMouseLook";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import { MathUtils, PerspectiveCamera, Vector3 } from "three";
@@ -114,7 +114,7 @@ export default function StreetControls() {
 
     const onPointerLockChange = () => {
       const locked = Boolean(document.pointerLockElement);
-      if (wasPointerLocked.current && !locked) returnToAerial();
+      if (wasPointerLocked.current && !locked && useGameStore.getState().mode === "street") returnToAerial();
       wasPointerLocked.current = locked;
     };
 
@@ -157,6 +157,7 @@ export default function StreetControls() {
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
     window.addEventListener("wheel", onWheel, { passive: false });
+    wasPointerLocked.current = Boolean(document.pointerLockElement);
     document.addEventListener("pointerlockchange", onPointerLockChange);
     canvas.addEventListener("touchstart", onTouchStart, { passive: true });
     canvas.addEventListener("touchmove", onTouchMove, { passive: false });
@@ -214,5 +215,5 @@ export default function StreetControls() {
     setPlayerPosition([camera.position.x, camera.position.y, camera.position.z]);
   });
 
-  return <PointerLockControls />;
+  return <GameMouseLook />;
 }

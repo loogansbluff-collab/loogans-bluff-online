@@ -69,7 +69,7 @@ export default function HomePage() {
   }, [mode, playerPosition, selectedId, setSelectedId]);
 
   return (
-    <main className="h-screen w-screen overflow-hidden bg-slate-950">
+    <main id="loogans-game-root" className="h-screen w-screen overflow-hidden bg-slate-950">
       {mode === "interior" ? <InteriorCanvas /> : <TownCanvas />}
       <TitleChrome />
       <TopHud />

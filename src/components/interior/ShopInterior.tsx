@@ -1,6 +1,7 @@
 "use client";
 
-import { PointerLockControls, Text, useTexture } from "@react-three/drei";
+import { Text, useTexture } from "@react-three/drei";
+import GameMouseLook from "@/components/scene/GameMouseLook";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import { Vector3 } from "three";
@@ -97,7 +98,7 @@ function InteriorControls() {
     camera.position.y = EYE_HEIGHT;
   });
 
-  return <PointerLockControls />;
+  return <GameMouseLook />;
 }
 
 function BarberFloor() {

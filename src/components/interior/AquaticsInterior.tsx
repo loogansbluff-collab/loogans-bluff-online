@@ -1,6 +1,7 @@
 "use client";
 
-import { PointerLockControls, Text, useTexture } from "@react-three/drei";
+import { Text, useTexture } from "@react-three/drei";
+import GameMouseLook from "@/components/scene/GameMouseLook";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { DoubleSide, Mesh, PlaneGeometry, Vector3 } from "three";
@@ -112,7 +113,7 @@ function AquaticsControls() {
     camera.position.y = EYE_HEIGHT;
   });
 
-  return <PointerLockControls />;
+  return <GameMouseLook />;
 }
 
 function WaterSurface() {

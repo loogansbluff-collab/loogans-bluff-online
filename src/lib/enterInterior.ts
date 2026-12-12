@@ -88,7 +88,7 @@ export function enterInterior(id: string) {
   const state = useGameStore.getState();
   if (state.mode !== "street" || !isInteriorShopId(id)) return false;
 
-  if (typeof document !== "undefined" && document.pointerLockElement) {
+  if (typeof document !== "undefined" && document.pointerLockElement && document.pointerLockElement.id !== "loogans-game-root") {
     document.exitPointerLock();
   }
 

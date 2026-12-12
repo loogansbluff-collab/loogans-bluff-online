@@ -1,6 +1,6 @@
 "use client";
 
-import { PointerLockControls } from "@react-three/drei";
+import GameMouseLook from "@/components/scene/GameMouseLook";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import { Vector3 } from "three";
@@ -92,7 +92,7 @@ function NewInteriorControls() {
     camera.position.y = EYE_HEIGHT;
   });
 
-  return <PointerLockControls />;
+  return <GameMouseLook />;
 }
 
 export default function NewShopInterior() {

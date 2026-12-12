@@ -46,7 +46,7 @@ export function enterStreetInFront(propertyId: string) {
     spawnZ = Math.max(-mapLimit, Math.min(mapLimit, spawnZ + direction));
   }
 
-  if (typeof document !== "undefined" && document.pointerLockElement) {
+  if (typeof document !== "undefined" && document.pointerLockElement && document.pointerLockElement.id !== "loogans-game-root") {
     document.exitPointerLock();
   }
 
