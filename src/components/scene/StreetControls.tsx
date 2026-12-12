@@ -1,5 +1,6 @@
 "use client";
 
+import { enterInterior } from "@/lib/enterInterior";
 import GameMouseLook from "@/components/scene/GameMouseLook";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
@@ -22,6 +23,7 @@ import {
 } from "@/lib/westWorld";
 import { useGameStore } from "@/state/gameStore";
 
+const BARBER = townData.buildings.find((building) => building.id === "LB-BARBER-001");
 const SPEED = 8;
 const PLAYER_RADIUS = 0.4;
 const TOUCH_LOOK_SPEED = 0.004;
@@ -195,6 +197,16 @@ export default function StreetControls() {
       if (movement.current.lengthSq() > 0) {
         movement.current.normalize().multiplyScalar(SPEED * delta);
 
+        // Trigger at the centered barber door before the solid wall.
+        if (BARBER && useGameStore.getState().mode === "street" && movement.current.z < -0.001) {
+          const [bx, , bz] = BARBER.position;
+          const threshold = bz + BARBER.size[2] / 2 + 0.55;
+          const nextZ = camera.position.z + movement.current.z;
+          const nextX = camera.position.x + movement.current.x;
+          if (camera.position.z >= threshold && nextZ <= threshold && Math.abs(nextX - bx) <= 0.55) {
+            if (enterInterior(BARBER.id)) return;
+          }
+        }
         const proposedX = clamp(camera.position.x + movement.current.x, WEST_WALK_MIN_X, EAST_WALK_MAX_X);
         if (!isBlocked(proposedX, camera.position.z)) camera.position.x = proposedX;
 

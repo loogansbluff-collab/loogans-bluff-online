@@ -1,5 +1,7 @@
 "use client";
 
+import { useGameStore } from "@/state/gameStore";
+import { MathUtils } from "three";
 import { Text } from "@react-three/drei";
 import { useMemo, useRef } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
@@ -388,6 +390,30 @@ function BarberPole({ x, z }: { x: number; z: number }) {
   );
 }
 
+function BarberDoor({ z, worldX, worldZ }: { z: number; worldX: number; worldZ: number }) {
+  const hinge = useRef<Group>(null);
+  useFrame((_, delta) => {
+    if (!hinge.current) return;
+    const { mode, playerPosition } = useGameStore.getState();
+    const dx = playerPosition[0] - worldX;
+    const dz = playerPosition[2] - worldZ;
+    const open = mode === "street" && Math.abs(dx) < 1.25 && dz >= 0 && dz < 2.8;
+    hinge.current.rotation.y = MathUtils.damp(hinge.current.rotation.y, open ? Math.PI * 0.48 : 0, 10, delta);
+  });
+  return (
+    <group>
+      <mesh position={[0, 1.15, z + 0.035]}>
+        <boxGeometry args={[1.08, 2.28, 0.025]} />
+        <meshStandardMaterial color="#d8b783" emissive="#b88743" emissiveIntensity={0.7} />
+      </mesh>
+      <group ref={hinge} position={[-0.55, 1.15, z - 0.035]}>
+        <FacadeBox position={[0.55, 0, 0]} size={[1.1, 2.3, 0.12]} color="#171717" />
+        <mesh position={[0.91, 0, -0.075]}><sphereGeometry args={[0.045, 10, 10]} /><meshStandardMaterial color="#d6b36a" /></mesh>
+      </group>
+    </group>
+  );
+}
+
 export default function MainStreetBuilding({ building, onPointerDown, onPointerUp }: MainStreetBuildingProps) {
   const [x, , z] = building.position;
   const [width, height, depth] = building.size;
@@ -473,7 +499,7 @@ export default function MainStreetBuilding({ building, onPointerDown, onPointerU
       <WallFinish building={building} />
 
       <FacadeBox position={[0, height + 0.2, 0]} size={[width + 0.8, 0.4, depth + 0.8]} color={roofColor} />
-      <FacadeBox position={[0, 1.15, frontDoorZ]} size={[1.1, 2.3, 0.12]} color="#171717" />
+      {building.id === "LB-BARBER-001" ? <BarberDoor z={frontDoorZ} worldX={x} worldZ={z + depth / 2} /> : <FacadeBox position={[0, 1.15, frontDoorZ]} size={[1.1, 2.3, 0.12]} color="#171717" />}
       {!isTavern ? (
         <WarmWindow position={[leftWindowX, 2.05, frontZ]} size={[1.45, 1.25, 0.12]} color={leftLightColor} intensity={leftIntensity} />
       ) : null}

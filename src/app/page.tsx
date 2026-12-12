@@ -35,6 +35,10 @@ export default function HomePage() {
   const setSelectedId = useGameStore((state) => state.setSelectedId);
 
   useEffect(() => {
+    if (mode === "street") void import("@/components/interior/InteriorCanvas").catch(() => {});
+  }, [mode]);
+
+  useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (mode !== "street" || (event.code !== "KeyE" && event.code !== "KeyF")) return;
 
