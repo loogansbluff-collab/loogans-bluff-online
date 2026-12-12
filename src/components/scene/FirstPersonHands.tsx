@@ -3,7 +3,7 @@
 import { Hud } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
-import { DataTexture, Group, MathUtils, PerspectiveCamera, RepeatWrapping, SRGBColorSpace, Vector3 } from "three";
+import { CatmullRomCurve3, DataTexture, Group, MathUtils, PerspectiveCamera, RepeatWrapping, SRGBColorSpace, Vector3 } from "three";
 
 function ignoreRaycast() {}
 
@@ -31,6 +31,55 @@ function makePlaid() {
   return texture;
 }
 
+// Tool geometry is visual only. Each tool follows its existing walking hand.
+function HeldTool({ side }: { side: -1 | 1 }) {
+  const crowbar = useMemo(() => new CatmullRomCurve3([
+    new Vector3(0, -0.075, 0),
+    new Vector3(0, 0.10, 0),
+    new Vector3(0, 0.22, 0),
+    new Vector3(0.018, 0.265, 0),
+    new Vector3(0.061, 0.268, 0),
+    new Vector3(0.082, 0.235, 0),
+  ]), []);
+  return (
+    <group position={[0, 0.072, 0.035]} rotation={[0.70, 0, side * 0.65]}>
+      {side === 1 ? (
+        <>
+          <mesh position={[0, 0.085, 0]} raycast={ignoreRaycast}>
+            <cylinderGeometry args={[0.019, 0.022, 0.32, 10]} />
+            <meshStandardMaterial color="#aa7544" roughness={0.85} />
+          </mesh>
+          <mesh position={[0, 0.233, 0]} raycast={ignoreRaycast}>
+            <boxGeometry args={[0.145, 0.055, 0.055]} />
+            <meshStandardMaterial color="#66717b" metalness={0.25} roughness={0.5} />
+          </mesh>
+          <mesh position={[-0.075, 0.233, 0]} rotation={[0, 0, Math.PI / 2]} raycast={ignoreRaycast}>
+            <cylinderGeometry args={[0.036, 0.036, 0.035, 12]} />
+            <meshStandardMaterial color="#a6afb5" metalness={0.3} roughness={0.5} />
+          </mesh>
+          {[-0.017, 0.017].map((z) => (
+            <mesh key={z} position={[0.078, 0.215, z]} rotation={[0, 0, -0.55]} raycast={ignoreRaycast}>
+              <boxGeometry args={[0.07, 0.018, 0.018]} />
+              <meshStandardMaterial color="#66717b" metalness={0.25} roughness={0.5} />
+            </mesh>
+          ))}
+        </>
+      ) : (
+        <>
+          <mesh raycast={ignoreRaycast}>
+            <tubeGeometry args={[crowbar, 24, 0.017, 8, false]} />
+            <meshStandardMaterial color="#a52b32" metalness={0.15} roughness={0.55} />
+          </mesh>
+          <mesh position={[0.082, 0.229, 0]} rotation={[0, 0, 0.45]} raycast={ignoreRaycast}>
+            <boxGeometry args={[0.04, 0.035, 0.022]} />
+            <meshStandardMaterial color="#a6afb5" metalness={0.3} roughness={0.5} />
+          </mesh>
+        </>
+      )}
+    </group>
+  );
+}
+
 function Hand({ side, plaid }: { side: -1 | 1; plaid: DataTexture }) {
   return (
     <group rotation={[-0.85, side * 0.12, side * -0.20]}>
@@ -54,6 +103,7 @@ function Hand({ side, plaid }: { side: -1 | 1; plaid: DataTexture }) {
         <sphereGeometry args={[0.054, 12, 10]} />
         <meshStandardMaterial color={LARRY.skin} />
       </mesh>
+      <HeldTool side={side} />
       {[-0.036, -0.012, 0.012, 0.036].map((x, i) => (
         <mesh key={i} position={[x, 0.106 - Math.abs(x) * 0.35, 0.019]} rotation={[0.85, 0, -x * 2]} raycast={ignoreRaycast}>
           <capsuleGeometry args={[0.013, 0.028, 4, 10]} />
