@@ -1,5 +1,6 @@
 "use client";
 
+import DoorwayMessage from "@/components/scene/DoorwayMessage";
 import { Text, useTexture } from "@react-three/drei";
 import GameMouseLook from "@/components/scene/GameMouseLook";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -705,7 +706,16 @@ export default function ShopInterior() {
       <mesh position={[(doorWidth + frontSideWidth) / 2, wallHeight / 2, ROOM_HALF_DEPTH]}><boxGeometry args={[frontSideWidth, wallHeight, wallThickness]} /><meshStandardMaterial color={wallColor} /></mesh>
       <mesh position={[0, doorHeight + (wallHeight - doorHeight) / 2, ROOM_HALF_DEPTH]}><boxGeometry args={[doorWidth, wallHeight - doorHeight, wallThickness]} /><meshStandardMaterial color={wallColor} /></mesh>
 
-      {isBarber ? <BarberDress /> : null}
+      {isBarber ? (
+        <>
+          <mesh position={[0, doorHeight / 2, ROOM_HALF_DEPTH + 0.12]} raycast={() => null}>
+            <planeGeometry args={[doorWidth, doorHeight]} />
+            <meshBasicMaterial color="#080e1b" toneMapped={false} side={2} />
+          </mesh>
+          <DoorwayMessage kind="exit" position={[0, 1.65, ROOM_HALF_DEPTH + 0.10]} rotation={[0, Math.PI, 0]} width={1.95} />
+          <BarberDress />
+        </>
+      ) : null}
       {isLiquor ? <LiquorDress /> : null}
       {isHardware ? <HardwareDress /> : null}
       {isPawnshop ? <PawnshopDress /> : null}
