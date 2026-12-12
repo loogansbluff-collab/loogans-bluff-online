@@ -1,7 +1,7 @@
 "use client";
 
 import AutomaticDoor from "@/components/scene/AutomaticDoor";
-import { automaticDoors, rowFacesNorth, standardDoorX } from "@/lib/automaticDoors";
+import { automaticDoors, rowFacesNorth, standardDoorX, MOTEL_UNIT_XS, MOTEL_DEPTH } from "@/lib/automaticDoors";
 
 import { Text } from "@react-three/drei";
 import type { ThreeEvent } from "@react-three/fiber";
@@ -220,7 +220,13 @@ function SpecialFeature({ feature, width, height, frontZ }: { feature?: Profile[
 }
 
 function MotelUnit({ x, frontZ, number, office = false }: { x: number; frontZ: number; number: number; office?: boolean }) {
-  return <group position={[x, 1.15, frontZ]}><mesh><boxGeometry args={[0.9, 2.15, 0.12]} /><meshStandardMaterial color="#6b2f33" /></mesh><mesh position={[0.28, 0, 0.085]}><sphereGeometry args={[0.05, 10, 10]} /><meshStandardMaterial color="#d6b36a" /></mesh><mesh position={[-0.82, 0.08, 0.035]}><boxGeometry args={[0.62, 1.08, 0.09]} /><meshStandardMaterial color="#8fb5c7" emissive="#6b91a3" emissiveIntensity={0.12} /></mesh><Text position={[0, 0.38, 0.09]} fontSize={office ? 0.18 : 0.22} maxWidth={1.7} lineHeight={1.02} textAlign="center" anchorX="center" anchorY="middle" color="#fde68a">{office ? `${number}\nOFFICE` : `${number}`}</Text></group>;
+  const door = automaticDoors.find(d => d.id === "LB-HOME-004" && d.unit === number);
+  return <group position={[x, 0, frontZ]}>
+    {door ? <AutomaticDoor door={door} position={[0, 0.075, 0.045]}>
+      <Text position={[door.width / 2, 0.38, 0.085]} fontSize={office ? 0.18 : 0.22} maxWidth={0.8} lineHeight={1.02} textAlign="center" anchorX="center" anchorY="middle" color="#fde68a">{office ? `${number}\nOFFICE` : `${number}`}</Text>
+    </AutomaticDoor> : null}
+    <mesh position={[-0.82, 1.23, 0.035]}><boxGeometry args={[0.62, 1.08, 0.09]} /><meshStandardMaterial color="#8fb5c7" emissive="#6b91a3" emissiveIntensity={0.12} /></mesh>
+  </group>;
 }
 
 function LoogansMotel({ building, onPointerDown, onPointerUp }: { building: BuildingData; onPointerDown: Handler; onPointerUp: Handler }) {
@@ -228,13 +234,13 @@ function LoogansMotel({ building, onPointerDown, onPointerUp }: { building: Buil
   const faceNorth = rowFacesNorth(z);
   const width = 12;
   const height = 3.9;
-  const depth = 4.8;
+  const depth = MOTEL_DEPTH;
   const frontZ = depth / 2 + 0.065;
   const sidingZ = depth / 2 + 0.018;
   const sidingSeam = darken("#b65f62");
   const clapboardRows = Array.from({ length: 7 }, (_, i) => 0.46 + i * 0.52).filter((y) => y < height - 0.15);
   // Center the complete door/window row, including its left-side windows.
-  const unitXs = [-4.66, -2.66, -0.66, 1.34, 3.34, 5.34];
+  const unitXs = MOTEL_UNIT_XS;
   const parkingLineXs = [7.2, 8.6, 10, 11.4, 12.8];
   return <group position={[x, 0, z]} onPointerDown={onPointerDown} onPointerUp={onPointerUp}><group rotation={[0, faceNorth ? Math.PI : 0, 0]}><mesh position={[0, 0.08, 0]}><boxGeometry args={[width + 0.7, 0.16, depth + 1.3]} /><meshStandardMaterial color="#262626" /></mesh><mesh position={[0, height / 2, 0]}><boxGeometry args={[width, height, depth]} /><meshStandardMaterial color="#b65f62" /></mesh>{clapboardRows.flatMap((y, i) => [<mesh key={`motel-front-${i}`} position={[0, y, sidingZ]} raycast={() => null}><boxGeometry args={[width, 0.05, 0.02]} /><meshStandardMaterial color={sidingSeam} /></mesh>, <mesh key={`motel-back-${i}`} position={[0, y, -sidingZ]} raycast={() => null}><boxGeometry args={[width, 0.05, 0.02]} /><meshStandardMaterial color={sidingSeam} /></mesh>])}<mesh position={[0, height + 0.1, 0]}><boxGeometry args={[width + 0.32, 0.2, depth + 0.32]} /><meshStandardMaterial color="#111111" /></mesh><mesh position={[10, 0.045, 0.25]}><boxGeometry args={[6.2, 0.08, 5.8]} /><meshStandardMaterial color="#35383c" roughness={0.95} /></mesh>{parkingLineXs.map((lineX) => <mesh key={lineX} position={[lineX, 0.095, 0.2]}><boxGeometry args={[0.06, 0.025, 4.7]} /><meshStandardMaterial color="#d9d6c8" /></mesh>)}<mesh position={[-2.25, height - 0.44, frontZ + 0.04]}><boxGeometry args={[4.8, 0.58, 0.09]} /><meshStandardMaterial color="#252525" /></mesh><Text position={[-2.25, height - 0.44, frontZ + 0.1]} fontSize={0.32} maxWidth={4.3} textAlign="center" anchorX="center" anchorY="middle" color="#fde68a">LOOGANS MOTEL</Text><mesh position={[-2.25, height - 0.44, -frontZ - 0.04]} raycast={() => null}><boxGeometry args={[4.8, 0.5, 0.07]} /><meshStandardMaterial color="#252525" /></mesh><Text position={[-2.25, height - 0.44, -frontZ - 0.09]} rotation={[0, Math.PI, 0]} fontSize={0.28} maxWidth={4.3} textAlign="center" anchorX="center" anchorY="middle" color="#fde68a" raycast={() => null}>LOOGANS MOTEL</Text>{unitXs.map((unitX, index) => <MotelUnit key={index} x={unitX} frontZ={frontZ} number={index + 1} office={index === 5} />)}</group></group>;
 }

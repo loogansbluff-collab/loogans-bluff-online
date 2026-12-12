@@ -2,7 +2,7 @@ import { townData } from "@/data/town";
 import { useGameStore } from "@/state/gameStore";
 import { enterInterior, isInteriorShopId } from "@/lib/enterInterior";
 
-export type AutomaticDoorSpec = { id: string; x: number; z: number; direction: 1 | -1; width: number; height: number };
+export type AutomaticDoorSpec = { id: string; x: number; z: number; direction: 1 | -1; width: number; height: number; unit?: number };
 const MAIN_STREET = new Set(["LB-LIQUOR-001", "LB-HARDWARE-001", "LB-GAS-001", "LB-TAVERN-001", "LB-REPAIR-001"]);
 const STANDARD_BUSINESSES = new Set([
   "LB-COPSHOP-001",
@@ -87,6 +87,16 @@ export const automaticDoors: AutomaticDoorSpec[] = townData.buildings.filter(b =
   const direction: 1 | -1 = main || !rowFacesNorth(b.position[2]) ? 1 : -1;
   return { id: b.id, x: b.position[0] + (main ? 0 : direction * standardDoorX(b.size[0])), z: b.position[2] + direction * b.size[2] / 2, direction, width: main ? 1.1 : 0.92, height: 2.3 };
 });
+export const MOTEL_UNIT_XS = [-4.66, -2.66, -0.66, 1.34, 3.34, 5.34] as const;
+export const MOTEL_DEPTH = 4.8;
+const motel = townData.buildings.find(b => b.id === "LB-HOME-004");
+if (motel) {
+  const direction: 1 | -1 = rowFacesNorth(motel.position[2]) ? -1 : 1;
+  MOTEL_UNIT_XS.forEach((offset, index) => automaticDoors.push({
+    id: motel.id, unit: index + 1, x: motel.position[0] + direction * offset,
+    z: motel.position[2] + direction * MOTEL_DEPTH / 2, direction, width: 0.9, height: 2.15,
+  }));
+}
 let enteredDoor: AutomaticDoorSpec | null = null;
 export function tryAutomaticEntry(x: number, z: number, dx: number, dz: number) {
   for (const door of automaticDoors) {
@@ -99,8 +109,12 @@ export function tryAutomaticEntry(x: number, z: number, dx: number, dz: number) 
   return false;
 }
 export function tryAutomaticExit(x: number, z: number, dx: number, dz: number, halfDepth: number, radius: number) {
-  const state = useGameStore.getState();
   if (dz <= 0 || z + dz < halfDepth - radius - 0.08 || Math.abs(x + dx) > 0.8) return false;
+  return exitThroughAutomaticDoor();
+}
+export function exitThroughAutomaticDoor() {
+  const state = useGameStore.getState();
+  if (state.mode !== "interior") return false;
   const door = enteredDoor?.id === state.interiorId ? enteredDoor : automaticDoors.find(d => d.id === state.interiorId);
   if (!door) return false;
   enteredDoor = null;

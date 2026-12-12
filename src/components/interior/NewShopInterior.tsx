@@ -5,7 +5,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import { Vector3 } from "three";
 import { exitInterior } from "@/lib/enterInterior";
-import { automaticDoors, tryAutomaticExit } from "@/lib/automaticDoors";
+import { automaticDoors, tryAutomaticExit, exitThroughAutomaticDoor } from "@/lib/automaticDoors";
 import DoorwayMessage from "@/components/scene/DoorwayMessage";
 import { useGameStore } from "@/state/gameStore";
 
@@ -46,7 +46,7 @@ function NewInteriorControls() {
           return;
         }
         event.preventDefault();
-        exitInterior();
+        if (!exitThroughAutomaticDoor()) exitInterior();
       }
     };
 
