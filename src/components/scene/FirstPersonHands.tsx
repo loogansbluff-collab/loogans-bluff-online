@@ -95,25 +95,24 @@ function Hand({ side, plaid }: { side: -1 | 1; plaid: DataTexture }) {
         <sphereGeometry args={[0.009, 8, 8]} />
         <meshStandardMaterial color={LARRY.button} />
       </mesh>
-      <mesh position={[0, 0.022, 0]} raycast={ignoreRaycast}>
-        <capsuleGeometry args={[0.044, 0.045, 4, 12]} />
-        <meshStandardMaterial color={LARRY.skin} />
-      </mesh>
-      <mesh position={[0, 0.067, 0]} scale={[1.08, 0.94, 0.72]} raycast={ignoreRaycast}>
-        <sphereGeometry args={[0.054, 12, 10]} />
+      <mesh position={[0, 0.022, 0]} scale={[1, 1, 0.9]} raycast={ignoreRaycast}>
+        <capsuleGeometry args={[0.044, 0.045, 6, 16]} />
         <meshStandardMaterial color={LARRY.skin} />
       </mesh>
       <HeldTool side={side} />
-      {[-0.036, -0.012, 0.012, 0.036].map((x, i) => (
-        <mesh key={i} position={[x, 0.096 - Math.abs(x) * 0.25, 0.025]} rotation={[1.12, 0, -x * 2]} raycast={ignoreRaycast}>
-          <capsuleGeometry args={[0.013, 0.028, 4, 10]} />
+      {/* Rounded closed grip hides the handle end and the thumb. */}
+      <group position={[0, 0.072, 0.008]} rotation={[0.35, 0, side * 0.28]}>
+        <mesh scale={[1.13, 0.90, 0.94]} raycast={ignoreRaycast}>
+          <sphereGeometry args={[0.059, 20, 16]} />
           <meshStandardMaterial color={LARRY.skin} />
         </mesh>
-      ))}
-      <mesh position={[-side * 0.045, 0.055, 0.022]} rotation={[0.10, 0, side * 0.95]} raycast={ignoreRaycast}>
-        <capsuleGeometry args={[0.016, 0.032, 4, 10]} />
-        <meshStandardMaterial color={LARRY.skin} />
-      </mesh>
+        {[-0.033, -0.011, 0.011, 0.033].map((x, i) => (
+          <mesh key={i} position={[x, 0.032 - Math.abs(x) * 0.22, 0.022]} rotation={[1.25, 0, -x]} raycast={ignoreRaycast}>
+            <capsuleGeometry args={[0.015, 0.018, 6, 12]} />
+            <meshStandardMaterial color={LARRY.skin} />
+          </mesh>
+        ))}
+      </group>
     </group>
   );
 }
