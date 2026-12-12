@@ -34,8 +34,8 @@ function makePlaid() {
 function Hand({ side, plaid }: { side: -1 | 1; plaid: DataTexture }) {
   return (
     <group rotation={[-0.85, side * 0.12, side * -0.20]}>
-      <mesh position={[0, -0.195, 0]} raycast={ignoreRaycast}>
-        <cylinderGeometry args={[0.065, 0.091, 0.35, 16]} />
+      <mesh position={[0, -0.23, 0]} raycast={ignoreRaycast}>
+        <cylinderGeometry args={[0.065, 0.091, 0.42, 16]} />
         <meshStandardMaterial map={plaid} roughness={0.95} />
       </mesh>
       <mesh position={[0, -0.024, 0]} raycast={ignoreRaycast}>
@@ -50,18 +50,18 @@ function Hand({ side, plaid }: { side: -1 | 1; plaid: DataTexture }) {
         <capsuleGeometry args={[0.044, 0.045, 4, 12]} />
         <meshStandardMaterial color={LARRY.skin} />
       </mesh>
-      <mesh position={[0, 0.075, 0]} scale={[1.15, 1, 0.72]} raycast={ignoreRaycast}>
+      <mesh position={[0, 0.067, 0]} scale={[1.08, 0.94, 0.72]} raycast={ignoreRaycast}>
         <sphereGeometry args={[0.054, 12, 10]} />
         <meshStandardMaterial color={LARRY.skin} />
       </mesh>
       {[-0.036, -0.012, 0.012, 0.036].map((x, i) => (
-        <mesh key={i} position={[x, 0.115 - Math.abs(x) * 0.28, 0.012]} rotation={[0.45, 0, -x * 2]} raycast={ignoreRaycast}>
-          <capsuleGeometry args={[0.013, 0.036, 4, 8]} />
+        <mesh key={i} position={[x, 0.106 - Math.abs(x) * 0.35, 0.019]} rotation={[0.85, 0, -x * 2]} raycast={ignoreRaycast}>
+          <capsuleGeometry args={[0.013, 0.028, 4, 10]} />
           <meshStandardMaterial color={LARRY.skin} />
         </mesh>
       ))}
-      <mesh position={[-side * 0.049, 0.065, 0.027]} rotation={[0.3, 0, side * -0.55]} raycast={ignoreRaycast}>
-        <capsuleGeometry args={[0.019, 0.042, 4, 8]} />
+      <mesh position={[-side * 0.053, 0.048, 0.004]} rotation={[0.10, 0, side * 0.95]} raycast={ignoreRaycast}>
+        <capsuleGeometry args={[0.016, 0.032, 4, 10]} />
         <meshStandardMaterial color={LARRY.skin} />
       </mesh>
     </group>
