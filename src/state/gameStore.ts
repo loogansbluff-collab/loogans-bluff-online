@@ -5,6 +5,8 @@ type PlayerPosition = [number, number, number];
 type FocusPosition = [number, number, number];
 
 type GameState = {
+  testCharacter: "larry" | "barry";
+  setTestCharacter: (character: "larry" | "barry") => void;
   mode: GameMode;
   setMode: (mode: GameMode) => void;
   interiorId: string | null;
@@ -25,6 +27,8 @@ type GameState = {
 };
 
 export const useGameStore = create<GameState>((set) => ({
+  testCharacter: "larry",
+  setTestCharacter: (testCharacter) => set({ testCharacter }),
   mode: "aerial",
   setMode: (mode) => set({ mode }),
   interiorId: null,
