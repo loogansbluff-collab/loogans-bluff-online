@@ -2,35 +2,74 @@
 
 import { Hud } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useRef } from "react";
-import { Group, MathUtils, PerspectiveCamera, Vector3 } from "three";
+import { useMemo, useRef } from "react";
+import { DataTexture, Group, MathUtils, PerspectiveCamera, RepeatWrapping, SRGBColorSpace, Vector3 } from "three";
 
 function ignoreRaycast() {}
 
-function Hand({ side }: { side: -1 | 1 }) {
+// Shared character appearance; additional characters can reuse the same rig.
+const LARRY = { skin: "#d99a72", cuff: "#791d24", button: "#342326" };
+
+function makePlaid() {
+  const size = 64;
+  const pixels = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const i = (y * size + x) * 4;
+      const stripe = x % 32 < 12 || y % 32 < 12;
+      const cross = x % 32 < 12 && y % 32 < 12;
+      const thread = x % 32 === 15 || y % 32 === 15;
+      const c = cross ? [48, 22, 26] : stripe ? [100, 25, 31] : thread ? [225, 110, 99] : [184, 39, 45];
+      pixels.set([...c, 255], i);
+    }
+  }
+  const texture = new DataTexture(pixels, size, size);
+  texture.colorSpace = SRGBColorSpace;
+  texture.wrapS = texture.wrapT = RepeatWrapping;
+  texture.repeat.set(4, 3);
+  texture.needsUpdate = true;
+  return texture;
+}
+
+function Hand({ side, plaid }: { side: -1 | 1; plaid: DataTexture }) {
   return (
-    <group rotation={[-0.65, side * 0.1, side * -0.18]}>
-      <mesh position={[0, -0.125, 0]} raycast={ignoreRaycast}>
-        <capsuleGeometry args={[0.066, 0.21, 4, 8]} />
-        <meshStandardMaterial color="#305569" />
+    <group rotation={[-0.85, side * 0.12, side * -0.20]}>
+      <mesh position={[0, -0.195, 0]} raycast={ignoreRaycast}>
+        <cylinderGeometry args={[0.065, 0.091, 0.35, 16]} />
+        <meshStandardMaterial map={plaid} roughness={0.95} />
       </mesh>
-      <mesh position={[0, -0.016, 0]} raycast={ignoreRaycast}>
-        <cylinderGeometry args={[0.069, 0.073, 0.038, 8]} />
-        <meshStandardMaterial color="#233b49" />
+      <mesh position={[0, -0.024, 0]} raycast={ignoreRaycast}>
+        <cylinderGeometry args={[0.065, 0.072, 0.058, 16]} />
+        <meshStandardMaterial color={LARRY.cuff} />
       </mesh>
-      <mesh position={[0, 0.048, 0]} scale={[1, 1, 0.75]} raycast={ignoreRaycast}>
-        <capsuleGeometry args={[0.051, 0.045, 4, 8]} />
-        <meshStandardMaterial color="#aa7658" />
+      <mesh position={[0.045 * side, -0.024, 0.048]} raycast={ignoreRaycast}>
+        <sphereGeometry args={[0.009, 8, 8]} />
+        <meshStandardMaterial color={LARRY.button} />
       </mesh>
-      <mesh position={[-side * 0.042, 0.05, 0.025]} rotation={[0, 0, side * -0.35]} raycast={ignoreRaycast}>
-        <capsuleGeometry args={[0.021, 0.042, 4, 8]} />
-        <meshStandardMaterial color="#aa7658" />
+      <mesh position={[0, 0.022, 0]} raycast={ignoreRaycast}>
+        <capsuleGeometry args={[0.044, 0.045, 4, 12]} />
+        <meshStandardMaterial color={LARRY.skin} />
+      </mesh>
+      <mesh position={[0, 0.075, 0]} scale={[1.15, 1, 0.72]} raycast={ignoreRaycast}>
+        <sphereGeometry args={[0.054, 12, 10]} />
+        <meshStandardMaterial color={LARRY.skin} />
+      </mesh>
+      {[-0.036, -0.012, 0.012, 0.036].map((x, i) => (
+        <mesh key={i} position={[x, 0.115 - Math.abs(x) * 0.28, 0.012]} rotation={[0.45, 0, -x * 2]} raycast={ignoreRaycast}>
+          <capsuleGeometry args={[0.013, 0.036, 4, 8]} />
+          <meshStandardMaterial color={LARRY.skin} />
+        </mesh>
+      ))}
+      <mesh position={[-side * 0.049, 0.065, 0.027]} rotation={[0.3, 0, side * -0.55]} raycast={ignoreRaycast}>
+        <capsuleGeometry args={[0.019, 0.042, 4, 8]} />
+        <meshStandardMaterial color={LARRY.skin} />
       </mesh>
     </group>
   );
 }
 
 function Arms() {
+  const plaid = useMemo(makePlaid, []);
   const rig = useRef<Group>(null);
   const left = useRef<Group>(null);
   const right = useRef<Group>(null);
@@ -57,17 +96,17 @@ function Arms() {
     const widthScale = Math.min(aspect, 1);
     left.current.scale.setScalar(MathUtils.clamp(widthScale, 0.65, 1));
     right.current.scale.copy(left.current.scale);
-    left.current.position.set(-0.41 * widthScale, -0.53 + swing * 0.038, -0.91 - swing * 0.055);
-    right.current.position.set(0.41 * widthScale, -0.53 - swing * 0.038, -0.91 + swing * 0.055);
+    left.current.position.set(-0.44 * widthScale, -0.55 + swing * 0.038, -0.91 - swing * 0.055);
+    right.current.position.set(0.44 * widthScale, -0.55 - swing * 0.038, -0.91 + swing * 0.055);
   });
 
   return (
     <group ref={rig}>
       <group ref={left}>
-        <Hand side={-1} />
+        <Hand side={-1} plaid={plaid} />
       </group>
       <group ref={right}>
-        <Hand side={1} />
+        <Hand side={1} plaid={plaid} />
       </group>
     </group>
   );
