@@ -403,8 +403,8 @@ function BarberDoor({ z, worldX, worldZ }: { z: number; worldX: number; worldZ: 
   return (
     <group>
       <mesh position={[0, 1.15, z + 0.035]}>
-        <boxGeometry args={[1.08, 2.28, 0.025]} />
-        <meshStandardMaterial color="#d8b783" emissive="#b88743" emissiveIntensity={0.7} />
+        <boxGeometry args={[1.1, 2.3, 0.025]} />
+        <meshBasicMaterial color="#080e1b" />
       </mesh>
       <group ref={hinge} position={[-0.55, 1.15, z - 0.035]}>
         <FacadeBox position={[0.55, 0, 0]} size={[1.1, 2.3, 0.12]} color="#171717" />
