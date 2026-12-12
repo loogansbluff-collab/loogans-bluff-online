@@ -34,7 +34,7 @@ function makePlaid() {
 // Tool geometry is visual only. Each tool follows its existing walking hand.
 function HeldTool({ side }: { side: -1 | 1 }) {
   const crowbar = useMemo(() => new CatmullRomCurve3([
-    new Vector3(0, -0.075, 0),
+    new Vector3(0, -0.018, 0),
     new Vector3(0, 0.10, 0),
     new Vector3(0, 0.22, 0),
     new Vector3(0.018, 0.265, 0),
@@ -42,11 +42,11 @@ function HeldTool({ side }: { side: -1 | 1 }) {
     new Vector3(0.082, 0.235, 0),
   ]), []);
   return (
-    <group position={[0, 0.072, 0.035]} rotation={[0.70, 0, side * 0.65]}>
+    <group position={[0, 0.072, -0.018]} rotation={[0.70, 0, side * 0.65]}>
       {side === 1 ? (
         <>
-          <mesh position={[0, 0.085, 0]} raycast={ignoreRaycast}>
-            <cylinderGeometry args={[0.019, 0.022, 0.32, 10]} />
+          <mesh position={[0, 0.1135, 0]} raycast={ignoreRaycast}>
+            <cylinderGeometry args={[0.019, 0.022, 0.263, 10]} />
             <meshStandardMaterial color="#aa7544" roughness={0.85} />
           </mesh>
           <mesh position={[0, 0.233, 0]} raycast={ignoreRaycast}>
@@ -105,12 +105,12 @@ function Hand({ side, plaid }: { side: -1 | 1; plaid: DataTexture }) {
       </mesh>
       <HeldTool side={side} />
       {[-0.036, -0.012, 0.012, 0.036].map((x, i) => (
-        <mesh key={i} position={[x, 0.106 - Math.abs(x) * 0.35, 0.019]} rotation={[0.85, 0, -x * 2]} raycast={ignoreRaycast}>
+        <mesh key={i} position={[x, 0.096 - Math.abs(x) * 0.25, 0.025]} rotation={[1.12, 0, -x * 2]} raycast={ignoreRaycast}>
           <capsuleGeometry args={[0.013, 0.028, 4, 10]} />
           <meshStandardMaterial color={LARRY.skin} />
         </mesh>
       ))}
-      <mesh position={[-side * 0.053, 0.048, 0.004]} rotation={[0.10, 0, side * 0.95]} raycast={ignoreRaycast}>
+      <mesh position={[-side * 0.045, 0.055, 0.022]} rotation={[0.10, 0, side * 0.95]} raycast={ignoreRaycast}>
         <capsuleGeometry args={[0.016, 0.032, 4, 10]} />
         <meshStandardMaterial color={LARRY.skin} />
       </mesh>
