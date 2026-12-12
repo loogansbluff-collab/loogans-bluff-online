@@ -45,7 +45,9 @@ function isBlocked(x: number, z: number) {
 
   return townData.buildings.some((building) => {
     const [buildingX, , buildingZ] = building.position;
-    const [width, , depth] = building.size;
+    // The redesigned motel is wider than its original residential lot data.
+    // Match its rendered solid body without changing property or doorway logic.
+    const [width, , depth] = building.id === "LB-HOME-004" ? [12, 3.9, 4.8] : building.size;
     return Math.abs(x - buildingX) < width / 2 + PLAYER_RADIUS && Math.abs(z - buildingZ) < depth / 2 + PLAYER_RADIUS;
   });
 }
