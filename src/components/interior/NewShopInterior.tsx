@@ -5,6 +5,9 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import { Vector3 } from "three";
 import { exitInterior } from "@/lib/enterInterior";
+import { automaticDoors, tryAutomaticExit } from "@/lib/automaticDoors";
+import DoorwayMessage from "@/components/scene/DoorwayMessage";
+import { useGameStore } from "@/state/gameStore";
 
 const SPEED = 6;
 const EYE_HEIGHT = 1.7;
@@ -76,6 +79,7 @@ function NewInteriorControls() {
 
       if (movement.current.lengthSq() > 0) {
         movement.current.normalize().multiplyScalar(SPEED * delta);
+        if (tryAutomaticExit(camera.position.x, camera.position.z, movement.current.x, movement.current.z, ROOM_HALF_DEPTH, PLAYER_RADIUS)) return;
         camera.position.x += movement.current.x;
         camera.position.z += movement.current.z;
       }
@@ -96,9 +100,15 @@ function NewInteriorControls() {
 }
 
 export default function NewShopInterior() {
+  const interiorId = useGameStore(state => state.interiorId);
+  const automatic = automaticDoors.some(door => door.id === interiorId);
   return (
     <>
       <NewInteriorControls />
+      {automatic ? <>
+        <mesh position={[0, 1.35, ROOM_HALF_DEPTH + 0.12]} raycast={() => null}><planeGeometry args={[2.4, 2.7]} /><meshBasicMaterial color="#080e1b" toneMapped={false} side={2} /></mesh>
+        <DoorwayMessage kind="exit" position={[0, 1.65, ROOM_HALF_DEPTH + 0.10]} rotation={[0, Math.PI, 0]} width={1.95} />
+      </> : null}
 
       <mesh position={[0, -0.05, 0]}>
         <boxGeometry args={[10, 0.1, 12]} />
