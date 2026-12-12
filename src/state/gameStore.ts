@@ -5,8 +5,8 @@ type PlayerPosition = [number, number, number];
 type FocusPosition = [number, number, number];
 
 type GameState = {
-  testCharacter: "larry" | "barry";
-  setTestCharacter: (character: "larry" | "barry") => void;
+  testCharacter: "larry" | "barry" | "garry";
+  setTestCharacter: (character: "larry" | "barry" | "garry") => void;
   mode: GameMode;
   setMode: (mode: GameMode) => void;
   interiorId: string | null;

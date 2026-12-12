@@ -12,11 +12,15 @@ import { LarryHand, makePlaid } from "@/components/scene/characters/LarryHands";
 
 import { BarryHand, makeBlueCoveralls } from "@/components/scene/characters/BarryHands";
 
+import { GarryHand, makeGreenShirt } from "@/components/scene/characters/GarryHands";
+
 type HandProps = { side: -1 | 1; plaid: DataTexture };
 type CharacterVisuals = { Hand: ComponentType<HandProps>; makeTexture: () => DataTexture };
 const LARRY_VISUALS: CharacterVisuals = { Hand: LarryHand, makeTexture: makePlaid };
 
 const BARRY_VISUALS: CharacterVisuals = { Hand: BarryHand, makeTexture: makeBlueCoveralls };
+
+const GARRY_VISUALS: CharacterVisuals = { Hand: GarryHand, makeTexture: makeGreenShirt };
 
 const TAP_DURATION = 0.42;
 const TAP_COOLDOWN = 0.12;
@@ -111,7 +115,7 @@ export default function FirstPersonHands() {
   const character = useGameStore(state => state.testCharacter);
   useEffect(() => {
     const onSelect = (event: KeyboardEvent) => {
-      if (event.code !== "Digit1" && event.code !== "Digit2") return;
+      if (event.code !== "Digit1" && event.code !== "Digit2" && event.code !== "Digit3") return;
       if (event.repeat || event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented) return;
       const target = event.target;
       if (target instanceof HTMLElement && (target.isContentEditable || target.closest("input,textarea,select,button,[role=dialog]"))) return;
@@ -119,7 +123,7 @@ export default function FirstPersonHands() {
       if (state.mode !== "street" && state.mode !== "interior") return;
       if (!document.pointerLockElement || state.selectedId !== null) return;
       event.preventDefault();
-      state.setTestCharacter(event.code === "Digit1" ? "larry" : "barry");
+      state.setTestCharacter(event.code === "Digit1" ? "larry" : event.code === "Digit2" ? "barry" : "garry");
     };
     window.addEventListener("keydown", onSelect);
     return () => window.removeEventListener("keydown", onSelect);
@@ -128,7 +132,7 @@ export default function FirstPersonHands() {
     <Hud>
       <ambientLight intensity={1.5} />
       <directionalLight position={[2, 4, 3]} intensity={1.5} />
-      <Arms key={character} visuals={character === "barry" ? BARRY_VISUALS : LARRY_VISUALS} />
+      <Arms key={character} visuals={character === "garry" ? GARRY_VISUALS : character === "barry" ? BARRY_VISUALS : LARRY_VISUALS} />
     </Hud>
   );
 }
