@@ -1,6 +1,7 @@
 "use client";
 
 import { enterInterior } from "@/lib/enterInterior";
+import { tryAutomaticEntry } from "@/lib/automaticDoors";
 import GameMouseLook from "@/components/scene/GameMouseLook";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
@@ -209,6 +210,7 @@ export default function StreetControls() {
             if (enterInterior(BARBER.id)) return;
           }
         }
+        if (tryAutomaticEntry(camera.position.x, camera.position.z, movement.current.x, movement.current.z)) return;
         const proposedX = clamp(camera.position.x + movement.current.x, WEST_WALK_MIN_X, EAST_WALK_MAX_X);
         if (!isBlocked(proposedX, camera.position.z)) camera.position.x = proposedX;
 

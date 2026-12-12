@@ -11,6 +11,7 @@ import InteriorOfferBoard from "@/components/interior/InteriorOfferBoard";
 import InteriorSign from "@/components/interior/InteriorSign";
 import { townData } from "@/data/town";
 import { exitInterior } from "@/lib/enterInterior";
+import { automaticDoors, tryAutomaticExit } from "@/lib/automaticDoors";
 import { useGameStore } from "@/state/gameStore";
 
 const SPEED = 6;
@@ -98,6 +99,7 @@ function InteriorControls() {
             return;
           }
         }
+        if (state.interiorId !== "LB-BARBER-001" && tryAutomaticExit(camera.position.x, camera.position.z, movement.current.x, movement.current.z, ROOM_HALF_DEPTH, PLAYER_RADIUS)) return;
         camera.position.x += movement.current.x;
         camera.position.z += movement.current.z;
       }
@@ -714,6 +716,12 @@ export default function ShopInterior() {
           </mesh>
           <DoorwayMessage kind="exit" position={[0, 1.65, ROOM_HALF_DEPTH + 0.10]} rotation={[0, Math.PI, 0]} width={1.95} />
           <BarberDress />
+        </>
+      ) : null}
+      {!isBarber && automaticDoors.some(door => door.id === interiorId) ? (
+        <>
+          <mesh position={[0, doorHeight / 2, ROOM_HALF_DEPTH + 0.12]} raycast={() => null}><planeGeometry args={[doorWidth, doorHeight]} /><meshBasicMaterial color="#080e1b" toneMapped={false} side={2} /></mesh>
+          <DoorwayMessage kind="exit" position={[0, 1.65, ROOM_HALF_DEPTH + 0.10]} rotation={[0, Math.PI, 0]} width={1.95} />
         </>
       ) : null}
       {isLiquor ? <LiquorDress /> : null}

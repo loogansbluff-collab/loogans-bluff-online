@@ -3,6 +3,8 @@
 import { useGameStore } from "@/state/gameStore";
 import { MathUtils } from "three";
 import DoorwayMessage from "@/components/scene/DoorwayMessage";
+import AutomaticDoor from "@/components/scene/AutomaticDoor";
+import { automaticDoors } from "@/lib/automaticDoors";
 import { Text } from "@react-three/drei";
 import { useMemo, useRef } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
@@ -491,6 +493,7 @@ export default function MainStreetBuilding({ building, onPointerDown, onPointerU
     rightIntensity = 0.3;
   }
 
+  const automaticDoor = automaticDoors.find(door => door.id === building.id);
   return (
     <group position={[x, 0, z]} rotation={[0, Math.PI, 0]} onPointerDown={onPointerDown} onPointerUp={onPointerUp}>
       <mesh position={[0, height / 2, 0]}>
@@ -501,7 +504,7 @@ export default function MainStreetBuilding({ building, onPointerDown, onPointerU
       <WallFinish building={building} />
 
       <FacadeBox position={[0, height + 0.2, 0]} size={[width + 0.8, 0.4, depth + 0.8]} color={roofColor} />
-      {building.id === "LB-BARBER-001" ? <BarberDoor z={frontDoorZ} worldX={x} worldZ={z + depth / 2} /> : <FacadeBox position={[0, 1.15, frontDoorZ]} size={[1.1, 2.3, 0.12]} color="#171717" />}
+      {building.id === "LB-BARBER-001" ? <BarberDoor z={frontDoorZ} worldX={x} worldZ={z + depth / 2} /> : automaticDoor ? <AutomaticDoor door={automaticDoor} position={[0, 0, frontDoorZ - 0.09]} rotation={Math.PI} /> : <FacadeBox position={[0, 1.15, frontDoorZ]} size={[1.1, 2.3, 0.12]} color="#171717" />}
       {!isTavern ? (
         <WarmWindow position={[leftWindowX, 2.05, frontZ]} size={[1.45, 1.25, 0.12]} color={leftLightColor} intensity={leftIntensity} />
       ) : null}
