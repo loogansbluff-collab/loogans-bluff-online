@@ -105,6 +105,10 @@ export default function MobileControls() {
         </div>
 
         <div className="pointer-events-auto flex shrink-0 flex-col items-end gap-1.5">
+          <div className="flex gap-1">
+            <button type="button" aria-label="Use left tool" className={actionButtonClass} onClick={() => fireKey("KeyQ", "keydown")}>LEFT</button>
+            <button type="button" aria-label="Use right tool" className={actionButtonClass} onClick={() => fireKey("KeyG", "keydown")}>RIGHT</button>
+          </div>
           {mode === "street" && nearest ? (
             <button
               type="button"

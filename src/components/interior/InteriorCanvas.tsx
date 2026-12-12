@@ -1,5 +1,6 @@
 "use client";
 
+import FirstPersonHands from "@/components/scene/FirstPersonHands";
 import { Canvas } from "@react-three/fiber";
 import AquaticsInterior from "@/components/interior/AquaticsInterior";
 import GasDress from "@/components/interior/GasDress";
@@ -47,6 +48,7 @@ export default function InteriorCanvas() {
           <InteriorFixtures />
         </>
       )}
+      <FirstPersonHands />
     </Canvas>
   );
 }

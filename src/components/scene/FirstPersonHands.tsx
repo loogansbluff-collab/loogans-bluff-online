@@ -2,10 +2,19 @@
 
 import { Hud } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { CatmullRomCurve3, DataTexture, Group, MathUtils, PerspectiveCamera, RepeatWrapping, SRGBColorSpace, Vector3 } from "three";
 
+import { useGameStore } from "@/state/gameStore";
+
 function ignoreRaycast() {}
+
+const TAP_DURATION = 0.42;
+const TAP_COOLDOWN = 0.12;
+function tapAmount(elapsed: number) {
+  const t = MathUtils.clamp(elapsed / TAP_DURATION, 0, 1);
+  return t < 0.35 ? Math.sin(t / 0.35 * Math.PI / 2) : Math.cos((t - 0.35) / 0.65 * Math.PI / 2);
+}
 
 // Shared character appearance; additional characters can reuse the same rig.
 const LARRY = { skin: "#d99a72", cuff: "#791d24", button: "#342326" };
@@ -125,6 +134,23 @@ function Arms() {
   const previousPosition = useRef<Vector3 | null>(null);
   const stride = useRef({ phase: 0, strength: 0 });
 
+  const action = useRef<{ side: -1 | 1; elapsed: number } | null>(null);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.code !== "KeyQ" && event.code !== "KeyG") return;
+      if (event.repeat || event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented) return;
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.isContentEditable || target.closest("input,textarea,select,button,[role=dialog]"))) return;
+      const { mode, selectedId } = useGameStore.getState();
+      if ((mode !== "street" && mode !== "interior") || selectedId !== null || action.current) return;
+      if (event.isTrusted && !document.pointerLockElement) return;
+      event.preventDefault();
+      action.current = { side: event.code === "KeyQ" ? -1 : 1, elapsed: 0 };
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   useFrame(({ camera }, delta) => {
     if (!rig.current || !left.current || !right.current) return;
 
@@ -141,12 +167,31 @@ function Arms() {
     gait.phase = (gait.phase + Math.min(distance, 0.5) * 1.45) % (2 * Math.PI);
     const swing = Math.sin(gait.phase) * gait.strength;
 
+    let leftTap = 0;
+    let rightTap = 0;
+    if (action.current) {
+      action.current.elapsed += Math.min(delta, 0.1);
+      const amount = tapAmount(action.current.elapsed);
+      if (action.current.side === -1) leftTap = amount;
+      else rightTap = amount;
+      if (action.current.elapsed >= TAP_DURATION + TAP_COOLDOWN) action.current = null;
+    }
+
     const aspect = camera instanceof PerspectiveCamera ? camera.aspect : 1;
     const widthScale = Math.min(aspect, 1);
     left.current.scale.setScalar(MathUtils.clamp(widthScale, 0.65, 1));
     right.current.scale.copy(left.current.scale);
     left.current.position.set(-0.44 * widthScale, -0.55 + swing * 0.038, -0.91 - swing * 0.055);
     right.current.position.set(0.44 * widthScale, -0.55 - swing * 0.038, -0.91 + swing * 0.055);
+    // Same forward tap for either hand; untouched hand keeps walking sway.
+    left.current.position.z -= leftTap * 0.27;
+    right.current.position.z -= rightTap * 0.27;
+    left.current.position.y += leftTap * 0.10;
+    right.current.position.y += rightTap * 0.10;
+    left.current.position.x += leftTap * 0.09 * widthScale;
+    right.current.position.x -= rightTap * 0.09 * widthScale;
+    left.current.rotation.x = -leftTap * 0.28;
+    right.current.rotation.x = -rightTap * 0.28;
   });
 
   return (
