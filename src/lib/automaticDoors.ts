@@ -97,6 +97,11 @@ if (motel) {
     z: motel.position[2] + direction * MOTEL_DEPTH / 2, direction, width: 0.9, height: 2.15,
   }));
 }
+const aquatics = townData.buildings.find(b => b.id === "LB-COMMUNITY-001");
+if (aquatics) automaticDoors.push({
+  id: aquatics.id, x: aquatics.position[0], z: aquatics.position[2] + aquatics.size[2] / 2,
+  direction: 1, width: 2.4, height: 2.9,
+});
 let enteredDoor: AutomaticDoorSpec | null = null;
 export function tryAutomaticEntry(x: number, z: number, dx: number, dz: number) {
   for (const door of automaticDoors) {

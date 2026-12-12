@@ -3,6 +3,7 @@
 import { useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import { Euler, MathUtils } from "three";
+import { useGameStore } from "@/state/gameStore";
 
 const EYE_HEIGHT = 1.7;
 const ENTRY_Z = 3.5;
@@ -24,7 +25,8 @@ export default function InteriorTouchLook() {
     if (!touchCapable) return;
 
     const frame = window.requestAnimationFrame(() => {
-      camera.position.set(0, EYE_HEIGHT, ENTRY_Z);
+      const isAquatics = useGameStore.getState().interiorId === "LB-COMMUNITY-001";
+      camera.position.set(0, EYE_HEIGHT, isAquatics ? 14.5 : ENTRY_Z);
       camera.lookAt(0, EYE_HEIGHT, ROOM_BACK_Z);
       euler.current.setFromQuaternion(camera.quaternion, "YXZ");
       pitch.current = euler.current.x;
