@@ -427,7 +427,6 @@ export default function MainStreetBuilding({ building, onPointerDown, onPointerU
   const leftX = -width / 2 - 0.06;
   const rightX = width / 2 + 0.06;
   const roofColor = "#262626";
-  const rearDoorColor = "#1f2937";
   const leftWindowX = -width * 0.27;
   const rightWindowX = width * 0.27;
   const isGas = building.id === "LB-GAS-001";
@@ -533,7 +532,6 @@ export default function MainStreetBuilding({ building, onPointerDown, onPointerU
       <WarmWindow position={[leftX, 2.0, depth * 0.22]} size={[0.12, 1.2, 1.4]} color={LIGHT_DIM} intensity={0.3} />
       <WarmWindow position={[rightX, 2.0, -depth * 0.22]} size={[0.12, 1.2, 1.4]} color={LIGHT_MEDIUM} intensity={0.7} />
       <WarmWindow position={[rightX, 2.0, depth * 0.22]} size={[0.12, 1.2, 1.4]} color={LIGHT_DIM} intensity={0.3} />
-      <FacadeBox position={[0, 1.1, backZ]} size={[1.1, 2.2, 0.12]} color={rearDoorColor} />
       <WarmWindow position={[-width * 0.28, 2.05, backZ]} size={[1.35, 1.15, 0.12]} color={LIGHT_MEDIUM} intensity={0.7} />
       <WarmWindow position={[width * 0.28, 2.05, backZ]} size={[1.35, 1.15, 0.12]} color={LIGHT_DIM} intensity={0.3} />
       <mesh position={[0, height - 0.68, backZ + 0.12]} raycast={() => null}>
