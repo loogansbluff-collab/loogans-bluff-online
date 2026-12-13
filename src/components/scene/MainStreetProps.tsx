@@ -1,5 +1,10 @@
 "use client";
 
+import { useEffect, useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import { Group, Raycaster, Vector2, Vector3 } from "three";
+import { useGameStore } from "@/state/gameStore";
+
 type Kind = "pot" | "feeder" | "bin" | "crate" | "barrel" | "utility" | "bench" | "newspaper" | "rocks";
 type Prop = { id: string; kind: Kind; x: number; z: number };
 
@@ -67,6 +72,90 @@ function Shape({ kind }: { kind: Kind }) {
   }
 }
 
+const MATCH: Record<Kind, { character: string; side: -1 | 1 }> = {
+  crate: { character: "larry", side: -1 },
+  bench: { character: "larry", side: -1 },
+  barrel: { character: "larry", side: 1 },
+  utility: { character: "barry", side: -1 },
+  newspaper: { character: "barry", side: -1 },
+  bin: { character: "barry", side: 1 },
+  pot: { character: "garry", side: -1 },
+  rocks: { character: "garry", side: -1 },
+  feeder: { character: "garry", side: 1 },
+};
+
 export default function MainStreetProps() {
-  return <group name="main-street-search-prototypes">{PROPS.map(prop=><group key={prop.id} name={prop.id} position={[prop.x,0,prop.z]}><Shape kind={prop.kind}/></group>)}</group>;
+  const root = useRef<Group>(null);
+  const { camera, scene } = useThree();
+  const shaking = useRef(new Map<Group, number>());
+  useEffect(() => {
+    const ray = new Raycaster();
+    const center = new Vector2(0, 0);
+    const origin = new Vector3();
+    const direction = new Vector3();
+    const onImpact = (event: Event) => {
+      const state = useGameStore.getState();
+      if (state.mode !== "street" || !root.current) return;
+      const detail = (event as CustomEvent<{ character: string; side: -1 | 1 }>).detail;
+      if (!detail || detail.character !== state.testCharacter) return;
+      camera.updateMatrixWorld();
+      ray.setFromCamera(center, camera);
+      ray.far = 2.8;
+      const hits = ray.intersectObjects(root.current.children, true);
+      // A small aim allowance helps with low objects, especially on touch screens.
+      let target: Group | undefined;
+      if (hits.length) {
+        let node = hits[0].object;
+        while (node.parent && node.parent !== root.current) node = node.parent;
+        if (node instanceof Group && node.parent === root.current) target = node;
+      }
+      if (!target) {
+        camera.getWorldPosition(origin);
+        camera.getWorldDirection(direction);
+        let best = 0.94;
+        for (const child of root.current.children) {
+          if (!(child instanceof Group)) continue;
+          const offset = child.position.clone().add(new Vector3(0, 0.5, 0)).sub(origin);
+          const distance = offset.length();
+          if (distance > 2.5 || distance < 0.01) continue;
+          const score = offset.normalize().dot(direction);
+          if (score > best) { best = score; target = child; }
+        }
+      }
+      if (!target) return;
+      const prop = PROPS.find(p => p.id === target?.name);
+      if (!prop) return;
+      const match = MATCH[prop.kind];
+      if (match.character !== detail.character || match.side !== detail.side) return;
+      // Check line of sight against the actual town, not the separate HUD scene.
+      camera.getWorldPosition(origin);
+      const aim = hits.length ? hits[0].point.clone() : target.position.clone().add(new Vector3(0, 0.5, 0));
+      direction.copy(aim).sub(origin);
+      const distance = direction.length();
+      if (distance > 2.8 || distance < 0.01) return;
+      ray.set(origin, direction.normalize());
+      ray.far = Math.max(0, distance - 0.025);
+      const obstruction = ray.intersectObjects(scene.children, true).some(hit => {
+        let node: typeof hit.object | null = hit.object;
+        while (node) { if (node === target) return false; node = node.parent; }
+        return hit.object.visible;
+      });
+      if (!obstruction) shaking.current.set(target, 0);
+    };
+    window.addEventListener("loogans-tool-impact", onImpact);
+    return () => window.removeEventListener("loogans-tool-impact", onImpact);
+  }, [camera, scene]);
+  useFrame((_, delta) => {
+    for (const [group, elapsed] of shaking.current) {
+      const t = elapsed + Math.min(delta, 0.1);
+      const fade = Math.max(0, 1 - t / 0.65);
+      group.rotation.z = Math.sin(t * 36) * 0.13 * fade;
+      group.rotation.x = Math.cos(t * 30) * 0.055 * fade;
+      if (t >= 0.65) {
+        group.rotation.set(0, 0, 0);
+        shaking.current.delete(group);
+      } else shaking.current.set(group, t);
+    }
+  });
+  return <group ref={root} name="main-street-search-prototypes">{PROPS.map(prop=><group key={prop.id} name={prop.id} position={[prop.x,0,prop.z]}><Shape kind={prop.kind}/></group>)}</group>;
 }

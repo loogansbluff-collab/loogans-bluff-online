@@ -39,7 +39,7 @@ function Arms({ visuals }: { visuals: CharacterVisuals }) {
   const previousPosition = useRef<Vector3 | null>(null);
   const stride = useRef({ phase: 0, strength: 0 });
 
-  const action = useRef<{ side: -1 | 1; elapsed: number } | null>(null);
+  const action = useRef<{ side: -1 | 1; elapsed: number; impactSent: boolean } | null>(null);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.code !== "KeyQ" && event.code !== "KeyG") return;
@@ -50,7 +50,7 @@ function Arms({ visuals }: { visuals: CharacterVisuals }) {
       if ((mode !== "street" && mode !== "interior") || selectedId !== null || action.current) return;
       if (event.isTrusted && !document.pointerLockElement) return;
       event.preventDefault();
-      action.current = { side: event.code === "KeyQ" ? -1 : 1, elapsed: 0 };
+      action.current = { side: event.code === "KeyQ" ? -1 : 1, elapsed: 0, impactSent: false };
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -76,6 +76,11 @@ function Arms({ visuals }: { visuals: CharacterVisuals }) {
     let rightTap = 0;
     if (action.current) {
       action.current.elapsed += Math.min(delta, 0.1);
+      if (!action.current.impactSent && action.current.elapsed >= TAP_DURATION * 0.35) {
+        action.current.impactSent = true;
+        const { mode, testCharacter } = useGameStore.getState();
+        if (mode === "street") window.dispatchEvent(new CustomEvent("loogans-tool-impact", { detail: { character: testCharacter, side: action.current.side } }));
+      }
       const amount = tapAmount(action.current.elapsed);
       if (action.current.side === -1) leftTap = amount;
       else rightTap = amount;
