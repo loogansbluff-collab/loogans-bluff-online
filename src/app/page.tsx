@@ -69,8 +69,8 @@ export default function HomePage() {
       {mode === "interior" ? <InteriorCanvas /> : <TownCanvas />}
       <TitleChrome />
       <TopHud />
-      {mode !== "interior" ? <TownDirectory /> : null}
-      <ControlsLegend />
+      {mode === "aerial" ? <TownDirectory /> : null}
+      {mode === "aerial" ? <ControlsLegend /> : null}
       <MobileControls />
       <ProximityPrompt />
       <EconomyFooter />
