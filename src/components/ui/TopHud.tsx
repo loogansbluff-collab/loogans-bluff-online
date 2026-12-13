@@ -36,8 +36,10 @@ export default function TopHud() {
     setMode("aerial");
   };
 
-  const showDesktopWalkHelp = !touchCapable || keyboardActive;
   const mobileTouchOnly = touchCapable && !keyboardActive;
+
+  // Touch-only players have no Escape key or mouse wheel; retain their exit control.
+  if (mode !== "aerial" && !mobileTouchOnly) return null;
 
   return (
     <div
@@ -69,11 +71,6 @@ export default function TopHud() {
           >
             RETURN TO TOWN VIEW
           </button>
-          {showDesktopWalkHelp ? (
-            <p className="rounded bg-black/70 px-3 py-1 text-xs text-white">
-              Move mouse to look around. Click canvas if mouse capture is blocked. Esc or wheel out returns to town view. WASD moves; Q/G use tools.
-            </p>
-          ) : null}
         </div>
       )}
     </div>
