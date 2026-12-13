@@ -52,7 +52,7 @@ export function enterStreetInFront(propertyId: string) {
 
   const state = useGameStore.getState();
   const entry: [number, number, number] = [x, townData.streetSpawn[1], spawnZ];
-  state.setSelectedId(propertyId);
+  state.setSelectedId(null);
   state.setStreetEntry(entry);
   state.setStreetEntryYaw(faceNorth ? Math.PI : 0);
   state.setMode("street");
