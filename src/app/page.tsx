@@ -74,7 +74,7 @@ export default function HomePage() {
       <MobileControls />
       <ProximityPrompt />
       <EconomyFooter />
-      <LegalLinks />
+      {mode === "aerial" ? <LegalLinks /> : null}
       <ModeFade />
     </main>
   );
