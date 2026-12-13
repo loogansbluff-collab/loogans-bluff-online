@@ -85,15 +85,15 @@ export function GarryHand({ side, plaid }: { side: -1 | 1; plaid: DataTexture })
   return (
     <group rotation={[-0.85, side * 0.12, side * -0.20]}>
       <mesh position={[0, -0.14, 0]} raycast={ignoreRaycast}>
-        <cylinderGeometry args={[0.055, 0.073, 0.28, 16]} />
-        <meshStandardMaterial color={GARRY_SKIN} roughness={0.88} />
+        <cylinderGeometry args={[0.061, 0.082, 0.28, 16]} />
+        <meshStandardMaterial map={plaid} roughness={0.95} />
       </mesh>
       <mesh position={[0, -0.29, 0]} raycast={ignoreRaycast}>
         <cylinderGeometry args={[0.079, 0.091, 0.30, 16]} />
         <meshStandardMaterial map={plaid} roughness={0.95} />
       </mesh>
-      <mesh position={[0, -0.14, 0]} raycast={ignoreRaycast}>
-        <cylinderGeometry args={[0.081, 0.081, 0.024, 16]} />
+      <mesh position={[0, -0.018, 0]} raycast={ignoreRaycast}>
+        <cylinderGeometry args={[0.063, 0.065, 0.025, 16]} />
         <meshStandardMaterial color="#286e38" roughness={0.95} />
       </mesh>
       <mesh position={[0, 0.022, 0]} scale={[1, 1, 0.9]} raycast={ignoreRaycast}>
