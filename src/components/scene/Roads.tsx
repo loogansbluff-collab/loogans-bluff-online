@@ -56,7 +56,7 @@ const surfaces = orderedRoads.flatMap(road => {
     id: road.id + "-" + index,
     position: [(part.minX + part.maxX) / 2, y, (part.minZ + part.maxZ) / 2] as [number, number, number],
     size: [part.maxX - part.minX, height, part.maxZ - part.minZ] as [number, number, number],
-    color: road.id.startsWith("LB-ALLEY-") ? "#b8b8b4" : "#5a4030",
+    color: road.id.startsWith("LB-ALLEY-") ? "#8b8d86" : "#5a4030",
   }));
 });
 
