@@ -46,8 +46,8 @@ function Arms({ visuals }: { visuals: CharacterVisuals }) {
       if (event.repeat || event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented) return;
       const target = event.target;
       if (target instanceof HTMLElement && (target.isContentEditable || target.closest("input,textarea,select,button,[role=dialog]"))) return;
-      const { mode, selectedId } = useGameStore.getState();
-      if ((mode !== "street" && mode !== "interior") || selectedId !== null || action.current) return;
+      const { mode } = useGameStore.getState();
+      if ((mode !== "street" && mode !== "interior") || action.current) return;
       if (event.isTrusted && !document.pointerLockElement) return;
       event.preventDefault();
       action.current = { side: event.code === "KeyQ" ? -1 : 1, elapsed: 0, impactSent: false };
@@ -126,7 +126,7 @@ export default function FirstPersonHands() {
       if (target instanceof HTMLElement && (target.isContentEditable || target.closest("input,textarea,select,button,[role=dialog]"))) return;
       const state = useGameStore.getState();
       if (state.mode !== "street" && state.mode !== "interior") return;
-      if (!document.pointerLockElement || state.selectedId !== null) return;
+      if (!document.pointerLockElement) return;
       event.preventDefault();
       state.setTestCharacter(event.code === "Digit1" ? "larry" : event.code === "Digit2" ? "barry" : "garry");
     };
