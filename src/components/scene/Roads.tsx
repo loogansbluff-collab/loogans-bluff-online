@@ -25,31 +25,54 @@ const SOUTH_PATH_SEGMENTS = SOUTH_PATH_POINTS.slice(0, -1).map(([x1, z1], index)
   };
 });
 
+// Subtract previously rendered street footprints, rather than stacking coplanar boxes.
+type Footprint = { minX: number; maxX: number; minZ: number; maxZ: number };
+function subtract(a: Footprint, b: Footprint): Footprint[] {
+  const x0 = Math.max(a.minX, b.minX), x1 = Math.min(a.maxX, b.maxX);
+  const z0 = Math.max(a.minZ, b.minZ), z1 = Math.min(a.maxZ, b.maxZ);
+  if (x0 >= x1 || z0 >= z1) return [a];
+  return [
+    { ...a, maxX: x0 },
+    { ...a, minX: x1 },
+    { minX: x0, maxX: x1, minZ: a.minZ, maxZ: z0 },
+    { minX: x0, maxX: x1, minZ: z1, maxZ: a.maxZ },
+  ].filter(r => r.maxX - r.minX > 0.0001 && r.maxZ - r.minZ > 0.0001);
+}
+
+const orderedRoads = [...townData.roads].sort((a, b) => {
+  const priority = (id: string) => id.startsWith("LB-ALLEY-") ? 2 : id.startsWith("LB-ROAD-NS-") || id.includes("OUTER-W") || id.includes("OUTER-E") ? 0 : 1;
+  return priority(a.id) - priority(b.id);
+});
+const occupied: Footprint[] = [];
+const surfaces = orderedRoads.flatMap(road => {
+  const [x, y, originalZ] = road.position;
+  const [width, height, originalDepth] = road.size;
+  const z = road.id === "LB-ROAD-NS-001" ? -3.5 : originalZ;
+  const depth = road.id === "LB-ROAD-NS-001" ? 85 : originalDepth;
+  const footprint = { minX: x - width / 2, maxX: x + width / 2, minZ: z - depth / 2, maxZ: z + depth / 2 };
+  const pieces = occupied.reduce<Footprint[]>((parts, previous) => parts.flatMap(part => subtract(part, previous)), [footprint]);
+  occupied.push(...pieces);
+  return pieces.map((part, index) => ({
+    id: road.id + "-" + index,
+    position: [(part.minX + part.maxX) / 2, y, (part.minZ + part.maxZ) / 2] as [number, number, number],
+    size: [part.maxX - part.minX, height, part.maxZ - part.minZ] as [number, number, number],
+    color: road.id.startsWith("LB-ALLEY-") ? "#b8b8b4" : "#5a4030",
+  }));
+});
+
 export default function Roads() {
   return (
     <group>
-      {townData.roads.map((road) => {
-        let [x, y, z] = road.position;
-        let [width, height, depth] = road.size;
-        const color = road.id.startsWith("LB-ALLEY-") ? "#4a3426" : "#5a4030";
-
-        if (road.id === "LB-ROAD-NS-001") {
-          z = -3.5;
-          depth = 85;
-        }
-
-        return (
-          <mesh key={road.id} position={[x, y, z]}>
-            <boxGeometry args={[width, height, depth]} />
-            <meshStandardMaterial color={color} />
-          </mesh>
-        );
-      })}
-
+      {surfaces.map(surface => (
+        <mesh key={surface.id} position={surface.position}>
+          <boxGeometry args={surface.size} />
+          <meshStandardMaterial color={surface.color} roughness={0.95} />
+        </mesh>
+      ))}
       {SOUTH_PATH_SEGMENTS.map((segment) => (
         <mesh key={segment.id} position={segment.position} rotation={[0, segment.rotation, 0]}>
           <boxGeometry args={segment.size} />
-          <meshStandardMaterial color="#4a3426" />
+          <meshStandardMaterial color="#4a3426" polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={1} />
         </mesh>
       ))}
     </group>
