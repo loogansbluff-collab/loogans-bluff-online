@@ -144,18 +144,6 @@ export default function MobileControls() {
             <button type="button" aria-label="Use left tool" className={actionButtonClass} onClick={() => fireKey("KeyQ", "keydown")}>LEFT</button>
             <button type="button" aria-label="Use right tool" className={actionButtonClass} onClick={() => fireKey("KeyG", "keydown")}>RIGHT</button>
           </div>
-          {mode === "street" && nearest ? (
-            <button
-              type="button"
-              onClick={() => {
-                fireKey("KeyE", "keydown");
-                fireKey("KeyE", "keyup");
-              }}
-              className={actionButtonClass}
-            >
-              INFO
-            </button>
-          ) : null}
 
           {canEnter ? (
             <button
