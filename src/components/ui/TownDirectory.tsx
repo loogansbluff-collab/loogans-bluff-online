@@ -70,28 +70,27 @@ export default function TownDirectory() {
   );
 
   const mobileTouchOnly = touchCapable && !keyboardActive;
-  const mobileCollapsed = mobileTouchOnly && !expanded;
 
   return (
     <aside
       className={
-        mobileCollapsed
-          ? "fixed bottom-4 right-3 z-20 w-auto rounded-xl border border-white/10 bg-slate-950/90 text-white shadow-2xl backdrop-blur-sm"
-          : "fixed bottom-4 right-4 z-20 w-[min(19rem,calc(100vw-2rem))] rounded-xl border border-white/10 bg-slate-950/90 text-white shadow-2xl backdrop-blur-sm"
+        expanded
+          ? "fixed bottom-6 right-4 z-20 w-[min(19rem,calc(100vw-2rem))] rounded-xl border border-white/10 bg-slate-950/90 text-white shadow-2xl backdrop-blur-sm"
+          : `fixed ${mobileTouchOnly ? "bottom-4 right-3" : "bottom-6 right-4"} z-20 w-auto`
       }
     >
       <button
         type="button"
         onClick={() => setExpanded((value) => !value)}
         className={
-          mobileCollapsed
-            ? "flex items-center justify-between gap-2 px-3 py-2 text-left text-xs font-semibold"
-            : "flex w-full items-center justify-between px-4 py-3 text-left text-sm font-semibold"
+          expanded
+            ? "flex w-full items-center justify-between px-4 py-3 text-left text-sm font-semibold"
+            : "rounded bg-slate-900/90 px-3 py-2 text-xs font-semibold text-white shadow-lg sm:px-4 sm:text-sm"
         }
         aria-expanded={expanded}
       >
-        <span>Town Directory</span>
-        <span className="text-slate-400">{expanded ? "−" : "+"}</span>
+        <span>TOWN DIRECTORY</span>
+        {expanded ? <span className="text-slate-400">−</span> : null}
       </button>
 
       {expanded ? (
