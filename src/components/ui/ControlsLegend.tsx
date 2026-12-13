@@ -49,7 +49,7 @@ export default function ControlsLegend() {
   } else if (mode === "interior") {
     controls = ["WASD move", "Mouse look", "R = leave shop", "Q = left tool", "G = right tool"];
   } else {
-    controls = ["WASD move", "Mouse look", "Esc = town view", "Wheel out = town view", "E inspect nearby property", "Q = left tool", "G = right tool"];
+    controls = ["WASD move", "Mouse look", "Esc = town view", "Wheel out = town view", "Q = left tool", "G = right tool"];
     const nearest = findNearestProperty(
       playerPosition,
       [...townData.buildings, ...townData.lots.filter((lot) => !isSouthTreeLotId(lot.id))],
