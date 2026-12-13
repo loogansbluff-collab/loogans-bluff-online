@@ -13,6 +13,7 @@ import EastLakeBridge from "@/components/scene/EastLakeBridge";
 import Building from "@/components/scene/Building";
 import Lot from "@/components/scene/Lot";
 import Roads from "@/components/scene/Roads";
+import MainStreetProps from "@/components/scene/MainStreetProps";
 import SouthTrees from "@/components/scene/SouthTrees";
 import PerimeterDecor from "@/components/scene/PerimeterDecor";
 import SpawnMarker from "@/components/scene/SpawnMarker";
@@ -55,6 +56,7 @@ function TownScene() {
       <EastLake />
       <EastLakeBridge />
       <Roads />
+      <MainStreetProps />
       <SouthTrees />
       <PerimeterDecor />
       <SpawnMarker />
