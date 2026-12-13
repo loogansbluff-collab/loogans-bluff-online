@@ -7,7 +7,6 @@ import { enterInterior } from "@/lib/enterInterior";
 import { findNearestProperty } from "@/lib/proximity";
 import { isSouthTreeLotId } from "@/lib/southDecor";
 import { useGameStore } from "@/state/gameStore";
-import BuildingPanel from "@/components/ui/BuildingPanel";
 import TopHud from "@/components/ui/TopHud";
 import ModeFade from "@/components/ui/ModeFade";
 import TitleChrome from "@/components/ui/TitleChrome";
@@ -31,8 +30,6 @@ const PROXIMITY_RANGE = 4.5;
 export default function HomePage() {
   const mode = useGameStore((state) => state.mode);
   const playerPosition = useGameStore((state) => state.playerPosition);
-  const selectedId = useGameStore((state) => state.selectedId);
-  const setSelectedId = useGameStore((state) => state.setSelectedId);
 
   useEffect(() => {
     if (mode === "street") void import("@/components/interior/InteriorCanvas").catch(() => {});
@@ -40,7 +37,7 @@ export default function HomePage() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (mode !== "street" || (event.code !== "KeyE" && event.code !== "KeyF")) return;
+      if (mode !== "street" || event.code !== "KeyF") return;
 
       const target = event.target;
       if (
@@ -60,17 +57,12 @@ export default function HomePage() {
 
       if (!nearest) return;
 
-      if (event.code === "KeyF") {
-        enterInterior(nearest.id);
-        return;
-      }
-
-      setSelectedId(selectedId === nearest.id ? null : nearest.id);
+      enterInterior(nearest.id);
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mode, playerPosition, selectedId, setSelectedId]);
+  }, [mode, playerPosition]);
 
   return (
     <main id="loogans-game-root" className="h-screen w-screen overflow-hidden bg-slate-950">
@@ -81,7 +73,6 @@ export default function HomePage() {
       <ControlsLegend />
       <MobileControls />
       <ProximityPrompt />
-      {mode !== "interior" ? <BuildingPanel /> : null}
       <EconomyFooter />
       <LegalLinks />
       <ModeFade />
