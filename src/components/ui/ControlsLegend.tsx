@@ -15,9 +15,9 @@ export default function ControlsLegend() {
 
   return (
     <Link href="/how-to-play" className={touchOnly
-      ? "fixed bottom-14 left-3 z-20 rounded-xl border border-white/10 bg-slate-950/90 px-3 py-2 text-xs font-semibold text-white shadow-2xl backdrop-blur-sm hover:bg-slate-800"
-      : "fixed bottom-4 left-4 z-20 block w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-white/10 bg-slate-950/90 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-300 shadow-2xl backdrop-blur-sm hover:text-white"}>
-      How to Play
+      ? "fixed bottom-14 left-3 z-20 rounded bg-slate-900/90 px-3 py-2 text-xs font-semibold text-white shadow-lg sm:px-4 sm:text-sm"
+      : "fixed bottom-6 left-4 z-20 rounded bg-slate-900/90 px-3 py-2 text-xs font-semibold text-white shadow-lg sm:px-4 sm:text-sm"}>
+      HOW TO PLAY
     </Link>
   );
 }
