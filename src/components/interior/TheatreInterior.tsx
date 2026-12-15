@@ -74,7 +74,7 @@ function Sign({ title, p, width, reverse = false, screen = false }: {
       c.fillRect(355,492,570,3);
       c.font = "bold 36px sans-serif";
       c.fillStyle = "#ffeac9";
-      c.fillText("COMING SOON",640,562);
+      c.fillText("WALK UP TO CHOOSE",640,562);
     }
     c.font = screen ? "bold 148px Georgia, serif" : "bold 165px Arial, sans-serif";
     c.fillText(title,640,screen ? 310 : 128,1120);

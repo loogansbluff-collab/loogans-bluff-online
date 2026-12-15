@@ -30,6 +30,7 @@ export function NewInteriorControls({ blocked }: { blocked?: (x: number, z: numb
     camera.lookAt(0, EYE_HEIGHT, -ROOM_HALF_DEPTH);
 
     const onKeyDown = (event: KeyboardEvent) => {
+      if (blocked && document.getElementById("theatre-menu")) return;
       if (MOVE_KEYS.has(event.code)) {
         pressedKeys.current.add(event.code);
         return;
@@ -64,6 +65,10 @@ export function NewInteriorControls({ blocked }: { blocked?: (x: number, z: numb
   }, [camera]);
 
   useFrame((_, delta) => {
+    if (blocked && document.getElementById("theatre-menu")) {
+      pressedKeys.current.clear();
+      return;
+    }
     camera.getWorldDirection(forward.current);
     forward.current.y = 0;
 

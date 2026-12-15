@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import { ScreenTrigger, TheatreMenu } from "./TheatreMenu";
 import TheatreInterior from "./TheatreInterior";
 import FirstPersonHands from "@/components/scene/FirstPersonHands";
 import { Canvas } from "@react-three/fiber";
@@ -18,12 +20,14 @@ const INTERIOR_CAMERA: [number, number, number] = [0, 1.7, 3.5];
 
 export default function InteriorCanvas() {
   const interiorId = useGameStore((state) => state.interiorId);
+  const [watching, setWatching] = useState(false);
   const isProtected = isProtectedInteriorId(interiorId);
   const isAquatics = interiorId === "LB-COMMUNITY-001";
   const isTavern = interiorId === "LB-TAVERN-001";
   const isGas = interiorId === "LB-GAS-001";
 
   return (
+    <>
     <Canvas
       camera={{ position: INTERIOR_CAMERA, fov: 70, near: 0.1, far: 100 }}
       style={{ width: "100%", height: "100%" }}
@@ -32,6 +36,7 @@ export default function InteriorCanvas() {
       {interiorId === "LB-THEATER-001" ? (
         <>
           <TheatreInterior />
+          <ScreenTrigger watching={watching} setWatching={setWatching} />
           <InteriorTouchLook />
         </>
       ) : isProtected ? (
@@ -54,7 +59,9 @@ export default function InteriorCanvas() {
           <InteriorFixtures />
         </>
       )}
-      <FirstPersonHands />
+      {!watching && <FirstPersonHands />}
     </Canvas>
+    {watching && <TheatreMenu close={() => setWatching(false)} />}
+    </>
   );
 }
