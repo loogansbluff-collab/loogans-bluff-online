@@ -6,7 +6,6 @@ import { CanvasTexture, MathUtils, SRGBColorSpace, type Group } from "three";
 import type { BuildingData, Vec3 } from "@/data/town";
 import type { AutomaticDoorSpec } from "@/lib/automaticDoors";
 import { useGameStore } from "@/state/gameStore";
-import DoorwayMessage from "../DoorwayMessage";
 
 const brass = "#f3b94e";
 const wine = "#911331";
@@ -92,7 +91,6 @@ export default function Theatre({ building, door }: { building: BuildingData; do
     <Block at={[0, height, 0]} size={[width + 0.12, 0.14, depth + 0.12]} color={ink} />
     <group position={[0, 0, depth / 2]}>
       <Block at={[0, 1.3, 0.025]} size={[door.width, door.height, 0.05]} color={ink} />
-      <DoorwayMessage kind="entrance" position={[0, 1.6, 0.06]} rotation={[0, 0, 0]} width={1.16} />
       <Block at={[0, 3.27, 0.45]} size={[width + 0.06, 1.52, 0.9]} color={brass} />
       <Marquee title={building.name} width={width} />
       {[-1, 1].map(side => <group key={side}>
