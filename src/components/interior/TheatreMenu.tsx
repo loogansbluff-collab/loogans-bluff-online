@@ -1,5 +1,6 @@
 "use client";
 
+import PlaylistPlayer from "./PlaylistPlayer";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
 import { exitThroughAutomaticDoor } from "@/lib/automaticDoors";
@@ -29,7 +30,6 @@ export function ScreenTrigger({ watching, setWatching }: {
 
 export function TheatreMenu({ close }: { close: () => void }) {
   const [show, select] = useState<typeof shows[number] | null>(null);
-  const [single, setSingle] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const el = dialog.current!;
@@ -46,28 +46,13 @@ export function TheatreMenu({ close }: { close: () => void }) {
   function back() {
     if (show) {
       select(null);
-      setSingle(false);
     } else resume();
   }
   return <dialog ref={dialog} id="theatre-menu" aria-label="Loogans TV Theatre"
     onCancel={event => { event.preventDefault(); back(); }}
-    className="m-auto max-h-[96dvh] w-[94vw] max-w-4xl overflow-auto rounded-xl border-2 border-amber-400 bg-slate-950 p-4 text-center text-white backdrop:bg-black/75">
+    className="m-auto max-h-[96dvh] w-[94vw] max-w-6xl overflow-auto rounded-xl border-2 border-amber-400 bg-slate-950 p-4 text-center text-white backdrop:bg-black/75">
     <header className="mb-4 text-xl font-bold tracking-widest text-amber-300">★ LOOGANS TV THEATRE ★</header>
-    {show ? <>
-      <h2 className="mb-2 font-bold">{show.title}</h2>
-      <iframe key={single ? show.first : show.id} title={show.title}
-        className="aspect-video min-h-[200px] w-full border-0"
-        src={single ? "https://www.youtube.com/embed/" + show.first :
-          "https://www.youtube.com/embed/videoseries?list=" + show.id}
-        referrerPolicy="strict-origin-when-cross-origin"
-        allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
-      <p className="my-3 text-sm">{single ? "Press Play for this video." :
-        "Press Play to start the playlist or use the player’s playlist menu to pick an episode."}</p>
-      <div className="flex flex-wrap justify-center gap-4 text-amber-200">
-        <a href={"https://www.youtube.com/playlist?list=" + show.id} target="_blank" rel="noopener">Open playlist on YouTube ↗</a>
-        <button onClick={() => setSingle(!single)}>{single ? "Show playlist" : "Try first video only"}</button>
-      </div>
-    </> : <>
+    {show ? <PlaylistPlayer key={show.id} show={show} /> : <>
       <p className="mb-4 text-sm uppercase tracking-widest">Now showing · Free admission</p>
       <div className="grid gap-3 sm:grid-cols-2">
         {shows.map(item => <button key={item.id} style={{ backgroundColor: item.color }}
