@@ -1,5 +1,6 @@
 import { townData } from "@/data/town";
 import { useGameStore } from "@/state/gameStore";
+import { enterStreetInFront } from "@/lib/enterBuildingStreet";
 import { enterInterior, isInteriorShopId } from "@/lib/enterInterior";
 
 export type AutomaticDoorSpec = { id: string; x: number; z: number; direction: 1 | -1; width: number; height: number; unit?: number };
@@ -126,6 +127,8 @@ export function exitThroughAutomaticDoor() {
   const door = enteredDoor?.id === state.interiorId ? enteredDoor : automaticDoors.find(d => d.id === state.interiorId);
   if (!door) return false;
   enteredDoor = null;
+  // Reuse the directory approach so repeat visits start centred and facing the screen entrance.
+  if (door.id === "LB-THEATER-001") return enterStreetInFront(door.id);
   state.setSelectedId(null);
   state.setInteriorId(null);
   state.setStreetEntry([door.x, townData.streetSpawn[1], door.z + door.direction * 1.6]);

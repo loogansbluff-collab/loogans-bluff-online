@@ -103,7 +103,8 @@ export default function StreetControls() {
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (MOVE_KEYS.has(event.code)) {
-        pressedKeys.current.add(event.code);
+        // A key held across an interior exit must be released before it moves us again.
+        if (!event.repeat) pressedKeys.current.add(event.code);
         return;
       }
 
