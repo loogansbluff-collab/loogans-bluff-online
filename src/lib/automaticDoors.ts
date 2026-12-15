@@ -85,6 +85,9 @@ export function standardDoorX(width: number) {
 export const automaticDoors: AutomaticDoorSpec[] = townData.buildings.filter(b => (MAIN_STREET.has(b.id) || STANDARD_BUSINESSES.has(b.id)) && isInteriorShopId(b.id)).map(b => {
   const main = MAIN_STREET.has(b.id);
   const direction: 1 | -1 = main || !rowFacesNorth(b.position[2]) ? 1 : -1;
+  if (b.id === "LB-THEATER-001") {
+    return { id: b.id, x: b.position[0], z: b.position[2] + direction * b.size[2] / 2, direction, width: 1.9, height: 2.3 };
+  }
   return { id: b.id, x: b.position[0] + (main ? 0 : direction * standardDoorX(b.size[0])), z: b.position[2] + direction * b.size[2] / 2, direction, width: main ? 1.1 : 0.92, height: 2.3 };
 });
 export const MOTEL_UNIT_XS = [-4.66, -2.66, -0.66, 1.34, 3.34, 5.34] as const;
