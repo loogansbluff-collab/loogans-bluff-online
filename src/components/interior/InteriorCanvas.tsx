@@ -1,5 +1,6 @@
 "use client";
 
+import TheatreInterior from "./TheatreInterior";
 import FirstPersonHands from "@/components/scene/FirstPersonHands";
 import { Canvas } from "@react-three/fiber";
 import AquaticsInterior from "@/components/interior/AquaticsInterior";
@@ -28,7 +29,12 @@ export default function InteriorCanvas() {
       style={{ width: "100%", height: "100%" }}
     >
       <color attach="background" args={[isProtected ? "#111827" : "#202938"]} />
-      {isProtected ? (
+      {interiorId === "LB-THEATER-001" ? (
+        <>
+          <TheatreInterior />
+          <InteriorTouchLook />
+        </>
+      ) : isProtected ? (
         <>
           <ShopInterior />
           <InteriorTouchLook />

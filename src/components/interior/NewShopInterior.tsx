@@ -18,7 +18,7 @@ const ROOM_HEIGHT = 4;
 const CEILING_Y = 4.05;
 const MOVE_KEYS = new Set(["KeyW", "KeyA", "KeyS", "KeyD"]);
 
-function NewInteriorControls() {
+export function NewInteriorControls({ blocked }: { blocked?: (x: number, z: number) => boolean }) {
   const { camera } = useThree();
   const pressedKeys = useRef(new Set<string>());
   const forward = useRef(new Vector3());
@@ -78,10 +78,10 @@ function NewInteriorControls() {
       if (pressedKeys.current.has("KeyA")) movement.current.sub(right.current);
 
       if (movement.current.lengthSq() > 0) {
-        movement.current.normalize().multiplyScalar(SPEED * delta);
+        movement.current.normalize().multiplyScalar(SPEED * (blocked ? Math.min(delta, 0.1) : delta));
         if (tryAutomaticExit(camera.position.x, camera.position.z, movement.current.x, movement.current.z, ROOM_HALF_DEPTH, PLAYER_RADIUS)) return;
-        camera.position.x += movement.current.x;
-        camera.position.z += movement.current.z;
+        if (!blocked?.(camera.position.x + movement.current.x, camera.position.z)) camera.position.x += movement.current.x;
+        if (!blocked?.(camera.position.x, camera.position.z + movement.current.z)) camera.position.z += movement.current.z;
       }
     }
 
