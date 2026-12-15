@@ -57,7 +57,16 @@ const BUSINESS_OVERRIDES: Record<string, Pick<BuildingData, "name" | "type" | "d
   "LB-HOME-004": { name: "Loogans Motel", type: "business", description: "Rooms by the night, towels by negotiation." },
 };
 
+export const bluffTunes: BuildingData = {
+  id: "LB-TUNES-001", name: "Bluff Tunes", type: "business", status: "coming_soon", owner: null,
+  position: [47, 0, -157], size: [12, 7, 18], color: "#171733",
+  description: "Independent music on the lake. Your music. Our stage. Free admission.",
+};
+export const tunesFront = bluffTunes.position[0] - bluffTunes.size[0] / 2;
+export const tunesDoorWidth = 2.6;
+
 const NORTH_EXPANSION_BUILDINGS: BuildingData[] = [
+  bluffTunes,
   { id: "LB-GROCERY-001", name: "Grocery Store", type: "business", status: "coming_soon", owner: null, position: [-25, 0, -11.8], size: [5.8, 4.6, 6.4], color: "#6b7f5a", description: "Future grocery store." },
   { id: "LB-PHARMACY-001", name: "Pharmacy", type: "business", status: "coming_soon", owner: null, position: [-15, 0, -12.4], size: [4.5, 3.8, 5.2], color: "#6b8295", description: "Future pharmacy." },
   { id: "LB-FIREHALL-001", name: "Fire Hall", type: "business", status: "coming_soon", owner: null, position: [-5, 0, -11.9], size: [5.6, 4.5, 6.2], color: "#8b4b42", description: "Future fire hall." },

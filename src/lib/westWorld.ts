@@ -3,7 +3,7 @@ import { CatmullRomCurve3, Vector3 } from "three";
 export const WEST_GROUND_MIN_X = -260;
 export const WEST_GROUND_MAX_X = -198;
 export const WEST_AERIAL_MIN_X = -112;
-export const EAST_AERIAL_MAX_X = 36;
+export const EAST_AERIAL_MAX_X = 53;
 export const WEST_WALK_MIN_X = -259;
 export const EAST_WALK_MAX_X = 197;
 export const NORTH_SOUTH_WALK_LIMIT = 197;
