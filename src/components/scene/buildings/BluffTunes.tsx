@@ -64,7 +64,7 @@ function Panel({ kind, p, w, h, yaw = 0 }: { kind: Art; p: Vec3; w: number; h: n
         c.fillRect(i*W/120,(stage ? 1-a : 0.43-a/2)*H,7,a*H);
       }
       label("BLUFF TUNES",stage ? 0.34 : 0.4,stage ? 182 : H*0.62,"#f9f7ff");
-      label("YOUR MUSIC. OUR STAGE.",stage ? 0.56 : 0.81,stage ? 62 : H*0.19,blue);
+      label(stage ? "WALK UP TO CHOOSE AN ARTIST" : "YOUR MUSIC. OUR STAGE.",stage ? 0.56 : 0.81,stage ? 62 : H*0.19,blue);
     }
     const texture = new CanvasTexture(canvas);
     texture.colorSpace = SRGBColorSpace;

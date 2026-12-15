@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react";
 type Player = {
   getPlaylist(): string[] | null;
   getPlaylistIndex(): number;
+  setShuffle(enabled: boolean): void;
+  nextVideo(): void;
   playVideoAt(index: number): void;
 };
 type Api = { Player: new (frame: HTMLIFrameElement, options: {
@@ -38,7 +40,7 @@ function parseFeed(xml: string) {
   })).filter(item => /^[\w-]{11}$/.test(item.id));
 }
 
-function EpisodeTitle({ id, title, number }: Episode & { number: number }) {
+function EpisodeTitle({ id, title, number, music }: Episode & { number: number; music: boolean }) {
   const [extra, setExtra] = useState("");
   useEffect(() => {
     if (title) return;
@@ -50,10 +52,10 @@ function EpisodeTitle({ id, title, number }: Episode & { number: number }) {
     }).catch(() => {});
     return () => controller.abort();
   }, [id, title]);
-  return <span className="line-clamp-3">{title || extra || "Episode " + number}</span>;
+  return <span className="line-clamp-3">{title || extra || (music ? "Track " : "Episode ") + number}</span>;
 }
 
-export default function PlaylistPlayer({ show }: { show: { title: string; id: string; first: string } }) {
+export default function PlaylistPlayer({ show, music = false }: { music?: boolean; show: { title: string; id: string; first: string } }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const player = useRef<Player | null>(null);
   const [feed, setFeed] = useState<Episode[]>([]);
@@ -108,22 +110,32 @@ export default function PlaylistPlayer({ show }: { show: { title: string; id: st
   const src = "https://www.youtube.com/embed/videoseries?list=" + show.id +
     "&enablejsapi=1&origin=" + encodeURIComponent(window.location.origin) +
     (start.version ? "&index=" + start.index + "&autoplay=1" : "");
+  function shuffle() {
+    const p = player.current;
+    if (p?.getPlaylist?.()?.length && p.setShuffle) {
+      p.setShuffle(true);
+      p.nextVideo();
+    } else {
+      play((index + 1 + Math.floor(Math.random() * (list.length - 1))) % list.length);
+    }
+  }
   const button = "rounded-md bg-slate-800 px-3 py-2 text-sm hover:bg-slate-700 disabled:opacity-40";
-  return <>
+  return <div className={music ? "[&_.text-amber-200]:text-cyan-200 [&_.bg-amber-300]:bg-cyan-300 [&_.border-amber-300]:border-pink-400" : ""}>
     <div className="grid gap-3 md:grid-cols-[minmax(0,3fr)_minmax(240px,1fr)]">
       <div>
         <iframe key={single ? "single" : start.version} ref={frame} title={show.title}
-          className="aspect-video min-h-[200px] w-full border-0 bg-black"
+          className={"aspect-video min-h-[200px] w-full border-0 bg-black " + (music ? "md:max-h-[57dvh]" : "")}
           src={single ? "https://www.youtube.com/embed/" + show.first : src}
           referrerPolicy="strict-origin-when-cross-origin"
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
         {!single && <div className="mt-3 flex flex-wrap justify-center gap-2">
           <button className={button} disabled={!list.length || index <= 0} onClick={() => play(index-1)}>‹ Previous</button>
-          <button className="rounded-md bg-amber-300 px-4 py-2 text-sm font-bold text-slate-950 disabled:opacity-40" disabled={!list.length} onClick={() => play(0)}>▶ Play all</button>
+          <button className="rounded-md bg-amber-300 px-4 py-2 text-sm font-bold text-slate-950 disabled:opacity-40" disabled={!list.length} onClick={() => { if (music) player.current?.setShuffle?.(false); play(0); }}>▶ Play all</button>
           <button className={button} disabled={index+1 >= list.length} onClick={() => play(index+1)}>Next ›</button>
+          {music && <button className={button} disabled={list.length < 2} onClick={shuffle}>Shuffle</button>}
         </div>}
       </div>
-      <section aria-label="Episode selection" className="relative flex min-h-0 flex-col overflow-hidden rounded-lg bg-slate-900 text-left">
+      <section aria-label={music ? "Track selection" : "Episode selection"} className="relative flex min-h-0 flex-col overflow-hidden rounded-lg bg-slate-900 text-left">
         <h2 className="border-b border-slate-700 px-3 py-2 font-bold text-amber-200">{show.title}</h2>
         <div className="max-h-[32dvh] overflow-y-auto md:absolute md:inset-x-0 md:bottom-0 md:top-10 md:max-h-none">
           {single ? <button className="p-3" onClick={() => setSingle(false)}>← Show playlist</button> :
@@ -135,16 +147,16 @@ export default function PlaylistPlayer({ show }: { show: { title: string; id: st
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img alt="" loading="lazy" width="88" height="50" onError={event => { event.currentTarget.style.visibility = "hidden"; }} className="aspect-video w-[34%] shrink-0 rounded object-cover"
                   src={"https://i.ytimg.com/vi/" + episode.id + "/mqdefault.jpg"} />
-                <EpisodeTitle {...episode} number={i+1} />
-              </button>) : <p className="p-3 text-sm">{loading ? "Loading episodes…" : "Press Play in the YouTube player to load episodes."}</p>}
+                <EpisodeTitle {...episode} number={i+1} music={music} />
+              </button>) : <p className="p-3 text-sm">{loading ? "Loading playlist…" : "Press Play in the YouTube player to load the list."}</p>}
         </div>
       </section>
     </div>
     <p className="my-3 text-sm">{single ? "Press Play for this video." : list.length ?
-      "Press Play to watch all episodes or select an individual episode from the list." : "You can still play the playlist above."}</p>
+      music ? "Press Play to listen in order or select a track from the list." : "Press Play to watch all episodes or select an individual episode from the list." : "You can still play the playlist above."}</p>
     <div className="flex flex-wrap justify-center gap-4 text-amber-200">
       <a href={"https://www.youtube.com/playlist?list=" + show.id} target="_blank" rel="noopener">Open playlist on YouTube ↗</a>
       <button onClick={() => { setIndex(0); setStart({index:0,version:0}); setSingle(!single); }}>{single ? "Show playlist" : "Try first video only"}</button>
     </div>
-  </>;
+  </div>;
 }

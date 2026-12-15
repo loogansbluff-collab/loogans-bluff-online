@@ -1,8 +1,9 @@
+import { artists } from "@/data/tunes";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
   const id = request.nextUrl.searchParams.get("list");
-  if (id !== "PLQWjTluXwSFk" && id !== "PLQhrM0wiN4Vk") {
+  if (id !== "PLQWjTluXwSFk" && id !== "PLQhrM0wiN4Vk" && !artists.some(a => a.id === id)) {
     return new NextResponse(null, { status: 400 });
   }
   try {

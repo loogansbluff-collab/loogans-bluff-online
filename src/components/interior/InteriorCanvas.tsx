@@ -1,5 +1,6 @@
 "use client";
 
+import TunesMenu from "./TunesMenu";
 import { useState } from "react";
 import { ScreenTrigger, TheatreMenu } from "./TheatreMenu";
 import { TunesStage } from "../scene/buildings/BluffTunes";
@@ -40,6 +41,7 @@ export default function InteriorCanvas() {
           <NewInteriorControls blocked={(x, z) => z < -4.15 || (z < -3.4 && Math.abs(x) > 3.7)} />
           <InteriorTouchLook />
           <TunesStage />
+          <ScreenTrigger watching={watching} setWatching={setWatching} />
         </>
       ) : interiorId === "LB-THEATER-001" ? (
         <>
@@ -69,7 +71,9 @@ export default function InteriorCanvas() {
       )}
       {!watching && <FirstPersonHands />}
     </Canvas>
-    {watching && <TheatreMenu close={() => setWatching(false)} />}
+    {watching && (interiorId === "LB-TUNES-001"
+      ? <TunesMenu close={() => setWatching(false)} />
+      : <TheatreMenu close={() => setWatching(false)} />)}
     </>
   );
 }
