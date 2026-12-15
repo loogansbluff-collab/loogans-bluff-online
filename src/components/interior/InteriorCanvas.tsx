@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { ScreenTrigger, TheatreMenu } from "./TheatreMenu";
+import { TunesStage } from "../scene/buildings/BluffTunes";
+import { NewInteriorControls } from "./NewShopInterior";
 import TheatreInterior from "./TheatreInterior";
 import FirstPersonHands from "@/components/scene/FirstPersonHands";
 import { Canvas } from "@react-three/fiber";
@@ -33,7 +35,13 @@ export default function InteriorCanvas() {
       style={{ width: "100%", height: "100%" }}
     >
       <color attach="background" args={[isProtected ? "#111827" : "#202938"]} />
-      {interiorId === "LB-THEATER-001" ? (
+      {interiorId === "LB-TUNES-001" ? (
+        <>
+          <NewInteriorControls blocked={(x, z) => z < -4.15 || (z < -3.4 && Math.abs(x) > 3.7)} />
+          <InteriorTouchLook />
+          <TunesStage />
+        </>
+      ) : interiorId === "LB-THEATER-001" ? (
         <>
           <TheatreInterior />
           <ScreenTrigger watching={watching} setWatching={setWatching} />

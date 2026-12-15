@@ -4,6 +4,7 @@ import { enterStreetInFront } from "@/lib/enterBuildingStreet";
 import { useGameStore } from "@/state/gameStore";
 
 export const INTERIOR_SHOP_IDS = new Set<string>([
+  "LB-TUNES-001",
   "LB-BARBER-001",
   "LB-LIQUOR-001",
   "LB-HARDWARE-001",

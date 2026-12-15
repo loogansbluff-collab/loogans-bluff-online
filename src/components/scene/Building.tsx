@@ -2,7 +2,8 @@
 
 import type { ThreeEvent } from "@react-three/fiber";
 import { useRef } from "react";
-import type { BuildingData } from "@/data/town";
+import BluffTunes from "./buildings/BluffTunes";
+import { bluffTunes, type BuildingData } from "@/data/town";
 import { enterStreetInFront } from "@/lib/enterBuildingStreet";
 import { useGameStore } from "@/state/gameStore";
 import DoorWalkway from "@/components/scene/DoorWalkway";
@@ -110,6 +111,10 @@ export default function Building({ building }: { building: BuildingData }) {
     start.current = null;
     if (distance <= 5 && mode === "aerial") enterStreetInFront(building.id);
   };
+
+  if (building.id === bluffTunes.id) return (
+    <group onPointerDown={onPointerDown} onPointerUp={onPointerUp}><BluffTunes /></group>
+  );
 
   return (
     <group>
