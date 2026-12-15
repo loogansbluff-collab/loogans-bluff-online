@@ -1,4 +1,4 @@
-import { townData } from "@/data/town";
+import { bluffTunes, townData, tunesDoorWidth, tunesFront } from "@/data/town";
 import { useGameStore } from "@/state/gameStore";
 import { enterStreetInFront } from "@/lib/enterBuildingStreet";
 import { enterInterior, isInteriorShopId } from "@/lib/enterInterior";
@@ -108,6 +108,12 @@ if (aquatics) automaticDoors.push({
 });
 let enteredDoor: AutomaticDoorSpec | null = null;
 export function tryAutomaticEntry(x: number, z: number, dx: number, dz: number) {
+  // The lakeside venue faces west, unlike the north/south storefronts.
+  if (dx > 0 && x <= tunesFront - 0.39 && x + dx >= tunesFront - 0.75 &&
+      Math.abs(z + dz - bluffTunes.position[2]) <= tunesDoorWidth / 2) {
+    enteredDoor = null;
+    return enterInterior(bluffTunes.id);
+  }
   for (const door of automaticDoors) {
     const distance = (z - door.z) * door.direction;
     const nextDistance = (z + dz - door.z) * door.direction;
@@ -124,6 +130,7 @@ export function tryAutomaticExit(x: number, z: number, dx: number, dz: number, h
 export function exitThroughAutomaticDoor() {
   const state = useGameStore.getState();
   if (state.mode !== "interior") return false;
+  if (state.interiorId === bluffTunes.id) return enterStreetInFront(bluffTunes.id);
   const door = enteredDoor?.id === state.interiorId ? enteredDoor : automaticDoors.find(d => d.id === state.interiorId);
   if (!door) return false;
   enteredDoor = null;

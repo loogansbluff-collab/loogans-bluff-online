@@ -1,6 +1,6 @@
 "use client";
 
-import { townData } from "@/data/town";
+import { bluffTunes, townData, tunesFront } from "@/data/town";
 import { isSouthTreeLotId } from "@/lib/southDecor";
 import { useGameStore } from "@/state/gameStore";
 
@@ -51,10 +51,13 @@ export function enterStreetInFront(propertyId: string) {
   }
 
   const state = useGameStore.getState();
-  const entry: [number, number, number] = [x, townData.streetSpawn[1], spawnZ];
+  const tunes = propertyId === bluffTunes.id;
+  const entry: [number, number, number] = tunes
+    ? [tunesFront - 8.5, townData.streetSpawn[1], z]
+    : [x, townData.streetSpawn[1], spawnZ];
   state.setSelectedId(null);
   state.setStreetEntry(entry);
-  state.setStreetEntryYaw(faceNorth ? Math.PI : 0);
+  state.setStreetEntryYaw(tunes ? -Math.PI / 2 : faceNorth ? Math.PI : 0);
   state.setMode("street");
   return true;
 }
