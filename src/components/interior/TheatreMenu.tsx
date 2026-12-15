@@ -2,6 +2,7 @@
 
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
+import { exitThroughAutomaticDoor } from "@/lib/automaticDoors";
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
 
 const shows = [
@@ -39,6 +40,7 @@ export function TheatreMenu({ close }: { close: () => void }) {
     const el = dialog.current!;
     el.close();
     close();
+    exitThroughAutomaticDoor();
     if (!window.matchMedia("(pointer: coarse)").matches) requestGameMouseLock();
   }
   function back() {
