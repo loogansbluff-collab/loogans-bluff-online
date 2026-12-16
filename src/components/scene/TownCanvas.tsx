@@ -6,6 +6,7 @@ import { PerspectiveCamera } from "three";
 import { townData } from "@/data/town";
 import { isSouthTreeLotId } from "@/lib/southDecor";
 import { useGameStore } from "@/state/gameStore";
+import DaySky from "@/components/scene/DaySky";
 import Ground from "@/components/scene/Ground";
 import WestWorld from "@/components/scene/WestWorld";
 import EastLake from "@/components/scene/EastLake";
@@ -47,7 +48,7 @@ function TownScene() {
 
   return (
     <>
-      <color attach="background" args={["#1b2430"]} />
+      <DaySky />
       <ambientLight intensity={0.8} />
       <directionalLight position={[20, 30, 10]} intensity={1} />
 
