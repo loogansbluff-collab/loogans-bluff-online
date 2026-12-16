@@ -2,6 +2,7 @@
 
 import { enterInterior } from "@/lib/enterInterior";
 import { tryAutomaticEntry } from "@/lib/automaticDoors";
+import { requestGameMouseLock } from "@/lib/gameMouseLock";
 import GameMouseLook from "@/components/scene/GameMouseLook";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
@@ -101,8 +102,18 @@ export default function StreetControls() {
       setMode("aerial");
     };
 
+    let resumeMouse = false;
+    // Capture before the billboard's document listener. The first click back
+    // belongs to the game even if the cursor is still over the sign.
+    const resumeFromSponsor = (event: MouseEvent) => {
+      if (!resumeMouse || event.button !== 0 || event.target !== gl.domElement) return;
+      event.stopImmediatePropagation();
+      requestGameMouseLock();
+    };
+
     const onKeyDown = (event: KeyboardEvent) => {
       if (MOVE_KEYS.has(event.code)) {
+        if (resumeMouse && event.isTrusted && !event.repeat) requestGameMouseLock();
         // A key held across an interior exit must be released before it moves us again.
         if (!event.repeat) pressedKeys.current.add(event.code);
         return;
@@ -119,14 +130,20 @@ export default function StreetControls() {
     };
 
     // Opening a sponsor page releases pointer lock without leaving Walk Around.
-    const onBillboard = () => {
+    const resetInput = () => {
       pressedKeys.current.clear();
+      touchLook.current = null;
+    };
+    const onBillboard = () => {
+      resetInput();
+      resumeMouse = Boolean(document.pointerLockElement);
       wasPointerLocked.current = false;
       if (document.pointerLockElement) document.exitPointerLock();
     };
 
     const onPointerLockChange = () => {
       const locked = Boolean(document.pointerLockElement);
+      if (locked) resumeMouse = false;
       if (wasPointerLocked.current && !locked && useGameStore.getState().mode === "street") returnToAerial();
       wasPointerLocked.current = locked;
     };
@@ -167,6 +184,8 @@ export default function StreetControls() {
       touchLook.current = null;
     };
 
+    window.addEventListener("click", resumeFromSponsor, true);
+    window.addEventListener("blur", resetInput);
     window.addEventListener("loogans-billboard-open", onBillboard);
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
@@ -179,6 +198,8 @@ export default function StreetControls() {
     canvas.addEventListener("touchcancel", clearTouchLook);
 
     return () => {
+      window.removeEventListener("click", resumeFromSponsor, true);
+      window.removeEventListener("blur", resetInput);
       window.removeEventListener("loogans-billboard-open", onBillboard);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
