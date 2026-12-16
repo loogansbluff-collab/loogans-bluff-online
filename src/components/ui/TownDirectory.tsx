@@ -48,7 +48,7 @@ export default function TownDirectory() {
         .filter((item) => {
           const directoryName = getDirectoryBuildingName(item.id, item.name).toLowerCase();
           const directoryId = getDirectoryBuildingId(item.id).toLowerCase();
-          return !normalizedFilter || directoryName.includes(normalizedFilter) || directoryId.includes(normalizedFilter);
+          return (item.id === "LB-THEATER-001" && "movie theater".includes(normalizedFilter)) || !normalizedFilter || directoryName.includes(normalizedFilter) || directoryId.includes(normalizedFilter);
         })
         .sort((a, b) =>
           getDirectoryBuildingName(a.id, a.name).localeCompare(getDirectoryBuildingName(b.id, b.name), undefined, {
@@ -99,7 +99,7 @@ export default function TownDirectory() {
             type="text"
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
-            placeholder="Filter name or ID"
+            placeholder="Search by name or ID"
             className="mb-3 w-full rounded border border-white/10 bg-black/30 px-3 py-2 text-xs text-white outline-none placeholder:text-slate-500 focus:border-white/30"
           />
 
@@ -118,7 +118,7 @@ export default function TownDirectory() {
                       className="block w-full rounded px-2 py-2 text-left hover:bg-white/10"
                     >
                       <div className="text-xs font-medium">{directoryName}</div>
-                      <div className="text-[10px] text-slate-500">{directoryId}</div>
+                      <div className="text-[10px] text-slate-500">{directoryId}{building.id === "LB-THEATER-001" ? " · Shorts and full episodes" : building.id === "LB-TUNES-001" ? " · Artist playlists" : ""}</div>
                     </button>
                   );
                 })}

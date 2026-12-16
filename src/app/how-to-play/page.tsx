@@ -5,9 +5,9 @@ const desktop = [
   ["Enter Walk Around", "Click WALK AROUND, click a building, or choose a property in the Town Directory to visit it."],
   ["Look around", "Move your mouse. If the mouse is not captured, click the game area first."],
   ["W / A / S / D", "Move forward / left / backward / right."],
-  ["1 / 2 / 3", "Select Larry / Barry / Garry in the development build."],
+  ["1 / 2 / 3", "Select Larry / Barry / Garry."],
   ["Q / G", "Use your character's left / right tool. Face a searchable object and get close enough to tap it."],
-  ["F / R", "Enter a supported shop when nearby / leave the shop. Some supported doors also allow automatic entry."],
+  ["F / R", "Enter or leave supported shops manually. At automatic doors, walk straight through."],
   ["Esc or scroll down", "Return from Walk Around to the aerial town view."],
 ];
 
@@ -16,7 +16,7 @@ const mobile = [
   ["WALK AROUND", "Tap the button to enter street-level exploration."],
   ["Look around", "Swipe one finger across the game scene to turn your view."],
   ["Arrow buttons", "Press and hold the on-screen arrows to move forward, backward, left or right."],
-  ["1 / 2 / 3", "Tap the character buttons to select Larry / Barry / Garry in the development build."],
+  ["1 / 2 / 3", "Tap the character buttons to select Larry / Barry / Garry."],
   ["LEFT / RIGHT", "Tap the appropriate tool button while facing a nearby searchable object."],
   ["ENTER / LEAVE", "Use ENTER near supported shops and LEAVE when inside. Some supported doors allow automatic entry."],
   ["RETURN TO TOWN VIEW", "Tap this button to return to the aerial view on touch-only devices."],
@@ -37,7 +37,8 @@ export default function HowToPlayPage() {
       <div className="mx-auto max-w-3xl">
         <Link href="/" className="text-sm text-slate-400 hover:text-white">← Back to Loogans Bluff</Link>
         <h1 className="mt-6 text-3xl font-bold">How to Play Loogans Bluff</h1>
-        <p className="mt-3 leading-7 text-slate-300">Explore the town and discover how to move, visit properties and use character tools. Loogans Bluff is currently under development. Character selection and tool interactions are development features; public reward collection is not yet available.</p>
+        <p className="mt-3 leading-7 text-slate-300">Public exploration beta. Walk around for free without a wallet. Rewards are coming later.</p>
+        <p className="mt-3 leading-7 text-slate-300">Choose Loogans TV Theatre or Bluff Tunes in the Town Directory. Walk through the doors and up to the screen. Choose Shorts, Full Episodes or an artist, then press Play. Return to game takes you outside.</p>
         <section className="mt-8">
           <h2 className="text-xl font-semibold">Laptop / PC: Keyboard and Mouse</h2>
           <Instructions rows={desktop} />
@@ -48,7 +49,7 @@ export default function HowToPlayPage() {
         </section>
         <section className="mt-8 space-y-3">
           <h2 className="text-xl font-semibold">Searching for Rewards</h2>
-          <p className="leading-7 text-slate-300">Each character has different tools. In the development build, a searchable object shakes when the correct tool makes contact. Future gameplay will feature five reward tiers, with greater effort required to uncover more valuable rewards. Exact tap counts and reward locations remain secret.</p>
+          <p className="leading-7 text-slate-300">Each character has different tools. A searchable object shakes when the correct tool makes contact. Future gameplay will feature five reward tiers, with greater effort required to uncover more valuable rewards. Exact tap counts and reward locations remain secret.</p>
           <p className="leading-7 text-slate-300">When the reward system becomes available, Phantom wallet authentication will be required to collect rewards. Each searchable object may be collected only once per player. The player treasury and assets will track collected rewards and owned items.</p>
         </section>
         <Link href="/" className="mt-10 inline-block rounded border border-white/10 px-4 py-2 text-sm hover:bg-white/10">Return to Loogans Bluff</Link>

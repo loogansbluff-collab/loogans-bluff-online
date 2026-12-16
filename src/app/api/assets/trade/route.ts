@@ -24,7 +24,10 @@ function transactionLookupFailed(message: string) {
   );
 }
 
+const explorationOnly = true;
+
 export async function POST(request: NextRequest) {
+  if (explorationOnly) return Response.json({ error: "Rewards and trading are disabled during the exploration beta." }, { status: 403 });
   const sessionToken = request.cookies.get(SESSION_COOKIE)?.value;
   const session = verifyToken<SessionTokenPayload>(sessionToken);
   if (!session || isExpired(session.exp)) {

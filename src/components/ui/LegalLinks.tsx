@@ -4,7 +4,8 @@ export default function LegalLinks() {
   return (
     <>
       <div className="pointer-events-none fixed bottom-24 left-1/2 z-40 w-max max-w-[95vw] -translate-x-1/2 text-center drop-shadow-md sm:bottom-16">
-        <div className="text-sm font-semibold text-white sm:text-base">Explore • Discover • Collect</div>
+        <div className="text-sm font-semibold text-white sm:text-base">Public exploration beta</div>
+        <p className="text-xs text-white">Explore free. Rewards are coming later.</p>
         <a
           href="https://app.memewar.zone/token/ARzu2MQk2U3Scqj4aB66H1R6wJigj3bj2sUVD14Y5Mqs"
           target="_blank"
