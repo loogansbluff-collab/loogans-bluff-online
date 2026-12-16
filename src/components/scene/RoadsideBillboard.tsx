@@ -11,7 +11,23 @@ export function clearOfBillboard(x: number, z: number) {
   return x < X - 2 || x > X + 17 || z < Z - 5.5 || z > Z + 5;
 }
 
-function artwork() {
+type BillboardAd = {
+  headline: string;
+  subheading: string;
+  sponsor: string;
+  question: string;
+  url: `https://${string}`;
+};
+
+const memeWarZone: BillboardAd = {
+  headline: "THE $LSTV TOKEN POWERING THIS GAME",
+  subheading: "WAS LAUNCHED ON",
+  sponsor: "MEME WAR ZONE",
+  question: "Want to launch your own meme coin?",
+  url: "https://app.memewar.zone/",
+};
+
+function artwork(ad: BillboardAd, focused: boolean) {
   const canvas = document.createElement("canvas");
   canvas.width = 1536;
   canvas.height = 768;
@@ -28,37 +44,49 @@ function artwork() {
     ctx.fillStyle = color;
     ctx.fillText(text, 768, y, 1420);
   };
-  line("THE $LSTV TOKEN POWERING THIS GAME", 99, 58);
-  line("WAS LAUNCHED ON", 166, 55);
-  line("MEME WAR ZONE", 333, 169, gold);
-  line("Want to launch your own meme coin?", 442, 72);
-  ctx.fillStyle = gold;
+  line(ad.headline, 91, 58);
+  line(ad.subheading, 154, 54);
+  line(ad.sponsor, 308, 165, gold);
+  line(ad.question, 403, 72);
+  ctx.save();
+  if (focused) {
+    ctx.shadowColor = gold;
+    ctx.shadowBlur = 42;
+  }
+  ctx.fillStyle = focused ? "#fff58b" : gold;
   ctx.beginPath();
-  ctx.roundRect(407, 485, 722, 144, 24);
+  ctx.roundRect(220, 443, 1096, 126, 24);
   ctx.fill();
-  line("TAP HERE", 593, 100, "#090b10");
-  line("Opens in a new window without leaving the game.", 708, 49);
+  ctx.restore();
+  line("CLICK OR TAP HERE", 539, 91, "#090b10");
+  line("Approach the billboard and face it to interact.", 645, 57);
+  line("Opens in a new window without leaving the game.", 711, 49);
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   return texture;
 }
 
-export default function RoadsideBillboard() {
+// Future sponsors supply only placement and copy. All signs share the same controls.
+export function SponsorBillboard({ ad, x, z, yaw }: {
+  ad: BillboardAd; x: number; z: number; yaw: number;
+}) {
   const { camera, gl } = useThree();
   const face = useRef<Mesh>(null);
   const rim = useRef<MeshBasicMaterial>(null);
-  const texture = useMemo(artwork, []);
+  const textures = useMemo(() => [artwork(ad, false), artwork(ad, true)], [ad]);
+  const panel = useRef<MeshBasicMaterial>(null);
   const ray = useMemo(() => new Raycaster(undefined, undefined, 0, 22), []);
   const aim = useMemo(() => new Vector2(), []);
-  useEffect(() => () => texture.dispose(), [texture]);
+  useEffect(() => () => textures.forEach(texture => texture.dispose()), [textures]);
 
   useFrame(() => {
-    if (!face.current || !rim.current) return;
+    if (!face.current || !rim.current || !panel.current) return;
     let focused = false;
-    if (document.pointerLockElement && camera.position.x < X + 23) {
+    if (useGameStore.getState().mode === "street" && Math.abs(camera.position.x - x) < 27 && Math.abs(camera.position.z - z) < 27) {
       ray.setFromCamera(aim.set(0, 0), camera);
       focused = ray.intersectObject(face.current, false).length > 0;
     }
+    panel.current.map = textures[focused ? 1 : 0];
     rim.current.color.setHex(focused ? 0xffdc4c : 0x50351e);
   });
 
@@ -75,13 +103,13 @@ export default function RoadsideBillboard() {
       if (!ray.intersectObject(face.current, false).length) return;
       event.stopImmediatePropagation();
       window.dispatchEvent(new Event("loogans-billboard-open"));
-      window.open("https://app.memewar.zone/", "_blank", "noopener,noreferrer");
+      window.open(ad.url, "_blank", "noopener,noreferrer");
     }
     document.addEventListener("click", activate, true);
     return () => document.removeEventListener("click", activate, true);
-  }, [aim, camera, gl, ray]);
+  }, [ad.url, aim, camera, gl, ray]);
 
-  return <group position={[X, 0, Z]} rotation={[0, Math.PI / 2, 0]}>
+  return <group position={[x, 0, z]} rotation={[0, yaw, 0]}>
     {[-2.25, 2.25].map(x => <group key={x} position={[x, 0, -0.26]}>
       <mesh position={[0, 2.6, 0]}>
         <cylinderGeometry args={[0.15, 0.22, 5.2, 10]} />
@@ -98,7 +126,12 @@ export default function RoadsideBillboard() {
     </mesh>
     <mesh ref={face} position={[0, 3.45, .12]}>
       <planeGeometry args={[7.2, 3.6]} />
-      <meshBasicMaterial map={texture} toneMapped={false} />
+      <meshBasicMaterial ref={panel} map={textures[0]} toneMapped={false} />
     </mesh>
   </group>;
+}
+
+
+export default function RoadsideBillboard() {
+  return <SponsorBillboard ad={memeWarZone} x={X} z={Z} yaw={Math.PI / 2} />;
 }
