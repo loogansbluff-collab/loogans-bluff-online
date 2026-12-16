@@ -53,14 +53,18 @@ function artwork(ad: BillboardAd, focused: boolean) {
     ctx.shadowColor = gold;
     ctx.shadowBlur = 42;
   }
-  ctx.fillStyle = focused ? "#fff58b" : gold;
+  ctx.fillStyle = focused ? gold : "#343b48";
   ctx.beginPath();
-  ctx.roundRect(220, 443, 1096, 126, 24);
+  ctx.roundRect(82, 452, 1372, 152, 24);
   ctx.fill();
   ctx.restore();
-  line("CLICK OR TAP HERE", 539, 91, "#090b10");
-  line("Approach the billboard and face it to interact.", 645, 57);
-  line("Opens in a new window without leaving the game.", 711, 49);
+  // Keep both prompts on the sign itself, using the same aim state as the glow.
+  if (focused) {
+    line("LEFT-CLICK OR TAP TO VISIT", 555, 83, "#090b10");
+  } else {
+    line("FACE THE SIGN AND MOVE CLOSER", 552, 70);
+  }
+  line("Opens in a new tab without leaving the game.", 702, 56);
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   return texture;
