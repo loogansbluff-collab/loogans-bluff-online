@@ -13,11 +13,13 @@ import EastLakeBridge from "@/components/scene/EastLakeBridge";
 import Building from "@/components/scene/Building";
 import Lot from "@/components/scene/Lot";
 import Roads from "@/components/scene/Roads";
+import MainStreetProps from "@/components/scene/MainStreetProps";
 import SouthTrees from "@/components/scene/SouthTrees";
 import PerimeterDecor from "@/components/scene/PerimeterDecor";
 import SpawnMarker from "@/components/scene/SpawnMarker";
 import AerialControls from "@/components/scene/AerialControls";
 import StreetControls from "@/components/scene/StreetControls";
+import FirstPersonHands from "@/components/scene/FirstPersonHands";
 
 const AERIAL_START: [number, number, number] = [0, 42, 55];
 const AERIAL_TARGET: [number, number, number] = [0, 0, 20];
@@ -54,6 +56,7 @@ function TownScene() {
       <EastLake />
       <EastLakeBridge />
       <Roads />
+      <MainStreetProps />
       <SouthTrees />
       <PerimeterDecor />
       <SpawnMarker />
@@ -64,7 +67,14 @@ function TownScene() {
         <Lot key={lot.id} lot={lot} />
       ))}
 
-      {mode === "aerial" ? <AerialMode /> : <StreetControls />}
+      {mode === "aerial" ? (
+        <AerialMode />
+      ) : (
+        <>
+          <StreetControls />
+          <FirstPersonHands />
+        </>
+      )}
     </>
   );
 }

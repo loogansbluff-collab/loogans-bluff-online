@@ -48,7 +48,7 @@ export default function TownDirectory() {
         .filter((item) => {
           const directoryName = getDirectoryBuildingName(item.id, item.name).toLowerCase();
           const directoryId = getDirectoryBuildingId(item.id).toLowerCase();
-          return !normalizedFilter || directoryName.includes(normalizedFilter) || directoryId.includes(normalizedFilter);
+          return (item.id === "LB-THEATER-001" && "movie theater".includes(normalizedFilter)) || !normalizedFilter || directoryName.includes(normalizedFilter) || directoryId.includes(normalizedFilter);
         })
         .sort((a, b) =>
           getDirectoryBuildingName(a.id, a.name).localeCompare(getDirectoryBuildingName(b.id, b.name), undefined, {
@@ -70,28 +70,27 @@ export default function TownDirectory() {
   );
 
   const mobileTouchOnly = touchCapable && !keyboardActive;
-  const mobileCollapsed = mobileTouchOnly && !expanded;
 
   return (
     <aside
       className={
-        mobileCollapsed
-          ? "fixed bottom-4 right-3 z-20 w-auto rounded-xl border border-white/10 bg-slate-950/90 text-white shadow-2xl backdrop-blur-sm"
-          : "fixed bottom-4 right-4 z-20 w-[min(19rem,calc(100vw-2rem))] rounded-xl border border-white/10 bg-slate-950/90 text-white shadow-2xl backdrop-blur-sm"
+        expanded
+          ? "fixed bottom-6 right-4 z-20 w-[min(19rem,calc(100vw-2rem))] rounded-xl border border-white/10 bg-slate-950/90 text-white shadow-2xl backdrop-blur-sm"
+          : `fixed ${mobileTouchOnly ? "bottom-4 right-3" : "bottom-6 right-4"} z-20 w-auto`
       }
     >
       <button
         type="button"
         onClick={() => setExpanded((value) => !value)}
         className={
-          mobileCollapsed
-            ? "flex items-center justify-between gap-2 px-3 py-2 text-left text-xs font-semibold"
-            : "flex w-full items-center justify-between px-4 py-3 text-left text-sm font-semibold"
+          expanded
+            ? "flex w-full items-center justify-between px-4 py-3 text-left text-sm font-semibold"
+            : "rounded bg-slate-900/90 px-3 py-2 text-xs font-semibold text-white shadow-lg sm:px-4 sm:text-sm"
         }
         aria-expanded={expanded}
       >
-        <span>Town Directory</span>
-        <span className="text-slate-400">{expanded ? "−" : "+"}</span>
+        <span>TOWN DIRECTORY</span>
+        {expanded ? <span className="text-slate-400">−</span> : null}
       </button>
 
       {expanded ? (
@@ -100,7 +99,7 @@ export default function TownDirectory() {
             type="text"
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
-            placeholder="Filter name or ID"
+            placeholder="Search by name or ID"
             className="mb-3 w-full rounded border border-white/10 bg-black/30 px-3 py-2 text-xs text-white outline-none placeholder:text-slate-500 focus:border-white/30"
           />
 
@@ -119,7 +118,7 @@ export default function TownDirectory() {
                       className="block w-full rounded px-2 py-2 text-left hover:bg-white/10"
                     >
                       <div className="text-xs font-medium">{directoryName}</div>
-                      <div className="text-[10px] text-slate-500">{directoryId}</div>
+                      <div className="text-[10px] text-slate-500">{directoryId}{building.id === "LB-THEATER-001" ? " · Shorts and full episodes" : building.id === "LB-TUNES-001" ? " · Artist playlists" : ""}</div>
                     </button>
                   );
                 })}

@@ -11,7 +11,10 @@ export const runtime = "nodejs";
 const QUOTE_TTL_MS = 60_000;
 const LOCKED_TREASURY_WALLET = "4QaA5ESqNzmCyA5wEanGxSVKxodqb7XHjwkVq5zY66ZC";
 
+const explorationOnly = true;
+
 export async function POST(request: NextRequest) {
+  if (explorationOnly) return Response.json({ error: "Rewards and trading are disabled during the exploration beta." }, { status: 403 });
   try {
     const sessionToken = request.cookies.get(SESSION_COOKIE)?.value;
     const session = verifyToken<SessionTokenPayload>(sessionToken);

@@ -1,4 +1,8 @@
 "use client";
+import Theatre from "./Theatre";
+
+import AutomaticDoor from "@/components/scene/AutomaticDoor";
+import { automaticDoors, rowFacesNorth, standardDoorX, MOTEL_UNIT_XS, MOTEL_DEPTH } from "@/lib/automaticDoors";
 
 import { Text } from "@react-three/drei";
 import type { ThreeEvent } from "@react-three/fiber";
@@ -115,15 +119,6 @@ const UNDER_CONSTRUCTION_IDS = new Set([
   "LB-CHICKEN-001", "LB-FISH-001",
 ]);
 
-function rowFacesNorth(z: number) {
-  if (z < 0) {
-    const phase = ((-z - 12) % 32 + 32) % 32;
-    return phase < 8 || phase > 24;
-  }
-  const rowIndex = Math.round((32 - z) / 16);
-  return Math.abs(rowIndex) % 2 === 1;
-}
-
 function darken(color: string, amount = 0.62) {
   return new Color(color).multiplyScalar(amount).getStyle();
 }
@@ -226,7 +221,13 @@ function SpecialFeature({ feature, width, height, frontZ }: { feature?: Profile[
 }
 
 function MotelUnit({ x, frontZ, number, office = false }: { x: number; frontZ: number; number: number; office?: boolean }) {
-  return <group position={[x, 1.15, frontZ]}><mesh><boxGeometry args={[0.9, 2.15, 0.12]} /><meshStandardMaterial color="#6b2f33" /></mesh><mesh position={[0.28, 0, 0.085]}><sphereGeometry args={[0.05, 10, 10]} /><meshStandardMaterial color="#d6b36a" /></mesh><mesh position={[-0.67, 0.08, 0.015]}><boxGeometry args={[0.62, 1.08, 0.09]} /><meshStandardMaterial color="#8fb5c7" emissive="#6b91a3" emissiveIntensity={0.12} /></mesh><Text position={[0, 0.38, 0.09]} fontSize={office ? 0.18 : 0.22} maxWidth={1.7} lineHeight={1.02} textAlign="center" anchorX="center" anchorY="middle" color="#fde68a">{office ? `${number}\nOFFICE` : `${number}`}</Text></group>;
+  const door = automaticDoors.find(d => d.id === "LB-HOME-004" && d.unit === number);
+  return <group position={[x, 0, frontZ]}>
+    {door ? <AutomaticDoor door={door} position={[0, 0.075, 0.045]}>
+      <Text position={[door.width / 2, 0.38, 0.085]} fontSize={office ? 0.18 : 0.22} maxWidth={0.8} lineHeight={1.02} textAlign="center" anchorX="center" anchorY="middle" color="#fde68a">{office ? `${number}\nOFFICE` : `${number}`}</Text>
+    </AutomaticDoor> : null}
+    <mesh position={[-0.82, 1.23, 0.035]}><boxGeometry args={[0.62, 1.08, 0.09]} /><meshStandardMaterial color="#8fb5c7" emissive="#6b91a3" emissiveIntensity={0.12} /></mesh>
+  </group>;
 }
 
 function LoogansMotel({ building, onPointerDown, onPointerUp }: { building: BuildingData; onPointerDown: Handler; onPointerUp: Handler }) {
@@ -234,12 +235,13 @@ function LoogansMotel({ building, onPointerDown, onPointerUp }: { building: Buil
   const faceNorth = rowFacesNorth(z);
   const width = 12;
   const height = 3.9;
-  const depth = 4.8;
+  const depth = MOTEL_DEPTH;
   const frontZ = depth / 2 + 0.065;
   const sidingZ = depth / 2 + 0.018;
   const sidingSeam = darken("#b65f62");
   const clapboardRows = Array.from({ length: 7 }, (_, i) => 0.46 + i * 0.52).filter((y) => y < height - 0.15);
-  const unitXs = [-5, -3, -1, 1, 3, 5];
+  // Center the complete door/window row, including its left-side windows.
+  const unitXs = MOTEL_UNIT_XS;
   const parkingLineXs = [7.2, 8.6, 10, 11.4, 12.8];
   return <group position={[x, 0, z]} onPointerDown={onPointerDown} onPointerUp={onPointerUp}><group rotation={[0, faceNorth ? Math.PI : 0, 0]}><mesh position={[0, 0.08, 0]}><boxGeometry args={[width + 0.7, 0.16, depth + 1.3]} /><meshStandardMaterial color="#262626" /></mesh><mesh position={[0, height / 2, 0]}><boxGeometry args={[width, height, depth]} /><meshStandardMaterial color="#b65f62" /></mesh>{clapboardRows.flatMap((y, i) => [<mesh key={`motel-front-${i}`} position={[0, y, sidingZ]} raycast={() => null}><boxGeometry args={[width, 0.05, 0.02]} /><meshStandardMaterial color={sidingSeam} /></mesh>, <mesh key={`motel-back-${i}`} position={[0, y, -sidingZ]} raycast={() => null}><boxGeometry args={[width, 0.05, 0.02]} /><meshStandardMaterial color={sidingSeam} /></mesh>])}<mesh position={[0, height + 0.1, 0]}><boxGeometry args={[width + 0.32, 0.2, depth + 0.32]} /><meshStandardMaterial color="#111111" /></mesh><mesh position={[10, 0.045, 0.25]}><boxGeometry args={[6.2, 0.08, 5.8]} /><meshStandardMaterial color="#35383c" roughness={0.95} /></mesh>{parkingLineXs.map((lineX) => <mesh key={lineX} position={[lineX, 0.095, 0.2]}><boxGeometry args={[0.06, 0.025, 4.7]} /><meshStandardMaterial color="#d9d6c8" /></mesh>)}<mesh position={[-2.25, height - 0.44, frontZ + 0.04]}><boxGeometry args={[4.8, 0.58, 0.09]} /><meshStandardMaterial color="#252525" /></mesh><Text position={[-2.25, height - 0.44, frontZ + 0.1]} fontSize={0.32} maxWidth={4.3} textAlign="center" anchorX="center" anchorY="middle" color="#fde68a">LOOGANS MOTEL</Text><mesh position={[-2.25, height - 0.44, -frontZ - 0.04]} raycast={() => null}><boxGeometry args={[4.8, 0.5, 0.07]} /><meshStandardMaterial color="#252525" /></mesh><Text position={[-2.25, height - 0.44, -frontZ - 0.09]} rotation={[0, Math.PI, 0]} fontSize={0.28} maxWidth={4.3} textAlign="center" anchorX="center" anchorY="middle" color="#fde68a" raycast={() => null}>LOOGANS MOTEL</Text>{unitXs.map((unitX, index) => <MotelUnit key={index} x={unitX} frontZ={frontZ} number={index + 1} office={index === 5} />)}</group></group>;
 }
@@ -249,7 +251,8 @@ export default function TownBusinessBuilding({ building, onPointerDown, onPointe
   const [width, height, depth] = building.size;
   const profile = PROFILES[building.id] ?? { wall: building.color, trim: "#d6d3d1", door: "#3f3f46", sign: building.name };
   const frontZ = depth / 2 + 0.055;
-  const doorX = width > 4.5 ? width * 0.28 : width * 0.25;
+  const doorX = standardDoorX(width);
+  const automaticDoor = automaticDoors.find(door => door.id === building.id);
   const windowX = -width * 0.22;
   const secondWindowX = width > 4.2 ? -width * 0.38 : -width * 0.2;
   const barred = profile.feature === "bail" || profile.feature === "police";
@@ -258,7 +261,12 @@ export default function TownBusinessBuilding({ building, onPointerDown, onPointe
   const sidingKind = SIDING_KINDS[building.id];
   const frontSignY = height * 0.82 + (profile.feature === "diner" ? 0.35 : 0);
 
+  if (building.id === "LB-THEATER-001" && automaticDoor) {
+    return <group onPointerDown={onPointerDown} onPointerUp={onPointerUp}>
+      <Theatre building={building} door={automaticDoor} />
+    </group>;
+  }
   if (profile.feature === "motel") return <LoogansMotel building={building} onPointerDown={onPointerDown} onPointerUp={onPointerUp} />;
 
-  return <group position={[x, 0, z]} onPointerDown={onPointerDown} onPointerUp={onPointerUp}><mesh position={[0, height / 2, 0]}><boxGeometry args={[width, height, depth]} /><meshStandardMaterial color={profile.wall} /></mesh><mesh position={[0, height + 0.09, 0]}><boxGeometry args={[width + 0.28, 0.18, depth + 0.28]} /><meshStandardMaterial color="#111111" /></mesh>{profile.feature === "police" ? <><mesh position={[-0.42, height + 0.18, 0]}><boxGeometry args={[0.55, 0.18, 0.35]} /><meshStandardMaterial color="#2563eb" emissive="#1d4ed8" emissiveIntensity={0.6} /></mesh><mesh position={[0.42, height + 0.18, 0]}><boxGeometry args={[0.55, 0.18, 0.35]} /><meshStandardMaterial color="#dc2626" emissive="#b91c1c" emissiveIntensity={0.6} /></mesh></> : null}<group rotation={[0, faceNorth ? Math.PI : 0, 0]}>{sidingKind ? <BusinessSiding width={width} height={height} depth={depth} wall={profile.wall} kind={sidingKind} /> : null}<mesh position={[doorX, 1.15, frontZ]}><boxGeometry args={[0.92, 2.3, 0.1]} /><meshStandardMaterial color={profile.door} /></mesh><mesh position={[doorX + 0.28, 1.15, frontZ + 0.065]}><sphereGeometry args={[0.055, 10, 10]} /><meshStandardMaterial color="#d6b36a" /></mesh>{profile.feature !== "diner" ? <Window x={windowX} y={height * 0.48} z={frontZ} width={Math.min(1.35, width * 0.3)} bars={barred} /> : null}{profile.feature !== "diner" && width >= 5 ? <Window x={secondWindowX} y={height * 0.48} z={frontZ} width={1.05} bars={barred} /> : null}<mesh position={[0, frontSignY, frontZ + 0.04]}><boxGeometry args={[Math.min(width * 0.9, 5.5), 0.72, 0.09]} /><meshStandardMaterial color="#252525" /></mesh><Text position={[0, frontSignY, frontZ + 0.1]} fontSize={Math.min(0.32, width / Math.max(profile.sign.length, 12) * 0.95)} maxWidth={Math.min(width * 0.82, 5.1)} textAlign="center" anchorX="center" anchorY="middle" color={profile.signColor ?? "#f8fafc"}>{profile.sign}</Text><mesh position={[0, height * 0.82, -frontZ - 0.04]} raycast={() => null}><boxGeometry args={[Math.min(width * 0.82, 5.0), 0.58, 0.07]} /><meshStandardMaterial color="#252525" /></mesh><Text position={[0, height * 0.82, -frontZ - 0.09]} rotation={[0, Math.PI, 0]} fontSize={Math.min(0.27, width / Math.max(profile.sign.length, 12) * 0.82)} maxWidth={Math.min(width * 0.74, 4.7)} textAlign="center" anchorX="center" anchorY="middle" color={profile.signColor ?? "#f8fafc"} raycast={() => null}>{profile.sign}</Text>{underConstruction ? <group position={[0, height * 0.34, frontZ + 0.12]}><mesh><boxGeometry args={[2.25, 0.72, 0.05]} /><meshStandardMaterial color="#f5e7c8" /></mesh><Text position={[0, 0, 0.035]} fontSize={0.16} maxWidth={2.0} lineHeight={1.12} textAlign="center" anchorX="center" anchorY="middle" color="#1f2937">{"UNDER CONSTRUCTION\ncheck back soon"}</Text></group> : null}{profile.awning ? <mesh position={[0, profile.feature === "diner" ? 2.48 : height * 0.63, frontZ + 0.38]} rotation={[0.18, 0, 0]} raycast={() => null}><boxGeometry args={[width * 0.9, 0.12, 0.8]} /><meshStandardMaterial color={profile.awning} /></mesh> : null}{profile.feature === "realty" ? <group position={[-width * 0.24, height * 0.42, frontZ + 0.11]}>{[-0.35, 0, 0.35].map((dx, index) => <mesh key={dx} position={[dx, index % 2 ? -0.22 : 0.2, 0]}><boxGeometry args={[0.28, 0.34, 0.035]} /><meshStandardMaterial color="#f5f5dc" /></mesh>)}</group> : null}{profile.feature === "diner" ? <mesh position={[-width * 0.22, 0.92, frontZ + 0.07]}><boxGeometry args={[width * 0.34, 1.35, 0.08]} /><meshStandardMaterial color="#a8d4de" emissive="#79aebb" emissiveIntensity={0.12} /></mesh> : null}<SpecialFeature feature={profile.feature} width={width} height={height} frontZ={frontZ} /></group></group>;
+  return <group position={[x, 0, z]} onPointerDown={onPointerDown} onPointerUp={onPointerUp}><mesh position={[0, height / 2, 0]}><boxGeometry args={[width, height, depth]} /><meshStandardMaterial color={profile.wall} /></mesh><mesh position={[0, height + 0.09, 0]}><boxGeometry args={[width + 0.28, 0.18, depth + 0.28]} /><meshStandardMaterial color="#111111" /></mesh>{profile.feature === "police" ? <><mesh position={[-0.42, height + 0.18, 0]}><boxGeometry args={[0.55, 0.18, 0.35]} /><meshStandardMaterial color="#2563eb" emissive="#1d4ed8" emissiveIntensity={0.6} /></mesh><mesh position={[0.42, height + 0.18, 0]}><boxGeometry args={[0.55, 0.18, 0.35]} /><meshStandardMaterial color="#dc2626" emissive="#b91c1c" emissiveIntensity={0.6} /></mesh></> : null}<group rotation={[0, faceNorth ? Math.PI : 0, 0]}>{sidingKind ? <BusinessSiding width={width} height={height} depth={depth} wall={profile.wall} kind={sidingKind} /> : null}{automaticDoor ? <AutomaticDoor door={automaticDoor} position={[doorX, 0, frontZ + 0.09]} /> : <><mesh position={[doorX, 1.15, frontZ]}><boxGeometry args={[0.92, 2.3, 0.1]} /><meshStandardMaterial color={profile.door} /></mesh><mesh position={[doorX + 0.28, 1.15, frontZ + 0.065]}><sphereGeometry args={[0.055, 10, 10]} /><meshStandardMaterial color="#d6b36a" /></mesh></>}{profile.feature !== "diner" ? <Window x={windowX} y={height * 0.48} z={frontZ} width={Math.min(1.35, width * 0.3)} bars={barred} /> : null}{profile.feature !== "diner" && width >= 5 ? <Window x={secondWindowX} y={height * 0.48} z={frontZ} width={1.05} bars={barred} /> : null}<mesh position={[0, frontSignY, frontZ + 0.04]}><boxGeometry args={[Math.min(width * 0.9, 5.5), 0.72, 0.09]} /><meshStandardMaterial color="#252525" /></mesh><Text position={[0, frontSignY, frontZ + 0.1]} fontSize={Math.min(0.32, width / Math.max(profile.sign.length, 12) * 0.95)} maxWidth={Math.min(width * 0.82, 5.1)} textAlign="center" anchorX="center" anchorY="middle" color={profile.signColor ?? "#f8fafc"}>{profile.sign}</Text><mesh position={[0, height * 0.82, -frontZ - 0.04]} raycast={() => null}><boxGeometry args={[Math.min(width * 0.82, 5.0), 0.58, 0.07]} /><meshStandardMaterial color="#252525" /></mesh><Text position={[0, height * 0.82, -frontZ - 0.09]} rotation={[0, Math.PI, 0]} fontSize={Math.min(0.27, width / Math.max(profile.sign.length, 12) * 0.82)} maxWidth={Math.min(width * 0.74, 4.7)} textAlign="center" anchorX="center" anchorY="middle" color={profile.signColor ?? "#f8fafc"} raycast={() => null}>{profile.sign}</Text>{underConstruction ? <group position={[0, height * 0.34, frontZ + 0.12]}><mesh><boxGeometry args={[2.25, 0.72, 0.05]} /><meshStandardMaterial color="#f5e7c8" /></mesh><Text position={[0, 0, 0.035]} fontSize={0.16} maxWidth={2.0} lineHeight={1.12} textAlign="center" anchorX="center" anchorY="middle" color="#1f2937">{"UNDER CONSTRUCTION\ncheck back soon"}</Text></group> : null}{profile.awning ? <mesh position={[0, profile.feature === "diner" ? 2.48 : height * 0.63, frontZ + 0.38]} rotation={[0.18, 0, 0]} raycast={() => null}><boxGeometry args={[width * 0.9, 0.12, 0.8]} /><meshStandardMaterial color={profile.awning} /></mesh> : null}{profile.feature === "realty" ? <group position={[-width * 0.24, height * 0.42, frontZ + 0.11]}>{[-0.35, 0, 0.35].map((dx, index) => <mesh key={dx} position={[dx, index % 2 ? -0.22 : 0.2, 0]}><boxGeometry args={[0.28, 0.34, 0.035]} /><meshStandardMaterial color="#f5f5dc" /></mesh>)}</group> : null}{profile.feature === "diner" ? <mesh position={[-width * 0.22, 0.92, frontZ + 0.07]}><boxGeometry args={[width * 0.34, 1.35, 0.08]} /><meshStandardMaterial color="#a8d4de" emissive="#79aebb" emissiveIntensity={0.12} /></mesh> : null}<SpecialFeature feature={profile.feature} width={width} height={height} frontZ={frontZ} /></group></group>;
 }

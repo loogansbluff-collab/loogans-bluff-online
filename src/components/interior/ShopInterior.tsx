@@ -1,13 +1,17 @@
 "use client";
 
-import { PointerLockControls, Text, useTexture } from "@react-three/drei";
+import DoorwayMessage from "@/components/scene/DoorwayMessage";
+import { Text, useTexture } from "@react-three/drei";
+import GameMouseLook from "@/components/scene/GameMouseLook";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import { Vector3 } from "three";
 import InteriorCounter from "@/components/interior/InteriorCounter";
 import InteriorOfferBoard from "@/components/interior/InteriorOfferBoard";
 import InteriorSign from "@/components/interior/InteriorSign";
+import { townData } from "@/data/town";
 import { exitInterior } from "@/lib/enterInterior";
+import { automaticDoors, tryAutomaticExit } from "@/lib/automaticDoors";
 import { useGameStore } from "@/state/gameStore";
 
 const SPEED = 6;
@@ -81,6 +85,21 @@ function InteriorControls() {
 
       if (movement.current.lengthSq() > 0) {
         movement.current.normalize().multiplyScalar(SPEED * delta);
+        const state = useGameStore.getState();
+        if (state.interiorId === "LB-BARBER-001" && movement.current.z > 0 &&
+            camera.position.z + movement.current.z >= ROOM_HALF_DEPTH - PLAYER_RADIUS - 0.08 &&
+            Math.abs(camera.position.x + movement.current.x) <= 0.8) {
+          const barber = townData.buildings.find((building) => building.id === "LB-BARBER-001");
+          if (barber) {
+            state.setSelectedId(null);
+            state.setInteriorId(null);
+            state.setStreetEntry([barber.position[0], townData.streetSpawn[1], barber.position[2] + barber.size[2] / 2 + 1.6]);
+            state.setStreetEntryYaw(Math.PI);
+            state.setMode("street");
+            return;
+          }
+        }
+        if (state.interiorId !== "LB-BARBER-001" && tryAutomaticExit(camera.position.x, camera.position.z, movement.current.x, movement.current.z, ROOM_HALF_DEPTH, PLAYER_RADIUS)) return;
         camera.position.x += movement.current.x;
         camera.position.z += movement.current.z;
       }
@@ -97,7 +116,7 @@ function InteriorControls() {
     camera.position.y = EYE_HEIGHT;
   });
 
-  return <PointerLockControls />;
+  return <GameMouseLook />;
 }
 
 function BarberFloor() {
@@ -689,7 +708,22 @@ export default function ShopInterior() {
       <mesh position={[(doorWidth + frontSideWidth) / 2, wallHeight / 2, ROOM_HALF_DEPTH]}><boxGeometry args={[frontSideWidth, wallHeight, wallThickness]} /><meshStandardMaterial color={wallColor} /></mesh>
       <mesh position={[0, doorHeight + (wallHeight - doorHeight) / 2, ROOM_HALF_DEPTH]}><boxGeometry args={[doorWidth, wallHeight - doorHeight, wallThickness]} /><meshStandardMaterial color={wallColor} /></mesh>
 
-      {isBarber ? <BarberDress /> : null}
+      {isBarber ? (
+        <>
+          <mesh position={[0, doorHeight / 2, ROOM_HALF_DEPTH + 0.12]} raycast={() => null}>
+            <planeGeometry args={[doorWidth, doorHeight]} />
+            <meshBasicMaterial color="#080e1b" toneMapped={false} side={2} />
+          </mesh>
+          <DoorwayMessage kind="exit" position={[0, 1.65, ROOM_HALF_DEPTH + 0.10]} rotation={[0, Math.PI, 0]} width={1.95} />
+          <BarberDress />
+        </>
+      ) : null}
+      {!isBarber && automaticDoors.some(door => door.id === interiorId) ? (
+        <>
+          <mesh position={[0, doorHeight / 2, ROOM_HALF_DEPTH + 0.12]} raycast={() => null}><planeGeometry args={[doorWidth, doorHeight]} /><meshBasicMaterial color="#080e1b" toneMapped={false} side={2} /></mesh>
+          <DoorwayMessage kind="exit" position={[0, 1.65, ROOM_HALF_DEPTH + 0.10]} rotation={[0, Math.PI, 0]} width={1.95} />
+        </>
+      ) : null}
       {isLiquor ? <LiquorDress /> : null}
       {isHardware ? <HardwareDress /> : null}
       {isPawnshop ? <PawnshopDress /> : null}

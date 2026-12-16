@@ -1,5 +1,10 @@
 "use client";
 
+import { useGameStore } from "@/state/gameStore";
+import { MathUtils } from "three";
+import DoorwayMessage from "@/components/scene/DoorwayMessage";
+import AutomaticDoor from "@/components/scene/AutomaticDoor";
+import { automaticDoors } from "@/lib/automaticDoors";
 import { Text } from "@react-three/drei";
 import { useMemo, useRef } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
@@ -388,6 +393,31 @@ function BarberPole({ x, z }: { x: number; z: number }) {
   );
 }
 
+function BarberDoor({ z, worldX, worldZ }: { z: number; worldX: number; worldZ: number }) {
+  const hinge = useRef<Group>(null);
+  useFrame((_, delta) => {
+    if (!hinge.current) return;
+    const { mode, playerPosition } = useGameStore.getState();
+    const dx = playerPosition[0] - worldX;
+    const dz = playerPosition[2] - worldZ;
+    const open = mode === "street" && Math.abs(dx) < 1.25 && dz >= 0 && dz < 2.8;
+    hinge.current.rotation.y = MathUtils.damp(hinge.current.rotation.y, open ? Math.PI * 0.48 : 0, 10, delta);
+  });
+  return (
+    <group>
+      <mesh position={[0, 1.15, z - 0.012]}>
+        <boxGeometry args={[1.1, 2.3, 0.025]} />
+        <meshBasicMaterial color="#080e1b" toneMapped={false} />
+      </mesh>
+      <DoorwayMessage kind="entrance" position={[0, 1.47, z - 0.03]} rotation={[0, Math.PI, 0]} width={0.98} />
+      <group ref={hinge} position={[-0.55, 1.15, z - 0.09]}>
+        <FacadeBox position={[0.55, 0, 0]} size={[1.1, 2.3, 0.12]} color="#171717" />
+        <mesh position={[0.91, 0, -0.075]}><sphereGeometry args={[0.045, 10, 10]} /><meshStandardMaterial color="#d6b36a" /></mesh>
+      </group>
+    </group>
+  );
+}
+
 export default function MainStreetBuilding({ building, onPointerDown, onPointerUp }: MainStreetBuildingProps) {
   const [x, , z] = building.position;
   const [width, height, depth] = building.size;
@@ -397,7 +427,6 @@ export default function MainStreetBuilding({ building, onPointerDown, onPointerU
   const leftX = -width / 2 - 0.06;
   const rightX = width / 2 + 0.06;
   const roofColor = "#262626";
-  const rearDoorColor = "#1f2937";
   const leftWindowX = -width * 0.27;
   const rightWindowX = width * 0.27;
   const isGas = building.id === "LB-GAS-001";
@@ -463,6 +492,7 @@ export default function MainStreetBuilding({ building, onPointerDown, onPointerU
     rightIntensity = 0.3;
   }
 
+  const automaticDoor = automaticDoors.find(door => door.id === building.id);
   return (
     <group position={[x, 0, z]} rotation={[0, Math.PI, 0]} onPointerDown={onPointerDown} onPointerUp={onPointerUp}>
       <mesh position={[0, height / 2, 0]}>
@@ -473,7 +503,7 @@ export default function MainStreetBuilding({ building, onPointerDown, onPointerU
       <WallFinish building={building} />
 
       <FacadeBox position={[0, height + 0.2, 0]} size={[width + 0.8, 0.4, depth + 0.8]} color={roofColor} />
-      <FacadeBox position={[0, 1.15, frontDoorZ]} size={[1.1, 2.3, 0.12]} color="#171717" />
+      {building.id === "LB-BARBER-001" ? <BarberDoor z={frontDoorZ} worldX={x} worldZ={z + depth / 2} /> : automaticDoor ? <AutomaticDoor door={automaticDoor} position={[0, 0, frontDoorZ - 0.09]} rotation={Math.PI} /> : <FacadeBox position={[0, 1.15, frontDoorZ]} size={[1.1, 2.3, 0.12]} color="#171717" />}
       {!isTavern ? (
         <WarmWindow position={[leftWindowX, 2.05, frontZ]} size={[1.45, 1.25, 0.12]} color={leftLightColor} intensity={leftIntensity} />
       ) : null}
@@ -502,7 +532,6 @@ export default function MainStreetBuilding({ building, onPointerDown, onPointerU
       <WarmWindow position={[leftX, 2.0, depth * 0.22]} size={[0.12, 1.2, 1.4]} color={LIGHT_DIM} intensity={0.3} />
       <WarmWindow position={[rightX, 2.0, -depth * 0.22]} size={[0.12, 1.2, 1.4]} color={LIGHT_MEDIUM} intensity={0.7} />
       <WarmWindow position={[rightX, 2.0, depth * 0.22]} size={[0.12, 1.2, 1.4]} color={LIGHT_DIM} intensity={0.3} />
-      <FacadeBox position={[0, 1.1, backZ]} size={[1.1, 2.2, 0.12]} color={rearDoorColor} />
       <WarmWindow position={[-width * 0.28, 2.05, backZ]} size={[1.35, 1.15, 0.12]} color={LIGHT_MEDIUM} intensity={0.7} />
       <WarmWindow position={[width * 0.28, 2.05, backZ]} size={[1.35, 1.15, 0.12]} color={LIGHT_DIM} intensity={0.3} />
       <mesh position={[0, height - 0.68, backZ + 0.12]} raycast={() => null}>

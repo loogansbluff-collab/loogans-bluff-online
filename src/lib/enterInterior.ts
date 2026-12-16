@@ -4,6 +4,7 @@ import { enterStreetInFront } from "@/lib/enterBuildingStreet";
 import { useGameStore } from "@/state/gameStore";
 
 export const INTERIOR_SHOP_IDS = new Set<string>([
+  "LB-TUNES-001",
   "LB-BARBER-001",
   "LB-LIQUOR-001",
   "LB-HARDWARE-001",
@@ -88,7 +89,7 @@ export function enterInterior(id: string) {
   const state = useGameStore.getState();
   if (state.mode !== "street" || !isInteriorShopId(id)) return false;
 
-  if (typeof document !== "undefined" && document.pointerLockElement) {
+  if (typeof document !== "undefined" && document.pointerLockElement && document.pointerLockElement.id !== "loogans-game-root") {
     document.exitPointerLock();
   }
 

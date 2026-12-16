@@ -1,5 +1,8 @@
 "use client";
 
+import AutomaticDoor from "@/components/scene/AutomaticDoor";
+import { automaticDoors } from "@/lib/automaticDoors";
+
 import { Text } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import type { ThreeEvent } from "@react-three/fiber";
@@ -26,6 +29,7 @@ export default function AquaticsCentreBuilding({
   const [x, , z] = building.position;
   const [width, height, depth] = building.size;
   const frontZ = depth / 2 + 0.055;
+  const automaticDoor = automaticDoors.find(door => door.id === building.id);
   const warningTextRef = useRef<Group>(null);
 
   useFrame(({ clock }) => {
@@ -66,18 +70,7 @@ export default function AquaticsCentreBuilding({
           )),
         )}
 
-        <mesh position={[0, 1.45, frontZ + 0.03]}>
-          <boxGeometry args={[2.4, 2.9, 0.14]} />
-          <meshStandardMaterial color="#31363a" />
-        </mesh>
-        <mesh position={[0, 1.45, frontZ + 0.11]}>
-          <boxGeometry args={[1.95, 2.45, 0.05]} />
-          <meshStandardMaterial color="#82b7c8" emissive="#5e94a7" emissiveIntensity={0.22} />
-        </mesh>
-        <mesh position={[0, 1.45, frontZ + 0.15]}>
-          <boxGeometry args={[0.06, 2.45, 0.04]} />
-          <meshStandardMaterial color="#d9dde0" />
-        </mesh>
+        {automaticDoor ? <AutomaticDoor door={automaticDoor} position={[0, 0, frontZ + 0.09]} /> : null}
 
         <group position={[0, 4.05, frontZ + 0.13]}>
           <mesh>

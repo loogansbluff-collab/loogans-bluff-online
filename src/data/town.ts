@@ -57,7 +57,16 @@ const BUSINESS_OVERRIDES: Record<string, Pick<BuildingData, "name" | "type" | "d
   "LB-HOME-004": { name: "Loogans Motel", type: "business", description: "Rooms by the night, towels by negotiation." },
 };
 
+export const bluffTunes: BuildingData = {
+  id: "LB-TUNES-001", name: "Bluff Tunes", type: "business", status: "coming_soon", owner: null,
+  position: [47, 0, -157], size: [12, 7, 18], color: "#171733",
+  description: "Independent music on the lake. Your music. Our stage. Free admission.",
+};
+export const tunesFront = bluffTunes.position[0] - bluffTunes.size[0] / 2;
+export const tunesDoorWidth = 2.6;
+
 const NORTH_EXPANSION_BUILDINGS: BuildingData[] = [
+  bluffTunes,
   { id: "LB-GROCERY-001", name: "Grocery Store", type: "business", status: "coming_soon", owner: null, position: [-25, 0, -11.8], size: [5.8, 4.6, 6.4], color: "#6b7f5a", description: "Future grocery store." },
   { id: "LB-PHARMACY-001", name: "Pharmacy", type: "business", status: "coming_soon", owner: null, position: [-15, 0, -12.4], size: [4.5, 3.8, 5.2], color: "#6b8295", description: "Future pharmacy." },
   { id: "LB-FIREHALL-001", name: "Fire Hall", type: "business", status: "coming_soon", owner: null, position: [-5, 0, -11.9], size: [5.6, 4.5, 6.2], color: "#8b4b42", description: "Future fire hall." },
@@ -104,7 +113,7 @@ const NORTH_EXPANSION_BUILDINGS: BuildingData[] = [
   { id: "LB-ARCADE-001", name: "Arcade", type: "business", status: "coming_soon", owner: null, position: [-15, 0, -121.95], size: [5.2, 4.3, 5.9], color: "#5e6686", description: "Future arcade." },
   { id: "LB-BOWLING-001", name: "Bowling Alley", type: "business", status: "coming_soon", owner: null, position: [-5, 0, -122.2], size: [5.8, 4.6, 6.4], color: "#715c63", description: "Future bowling alley." },
   { id: "LB-POOL-001", name: "Pool Hall", type: "business", status: "coming_soon", owner: null, position: [5, 0, -121.55], size: [4.4, 3.9, 5.1], color: "#586f64", description: "Future pool hall." },
-  { id: "LB-THEATER-001", name: "Movie Theater", type: "business", status: "coming_soon", owner: null, position: [15, 0, -122.1], size: [5.7, 4.5, 6.2], color: "#68566f", description: "Future movie theater." },
+  { id: "LB-THEATER-001", name: "LOOGANS TV THEATRE", type: "business", status: "coming_soon", owner: null, position: [15, 0, -122.1], size: [5.7, 4.5, 6.2], color: "#68566f", description: "Free admission. Home of LoogansTV in Loogans Bluff." },
   { id: "LB-BINGO-001", name: "Bingo Hall", type: "business", status: "coming_soon", owner: null, position: [25, 0, -121.8], size: [4.8, 4.0, 5.6], color: "#7b6658", description: "Future bingo hall." },
   { id: "LB-GYM-001", name: "Gym", type: "business", status: "coming_soon", owner: null, position: [-25, 0, -139.9], size: [5.6, 4.4, 6.2], color: "#5d6974", description: "Future gym." },
   { id: "LB-TATTOO-001", name: "Tattoo Shop", type: "business", status: "coming_soon", owner: null, position: [-15, 0, -140.4], size: [4.4, 3.8, 5.2], color: "#665564", description: "Future tattoo shop." },

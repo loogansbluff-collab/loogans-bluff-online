@@ -1,5 +1,12 @@
 "use client";
 
+import TunesMenu from "./TunesMenu";
+import { useState } from "react";
+import { ScreenTrigger, TheatreMenu } from "./TheatreMenu";
+import { TunesStage } from "../scene/buildings/BluffTunes";
+import { NewInteriorControls } from "./NewShopInterior";
+import TheatreInterior from "./TheatreInterior";
+import FirstPersonHands from "@/components/scene/FirstPersonHands";
 import { Canvas } from "@react-three/fiber";
 import AquaticsInterior from "@/components/interior/AquaticsInterior";
 import GasDress from "@/components/interior/GasDress";
@@ -16,18 +23,33 @@ const INTERIOR_CAMERA: [number, number, number] = [0, 1.7, 3.5];
 
 export default function InteriorCanvas() {
   const interiorId = useGameStore((state) => state.interiorId);
+  const [watching, setWatching] = useState(false);
   const isProtected = isProtectedInteriorId(interiorId);
   const isAquatics = interiorId === "LB-COMMUNITY-001";
   const isTavern = interiorId === "LB-TAVERN-001";
   const isGas = interiorId === "LB-GAS-001";
 
   return (
+    <>
     <Canvas
       camera={{ position: INTERIOR_CAMERA, fov: 70, near: 0.1, far: 100 }}
       style={{ width: "100%", height: "100%" }}
     >
       <color attach="background" args={[isProtected ? "#111827" : "#202938"]} />
-      {isProtected ? (
+      {interiorId === "LB-TUNES-001" ? (
+        <>
+          <NewInteriorControls blocked={(x, z) => z < -4.15 || (z < -3.4 && Math.abs(x) > 3.7)} />
+          <InteriorTouchLook />
+          <TunesStage />
+          <ScreenTrigger watching={watching} setWatching={setWatching} />
+        </>
+      ) : interiorId === "LB-THEATER-001" ? (
+        <>
+          <TheatreInterior />
+          <ScreenTrigger watching={watching} setWatching={setWatching} />
+          <InteriorTouchLook />
+        </>
+      ) : isProtected ? (
         <>
           <ShopInterior />
           <InteriorTouchLook />
@@ -47,6 +69,11 @@ export default function InteriorCanvas() {
           <InteriorFixtures />
         </>
       )}
+      {!watching && <FirstPersonHands />}
     </Canvas>
+    {watching && (interiorId === "LB-TUNES-001"
+      ? <TunesMenu close={() => setWatching(false)} />
+      : <TheatreMenu close={() => setWatching(false)} />)}
+    </>
   );
 }

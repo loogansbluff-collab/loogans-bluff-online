@@ -1,10 +1,13 @@
 "use client";
 
-import { PointerLockControls } from "@react-three/drei";
+import GameMouseLook from "@/components/scene/GameMouseLook";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import { Vector3 } from "three";
 import { exitInterior } from "@/lib/enterInterior";
+import { automaticDoors, tryAutomaticExit, exitThroughAutomaticDoor } from "@/lib/automaticDoors";
+import DoorwayMessage from "@/components/scene/DoorwayMessage";
+import { useGameStore } from "@/state/gameStore";
 
 const SPEED = 6;
 const EYE_HEIGHT = 1.7;
@@ -15,7 +18,7 @@ const ROOM_HEIGHT = 4;
 const CEILING_Y = 4.05;
 const MOVE_KEYS = new Set(["KeyW", "KeyA", "KeyS", "KeyD"]);
 
-function NewInteriorControls() {
+export function NewInteriorControls({ blocked }: { blocked?: (x: number, z: number) => boolean }) {
   const { camera } = useThree();
   const pressedKeys = useRef(new Set<string>());
   const forward = useRef(new Vector3());
@@ -27,6 +30,7 @@ function NewInteriorControls() {
     camera.lookAt(0, EYE_HEIGHT, -ROOM_HALF_DEPTH);
 
     const onKeyDown = (event: KeyboardEvent) => {
+      if (blocked && document.querySelector("#theatre-menu, #tunes-menu")) return;
       if (MOVE_KEYS.has(event.code)) {
         pressedKeys.current.add(event.code);
         return;
@@ -43,7 +47,7 @@ function NewInteriorControls() {
           return;
         }
         event.preventDefault();
-        exitInterior();
+        if (!exitThroughAutomaticDoor()) exitInterior();
       }
     };
 
@@ -61,6 +65,10 @@ function NewInteriorControls() {
   }, [camera]);
 
   useFrame((_, delta) => {
+    if (blocked && document.querySelector("#theatre-menu, #tunes-menu")) {
+      pressedKeys.current.clear();
+      return;
+    }
     camera.getWorldDirection(forward.current);
     forward.current.y = 0;
 
@@ -75,9 +83,10 @@ function NewInteriorControls() {
       if (pressedKeys.current.has("KeyA")) movement.current.sub(right.current);
 
       if (movement.current.lengthSq() > 0) {
-        movement.current.normalize().multiplyScalar(SPEED * delta);
-        camera.position.x += movement.current.x;
-        camera.position.z += movement.current.z;
+        movement.current.normalize().multiplyScalar(SPEED * (blocked ? Math.min(delta, 0.1) : delta));
+        if (tryAutomaticExit(camera.position.x, camera.position.z, movement.current.x, movement.current.z, ROOM_HALF_DEPTH, PLAYER_RADIUS)) return;
+        if (!blocked?.(camera.position.x + movement.current.x, camera.position.z)) camera.position.x += movement.current.x;
+        if (!blocked?.(camera.position.x, camera.position.z + movement.current.z)) camera.position.z += movement.current.z;
       }
     }
 
@@ -92,13 +101,19 @@ function NewInteriorControls() {
     camera.position.y = EYE_HEIGHT;
   });
 
-  return <PointerLockControls />;
+  return <GameMouseLook />;
 }
 
 export default function NewShopInterior() {
+  const interiorId = useGameStore(state => state.interiorId);
+  const automatic = automaticDoors.some(door => door.id === interiorId);
   return (
     <>
       <NewInteriorControls />
+      {automatic ? <>
+        <mesh position={[0, 1.35, ROOM_HALF_DEPTH + 0.12]} raycast={() => null}><planeGeometry args={[2.4, 2.7]} /><meshBasicMaterial color="#080e1b" toneMapped={false} side={2} /></mesh>
+        <DoorwayMessage kind="exit" position={[0, 1.65, ROOM_HALF_DEPTH + 0.10]} rotation={[0, Math.PI, 0]} width={1.95} />
+      </> : null}
 
       <mesh position={[0, -0.05, 0]}>
         <boxGeometry args={[10, 0.1, 12]} />

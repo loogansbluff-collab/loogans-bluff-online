@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { requestGameMouseLock } from "@/lib/gameMouseLock";
 import { useGameStore } from "@/state/gameStore";
 
 export default function TopHud() {
@@ -35,8 +36,10 @@ export default function TopHud() {
     setMode("aerial");
   };
 
-  const showDesktopWalkHelp = !touchCapable || keyboardActive;
   const mobileTouchOnly = touchCapable && !keyboardActive;
+
+  // Touch-only players have no Escape key or mouse wheel; retain their exit control.
+  if (mode !== "aerial" && !mobileTouchOnly) return null;
 
   return (
     <div
@@ -49,7 +52,11 @@ export default function TopHud() {
       {mode === "aerial" ? (
         <button
           type="button"
-          onClick={() => setMode("street")}
+          onClick={(event) => {
+            event.currentTarget.blur();
+            setMode("street");
+            if (!mobileTouchOnly) requestGameMouseLock();
+          }}
           className="pointer-events-auto rounded bg-slate-900/90 px-3 py-2 text-xs font-semibold text-white shadow-lg sm:px-4 sm:text-sm"
         >
           WALK AROUND
@@ -64,11 +71,6 @@ export default function TopHud() {
           >
             RETURN TO TOWN VIEW
           </button>
-          {showDesktopWalkHelp ? (
-            <p className="rounded bg-black/70 px-3 py-1 text-xs text-white">
-              Click the canvas to look around. Esc returns to town view. Wheel out also returns. WASD moves.
-            </p>
-          ) : null}
         </div>
       )}
     </div>
