@@ -72,16 +72,6 @@ export default function AquaticsCentreBuilding({
 
         {automaticDoor ? <AutomaticDoor door={automaticDoor} position={[0, 0, frontZ + 0.09]} /> : null}
 
-        <group position={[0, 4.05, frontZ + 0.13]}>
-          <mesh>
-            <boxGeometry args={[2.7, 0.82, 0.06]} />
-            <meshStandardMaterial color="#f5e7c8" />
-          </mesh>
-          <Text position={[0, 0, 0.04]} fontSize={0.18} maxWidth={2.35} lineHeight={1.12} textAlign="center" anchorX="center" anchorY="middle" color="#1f2937">
-            {"UNDER CONSTRUCTION\ncheck back soon"}
-          </Text>
-        </group>
-
         <group position={[0, 9.75, frontZ + 0.16]}>
           <mesh>
             <boxGeometry args={[16.8, 1.05, 0.07]} />
