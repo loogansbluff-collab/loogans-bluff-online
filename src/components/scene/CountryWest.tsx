@@ -1,5 +1,6 @@
 "use client";
 
+import RoadsideBillboard, { clearOfBillboard } from "./RoadsideBillboard";
 import { Text } from "@react-three/drei";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import {
@@ -153,7 +154,7 @@ function makeTreeSpecs() {
     rowIndex += 1;
   }
 
-  return trees;
+  return trees.filter(tree => clearOfBillboard(tree.x, tree.z));
 }
 
 function makeRoadGeometry() {
@@ -280,6 +281,7 @@ export default function CountryWest() {
         <meshStandardMaterial color="#2f6b3b" roughness={0.95} />
       </instancedMesh>
 
+      <RoadsideBillboard />
       <CountryWestRoadblock />
       <CountryWestHouse />
     </group>
