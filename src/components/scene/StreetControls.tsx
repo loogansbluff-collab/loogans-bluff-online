@@ -118,6 +118,13 @@ export default function StreetControls() {
       if (MOVE_KEYS.has(event.code)) pressedKeys.current.delete(event.code);
     };
 
+    // Opening a sponsor page releases pointer lock without leaving Walk Around.
+    const onBillboard = () => {
+      pressedKeys.current.clear();
+      wasPointerLocked.current = false;
+      if (document.pointerLockElement) document.exitPointerLock();
+    };
+
     const onPointerLockChange = () => {
       const locked = Boolean(document.pointerLockElement);
       if (wasPointerLocked.current && !locked && useGameStore.getState().mode === "street") returnToAerial();
@@ -160,6 +167,7 @@ export default function StreetControls() {
       touchLook.current = null;
     };
 
+    window.addEventListener("loogans-billboard-open", onBillboard);
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
     window.addEventListener("wheel", onWheel, { passive: false });
@@ -171,6 +179,7 @@ export default function StreetControls() {
     canvas.addEventListener("touchcancel", clearTouchLook);
 
     return () => {
+      window.removeEventListener("loogans-billboard-open", onBillboard);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("wheel", onWheel);
