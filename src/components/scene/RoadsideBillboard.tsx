@@ -1,8 +1,8 @@
 "use client";
 
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
-import { CanvasTexture, Mesh, MeshBasicMaterial, Raycaster, SRGBColorSpace, Vector2 } from "three";
+import { useCallback, useEffect, useMemo, useRef } from "react";
+import { CanvasTexture, Mesh, MeshBasicMaterial, Raycaster, SRGBColorSpace, Vector2, Vector3 } from "three";
 import { useGameStore } from "@/state/gameStore";
 
 // Right shoulder halfway along the route from the west bridge to the barricade.
@@ -83,35 +83,48 @@ export function SponsorBillboard({ ad, x, z, yaw }: {
   const aim = useMemo(() => new Vector2(), []);
   useEffect(() => () => textures.forEach(texture => texture.dispose()), [textures]);
 
+  // The road boundary keeps players away from the poles. Use heading on
+  // the ground plane so the glow and locked clicks never require looking up.
+  const forward = useMemo(() => new Vector3(), []);
+  const facingSign = useCallback(() => {
+    const dx = x - camera.position.x, dz = z - camera.position.z;
+    const distance = Math.hypot(dx, dz);
+    if (distance > 22 || dx * Math.sin(yaw) + dz * Math.cos(yaw) >= -0.12) return false;
+    camera.getWorldDirection(forward);
+    const alignment = dx * forward.x + dz * forward.z;
+    const tolerance = distance <= 10 ? 45 : 25;
+    return alignment > distance * Math.hypot(forward.x, forward.z) * Math.cos(tolerance * Math.PI / 180);
+  }, [camera, forward, x, z, yaw]);
+
   useFrame(() => {
     if (!face.current || !rim.current || !panel.current) return;
-    let focused = false;
-    if (useGameStore.getState().mode === "street" && Math.abs(camera.position.x - x) < 27 && Math.abs(camera.position.z - z) < 27) {
-      ray.setFromCamera(aim.set(0, 0), camera);
-      focused = ray.intersectObject(face.current, false).length > 0;
-    }
+    const focused = useGameStore.getState().mode === "street" && facingSign();
     panel.current.map = textures[focused ? 1 : 0];
     rim.current.color.setHex(focused ? 0xffdc4c : 0x50351e);
   });
 
   useEffect(() => {
     const canvas = gl.domElement;
-    // Locked desktop clicks target the view centre, touch uses the actual tap.
+    // Locked clicks follow the glow. Touch uses the actual tap.
     function activate(event: MouseEvent) {
       if (event.button !== 0 || useGameStore.getState().mode !== "street" || !face.current) return;
-      if (!document.pointerLockElement && event.target !== canvas) return;
-      const box = canvas.getBoundingClientRect();
-      if (document.pointerLockElement) aim.set(0, 0);
-      else aim.set(2 * (event.clientX - box.left) / box.width - 1, 1 - 2 * (event.clientY - box.top) / box.height);
-      ray.setFromCamera(aim, camera);
-      if (!ray.intersectObject(face.current, false).length) return;
+      if (document.pointerLockElement) {
+        if (!facingSign()) return;
+      } else {
+        // Free pointers and touch must still hit the board, never the road or HUD.
+        if (event.target !== canvas) return;
+        const box = canvas.getBoundingClientRect();
+        aim.set(2 * (event.clientX - box.left) / box.width - 1, 1 - 2 * (event.clientY - box.top) / box.height);
+        ray.setFromCamera(aim, camera);
+        if (!ray.intersectObject(face.current, false).length) return;
+      }
       event.stopImmediatePropagation();
       window.dispatchEvent(new Event("loogans-billboard-open"));
       window.open(ad.url, "_blank", "noopener,noreferrer");
     }
     document.addEventListener("click", activate, true);
     return () => document.removeEventListener("click", activate, true);
-  }, [ad.url, aim, camera, gl, ray]);
+  }, [ad.url, aim, camera, facingSign, gl, ray]);
 
   return <group position={[x, 0, z]} rotation={[0, yaw, 0]}>
     {[-2.25, 2.25].map(x => <group key={x} position={[x, 0, -0.26]}>
