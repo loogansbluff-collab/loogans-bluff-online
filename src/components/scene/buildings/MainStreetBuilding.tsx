@@ -1,12 +1,12 @@
 "use client";
 
 import { useGameStore } from "@/state/gameStore";
-import { MathUtils } from "three";
+import { MathUtils, SRGBColorSpace } from "three";
 import DoorwayMessage from "@/components/scene/DoorwayMessage";
 import AutomaticDoor from "@/components/scene/AutomaticDoor";
 import { automaticDoors } from "@/lib/automaticDoors";
 import { Text } from "@react-three/drei";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { CanvasTexture, RepeatWrapping, type Group, type MeshStandardMaterial } from "three";
 import type { BuildingData, Vec3 } from "@/data/town";
@@ -196,6 +196,82 @@ function PawnHeartSign({ x, z }: { x: number; z: number }) {
       </Text>
     </group>
   );
+}
+
+function makeSportsSign() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1536;
+  canvas.height = 384;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#080d20";
+  ctx.fillRect(0, 0, 1536, 384);
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  function tube(color: string, draw: () => void) {
+    ctx.save();
+    ctx.shadowColor = color;
+    for (const [width, blur] of [[12, 28], [7, 10], [3, 2]]) {
+      ctx.strokeStyle = width === 3 ? "#fffbee" : color;
+      ctx.lineWidth = width;
+      ctx.shadowBlur = blur;
+      draw();
+    }
+    ctx.restore();
+  }
+  tube("#ff2867", () => {
+    ctx.beginPath();
+    ctx.roundRect(24, 24, 1488, 336, 62);
+    ctx.stroke();
+  });
+  tube("#00dfff", () => {
+    ctx.font = "italic 900 188px Arial, sans-serif";
+    ctx.strokeText("BLUFF SPORTS", 768, 136, 1240);
+  });
+  tube("#ffad26", () => {
+    ctx.font = "bold 102px Arial, sans-serif";
+    ctx.strokeText("BAR AND GRILL", 768, 284, 850);
+    for (const x of [260, 1276]) {
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const angle = (i - 2.5) * Math.PI / 5;
+        const r = i % 2 ? 18 : 41;
+        ctx.lineTo(x + r * Math.cos(angle), 279 + r * Math.sin(angle));
+      }
+      ctx.closePath();
+      ctx.stroke();
+      const dir = x < 768 ? -1 : 1;
+      ctx.beginPath();
+      ctx.moveTo(x + dir * 60, 280);
+      ctx.lineTo(x + dir * 170, 280);
+      ctx.stroke();
+    }
+  });
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+function SportsBarSigns({ width, frontZ, backZ, height }: {
+  width: number; frontZ: number; backZ: number; height: number;
+}) {
+  const texture = useMemo(makeSportsSign, []);
+  useEffect(() => () => texture.dispose(), [texture]);
+  const w = width * 0.92;
+  return <>{[frontZ - 0.16, backZ + 0.16].map((z, i) => (
+    <group key={i} position={[0, height - 0.69, z]} rotation={[0, i === 0 ? Math.PI : 0, 0]}>
+      <mesh>
+        <boxGeometry args={[w, w / 4, 0.16]} />
+        <meshStandardMaterial color="#101425" />
+      </mesh>
+      <mesh position={[0, 0, 0.082]}>
+        <planeGeometry args={[w, w / 4]} />
+        <meshBasicMaterial map={texture} toneMapped={false} />
+      </mesh>
+    </group>
+  ))}</>;
 }
 
 function TavernJokeSign({ x, z }: { x: number; z: number }) {
@@ -475,9 +551,6 @@ export default function MainStreetBuilding({ building, onPointerDown, onPointerU
     rightIntensity = 0.3;
   } else if (isTavern) {
     bodyColor = "#783f27";
-    signText = "TAVERN";
-    signColor = "#422006";
-    signTextColor = "#fde68a";
     leftLightColor = LIGHT_BRIGHT;
     rightLightColor = LIGHT_MEDIUM;
     leftIntensity = 1.1;
@@ -522,7 +595,7 @@ export default function MainStreetBuilding({ building, onPointerDown, onPointerU
       {isTavern ? <LowerCurtain x={rightWindowX} z={frontZ} color="#4a1726" /> : null}
       {isPawnshop ? <PawnHeartSign x={rightWindowX} z={frontZ} /> : null}
 
-      {!isGas ? (
+      {isTavern ? <SportsBarSigns width={width} frontZ={frontZ} backZ={backZ} height={height} /> : !isGas ? (
         <group position={[0, height - 0.68, frontZ - 0.12]}>
           <StorefrontSign text={signText} width={Math.max(2.6, width * 0.7)} boardColor={signColor} textColor={signTextColor} />
         </group>
@@ -534,11 +607,13 @@ export default function MainStreetBuilding({ building, onPointerDown, onPointerU
       <WarmWindow position={[rightX, 2.0, depth * 0.22]} size={[0.12, 1.2, 1.4]} color={LIGHT_DIM} intensity={0.3} />
       <WarmWindow position={[-width * 0.28, 2.05, backZ]} size={[1.35, 1.15, 0.12]} color={LIGHT_MEDIUM} intensity={0.7} />
       <WarmWindow position={[width * 0.28, 2.05, backZ]} size={[1.35, 1.15, 0.12]} color={LIGHT_DIM} intensity={0.3} />
-      <mesh position={[0, height - 0.68, backZ + 0.12]} raycast={() => null}>
-        <boxGeometry args={[Math.max(2.6, width * 0.7), 0.62, 0.08]} />
-        <meshStandardMaterial color={signColor} />
-      </mesh>
-      <Text position={[0, height - 0.68, backZ + 0.17]} fontSize={0.28} maxWidth={Math.max(2.2, width * 0.62)} anchorX="center" anchorY="middle" color={signTextColor} raycast={() => null}>{signText}</Text>
+      {!isTavern && <>
+        <mesh position={[0, height - 0.68, backZ + 0.12]} raycast={() => null}>
+          <boxGeometry args={[Math.max(2.6, width * 0.7), 0.62, 0.08]} />
+          <meshStandardMaterial color={signColor} />
+        </mesh>
+        <Text position={[0, height - 0.68, backZ + 0.17]} fontSize={0.28} maxWidth={Math.max(2.2, width * 0.62)} anchorX="center" anchorY="middle" color={signTextColor} raycast={() => null}>{signText}</Text>
+      </>}
 
       {building.id === "LB-BARBER-001" && (
         <>

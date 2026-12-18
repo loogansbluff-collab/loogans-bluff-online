@@ -7,7 +7,7 @@ const desktop = [
   ["W / A / S / D", "Move forward / left / backward / right."],
   ["1 / 2 / 3", "Select Larry / Barry / Garry."],
   ["Q / G", "Use your character's left / right tool. Face a searchable object and get close enough to tap it."],
-  ["F / R", "Enter or leave supported shops manually. At automatic doors, walk straight through."],
+  ["F / R", "Optional shortcuts. Press F to enter a nearby shop or R to leave."],
   ["Esc or scroll down", "Return from Walk Around to the aerial town view."],
 ];
 
@@ -18,7 +18,7 @@ const mobile = [
   ["Arrow buttons", "Press and hold the on-screen arrows to move forward, backward, left or right."],
   ["1 / 2 / 3", "Tap the character buttons to select Larry / Barry / Garry."],
   ["LEFT / RIGHT", "Tap the appropriate tool button while facing a nearby searchable object."],
-  ["ENTER / LEAVE", "Use ENTER near supported shops and LEAVE when inside. Some supported doors allow automatic entry."],
+  ["ENTER / LEAVE", "Optional buttons. Tap ENTER near a shop or LEAVE when inside."],
   ["RETURN TO TOWN VIEW", "Tap this button to return to the aerial view on touch-only devices."],
 ];
 
@@ -38,6 +38,7 @@ export default function HowToPlayPage() {
         <Link href="/" className="text-sm text-slate-400 hover:text-white">← Back to Loogans Bluff</Link>
         <h1 className="mt-6 text-3xl font-bold">How to Play Loogans Bluff</h1>
         <p className="mt-3 leading-7 text-slate-300">Public exploration beta. Walk around for free without a wallet. Rewards are coming later.</p>
+        <p className="mt-3 leading-7 text-slate-300">Walk up to a door and keep moving forward to enter. To leave, walk back through the doorway.</p>
         <p className="mt-3 leading-7 text-slate-300">Choose Loogans TV Theatre or Bluff Tunes in the Town Directory. Walk through the doors and up to the screen. Choose Shorts, Full Episodes or an artist, then press Play. Return to game takes you outside.</p>
         <section className="mt-8">
           <h2 className="text-xl font-semibold">Laptop / PC: Keyboard and Mouse</h2>

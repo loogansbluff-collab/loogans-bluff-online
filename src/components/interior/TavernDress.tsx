@@ -1,6 +1,7 @@
 "use client";
 
-import { Text } from "@react-three/drei";
+import { WallProjection } from "./SportsTV";
+import type { RefObject } from "react";
 
 function WallStool({
   x,
@@ -152,71 +153,18 @@ function Chandelier({ z }: { z: number }) {
   );
 }
 
-export default function TavernDress() {
+export default function TavernDress({ screen }: { screen: RefObject<HTMLDivElement | null> }) {
   return (
     <>
-      <group position={[0, 2.2, -5.82]}>
-        <mesh>
-          <boxGeometry args={[6.6, 3.2, 0.14]} />
-          <meshStandardMaterial color="#3a241a" />
-        </mesh>
-        <Text
-          position={[0, 0.92, 0.09]}
-          fontSize={0.36}
-          maxWidth={5.9}
-          lineHeight={1.2}
-          textAlign="center"
-          anchorX="center"
-          anchorY="middle"
-          color="#f8fafc"
-        >
-          {"ALGOHOLICS WELCOME\nNO VOMITING ALLOWED"}
-        </Text>
-        <Text
-          position={[0, -0.08, 0.09]}
-          fontSize={0.24}
-          maxWidth={5.9}
-          textAlign="center"
-          anchorX="center"
-          anchorY="middle"
-          color="#f8fafc"
-        >
-          0.1 SOL worth of $LOOGANS
-        </Text>
-        <Text
-          position={[0, -0.5, 0.09]}
-          fontSize={0.22}
-          maxWidth={5.9}
-          textAlign="center"
-          anchorX="center"
-          anchorY="middle"
-          color="#f8fafc"
-        >
-          Connect Phantom wallet to:
-        </Text>
-        <Text
-          position={[0, -0.98, 0.09]}
-          fontSize={0.36}
-          maxWidth={5.9}
-          textAlign="center"
-          anchorX="center"
-          anchorY="middle"
-          color="#22c55e"
-        >
-          $Buy a Round
-        </Text>
-        <Text
-          position={[0, -1.38, 0.09]}
-          fontSize={0.36}
-          maxWidth={5.9}
-          textAlign="center"
-          anchorX="center"
-          anchorY="middle"
-          color="#ef4444"
-        >
-          Refund
-        </Text>
-      </group>
+      <WallProjection screen={screen} />
+      <mesh position={[0, 2.08, -5.82]}>
+        <boxGeometry args={[5.98, 3.46, 0.15]} />
+        <meshStandardMaterial color="#0a101c" metalness={0.45} roughness={0.4} />
+      </mesh>
+      <mesh position={[0, 0.40, -5.735]}>
+        <boxGeometry args={[0.45, 0.024, 0.018]} />
+        <meshBasicMaterial color="#46e5ff" />
+      </mesh>
 
       <BackBottleShelf side={-1} />
       <BackBottleShelf side={1} />
