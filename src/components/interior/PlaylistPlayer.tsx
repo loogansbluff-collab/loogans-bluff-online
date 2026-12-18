@@ -3,6 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 
 type Player = {
+  mute(): void;
+  playVideo(): void;
+  pauseVideo(): void;
+  setLoop(enabled: boolean): void;
   getPlaylist(): string[] | null;
   getPlaylistIndex(): number;
   setShuffle(enabled: boolean): void;
@@ -15,7 +19,7 @@ type Api = { Player: new (frame: HTMLIFrameElement, options: {
 type Episode = { id: string; title: string };
 
 let apiPromise: Promise<Api> | undefined;
-function youtube() {
+export function youtube() {
   const host = window as Window & { YT?: Api; onYouTubeIframeAPIReady?: () => void };
   if (host.YT?.Player) return Promise.resolve(host.YT);
   if (!apiPromise) apiPromise = new Promise<Api>((resolve, reject) => {

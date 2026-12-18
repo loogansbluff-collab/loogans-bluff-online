@@ -1,7 +1,8 @@
 "use client";
 
 import TunesMenu from "./TunesMenu";
-import { useState } from "react";
+import SportsTV from "./SportsTV";
+import { useRef, useState } from "react";
 import { ScreenTrigger, TheatreMenu } from "./TheatreMenu";
 import { TunesStage } from "../scene/buildings/BluffTunes";
 import { NewInteriorControls } from "./NewShopInterior";
@@ -26,6 +27,7 @@ export default function InteriorCanvas() {
   const [watching, setWatching] = useState(false);
   const isProtected = isProtectedInteriorId(interiorId);
   const isAquatics = interiorId === "LB-COMMUNITY-001";
+  const screen = useRef<HTMLDivElement>(null);
   const isTavern = interiorId === "LB-TAVERN-001";
   const isGas = interiorId === "LB-GAS-001";
 
@@ -53,7 +55,7 @@ export default function InteriorCanvas() {
         <>
           <ShopInterior />
           <InteriorTouchLook />
-          {isTavern ? <TavernDress /> : null}
+          {isTavern ? <TavernDress screen={screen} /> : null}
           {isGas ? <GasDress /> : null}
         </>
       ) : isAquatics ? (
@@ -71,6 +73,7 @@ export default function InteriorCanvas() {
       )}
       {!watching && <FirstPersonHands />}
     </Canvas>
+    {isTavern && <SportsTV screen={screen} />}
     {watching && (interiorId === "LB-TUNES-001"
       ? <TunesMenu close={() => setWatching(false)} />
       : <TheatreMenu close={() => setWatching(false)} />)}
