@@ -7,5 +7,5 @@ export const artists = [
   { title: "LuKremBo", genre: "Lo-fi", style: "Lo-fi • Chill", id: "PLsnJOHsVvrji_YI-PbuT-eYBQHOaapriV", first: "qtbl_7cSLMI" },
   { title: "Scott Buckley", genre: "Instrumental", style: "Ambient • Classical", id: "PL4EJWCM_RXBGRYCfIqvxalwvNUJhgIqu1", first: "tkNmaRucU6o" },
   { title: "Whitesand", genre: "Instrumental", style: "Cinematic • Instrumental", id: "PLT8IdXOZgaCdVntcDxjIGuKv_E08rPPKh", first: "PcIpC8eNqlE" },
-  { title: "Audionautix", genre: "Mixed", style: "Mixed genres", id: "PL0609FE51FAC729CB", first: "fvQpconsHaA" },
+  { title: "StreamBeats Originals", genre: "Rock", style: "Instrumental rock • Harris Heller", id: "PLhIzey5JOsYH88Im5PvFs22ze4fg30Lna", first: "EzLkXshJqY0" },
 ];
