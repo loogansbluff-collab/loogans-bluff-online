@@ -10,7 +10,7 @@ type Player = {
   playVideoAt(index: number): void;
 };
 type Api = { Player: new (frame: HTMLIFrameElement, options: {
-  events: { onReady(): void; onStateChange(): void };
+  events: { onReady(): void; onStateChange(event: { data: number }): void; onError?(event: { data: number }): void };
 }) => Player };
 type Episode = { id: string; title: string };
 
@@ -63,6 +63,9 @@ export default function PlaylistPlayer({ show, music = false }: { music?: boolea
   const [index, setIndex] = useState(0);
   const [single, setSingle] = useState(false);
   const [start, setStart] = useState({ index: 0, version: 0 });
+  const shorts = !music && show.id === "PLQWjTluXwSFk";
+  const [direct, setDirect] = useState("");
+  const [error, setError] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const list = order.length ? order.map(id => feed.find(e => e.id === id) || { id, title: "" }) : feed;
 
@@ -75,7 +78,7 @@ export default function PlaylistPlayer({ show, music = false }: { music?: boolea
   }, [show.id]);
 
   useEffect(() => {
-    if (single) return;
+    if (single || direct) return;
     let disposed = false;
     let timer: number | undefined;
     const sync = () => {
@@ -97,17 +100,52 @@ export default function PlaylistPlayer({ show, music = false }: { music?: boolea
       clearInterval(timer);
       player.current = null;
     };
-  }, [single, start.version]);
+  }, [single, start.version, direct]);
+
+  // Once a Short is selected, keep the visible queue and play by video ID.
+  useEffect(() => {
+    if (!direct) return;
+    let disposed = false;
+    youtube().then(api => {
+      if (disposed || !frame.current) return;
+      new api.Player(frame.current, { events: {
+        onReady() {},
+        onStateChange({ data }) {
+          if (disposed) return;
+          if (data === 1) setError(null);
+          if (data === 0) {
+            const next = start.index + 1;
+            if (!order[next]) return;
+            disposed = true;
+            setIndex(next);
+            setDirect(order[next]);
+            setStart(old => ({ index: next, version: old.version + 1 }));
+          }
+        },
+        onError({ data }) { if (!disposed) setError(data); },
+      } });
+    }).catch(() => {});
+    return () => { disposed = true; };
+  }, [direct, order, start.index, start.version]);
 
   function play(i: number) {
     if (i < 0 || i >= list.length) return;
     setIndex(i);
+    if (shorts) {
+      setError(null);
+      if (!order.length) setOrder(list.map(item => item.id));
+      setDirect(list[i].id);
+      setStart(old => ({ index: i, version: old.version + 1 }));
+      return;
+    }
     const p = player.current;
     const ids = p?.getPlaylist?.();
     if (p && ids?.[i] === list[i].id) p.playVideoAt(i);
     else setStart(old => ({ index: i, version: old.version + 1 }));
   }
-  const src = "https://www.youtube.com/embed/videoseries?list=" + show.id +
+  const src = direct ? "https://www.youtube.com/embed/" + encodeURIComponent(direct) +
+    "?autoplay=1&playsinline=1&enablejsapi=1&origin=" + encodeURIComponent(window.location.origin)
+    : "https://www.youtube.com/embed/videoseries?list=" + show.id +
     "&enablejsapi=1&origin=" + encodeURIComponent(window.location.origin) +
     (start.version ? "&index=" + start.index + "&autoplay=1" : "");
   function shuffle() {
@@ -128,6 +166,12 @@ export default function PlaylistPlayer({ show, music = false }: { music?: boolea
           src={single ? "https://www.youtube.com/embed/" + show.first : src}
           referrerPolicy="strict-origin-when-cross-origin"
           allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+        {direct && error !== null && <p role="status" className="mt-2 text-sm text-amber-200">
+          {error === 101 || error === 150 ? "YouTube blocks embedded playback for this Short." :
+            error === 100 ? "This Short is private or unavailable." : "YouTube could not play this Short."}
+          {" "}({error}){" "}
+          <a className="underline" href={"https://www.youtube.com/shorts/" + direct} target="_blank" rel="noopener">Watch on YouTube ↗</a>
+        </p>}
         {!single && <div className="mt-3 flex flex-wrap justify-center gap-2">
           <button className={button} disabled={!list.length || index <= 0} onClick={() => play(index-1)}>‹ Previous</button>
           <button className="rounded-md bg-amber-300 px-4 py-2 text-sm font-bold text-slate-950 disabled:opacity-40" disabled={!list.length} onClick={() => { if (music) player.current?.setShuffle?.(false); play(0); }}>▶ Play all</button>
@@ -156,7 +200,7 @@ export default function PlaylistPlayer({ show, music = false }: { music?: boolea
       music ? "Press Play to listen in order or select a track from the list." : "Press Play to watch all episodes or select an individual episode from the list." : "You can still play the playlist above."}</p>
     <div className="flex flex-wrap justify-center gap-4 text-amber-200">
       <a href={"https://www.youtube.com/playlist?list=" + show.id} target="_blank" rel="noopener">Open playlist on YouTube ↗</a>
-      <button onClick={() => { setIndex(0); setStart({index:0,version:0}); setSingle(!single); }}>{single ? "Show playlist" : "Try first video only"}</button>
+      <button onClick={() => { setDirect(""); setError(null); setIndex(0); setStart({index:0,version:0}); setSingle(!single); }}>{single ? "Show playlist" : "Try first video only"}</button>
     </div>
   </div>;
 }
