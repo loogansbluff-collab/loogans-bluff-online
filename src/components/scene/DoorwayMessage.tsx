@@ -7,7 +7,7 @@ const MESSAGES = {
   entrance: ["COME IN", "IF YOU", "DARE!"],
   exit: ["GET OUT", "OF MY", "SHOP!"],
   barEntrance: ["WELCOME!", "Don't hit on", "the waitress.", "Her husband is", "the bouncer."],
-  barExit: ["THANKS FOR", "VISITING!", "Come back when", "you're sober.", "We'll fix that again!"],
+  barExit: ["THANKS FOR", "VISITING", "Come back when", "you're sober.", "We'll fix that again!"],
 } as const;
 
 // Visual-only, reusable doorway text. No input or collision handlers.
