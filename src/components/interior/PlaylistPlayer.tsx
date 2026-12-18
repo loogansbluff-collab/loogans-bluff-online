@@ -4,6 +4,10 @@ import { useEffect, useRef, useState } from "react";
 
 type Player = {
   mute(): void;
+  unMute(): void;
+  isMuted(): boolean;
+  getVolume(): number;
+  setVolume(volume: number): void;
   playVideo(): void;
   pauseVideo(): void;
   setLoop(enabled: boolean): void;

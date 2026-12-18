@@ -72,6 +72,8 @@ export function WallProjection({ screen }: Props) {
 }
 
 export default function SportsTV({ screen }: Props) {
+  // Reset on leaving the bar, but keep the viewer's choice during fallback.
+  const audio = useRef({ opened: false, muted: true, volume: 40 });
   const frame = useRef<HTMLIFrameElement>(null);
   const [large, setLarge] = useState(false);
   const [backup, setBackup] = useState<string[]>([]);
@@ -83,6 +85,15 @@ export default function SportsTV({ screen }: Props) {
     const open = () => {
       if (document.pointerLockElement) document.exitPointerLock();
       for (const code of ["KeyW","KeyA","KeyS","KeyD"]) window.dispatchEvent(new KeyboardEvent("keyup", { code }));
+      if (!audio.current.opened) {
+        audio.current.opened = true;
+        audio.current.muted = false;
+        const p = player.current;
+        if (p) {
+          p.setVolume(audio.current.volume);
+          p.unMute();
+        }
+      }
       setLarge(true);
     };
     el.addEventListener("watch-hockey", open);
@@ -118,7 +129,11 @@ export default function SportsTV({ screen }: Props) {
       if (!visible || document.hidden) {
         if (started) { p.pauseVideo(); started = false; }
       } else if (!started) {
-        p.mute();
+        if (audio.current.muted) p.mute();
+        else {
+          p.setVolume(audio.current.volume);
+          p.unMute();
+        }
         p.setLoop(true);
         p.playVideo();
         started = true;
@@ -148,7 +163,11 @@ export default function SportsTV({ screen }: Props) {
   }, [backup]);
 
   function close() {
-    player.current?.mute();
+    const p = player.current;
+    if (p) {
+      audio.current.muted = p.isMuted();
+      audio.current.volume = p.getVolume();
+    }
     setLarge(false);
     if (!matchMedia("(pointer: coarse)").matches) requestGameMouseLock();
   }
