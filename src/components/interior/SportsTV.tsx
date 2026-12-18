@@ -73,7 +73,7 @@ export function WallProjection({ screen }: Props) {
 
 export default function SportsTV({ screen }: Props) {
   // Reset on leaving the bar, but keep the viewer's choice during fallback.
-  const audio = useRef({ opened: false, muted: true, volume: 40 });
+  const audio = useRef({ opened: false, muted: false, volume: 40 });
   const frame = useRef<HTMLIFrameElement>(null);
   const [large, setLarge] = useState(false);
   const [backup, setBackup] = useState<string[]>([]);
@@ -135,8 +135,8 @@ export default function SportsTV({ screen }: Props) {
           p.unMute();
         }
         p.setLoop(true);
-        p.playVideo();
         started = true;
+        p.playVideo();
       }
     }
     const observer = new IntersectionObserver(([entry]) => {
@@ -149,6 +149,13 @@ export default function SportsTV({ screen }: Props) {
       if (disposed) return;
       const p = new api.Player(el, { events: {
         onReady() { if (!disposed) { player.current = p; setReady(true); update(); } },
+        onAutoplayBlocked() {
+          if (disposed || !started || audio.current.muted) return;
+          audio.current.muted = true;
+          audio.current.opened = false;
+          p.mute();
+          p.playVideo();
+        },
         onStateChange({ data }) { if (!disposed && data === 1) setError(false); },
         onError() { void fallback(); },
       } });

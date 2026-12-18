@@ -18,7 +18,7 @@ type Player = {
   playVideoAt(index: number): void;
 };
 type Api = { Player: new (frame: HTMLIFrameElement, options: {
-  events: { onReady(): void; onStateChange(event: { data: number }): void; onError?(event: { data: number }): void };
+  events: { onReady(): void; onAutoplayBlocked?(): void; onStateChange(event: { data: number }): void; onError?(event: { data: number }): void };
 }) => Player };
 type Episode = { id: string; title: string };
 
