@@ -310,7 +310,7 @@ export default function AquaticsInterior() {
       <mesh position={[6.6, ROOM_HEIGHT / 2, 17.95]}><boxGeometry args={[10.8, ROOM_HEIGHT, 0.1]} /><meshStandardMaterial color="#d5dde2" roughness={0.9} /></mesh>
       <mesh position={[0, 5.35, 17.95]}><boxGeometry args={[2.4, 5.3, 0.1]} /><meshStandardMaterial color="#d5dde2" roughness={0.9} /></mesh>
       <mesh position={[0, 1.35, ROOM_HALF_DEPTH + 0.12]} raycast={() => null}><planeGeometry args={[2.4, 2.7]} /><meshBasicMaterial color="#080e1b" toneMapped={false} side={2} /></mesh>
-      <DoorwayMessage kind="exit" position={[0, 1.65, ROOM_HALF_DEPTH + 0.10]} rotation={[0, Math.PI, 0]} width={1.95} />
+      <DoorwayMessage buildingId="LB-COMMUNITY-001" kind="exit" position={[0, 1.65, ROOM_HALF_DEPTH + 0.10]} rotation={[0, Math.PI, 0]} width={1.95} />
       <mesh position={[0, CEILING_Y, 0]}><boxGeometry args={[24, 0.1, 36]} /><meshStandardMaterial color="#e7edf0" roughness={1} /></mesh>
 
       <Text position={[0, 5.6, -17.82]} fontSize={0.72} color="#12354a" anchorX="center" anchorY="middle">

@@ -485,7 +485,7 @@ function BarberDoor({ z, worldX, worldZ }: { z: number; worldX: number; worldZ: 
         <boxGeometry args={[1.1, 2.3, 0.025]} />
         <meshBasicMaterial color="#080e1b" toneMapped={false} />
       </mesh>
-      <DoorwayMessage kind="entrance" position={[0, 1.47, z - 0.03]} rotation={[0, Math.PI, 0]} width={0.98} />
+      <DoorwayMessage buildingId="LB-BARBER-001" kind="entrance" position={[0, 1.47, z - 0.03]} rotation={[0, Math.PI, 0]} width={0.98} />
       <group ref={hinge} position={[-0.55, 1.15, z - 0.09]}>
         <FacadeBox position={[0.55, 0, 0]} size={[1.1, 2.3, 0.12]} color="#171717" />
         <mesh position={[0.91, 0, -0.075]}><sphereGeometry args={[0.045, 10, 10]} /><meshStandardMaterial color="#d6b36a" /></mesh>

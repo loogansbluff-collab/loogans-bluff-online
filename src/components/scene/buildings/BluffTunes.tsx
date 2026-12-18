@@ -1,5 +1,7 @@
 "use client";
 
+import DoorwayMessage from "@/components/scene/DoorwayMessage";
+
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { CanvasTexture, MathUtils, SRGBColorSpace, type Group } from "three";
@@ -108,6 +110,7 @@ export default function BluffTunes() {
       <Bar p={[0,0.035,3.65]} size={[3.5,0.07,3.7]} color="#bbc1cc" />
       {[2.7,3.6,4.5].map(z => <Bar key={z} p={[0,0.071,z]} size={[3.5,0.005,0.032]} color={steel} />)}
       <Bar p={[0,1.62,0.025]} size={[5.6,3.04,0.04]} color="#080722" />
+      <DoorwayMessage buildingId="LB-TUNES-001" kind="entrance" position={[0,1.64,0.065]} rotation={[0,0,0]} width={2.1} />
       <Bar p={[0,3.56,0.43]} size={[9,0.8,0.86]} color={steel} />
       <Bar p={[0,3.19,0.44]} size={[9.03,0.055,0.90]} color={pink} neon />
       <Panel kind="admission" p={[0,3.56,0.87]} w={8.85} h={0.62} />
@@ -136,6 +139,7 @@ export function TunesStage() {
     <Bar p={[0,2.75,-6]} size={[10,5.5,0.1]} />
     <Bar p={[0,2.75,6]} size={[10,5.5,0.1]} />
     <Bar p={[0,1.25,5.87]} size={[1.9,2.5,0.12]} color={steel} />
+    <DoorwayMessage buildingId="LB-TUNES-001" kind="exit" position={[0,1.51,5.78]} rotation={[0,Math.PI,0]} width={1.68} />
     <Panel kind="exit" p={[0,2.82,5.79]} w={1.8} h={0.44} yaw={Math.PI} />
     <Bar p={[0,0.29,-5.26]} size={[10,0.58,1.48]} color={steel} />
     <Bar p={[0,0.52,-4.5]} size={[10,0.045,0.04]} neon color={blue} />
