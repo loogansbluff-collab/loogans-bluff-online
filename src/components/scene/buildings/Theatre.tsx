@@ -1,5 +1,7 @@
 "use client";
 
+import DoorwayMessage from "@/components/scene/DoorwayMessage";
+
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { CanvasTexture, MathUtils, SRGBColorSpace, type Group } from "three";
@@ -91,6 +93,7 @@ export default function Theatre({ building, door }: { building: BuildingData; do
     <Block at={[0, height, 0]} size={[width + 0.12, 0.14, depth + 0.12]} color={ink} />
     <group position={[0, 0, depth / 2]}>
       <Block at={[0, 1.3, 0.025]} size={[door.width, door.height, 0.05]} color={ink} />
+      <DoorwayMessage buildingId="LB-THEATER-001" kind="entrance" position={[0,1.48,0.065]} rotation={[0,0,0]} width={1.69} />
       <Block at={[0, 3.27, 0.45]} size={[width + 0.06, 1.52, 0.9]} color={brass} />
       <Marquee title={building.name} width={width} />
       {[-1, 1].map(side => <group key={side}>

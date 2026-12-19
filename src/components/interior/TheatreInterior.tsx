@@ -1,5 +1,7 @@
 "use client";
 
+import DoorwayMessage from "@/components/scene/DoorwayMessage";
+
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { CanvasTexture, InstancedMesh, Object3D, SRGBColorSpace } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
@@ -128,6 +130,7 @@ export default function TheatreInterior() {
     <SeatPart offset={[0,0.87,0.24]} size={[0.69,0.92,0.2]} tilt={0.12} color="#a5082c" />
     <SeatPart offset={[0,1.19,0.28]} size={[0.65,0.25,0.22]} tilt={0.12} color="#d52043" />
     {sides.map(s => <SeatPart key={s} offset={[s*0.35,0.65,0]} size={[0.095,0.16,0.66]} color={dark} />)}
+    <DoorwayMessage buildingId="LB-THEATER-001" kind="exit" position={[0,1.76,5.77]} rotation={[0,Math.PI,0]} width={1.54} />
     <Sign title="EXIT" p={[0,2.77,5.83]} width={1.65} reverse />
     <Sign title="★ POPCORN ★" p={[-3.36,2.65,5.83]} width={2.84} reverse />
     <Box p={[-3.4,0.5,4.83]} size={[2.65,1,1.13]} color="#a4122c" />

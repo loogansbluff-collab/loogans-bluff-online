@@ -714,14 +714,14 @@ export default function ShopInterior() {
             <planeGeometry args={[doorWidth, doorHeight]} />
             <meshBasicMaterial color="#080e1b" toneMapped={false} side={2} />
           </mesh>
-          <DoorwayMessage kind="exit" position={[0, 1.65, ROOM_HALF_DEPTH + 0.10]} rotation={[0, Math.PI, 0]} width={1.95} />
+          <DoorwayMessage buildingId={interiorId} kind="exit" position={[0, 1.65, ROOM_HALF_DEPTH + 0.10]} rotation={[0, Math.PI, 0]} width={1.95} />
           <BarberDress />
         </>
       ) : null}
       {!isBarber && automaticDoors.some(door => door.id === interiorId) ? (
         <>
           <mesh position={[0, doorHeight / 2, ROOM_HALF_DEPTH + 0.12]} raycast={() => null}><planeGeometry args={[doorWidth, doorHeight]} /><meshBasicMaterial color="#080e1b" toneMapped={false} side={2} /></mesh>
-          <DoorwayMessage kind={interiorId === "LB-TAVERN-001" ? "barExit" : "exit"} position={[0, 1.65, ROOM_HALF_DEPTH + 0.10]} rotation={[0, Math.PI, 0]} width={1.95} />
+          <DoorwayMessage buildingId={interiorId} kind={interiorId === "LB-TAVERN-001" ? "barExit" : "exit"} position={[0, 1.65, ROOM_HALF_DEPTH + 0.10]} rotation={[0, Math.PI, 0]} width={1.95} />
         </>
       ) : null}
       {isLiquor ? <LiquorDress /> : null}

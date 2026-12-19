@@ -3,6 +3,8 @@
 import { useMemo, useEffect } from "react";
 import { CanvasTexture, SRGBColorSpace } from "three";
 
+import { doorwayJokes } from "@/data/doorwayJokes";
+
 const MESSAGES = {
   entrance: ["COME IN", "IF YOU", "DARE!"],
   exit: ["GET OUT", "OF MY", "SHOP!"],
@@ -11,7 +13,8 @@ const MESSAGES = {
 } as const;
 
 // Visual-only, reusable doorway text. No input or collision handlers.
-export default function DoorwayMessage({ kind, position, rotation, width }: {
+export default function DoorwayMessage({ kind, buildingId, position, rotation, width }: {
+  buildingId?: string | null;
   kind: keyof typeof MESSAGES;
   position: [number, number, number];
   rotation: [number, number, number];
@@ -22,21 +25,28 @@ export default function DoorwayMessage({ kind, position, rotation, width }: {
     canvas.width = 512;
     canvas.height = 512;
     const ctx = canvas.getContext("2d");
-    if (ctx && (kind === "barEntrance" || kind === "barExit")) {
+    const lines = buildingId && (kind === "entrance" || kind === "exit")
+      ? doorwayJokes[buildingId]?.[kind] : undefined;
+    if (ctx && (lines || kind === "barEntrance" || kind === "barExit")) {
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.shadowColor = "#ff9500";
       const entrance = kind === "barEntrance";
       const rows = entrance ? [69, 174, 234, 346, 407] : [54, 121, 222, 281, 399];
-      MESSAGES[kind].forEach((line, i) => {
+      const message = lines ?? MESSAGES[kind];
+      ctx.font = "bold 72px Arial, sans-serif";
+      const longest = Math.max(...message.map(line => ctx.measureText(line).width));
+      const size = Math.max(49, Math.floor(72 * Math.min(1, 464 / longest)));
+      message.forEach((line, i) => {
+        const y = lines ? 256 + (i - (lines.length - 1) / 2) * 92 : rows[i];
         const heading = i < (entrance ? 1 : 2);
-        ctx.font = heading ? "900 74px Arial, sans-serif" : "bold 54px Arial, sans-serif";
+        ctx.font = lines ? `bold ${size}px Arial, sans-serif` : heading ? "900 74px Arial, sans-serif" : "bold 54px Arial, sans-serif";
         ctx.fillStyle = "#ffb300";
         ctx.shadowBlur = 16;
-        ctx.fillText(line, 256, rows[i], 464);
+        ctx.fillText(line, 256, y, 464);
         ctx.fillStyle = "#fff1a3";
         ctx.shadowBlur = 5;
-        ctx.fillText(line, 256, rows[i], 464);
+        ctx.fillText(line, 256, y, 464);
       });
     } else if (ctx) {
       ctx.fillStyle = "#ffffff";
@@ -48,7 +58,7 @@ export default function DoorwayMessage({ kind, position, rotation, width }: {
     const result = new CanvasTexture(canvas);
     result.colorSpace = SRGBColorSpace;
     return result;
-  }, [kind]);
+  }, [kind, buildingId]);
   useEffect(() => () => texture.dispose(), [texture]);
   return (
     <mesh position={position} rotation={rotation} raycast={() => null}>
