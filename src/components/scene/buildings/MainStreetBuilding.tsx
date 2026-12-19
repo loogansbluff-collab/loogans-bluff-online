@@ -300,7 +300,7 @@ function TavernJokeSign({ x, z }: { x: number; z: number }) {
         anchorX="center"
         anchorY="middle"
       >
-        {"ALGOHOLICS WELCOME\nNO VOMITING ALLOWED"}
+        {"ALCOHOLICS WELCOME\nNO VOMITING ALLOWED"}
         <meshStandardMaterial
           ref={textGlowRef}
           color="#f6c453"
