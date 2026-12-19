@@ -24,7 +24,7 @@ function rowFacesNorth(z: number) {
   return Math.abs(rowIndex) % 2 === 1;
 }
 
-export function enterStreetInFront(propertyId: string) {
+export function enterStreetInFront(propertyId: string, source: "directory" | "exit" = "directory") {
   if (isSouthTreeLotId(propertyId)) return false;
 
   const building = townData.buildings.find((item) => item.id === propertyId);
@@ -35,11 +35,17 @@ export function enterStreetInFront(propertyId: string) {
   const [x, , z] = property.position;
   const [, , depth] = property.size;
   const mapLimit = townData.groundSize / 2 - 1;
-  const faceNorth = building ? rowFacesNorth(z) : false;
+  // The aquatics centre faces south regardless of the surrounding row.
+  const exiting = source === "exit";
+  const pool = exiting && propertyId === "LB-COMMUNITY-001";
+  const motel = exiting && propertyId === "LB-HOME-004";
+  const faceNorth = !!building && !pool && rowFacesNorth(z);
+  const clearance = !exiting ? FRONT_CLEARANCE : pool ? 9 : motel ? 7 : 5.5;
+  const halfDepth = motel ? 2.4 : depth / 2;
   const direction = faceNorth ? -1 : 1;
   let spawnZ = Math.max(
     -mapLimit,
-    Math.min(mapLimit, z + direction * (depth / 2 + FRONT_CLEARANCE)),
+    Math.min(mapLimit, z + direction * (halfDepth + clearance)),
   );
 
   while (spawnZ > -mapLimit && spawnZ < mapLimit && isBlocked(x, spawnZ)) {

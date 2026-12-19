@@ -1,7 +1,6 @@
 import { bluffTunes, townData, tunesDoorWidth, tunesFront } from "@/data/town";
 import { useGameStore } from "@/state/gameStore";
-import { enterStreetInFront } from "@/lib/enterBuildingStreet";
-import { enterInterior, isInteriorShopId } from "@/lib/enterInterior";
+import { enterInterior, exitInterior, isInteriorShopId } from "@/lib/enterInterior";
 
 export type AutomaticDoorSpec = { id: string; x: number; z: number; direction: 1 | -1; width: number; height: number; unit?: number };
 const MAIN_STREET = new Set(["LB-LIQUOR-001", "LB-HARDWARE-001", "LB-GAS-001", "LB-TAVERN-001", "LB-REPAIR-001"]);
@@ -106,40 +105,23 @@ if (aquatics) automaticDoors.push({
   id: aquatics.id, x: aquatics.position[0], z: aquatics.position[2] + aquatics.size[2] / 2,
   direction: 1, width: 2.4, height: 2.9,
 });
-let enteredDoor: AutomaticDoorSpec | null = null;
 export function tryAutomaticEntry(x: number, z: number, dx: number, dz: number) {
   // The lakeside venue faces west, unlike the north/south storefronts.
   if (dx > 0 && x <= tunesFront - 0.39 && x + dx >= tunesFront - 0.75 &&
       Math.abs(z + dz - bluffTunes.position[2]) <= tunesDoorWidth / 2) {
-    enteredDoor = null;
     return enterInterior(bluffTunes.id);
   }
   for (const door of automaticDoors) {
     const distance = (z - door.z) * door.direction;
     const nextDistance = (z + dz - door.z) * door.direction;
     if (dz * door.direction < -0.001 && distance >= 0.39 && nextDistance <= 0.75 && Math.abs(x + dx - door.x) <= door.width / 2) {
-      if (enterInterior(door.id)) { enteredDoor = door; return true; }
+      if (enterInterior(door.id)) return true;
     }
   }
   return false;
 }
 export function tryAutomaticExit(x: number, z: number, dx: number, dz: number, halfDepth: number, radius: number) {
   if (dz <= 0 || z + dz < halfDepth - radius - 0.08 || Math.abs(x + dx) > 0.8) return false;
-  return exitThroughAutomaticDoor();
+  return exitInterior();
 }
-export function exitThroughAutomaticDoor() {
-  const state = useGameStore.getState();
-  if (state.mode !== "interior") return false;
-  if (state.interiorId === bluffTunes.id) return enterStreetInFront(bluffTunes.id);
-  const door = enteredDoor?.id === state.interiorId ? enteredDoor : automaticDoors.find(d => d.id === state.interiorId);
-  if (!door) return false;
-  enteredDoor = null;
-  // Reuse the directory approach so repeat visits start centred and facing the screen entrance.
-  if (door.id === "LB-THEATER-001") return enterStreetInFront(door.id);
-  state.setSelectedId(null);
-  state.setInteriorId(null);
-  state.setStreetEntry([door.x, townData.streetSpawn[1], door.z + door.direction * 1.6]);
-  state.setStreetEntryYaw(door.direction === 1 ? Math.PI : 0);
-  state.setMode("street");
-  return true;
-}
+export { exitInterior as exitThroughAutomaticDoor };
