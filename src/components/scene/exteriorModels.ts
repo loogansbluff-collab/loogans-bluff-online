@@ -210,9 +210,6 @@ export function buildExterior(kind: string) {
     case "flag":
       post(232);
       ball(gold, 0, 235, 0, 7);
-      box(red, 42, 195, 0, 84, 52, 4);
-      box(white, 42, 195, 0, 45, 53, 5);
-      box(red, 42, 195, 4, 22, 22, 3, 0.78);
       break;
     case "monument":
       base(91, 75);

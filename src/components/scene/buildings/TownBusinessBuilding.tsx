@@ -203,7 +203,18 @@ function Window({ x, y, z, width = 1.15, bars = false }: { x: number; y: number;
 
 function SpecialFeature({ feature, width, height, frontZ }: { feature?: Profile["feature"]; width: number; height: number; frontZ: number }) {
   if (feature === "medical") return <group position={[width * 0.33, height * 0.72, frontZ + 0.08]}><mesh><boxGeometry args={[0.24, 0.95, 0.08]} /><meshStandardMaterial color="#dc2626" /></mesh><mesh><boxGeometry args={[0.95, 0.24, 0.08]} /><meshStandardMaterial color="#dc2626" /></mesh></group>;
-  if (feature === "townhall" || feature === "bank") return <>{[-width * 0.34, width * 0.34].map((x) => <mesh key={x} position={[x, height * 0.43, frontZ + 0.18]}><cylinderGeometry args={[0.18, 0.22, height * 0.72, 12]} /><meshStandardMaterial color="#e7dfd2" /></mesh>)}</>;
+  if (feature === "townhall" || feature === "bank") {
+    // Fit the column between the doorway and the outer edge of the facade.
+    const margin = width / 2 - (standardDoorX(width) + 0.46);
+    const radius = Math.min(0.22, (margin - 0.10) / 2);
+    const offset = width / 2 - radius - 0.02;
+    return <>{[-offset, offset].map((x) => (
+      <mesh key={x} position={[x, height * 0.43, frontZ + 0.18]}>
+        <cylinderGeometry args={[radius * 0.82, radius, height * 0.72, 12]} />
+        <meshStandardMaterial color="#e7dfd2" />
+      </mesh>
+    ))}</>;
+  }
   return null;
 }
 
