@@ -105,5 +105,5 @@ export function exitInterior() {
   if (state.mode !== "interior" || !interiorId || !isInteriorShopId(interiorId)) return false;
 
   state.setInteriorId(null);
-  return enterStreetInFront(interiorId);
+  return enterStreetInFront(interiorId, "exit");
 }

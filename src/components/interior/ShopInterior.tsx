@@ -9,7 +9,6 @@ import { Vector3 } from "three";
 import InteriorCounter from "@/components/interior/InteriorCounter";
 import InteriorOfferBoard from "@/components/interior/InteriorOfferBoard";
 import InteriorSign from "@/components/interior/InteriorSign";
-import { townData } from "@/data/town";
 import { exitInterior } from "@/lib/enterInterior";
 import { automaticDoors, tryAutomaticExit } from "@/lib/automaticDoors";
 import { useGameStore } from "@/state/gameStore";
@@ -86,20 +85,7 @@ function InteriorControls() {
       if (movement.current.lengthSq() > 0) {
         movement.current.normalize().multiplyScalar(SPEED * delta);
         const state = useGameStore.getState();
-        if (state.interiorId === "LB-BARBER-001" && movement.current.z > 0 &&
-            camera.position.z + movement.current.z >= ROOM_HALF_DEPTH - PLAYER_RADIUS - 0.08 &&
-            Math.abs(camera.position.x + movement.current.x) <= 0.8) {
-          const barber = townData.buildings.find((building) => building.id === "LB-BARBER-001");
-          if (barber) {
-            state.setSelectedId(null);
-            state.setInteriorId(null);
-            state.setStreetEntry([barber.position[0], townData.streetSpawn[1], barber.position[2] + barber.size[2] / 2 + 1.6]);
-            state.setStreetEntryYaw(Math.PI);
-            state.setMode("street");
-            return;
-          }
-        }
-        if (state.interiorId !== "LB-BARBER-001" && tryAutomaticExit(camera.position.x, camera.position.z, movement.current.x, movement.current.z, ROOM_HALF_DEPTH, PLAYER_RADIUS)) return;
+        if (tryAutomaticExit(camera.position.x, camera.position.z, movement.current.x, movement.current.z, ROOM_HALF_DEPTH, PLAYER_RADIUS)) return;
         camera.position.x += movement.current.x;
         camera.position.z += movement.current.z;
       }
