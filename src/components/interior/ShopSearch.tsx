@@ -17,7 +17,8 @@ import {
   laundryItems,
 } from "./laundryLayout";
 import MainStreetProp from "./MainStreetProp";
-import { shopItems, shelvesFor } from "./shopLayouts";
+import Finish from "./business/Finish";
+import { shopItems, shelvesFor, businesses } from "./shopLayouts";
 const brass = "#ffc765",
   ink = "#142633",
   oak = "#834b32";
@@ -29,6 +30,15 @@ const shelves = new Map(
 export function furnitureBlocks(id: string | null, x: number, z: number) {
   const room = id && rooms.get(id);
   if (!room) return false;
+  const business = businesses.get(id!);
+  if (business)
+    return business.pieces.some(
+      ({ box: { min, max } }) =>
+        x > min.x - 0.36 &&
+        x < max.x + 0.36 &&
+        z > min.z - 0.36 &&
+        z < max.z + 0.36,
+    );
   if (
     id === laundryId
       ? laundryBlocked(x, z)
@@ -127,6 +137,12 @@ export default function ShopSearch({ id }: { id: string }) {
           nearest = Math.min(nearest, hit.distanceTo(ray.origin));
       }
     }
+    const business = businesses.get(id);
+    if (business)
+      for (const { box } of business.decor) {
+        if (ray.intersectBox(box, hit))
+          nearest = Math.min(nearest, hit.distanceTo(ray.origin));
+      }
     custom.forEach(({ box }, i) => {
       if (ray.intersectBox(box, hit)) {
         const distance = hit.distanceTo(ray.origin);
@@ -199,7 +215,13 @@ export default function ShopSearch({ id }: { id: string }) {
 
   return (
     <>
-      {id === laundryId ? (
+      {businesses.has(id) ? (
+        <Finish
+          id={id}
+          name={shop.name}
+          joke={doorwayJokes[id]?.entrance.join(" ") || "Open for business"}
+        />
+      ) : id === laundryId ? (
         <>
           <Laundromat />
           <group position={[0, 2.77, -5.855]}>

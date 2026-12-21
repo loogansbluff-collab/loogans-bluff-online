@@ -1,4 +1,5 @@
 "use client";
+import { Display } from "./business/Display";
 import { Machine, CoinSlide } from "./Laundromat";
 import type { Vec3 } from "@/data/town";
 import { useRef, useEffect, useMemo } from "react";
@@ -98,6 +99,7 @@ function pile(y: number, r: number, c: string, ice = false) {
   });
 }
 function model(kind: string) {
+  if (kind.startsWith("shop/")) return <Display code={kind.slice(5)} />;
   switch (kind) {
     case "coinSlide":
       return <CoinSlide />;
