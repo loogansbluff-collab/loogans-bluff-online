@@ -1,5 +1,6 @@
 "use client";
-import ShopSearch, { furnitureBlocks, Sign } from "./ShopSearch";
+import ShopSearch from "./ShopSearch";
+import { blocksMainStreet } from "./mainStreetItems";
 
 import DoorwayMessage from "@/components/scene/DoorwayMessage";
 import { Text, useTexture } from "@react-three/drei";
@@ -84,12 +85,11 @@ function InteriorControls() {
       if (pressedKeys.current.has("KeyA")) movement.current.sub(right.current);
 
       if (movement.current.lengthSq() > 0) {
-        movement.current.normalize().multiplyScalar(SPEED * Math.min(delta,0.1));
+        movement.current.normalize().multiplyScalar(SPEED * Math.min(delta, 0.1));
         const state = useGameStore.getState();
         if (tryAutomaticExit(camera.position.x, camera.position.z, movement.current.x, movement.current.z, ROOM_HALF_DEPTH, PLAYER_RADIUS)) return;
-        const id = state.interiorId;
-        if (!furnitureBlocks(id,camera.position.x+movement.current.x,camera.position.z)) camera.position.x += movement.current.x;
-        if (!furnitureBlocks(id,camera.position.x,camera.position.z+movement.current.z)) camera.position.z += movement.current.z;
+        if (!blocksMainStreet(state.interiorId, camera.position.x + movement.current.x, camera.position.z)) camera.position.x += movement.current.x;
+        if (!blocksMainStreet(state.interiorId, camera.position.x, camera.position.z + movement.current.z)) camera.position.z += movement.current.z;
       }
     }
 
@@ -476,8 +476,26 @@ function HardwareDress() {
 function PawnshopDress() {
   return (
     <>
-      <group position={[-1.24, 2.78, -5.82]}>
-        <Sign title="Bluff Pawn" line="NEED CASH? BRING SOMETHING YOU’LL MISS." width={6.1} />
+      <group position={[0, 2.05, -5.82]}>
+        <mesh>
+          <boxGeometry args={[6.6, 3.5, 0.14]} />
+          <meshStandardMaterial color="#3b2f2f" />
+        </mesh>
+        <Text position={[0, 0.92, 0.09]} fontSize={0.38} maxWidth={5.9} lineHeight={1.18} textAlign="center" anchorX="center" anchorY="middle" color="#f8fafc">
+          {"NEED CASH?\nBRING SOMETHING YOU'LL MISS."}
+        </Text>
+        <Text position={[0, -0.12, 0.09]} fontSize={0.24} maxWidth={5.9} textAlign="center" anchorX="center" anchorY="middle" color="#f8fafc">
+          0.1 SOL worth of $LOOGANS
+        </Text>
+        <Text position={[0, -0.55, 0.09]} fontSize={0.22} maxWidth={5.9} textAlign="center" anchorX="center" anchorY="middle" color="#f8fafc">
+          Connect Phantom wallet to:
+        </Text>
+        <Text position={[0, -1.03, 0.09]} fontSize={0.36} maxWidth={5.9} textAlign="center" anchorX="center" anchorY="middle" color="#22c55e">
+          $Buy Regret
+        </Text>
+        <Text position={[0, -1.44, 0.09]} fontSize={0.36} maxWidth={5.9} textAlign="center" anchorX="center" anchorY="middle" color="#ef4444">
+          Refund
+        </Text>
       </group>
 
       <group position={[-4.28, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
@@ -599,7 +617,9 @@ function PawnshopDress() {
           <boxGeometry args={[0.72, 0.08, 0.42]} />
           <meshStandardMaterial color="#6b4f3a" />
         </mesh>
-        <group position={[0, 0, 0.05]}><Sign title="Stolen items" line="50% off" width={1.28} /></group>
+        <Text position={[0, 0, 0.05]} fontSize={0.11} maxWidth={1.2} lineHeight={1.05} textAlign="center" anchorX="center" anchorY="middle" color="#fef08a">
+          Stolen items 50% off
+        </Text>
       </group>
 
       {[
@@ -620,9 +640,18 @@ function PawnshopDress() {
             <boxGeometry args={[0.9, 0.28, 0.05]} />
             <meshStandardMaterial color="#f5e7c8" />
           </mesh>
-          <group position={[0, 0, 0.03]}>
-            <Sign title={String(label).split(".")[0]} line={String(label).split(".").slice(1).join(".") || "AS IS"} width={0.88} />
-          </group>
+          <Text
+            position={[0, 0, 0.03]}
+            fontSize={0.085}
+            maxWidth={0.8}
+            lineHeight={1.06}
+            textAlign="center"
+            anchorX="center"
+            anchorY="middle"
+            color="#1f2937"
+          >
+            {label as string}
+          </Text>
         </group>
       ))}
     </>
@@ -687,7 +716,7 @@ export default function ShopInterior() {
       {isHardware ? <HardwareDress /> : null}
       {isPawnshop ? <PawnshopDress /> : null}
 
-      {interiorId && <ShopSearch key={interiorId} id={interiorId}/>}
+      {interiorId && <ShopSearch key={interiorId} id={interiorId} />}
       <InteriorControls />
     </>
   );

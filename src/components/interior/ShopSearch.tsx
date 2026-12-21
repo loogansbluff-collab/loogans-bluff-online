@@ -8,12 +8,13 @@ import { doorwayJokes } from "@/data/doorwayJokes";
 import { isProtectedInteriorId } from "@/data/interiorLighting";
 import { useGameStore } from "@/state/gameStore";
 
-const pawn = "LB-REPAIR-001";
+import MainStreetProp from "./MainStreetProp";
+import { mainStreet } from "./mainStreetItems";
 const brass = "#ffc765",
   ink = "#142633",
   oak = "#834b32";
 const players = ["Larry", "Barry", "Garry"];
-const names = [
+const defaultNames = [
   "Locked safe",
   "Service cabinet",
   "False-bottom drawer",
@@ -89,30 +90,20 @@ const finds: Record<string, string> = {
   FISH: "A very tall fishing story",
 };
 
-// Compact wall units leave the existing furnished shops intact.
 function layout(id: string) {
-  const compact = isProtectedInteriorId(id) && id !== pawn;
-  const z = compact ? 5.51 : -1.8;
+  if (mainStreet[id]) return { boxes: mainStreet[id].map((item) => item.box) };
   const boxes = [-2.45, 0, 2.45].map((x, i) => {
     const w = i === 1 ? 2.6 : 1.45;
-    const cx = compact ? [-3.7, 2.9, -2.12][i] : x;
     const h = i === 1 ? 1.24 : 1.64;
-    const depth = compact ? 0.6 : 1;
     return new Box3(
-      new Vector3(cx - w / 2, 0, z - depth / 2),
-      new Vector3(cx + w / 2, h, z + depth / 2),
+      new Vector3(x - w / 2, 0, -2.3),
+      new Vector3(x + w / 2, h, -1.3),
     );
   });
-  const az = compact ? 5.46 : -1.8;
-  const ax = compact ? 2.9 : 2.45;
-  const base = compact ? 1.53 : 1.93;
   boxes.push(
-    new Box3(
-      new Vector3(ax - 1.18, base, az - 0.04),
-      new Vector3(ax + 1.18, base + 0.83, az + 0.04),
-    ),
+    new Box3(new Vector3(1.27, 1.93, -1.84), new Vector3(3.63, 2.76, -1.76)),
   );
-  return { boxes, compact };
+  return { boxes };
 }
 
 const rooms = new Map(townData.buildings.map((b) => [b.id, layout(b.id)]));
@@ -187,7 +178,12 @@ export function Sign({
 
 export default function ShopSearch({ id }: { id: string }) {
   const { camera, gl } = useThree();
-  const { boxes, compact } = rooms.get(id)!;
+  const { boxes } = rooms.get(id)!;
+  const custom = mainStreet[id];
+  const names = useMemo(
+    () => custom?.map((item) => item.name) ?? defaultNames,
+    [custom],
+  );
   const shop = townData.buildings.find((b) => b.id === id)!;
   const [aim, setAim] = useState(-1);
   const [opened, setOpened] = useState<number[]>([]);
@@ -217,6 +213,7 @@ export default function ShopSearch({ id }: { id: string }) {
     }
   });
 
+  useEffect(() => setMessage(""), [character]);
   useEffect(() => {
     const canvas = gl.domElement;
     const hint = document.createElement("div");
@@ -232,7 +229,12 @@ export default function ShopSearch({ id }: { id: string }) {
             " • " +
             (aim === 3
               ? "Click / tap"
-              : players[aim] + " (" + (aim + 1) + ") • Click / tap"));
+              : players[aim] +
+                " (" +
+                (aim + 1) +
+                ") • " +
+                (custom ? custom[aim].key + " or " : "") +
+                "Click / tap"));
     if (hint.textContent) canvas.parentElement?.appendChild(hint);
     const activate = (event: Event) => {
       if (
@@ -253,16 +255,26 @@ export default function ShopSearch({ id }: { id: string }) {
         setMessage("Switch to " + players[i] + " (" + (i + 1) + ")");
         return;
       }
+      if (
+        custom &&
+        event.type === "loogans-interior-impact" &&
+        (event as CustomEvent).detail.key !== custom[i].key
+      ) {
+        setMessage("Use " + custom[i].key + " or click / tap • " + names[i]);
+        return;
+      }
       const key = id.slice(3).replace(/-001$/, "");
       const item = finds[id.slice(3)] || finds[key] || shop.name + " receipt";
       setOpened((old) => [...old, i]);
       setMessage(
         "Found • " +
-          [
-            item,
-            shop.name + " repair log",
-            "Garry’s lost " + shop.name + " souvenir",
-          ][i],
+          (custom
+            ? custom[i].find
+            : [
+                item,
+                shop.name + " repair log",
+                "Garry’s lost " + shop.name + " souvenir",
+              ][i]),
       );
     };
     document.addEventListener("click", activate);
@@ -272,7 +284,21 @@ export default function ShopSearch({ id }: { id: string }) {
       document.removeEventListener("click", activate);
       window.removeEventListener("loogans-interior-impact", activate);
     };
-  }, [aim, opened, character, message, gl, id, shop.name]);
+  }, [aim, opened, character, message, gl, id, shop.name, custom, names]);
+
+  if (custom)
+    return (
+      <>
+        {custom.map((item, i) => (
+          <MainStreetProp
+            key={item.model}
+            item={item}
+            active={aim === i}
+            searched={opened.includes(i)}
+          />
+        ))}
+      </>
+    );
 
   return (
     <>
@@ -330,7 +356,7 @@ export default function ShopSearch({ id }: { id: string }) {
           <group
             key={i}
             position={[(min.x + max.x) / 2, min.y, (min.z + max.z) / 2]}
-            rotation={[0, compact ? Math.PI : 0, 0]}
+            rotation={[0, 0, 0]}
           >
             {i === 3 ? (
               <group position={[0, h / 2, front]}>
