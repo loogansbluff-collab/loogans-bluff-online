@@ -1,3 +1,4 @@
+import { laundryItems, laundryId } from "./laundryLayout";
 import { item, mainStreet } from "./mainStreetItems";
 import type { Vec3 } from "@/data/town";
 
@@ -214,6 +215,7 @@ export const plans: Record<string, [number, number, number, number, number]> = {
   "LB-FISH-001": [0, 1, 6, 11, 6],
 };
 export function shopItems(id: string) {
+  if (id === laundryId) return laundryItems;
   if (mainStreet[id]) return mainStreet[id];
   const [layout, offset, ...indices] = plans[id] ?? [0, 0, 0, 0, 0];
   return indices.map((n, i) => {

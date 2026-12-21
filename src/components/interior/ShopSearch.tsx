@@ -8,6 +8,14 @@ import { doorwayJokes } from "@/data/doorwayJokes";
 import { isProtectedInteriorId } from "@/data/interiorLighting";
 import { useGameStore } from "@/state/gameStore";
 
+import Laundromat from "./Laundromat";
+import {
+  laundryId,
+  laundryBlocked,
+  fixtures,
+  baskets,
+  laundryItems,
+} from "./laundryLayout";
 import MainStreetProp from "./MainStreetProp";
 import { shopItems, shelvesFor } from "./shopLayouts";
 const brass = "#ffc765",
@@ -22,10 +30,14 @@ export function furnitureBlocks(id: string | null, x: number, z: number) {
   const room = id && rooms.get(id);
   if (!room) return false;
   if (
-    !isProtectedInteriorId(id) &&
-    shelves
-      .get(id)
-      ?.some((s) => x * s.side > 3.54 && Math.abs(z - s.z) < s.width / 2 + 0.36)
+    id === laundryId
+      ? laundryBlocked(x, z)
+      : !isProtectedInteriorId(id) &&
+        shelves
+          .get(id)
+          ?.some(
+            (s) => x * s.side > 3.54 && Math.abs(z - s.z) < s.width / 2 + 0.36,
+          )
   )
     return true;
   return room.some(
@@ -109,6 +121,12 @@ export default function ShopSearch({ id }: { id: string }) {
     camera.getWorldDirection(ray.direction);
     let nearest = 3.65,
       index = -1;
+    if (id === laundryId) {
+      for (const obstacle of fixtures) {
+        if (ray.intersectBox(obstacle, hit))
+          nearest = Math.min(nearest, hit.distanceTo(ray.origin));
+      }
+    }
     custom.forEach(({ box }, i) => {
       if (ray.intersectBox(box, hit)) {
         const distance = hit.distanceTo(ray.origin);
@@ -181,57 +199,81 @@ export default function ShopSearch({ id }: { id: string }) {
 
   return (
     <>
-      {" "}
-      {!isProtectedInteriorId(id) && (
+      {id === laundryId ? (
         <>
-          <group position={[0, 2.8, -5.86]}>
+          <Laundromat />
+          <group position={[0, 2.77, -5.855]}>
             <Sign
-              title={shop.name}
-              line={doorwayJokes[id]?.entrance.join(" ") || "Open for business"}
-              width={6.1}
+              title="WE WASH EVERYTHING"
+              line="EXCEPT YOUR CRIMINAL RECORD."
+              width={5.36}
             />
           </group>
-          <Block p={[0, 0.012, 1.1]} s={[3.4, 0.018, 4.3]} c={shop.color} />
-          {shelves.get(id)?.map(({ side, rows, columns, width, height, z }) => (
-            <group
-              key={side}
-              position={[side * 4.35, 0, z]}
-              rotation={[0, (-side * Math.PI) / 2, 0]}
-            >
-              <Block
-                p={[0, height / 2, -0.38]}
-                s={[width, height, 0.12]}
-                c={ink}
+          {baskets.slice(0, 2).map((position, i) => (
+            <MainStreetProp
+              key={i}
+              item={{ ...laundryItems[2], position }}
+              active={false}
+              searched={false}
+            />
+          ))}
+        </>
+      ) : (
+        !isProtectedInteriorId(id) && (
+          <>
+            <group position={[0, 2.8, -5.86]}>
+              <Sign
+                title={shop.name}
+                line={
+                  doorwayJokes[id]?.entrance.join(" ") || "Open for business"
+                }
+                width={6.1}
               />
-              {Array.from({ length: rows }, (_, r) => (
-                <group key={r} position={[0, 0.25 + r * 0.78, 0]}>
-                  <Block p={[0, 0, 0]} s={[width, 0.1, 0.87]} c={oak} />
-                  {Array.from({ length: columns }, (_, n) => (
-                    <group
-                      key={n}
-                      position={[(n - (columns - 1) / 2) * 0.91, 0.33, 0]}
-                    >
-                      <Block
-                        p={[0, 0, 0]}
-                        s={[0.79, 0.55, 0.6]}
-                        c={
-                          [shop.color, "#d09a62", "#557679"][
-                            Math.abs(n + r) % 3
-                          ]
-                        }
-                      />
-                      <Block
-                        p={[0, 0.04, 0.31]}
-                        s={[0.34, 0.12, 0.03]}
-                        c="#ffe9c0"
-                      />
+            </group>
+            <Block p={[0, 0.012, 1.1]} s={[3.4, 0.018, 4.3]} c={shop.color} />
+            {shelves
+              .get(id)
+              ?.map(({ side, rows, columns, width, height, z }) => (
+                <group
+                  key={side}
+                  position={[side * 4.35, 0, z]}
+                  rotation={[0, (-side * Math.PI) / 2, 0]}
+                >
+                  <Block
+                    p={[0, height / 2, -0.38]}
+                    s={[width, height, 0.12]}
+                    c={ink}
+                  />
+                  {Array.from({ length: rows }, (_, r) => (
+                    <group key={r} position={[0, 0.25 + r * 0.78, 0]}>
+                      <Block p={[0, 0, 0]} s={[width, 0.1, 0.87]} c={oak} />
+                      {Array.from({ length: columns }, (_, n) => (
+                        <group
+                          key={n}
+                          position={[(n - (columns - 1) / 2) * 0.91, 0.33, 0]}
+                        >
+                          <Block
+                            p={[0, 0, 0]}
+                            s={[0.79, 0.55, 0.6]}
+                            c={
+                              [shop.color, "#d09a62", "#557679"][
+                                Math.abs(n + r) % 3
+                              ]
+                            }
+                          />
+                          <Block
+                            p={[0, 0.04, 0.31]}
+                            s={[0.34, 0.12, 0.03]}
+                            c="#ffe9c0"
+                          />
+                        </group>
+                      ))}
                     </group>
                   ))}
                 </group>
               ))}
-            </group>
-          ))}
-        </>
+          </>
+        )
       )}
       {custom.map((item, i) => (
         <MainStreetProp

@@ -1,4 +1,5 @@
 "use client";
+import { Machine, CoinSlide } from "./Laundromat";
 import type { Vec3 } from "@/data/town";
 import { useRef, useEffect, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -98,6 +99,10 @@ function pile(y: number, r: number, c: string, ice = false) {
 }
 function model(kind: string) {
   switch (kind) {
+    case "coinSlide":
+      return <CoinSlide />;
+    case "washer":
+      return <Machine number={2} />;
     case "toolbox":
       return (
         <>
