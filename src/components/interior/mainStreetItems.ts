@@ -2,7 +2,7 @@ import { Box3, Vector3 } from "three";
 import type { Vec3 } from "@/data/town";
 
 // Local origin is the bottom centre. Size includes small aiming allowances.
-function item(
+export function item(
   model: string,
   name: string,
   find: string,
