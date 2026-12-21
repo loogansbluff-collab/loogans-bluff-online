@@ -1,4 +1,5 @@
 "use client";
+import ShopSearch, { furnitureBlocks } from "./ShopSearch";
 
 import GameMouseLook from "@/components/scene/GameMouseLook";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -109,7 +110,8 @@ export default function NewShopInterior() {
   const automatic = automaticDoors.some(door => door.id === interiorId);
   return (
     <>
-      <NewInteriorControls />
+      <NewInteriorControls blocked={(x,z)=>furnitureBlocks(interiorId,x,z)} />
+      {interiorId && <ShopSearch key={interiorId} id={interiorId}/>}
       {automatic ? <>
         <mesh position={[0, 1.35, ROOM_HALF_DEPTH + 0.12]} raycast={() => null}><planeGeometry args={[2.4, 2.7]} /><meshBasicMaterial color="#080e1b" toneMapped={false} side={2} /></mesh>
         <DoorwayMessage buildingId={interiorId} kind="exit" position={[0, 1.65, ROOM_HALF_DEPTH + 0.10]} rotation={[0, Math.PI, 0]} width={1.95} />

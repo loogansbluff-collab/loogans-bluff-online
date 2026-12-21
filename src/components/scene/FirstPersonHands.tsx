@@ -79,6 +79,7 @@ function Arms({ visuals }: { visuals: CharacterVisuals }) {
       if (!action.current.impactSent && action.current.elapsed >= TAP_DURATION * 0.35) {
         action.current.impactSent = true;
         const { mode, testCharacter } = useGameStore.getState();
+        if (mode === "interior") window.dispatchEvent(new Event("loogans-interior-impact"));
         if (mode === "street") window.dispatchEvent(new CustomEvent("loogans-tool-impact", { detail: { character: testCharacter, side: action.current.side } }));
       }
       const amount = tapAmount(action.current.elapsed);
