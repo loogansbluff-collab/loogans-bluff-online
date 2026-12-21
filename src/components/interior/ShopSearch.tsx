@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { CanvasTexture, SRGBColorSpace, Vector3, Ray } from "three";
 import { townData, type Vec3 } from "@/data/town";
-import { doorwayJokes } from "@/data/doorwayJokes";
+
 import { isProtectedInteriorId } from "@/data/interiorLighting";
 import { useGameStore } from "@/state/gameStore";
 
@@ -216,11 +216,7 @@ export default function ShopSearch({ id }: { id: string }) {
   return (
     <>
       {businesses.has(id) ? (
-        <Finish
-          id={id}
-          name={shop.name}
-          joke={doorwayJokes[id]?.entrance.join(" ") || "Open for business"}
-        />
+        <Finish id={id} name={shop.name} />
       ) : id === laundryId ? (
         <>
           <Laundromat />
@@ -246,9 +242,7 @@ export default function ShopSearch({ id }: { id: string }) {
             <group position={[0, 2.8, -5.86]}>
               <Sign
                 title={shop.name}
-                line={
-                  doorwayJokes[id]?.entrance.join(" ") || "Open for business"
-                }
+                line={"FRONT DESK  •  CHECK-OUT 11 AM"}
                 width={6.1}
               />
             </group>

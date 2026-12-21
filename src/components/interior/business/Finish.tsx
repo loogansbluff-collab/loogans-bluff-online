@@ -59,15 +59,7 @@ function Scope() {
     </group>
   );
 }
-export default function Finish({
-  id,
-  name,
-  joke,
-}: {
-  id: string;
-  name: string;
-  joke: string;
-}) {
+export default function Finish({ id, name }: { id: string; name: string }) {
   const { left, right, decor, index, theme } = businesses.get(id)!;
   const clinic = id === "LB-MEDICAL-001";
   const [wall, trim, floor, style] = palettes[theme];
@@ -102,7 +94,8 @@ export default function Finish({
     const accents = ["#ffca68", "#ffc59e", "#f7eabe", "#a5eee1"];
     return [
       ground,
-      ...[name, left, right].map((label, n) => {
+      ...[left, right, ...(clinic ? [name] : [])].map((label, i) => {
+        const n = i !== 2;
         const canvas = document.createElement("canvas");
         canvas.width = 1024;
         canvas.height = n ? 180 : 300;
@@ -120,14 +113,14 @@ export default function Finish({
         if (!n) {
           c.fillStyle = accents[index % 4];
           c.font = "bold 51px sans-serif";
-          c.fillText(joke, 512, 212, 932);
+          c.fillText("WALK-IN CLINIC", 512, 212, 932);
         }
         const map = new CanvasTexture(canvas);
         map.colorSpace = SRGBColorSpace;
         return map;
       }),
     ];
-  }, [floor, index, joke, left, name, right, style, trim]);
+  }, [clinic, floor, index, left, name, right, style, trim]);
   useEffect(
     () => () => {
       floorMap.dispose();
@@ -143,10 +136,12 @@ export default function Finish({
       </mesh>
       <Panel p={[0, 2, -5.885]} s={[9.78, 4, 0.02]} c={wall} />
       <Panel p={[0, 0.57, -5.86]} s={[9.78, 1.14, 0.025]} c={trim} />
-      <mesh position={[0, 2.96, -5.83]}>
-        <planeGeometry args={[5.76, 1.69]} />
-        <meshBasicMaterial map={signs[0]} toneMapped={false} />
-      </mesh>
+      {clinic && (
+        <mesh position={[0, 2.96, -5.83]}>
+          <planeGeometry args={[5.76, 1.69]} />
+          <meshBasicMaterial map={signs[2]} toneMapped={false} />
+        </mesh>
+      )}
       {clinic && <ClinicMemorial />}
       {[-1, 1].map((s, i) => (
         <group key={s}>
@@ -165,7 +160,7 @@ export default function Finish({
               <planeGeometry
                 args={clinic && i === 0 ? [3.25, 0.57] : [4, 0.703]}
               />
-              <meshBasicMaterial map={signs[i + 1]} toneMapped={false} />
+              <meshBasicMaterial map={signs[i]} toneMapped={false} />
             </mesh>
           </group>
           {theme === "care" && (

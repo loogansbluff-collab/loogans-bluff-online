@@ -1,5 +1,6 @@
 "use client";
 
+import TownHumour from "./business/TownHumour";
 import TunesMenu from "./TunesMenu";
 import SportsTV from "./SportsTV";
 import { useRef, useState } from "react";
@@ -71,6 +72,7 @@ export default function InteriorCanvas() {
           <InteriorFixtures />
         </>
       )}
+      {interiorId && <TownHumour id={interiorId} />}
       {!watching && <FirstPersonHands />}
     </Canvas>
     {isTavern && <SportsTV screen={screen} />}

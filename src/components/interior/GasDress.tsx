@@ -1,6 +1,5 @@
 "use client";
 
-import { Text } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import type { PointLight } from "three";
@@ -47,36 +46,6 @@ export default function GasDress() {
       <Fluorescent x={-2.2} z={-0.8} phase={0.2} />
       <Fluorescent x={2.1} z={-2.6} phase={1.7} />
 
-      <group position={[0, 2.05, -5.82]}>
-        <mesh>
-          <boxGeometry args={[7.0, 3.55, 0.14]} />
-          <meshStandardMaterial color="#26332b" />
-        </mesh>
-        <Text position={[0, 1.34, 0.09]} fontSize={0.34} maxWidth={6.3} textAlign="center" anchorX="center" anchorY="middle" color="#f8fafc">
-          Skeeter&apos;s Gas &amp; CO
-        </Text>
-        <Text position={[0, 0.9, 0.09]} fontSize={0.3} maxWidth={6.3} textAlign="center" anchorX="center" anchorY="middle" color="#f8fafc">
-          WE Pump...Sometimes!
-        </Text>
-        <Text position={[0, 0.48, 0.09]} fontSize={0.24} maxWidth={6.3} textAlign="center" anchorX="center" anchorY="middle" color="#f8fafc">
-          No Public Washroom
-        </Text>
-        <Text position={[0, 0.12, 0.09]} fontSize={0.22} maxWidth={6.3} textAlign="center" anchorX="center" anchorY="middle" color="#f8fafc">
-          PeePee bucket out back
-        </Text>
-        <Text position={[0, -0.28, 0.09]} fontSize={0.22} maxWidth={6.3} textAlign="center" anchorX="center" anchorY="middle" color="#f8fafc">
-          0.1 SOL worth of $LOOGANS
-        </Text>
-        <Text position={[0, -0.66, 0.09]} fontSize={0.2} maxWidth={6.3} textAlign="center" anchorX="center" anchorY="middle" color="#f8fafc">
-          Connect Phantom wallet to:
-        </Text>
-        <Text position={[0, -1.08, 0.09]} fontSize={0.31} maxWidth={6.3} textAlign="center" anchorX="center" anchorY="middle" color="#22c55e">
-          $Buy Regular (maybe)
-        </Text>
-        <Text position={[0, -1.45, 0.09]} fontSize={0.31} maxWidth={6.3} textAlign="center" anchorX="center" anchorY="middle" color="#ef4444">
-          Refund
-        </Text>
-      </group>
 
       <group position={[-4.45, 0, -0.75]}>
         <mesh position={[0, 0.58, 0]}>

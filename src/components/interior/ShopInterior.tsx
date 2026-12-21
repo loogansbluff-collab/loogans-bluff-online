@@ -9,7 +9,6 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import { Vector3 } from "three";
 import InteriorCounter from "@/components/interior/InteriorCounter";
-import InteriorOfferBoard from "@/components/interior/InteriorOfferBoard";
 import InteriorSign from "@/components/interior/InteriorSign";
 import { exitInterior } from "@/lib/enterInterior";
 import { automaticDoors, tryAutomaticExit } from "@/lib/automaticDoors";
@@ -174,7 +173,6 @@ function BarberDress() {
         <boxGeometry args={[0.16, 0.16, 11.6]} />
         <meshStandardMaterial color="#8b5e3c" />
       </mesh>
-      <InteriorOfferBoard />
       <InteriorSign text="We only offer SCALP cuts!" position={[0, 3.65, -5.82]} />
     </>
   );
@@ -188,27 +186,6 @@ function LiquorDress() {
 
   return (
     <>
-      <group position={[0, 2.05, -5.82]}>
-        <mesh>
-          <boxGeometry args={[6.6, 3.5, 0.14]} />
-          <meshStandardMaterial color="#4b2e1f" />
-        </mesh>
-        <Text position={[0, 0.85, 0.09]} fontSize={0.34} maxWidth={5.9} lineHeight={1.28} textAlign="center" anchorX="center" anchorY="middle" color="#f8fafc">
-          {"We Lied.\nWe only sell ToKillYa\nEnglish translation: Bluff Tequila"}
-        </Text>
-        <Text position={[0, -0.2, 0.09]} fontSize={0.24} maxWidth={5.9} textAlign="center" anchorX="center" anchorY="middle" color="#f8fafc">
-          0.1 SOL worth of $LOOGANS
-        </Text>
-        <Text position={[0, -0.62, 0.09]} fontSize={0.22} maxWidth={5.9} textAlign="center" anchorX="center" anchorY="middle" color="#f8fafc">
-          Connect Phantom wallet to:
-        </Text>
-        <Text position={[0, -1.08, 0.09]} fontSize={0.36} maxWidth={5.9} textAlign="center" anchorX="center" anchorY="middle" color="#22c55e">
-          $Buy ToKillYa
-        </Text>
-        <Text position={[0, -1.48, 0.09]} fontSize={0.36} maxWidth={5.9} textAlign="center" anchorX="center" anchorY="middle" color="#ef4444">
-          Refund
-        </Text>
-      </group>
 
       <mesh position={[-3.35, 1.25, -0.85]}>
         <planeGeometry args={[1.9, 2.8]} />
@@ -233,68 +210,6 @@ function LiquorDress() {
 function HardwareDress() {
   return (
     <>
-      <group position={[0, 2.05, -5.82]}>
-        <mesh>
-          <boxGeometry args={[6.6, 3.5, 0.14]} />
-          <meshStandardMaterial color="#3f3a32" />
-        </mesh>
-        <Text
-          position={[0, 0.88, 0.09]}
-          fontSize={0.34}
-          maxWidth={5.9}
-          lineHeight={1.2}
-          textAlign="center"
-          anchorX="center"
-          anchorY="middle"
-          color="#f8fafc"
-        >
-          {"WE SELL ALL KINDS OF TOOLS\nSome even function."}
-        </Text>
-        <Text
-          position={[0, -0.15, 0.09]}
-          fontSize={0.24}
-          maxWidth={5.9}
-          textAlign="center"
-          anchorX="center"
-          anchorY="middle"
-          color="#f8fafc"
-        >
-          0.1 SOL worth of $LOOGANS
-        </Text>
-        <Text
-          position={[0, -0.58, 0.09]}
-          fontSize={0.22}
-          maxWidth={5.9}
-          textAlign="center"
-          anchorX="center"
-          anchorY="middle"
-          color="#f8fafc"
-        >
-          Connect Phantom wallet to:
-        </Text>
-        <Text
-          position={[0, -1.05, 0.09]}
-          fontSize={0.36}
-          maxWidth={5.9}
-          textAlign="center"
-          anchorX="center"
-          anchorY="middle"
-          color="#22c55e"
-        >
-          $Buy Toolbag
-        </Text>
-        <Text
-          position={[0, -1.45, 0.09]}
-          fontSize={0.36}
-          maxWidth={5.9}
-          textAlign="center"
-          anchorX="center"
-          anchorY="middle"
-          color="#ef4444"
-        >
-          Refund
-        </Text>
-      </group>
 
       <group position={[4.35, 0, -0.6]}>
         <mesh position={[0, 0.92, 0]}>
@@ -476,27 +391,6 @@ function HardwareDress() {
 function PawnshopDress() {
   return (
     <>
-      <group position={[0, 2.05, -5.82]}>
-        <mesh>
-          <boxGeometry args={[6.6, 3.5, 0.14]} />
-          <meshStandardMaterial color="#3b2f2f" />
-        </mesh>
-        <Text position={[0, 0.92, 0.09]} fontSize={0.38} maxWidth={5.9} lineHeight={1.18} textAlign="center" anchorX="center" anchorY="middle" color="#f8fafc">
-          {"NEED CASH?\nBRING SOMETHING YOU'LL MISS."}
-        </Text>
-        <Text position={[0, -0.12, 0.09]} fontSize={0.24} maxWidth={5.9} textAlign="center" anchorX="center" anchorY="middle" color="#f8fafc">
-          0.1 SOL worth of $LOOGANS
-        </Text>
-        <Text position={[0, -0.55, 0.09]} fontSize={0.22} maxWidth={5.9} textAlign="center" anchorX="center" anchorY="middle" color="#f8fafc">
-          Connect Phantom wallet to:
-        </Text>
-        <Text position={[0, -1.03, 0.09]} fontSize={0.36} maxWidth={5.9} textAlign="center" anchorX="center" anchorY="middle" color="#22c55e">
-          $Buy Regret
-        </Text>
-        <Text position={[0, -1.44, 0.09]} fontSize={0.36} maxWidth={5.9} textAlign="center" anchorX="center" anchorY="middle" color="#ef4444">
-          Refund
-        </Text>
-      </group>
 
       <group position={[-4.28, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
         <mesh position={[3.55, 0.58, 0]}>
