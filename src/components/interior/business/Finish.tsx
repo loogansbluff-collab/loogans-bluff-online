@@ -3,6 +3,7 @@ import { useEffect, useMemo } from "react";
 import { CanvasTexture, SRGBColorSpace, RepeatWrapping } from "three";
 import type { Vec3 } from "@/data/town";
 import { businesses } from "../shopLayouts";
+import ClinicMemorial from "./ClinicMemorial";
 import MainStreetProp from "../MainStreetProp";
 
 // Wall, lower trim, floor, floor treatment
@@ -68,6 +69,7 @@ export default function Finish({
   joke: string;
 }) {
   const { left, right, decor, index, theme } = businesses.get(id)!;
+  const clinic = id === "LB-MEDICAL-001";
   const [wall, trim, floor, style] = palettes[theme];
   const [floorMap, ...signs] = useMemo(() => {
     const surface = document.createElement("canvas");
@@ -145,6 +147,7 @@ export default function Finish({
         <planeGeometry args={[5.76, 1.69]} />
         <meshBasicMaterial map={signs[0]} toneMapped={false} />
       </mesh>
+      {clinic && <ClinicMemorial />}
       {[-1, 1].map((s, i) => (
         <group key={s}>
           <Panel p={[s * 4.885, 2, 0]} s={[0.02, 4, 11.79]} c={wall} />
@@ -153,11 +156,15 @@ export default function Finish({
           <Panel p={[s * 3.05, 2, 5.88]} s={[3.69, 4, 0.02]} c={wall} />
           <Panel p={[s * 3.05, 0.57, 5.86]} s={[3.69, 1.14, 0.02]} c={trim} />
           <group
-            position={[s * 4.818, 2.86, 0]}
-            rotation={[0, (-s * Math.PI) / 2, 0]}
+            position={
+              clinic && i === 0 ? [-3.05, 2.86, 5.82] : [s * 4.818, 2.86, 0]
+            }
+            rotation={[0, clinic && i === 0 ? Math.PI : (-s * Math.PI) / 2, 0]}
           >
             <mesh>
-              <planeGeometry args={[4, 0.703]} />
+              <planeGeometry
+                args={clinic && i === 0 ? [3.25, 0.57] : [4, 0.703]}
+              />
               <meshBasicMaterial map={signs[i + 1]} toneMapped={false} />
             </mesh>
           </group>

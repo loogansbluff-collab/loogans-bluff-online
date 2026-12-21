@@ -34,6 +34,8 @@ Stand just inside the entrance facing the back wall. Near means close to the ent
 
 **Walls** · TRIAGE • FIRST AID · X-RAY • EXAMINATION · Two stethoscopes
 
+**Left wall memorial** · Warning and ten portraits above the carts. Ma Henry, Uncle David, Fast Johnny, Aunt Dot, Buck Wheeler, Betty Lou, Lefty Lou, Big Barb, Slim Jimbo and Lucky Earl. Triage sign beside the exit.
+
 ## 04. Loogans Bluff Town Hall
 
 - [ ] **Larry (1)** · Office desk with computer · Left wall, middle · Q
