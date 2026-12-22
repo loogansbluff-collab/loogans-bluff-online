@@ -1,6 +1,7 @@
 "use client";
 
-import { Text } from "@react-three/drei";
+import { useEffect, useMemo } from "react";
+import { CanvasTexture, SRGBColorSpace } from "three";
 import {
   EAST_BRIDGE_ARCH_HEIGHT,
   EAST_BRIDGE_DECK_BASE_Y,
@@ -17,9 +18,37 @@ const DECK_THICKNESS = 0.3;
 const RAIL_HEIGHT = 0.92;
 const RAIL_THICKNESS = 0.12;
 const POST_THICKNESS = 0.14;
-const SIGN_HEIGHT = 5.2;
-const SIGN_BOARD_HEIGHT = 1.5;
+const SIGN_HEIGHT = 5.95;
+const SIGN_BOARD_HEIGHT = 2.25;
 const SIGN_BOARD_WIDTH = 8.4;
+
+function resortSign() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 2016;
+  canvas.height = 540;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#6f2e2e";
+  ctx.fillRect(0, 0, 2016, 540);
+  ctx.strokeStyle = "#f3c675";
+  ctx.lineWidth = 8;
+  ctx.strokeRect(18, 18, 1980, 504);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#fff3d6";
+  ctx.font = "bold 164px Georgia, serif";
+  ctx.fillText("BUTTINSKI'S", 1008, 128, 1890);
+  ctx.fillStyle = "#f3c675";
+  ctx.font = "bold 106px sans-serif";
+  ctx.fillText("GOLF & CASINO RESORT", 1008, 270, 1890);
+  ctx.fillStyle = "#fff3d6";
+  ctx.font = "bold 76px sans-serif";
+  ctx.fillText("Where the greens take your balls", 1008, 383, 1890);
+  ctx.fillText("and the casino takes your money.", 1008, 466, 1890);
+  const map = new CanvasTexture(canvas);
+  map.colorSpace = SRGBColorSpace;
+  map.anisotropy = 4;
+  return map;
+}
 
 function deckHeightAt(t: number) {
   const arch = Math.sin(Math.PI * t);
@@ -27,6 +56,8 @@ function deckHeightAt(t: number) {
 }
 
 export default function EastLakeBridge() {
+  const sign = useMemo(resortSign, []);
+  useEffect(() => () => sign.dispose(), [sign]);
   const span = EAST_BRIDGE_EAST_X - EAST_BRIDGE_WEST_X;
   const segmentDx = span / SEGMENTS;
   const pathLength = EAST_BRIDGE_WEST_X - EAST_BRIDGE_PATH_WEST_X;
@@ -99,31 +130,16 @@ export default function EastLakeBridge() {
           <meshStandardMaterial color="#6f2e2e" roughness={0.86} />
         </mesh>
 
-        <Text
-          position={[-0.16, SIGN_HEIGHT - SIGN_BOARD_HEIGHT / 2 + 0.05, 0]}
-          rotation={[0, -Math.PI / 2, 0]}
-          fontSize={0.43}
-          maxWidth={SIGN_BOARD_WIDTH - 0.7}
-          anchorX="center"
-          anchorY="middle"
-          textAlign="center"
-          color="#fff3d6"
-        >
-          {"BUTTINKSKI'S IN YOUR HOLE GOLF"}
-        </Text>
-
-        <Text
-          position={[0.16, SIGN_HEIGHT - SIGN_BOARD_HEIGHT / 2 + 0.05, 0]}
-          rotation={[0, Math.PI / 2, 0]}
-          fontSize={0.43}
-          maxWidth={SIGN_BOARD_WIDTH - 0.7}
-          anchorX="center"
-          anchorY="middle"
-          textAlign="center"
-          color="#fff3d6"
-        >
-          {"BUTTINKSKI'S IN YOUR HOLE GOLF"}
-        </Text>
+        {[-1, 1].map((side) => (
+          <mesh
+            key={side}
+            position={[side * 0.17, SIGN_HEIGHT - SIGN_BOARD_HEIGHT / 2 + 0.05, 0]}
+            rotation={[0, side * Math.PI / 2, 0]}
+          >
+            <planeGeometry args={[SIGN_BOARD_WIDTH, SIGN_BOARD_HEIGHT]} />
+            <meshBasicMaterial map={sign} toneMapped={false} />
+          </mesh>
+        ))}
       </group>
     </group>
   );
