@@ -5,8 +5,9 @@ export const EAST_LAKE_DEPTH = 226;
 export const EAST_LAKE_COLLISION_PADDING = 0.8;
 
 export const EAST_BRIDGE_Z = -67;
-export const EAST_BRIDGE_WEST_X = 46.8;
-export const EAST_BRIDGE_EAST_X = 147.2;
+// Both ends must reach beyond the padded lake boundary across the full walking width.
+export const EAST_BRIDGE_WEST_X = 46.1;
+export const EAST_BRIDGE_EAST_X = 147.9;
 export const EAST_BRIDGE_WIDTH = 4.2;
 export const EAST_BRIDGE_WALK_HALF_WIDTH = 1.55;
 export const EAST_BRIDGE_DECK_BASE_Y = 0.22;
