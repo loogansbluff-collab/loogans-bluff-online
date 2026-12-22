@@ -1,4 +1,5 @@
 "use client";
+import { venueBlocked } from "./business/venues";
 
 import DoorwayMessage from "@/components/scene/DoorwayMessage";
 
@@ -16,7 +17,7 @@ const dark = "#190e1a";
 
 // Include clearance for the player around seat banks, stage and concessions.
 function blocked(x: number, z: number) {
-  return z < -4.55 || (x < -1.65 && z > 3.87) ||
+  return venueBlocked("LB-THEATER-001",x,z) || z < -4.55 || (x < -1.65 && z > 3.87) ||
     (Math.abs(x) > 0.67 && Math.abs(x) < 4.45 && rows.some(row => Math.abs(z-row) < 0.62));
 }
 

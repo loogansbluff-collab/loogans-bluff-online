@@ -1,4 +1,5 @@
 "use client";
+import { venues } from "./business/venues";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -115,9 +116,16 @@ export function Sign({
   );
 }
 
-export default function ShopSearch({ id }: { id: string }) {
+export default function ShopSearch({
+  id,
+  paused = false,
+}: {
+  id: string;
+  paused?: boolean;
+}) {
   const { camera, gl } = useThree();
-  const custom = rooms.get(id)!;
+  const venue = venues[id];
+  const custom = venue?.targets ?? rooms.get(id)!;
   const names = useMemo(() => custom.map((item) => item.name), [custom]);
   const shop = townData.buildings.find((b) => b.id === id.split("/")[0])!;
   const [aim, setAim] = useState(-1);
@@ -128,6 +136,7 @@ export default function ShopSearch({ id }: { id: string }) {
   const ray = useMemo(() => new Ray(), []);
   const hit = useMemo(() => new Vector3(), []);
   useFrame(() => {
+    if (paused) return;
     ray.origin.copy(camera.position);
     camera.getWorldDirection(ray.direction);
     let nearest = 3.65,
@@ -138,7 +147,7 @@ export default function ShopSearch({ id }: { id: string }) {
           nearest = Math.min(nearest, hit.distanceTo(ray.origin));
       }
     }
-    const business = businesses.get(id);
+    const business = venue ?? businesses.get(id);
     if (business)
       for (const { box } of business.decor) {
         if (ray.intersectBox(box, hit))
@@ -162,6 +171,7 @@ export default function ShopSearch({ id }: { id: string }) {
 
   useEffect(() => setMessage(""), [character]);
   useEffect(() => {
+    if (paused) return;
     const canvas = gl.domElement;
     const hint = document.createElement("div");
     hint.style.cssText =
@@ -212,11 +222,26 @@ export default function ShopSearch({ id }: { id: string }) {
       document.removeEventListener("click", activate);
       window.removeEventListener("loogans-interior-impact", activate);
     };
-  }, [aim, opened, character, message, gl, id, shop.name, custom, names]);
+  }, [
+    paused,
+    aim,
+    opened,
+    character,
+    message,
+    gl,
+    id,
+    shop.name,
+    custom,
+    names,
+  ]);
 
   return (
     <>
-      {businesses.has(id) ? (
+      {venue ? (
+        venue.decor.map((item, i) => (
+          <MainStreetProp key={i} item={item} active={false} searched={false} />
+        ))
+      ) : businesses.has(id) ? (
         <Finish id={id} name={shop.name} />
       ) : id === laundryId ? (
         <>
@@ -296,7 +321,7 @@ export default function ShopSearch({ id }: { id: string }) {
         <MainStreetProp
           key={item.model}
           item={item}
-          active={aim === i}
+          active={!paused && aim === i}
           searched={opened.includes(i)}
         />
       ))}

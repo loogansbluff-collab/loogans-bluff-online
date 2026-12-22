@@ -1,7 +1,9 @@
 "use client";
+import { venues, venueBlocked } from "./business/venues";
 
 import MotelNotice from "./business/MotelNotice";
 import TownHumour from "./business/TownHumour";
+import ShopSearch from "./ShopSearch";
 import TunesMenu from "./TunesMenu";
 import SportsTV from "./SportsTV";
 import { useRef, useState } from "react";
@@ -42,7 +44,7 @@ export default function InteriorCanvas() {
       <color attach="background" args={[isProtected ? "#111827" : "#202938"]} />
       {interiorId === "LB-TUNES-001" ? (
         <>
-          <NewInteriorControls blocked={(x, z) => z < -4.15 || (z < -3.4 && Math.abs(x) > 3.7)} />
+          <NewInteriorControls blocked={(x, z) => venueBlocked("LB-TUNES-001",x,z) || z < -4.15 || (z < -3.4 && Math.abs(x) > 3.7)} />
           <InteriorTouchLook />
           <TunesStage />
           <ScreenTrigger watching={watching} setWatching={setWatching} />
@@ -74,6 +76,7 @@ export default function InteriorCanvas() {
         </>
       )}
       {interiorId === "LB-HOME-004" ? <MotelNotice /> : interiorId && <TownHumour id={interiorId} />}
+      {interiorId && venues[interiorId] && <ShopSearch key={interiorId} id={interiorId} paused={watching} />}
       {!watching && <FirstPersonHands />}
     </Canvas>
     {isTavern && <SportsTV screen={screen} />}

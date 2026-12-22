@@ -671,3 +671,11 @@ Check the notice to the left as you face each motel exit. The room 5 sign mentio
 - [ ] **73. Bluff Aquatics / Community Hall** · Pool, deck and exit
 - [ ] **74. Loogans TV Theatre** · Screen, Shorts and Full Episodes selectors
 - [ ] **75. Bluff Tunes** · Music selection and playback
+
+| Venue | Larry (1) | Barry (2) | Garry (3) |
+|---|---|---|---|
+| Bluff Aquatics | Pool lockers Q, left near entry | Pool filter pump G, far right beyond diving board | Beach ball cart G, right near entry |
+| Loogans TV Theatre | Ticket stub box Q, right of entrance | Film projector G, right of back row | Candy display G, popcorn counter |
+| Bluff Tunes | Touring road case Q, left of entrance | Mixing console G, right wall | Vinyl record bin G, left near stage |
+
+In the theatre and music hall, approach the screen along the centre aisle. Confirm the menu opens, searches pause, and Return to game takes you outside.

@@ -1,3 +1,4 @@
+import { venueModel } from "./venueModels";
 import { motel } from "./motel";
 import { kit, type Part } from "./kit";
 import { care } from "./care";
@@ -49,6 +50,7 @@ function separateFaces(parts: Part[]) {
 function assemble(key: string) {
   const k = kit();
   const name =
+    venueModel(k, key) ??
     motel(k, key) ??
     care(k, key) ??
     food(k, key) ??

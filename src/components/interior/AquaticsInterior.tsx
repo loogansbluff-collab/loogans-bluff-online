@@ -1,4 +1,5 @@
 "use client";
+import { venueBlocked } from "./business/venues";
 
 import { Text, useTexture } from "@react-three/drei";
 import GameMouseLook from "@/components/scene/GameMouseLook";
@@ -29,6 +30,7 @@ function clamp(value: number, min: number, max: number) {
 }
 
 function isPoolBlocked(x: number, z: number) {
+  if (venueBlocked("LB-COMMUNITY-001", x, z)) return true;
   return (
     x > POOL_MIN_X - PLAYER_RADIUS &&
     x < POOL_MAX_X + PLAYER_RADIUS &&
