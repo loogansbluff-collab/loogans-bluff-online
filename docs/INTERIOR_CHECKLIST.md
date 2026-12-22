@@ -1,6 +1,6 @@
 # Loogans Bluff • Interior walkthrough
 
-Check the 64 furnished businesses below, then use the last section to revisit the 11 unchanged interiors. Search this page for a business name to jump to it.
+Check the 64 furnished businesses below, then use the last section to revisit the other 11 buildings, including the five guest rooms and reception at the motel. Search this page for a business name to jump to it.
 
 Stand just inside the entrance facing the back wall. Near means close to the entrance. Islands are freestanding displays. Switch with 1, 2 or 3, face the listed item and click, tap or use the indicated tool key. Look for the character prompt and highlight before searching. Check that the other displays stay inactive and the doorway stays clear.
 
@@ -657,7 +657,14 @@ Stand just inside the entrance facing the back wall. Near means close to the ent
 | 69. Sports Bar & Grill | Dartboard cabinet Q | Beer dispensing tap G | Peanut bowl Q |
 | 70. Bluff Pawn | Antique treasure chest Q | Broken jukebox Q | Fish aquarium G |
 | 71. Laundromat | Dryer #4 coin compartment Q | Washing machine #2 G | Laundry basket #3 G |
-| 72. Loogans Motel | Filing cabinet Q | Microwave Q | Fish tank G |
+| 72. Motel room 1 | Storage trunk Q | Antique clock G | Property bag Q |
+| Motel room 2 | Antique dresser Q | Refrigerator G | Flowerpot Q |
+| Motel room 3 | Strongbox Q | Television Q | Folded towels Q |
+| Motel room 4 | Bedside drawers and lamp Q | Microwave Q | Stacked luggage Q |
+| Motel room 5 | Leather briefcase Q | Air conditioner G | Boot display Q |
+| Motel office | Metal locker Q | Cash register Q | Fish tank G |
+
+Check the notice to the left as you face each motel exit. The room 5 sign mentions insurance money and the office sign mentions paid Google reviews. The aquarium belongs only in reception.
 
 ## Special interiors with their own controls
 

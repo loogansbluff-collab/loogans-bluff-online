@@ -24,6 +24,7 @@ const brass = "#ffc765",
   oak = "#834b32";
 const players = ["Larry", "Barry", "Garry"];
 const rooms = new Map(townData.buildings.map((b) => [b.id, shopItems(b.id)]));
+for (const [id, room] of businesses) rooms.set(id, room.targets);
 const shelves = new Map(
   townData.buildings.map((b) => [b.id, shelvesFor(b.id)]),
 );
@@ -118,7 +119,7 @@ export default function ShopSearch({ id }: { id: string }) {
   const { camera, gl } = useThree();
   const custom = rooms.get(id)!;
   const names = useMemo(() => custom.map((item) => item.name), [custom]);
-  const shop = townData.buildings.find((b) => b.id === id)!;
+  const shop = townData.buildings.find((b) => b.id === id.split("/")[0])!;
   const [aim, setAim] = useState(-1);
   const [opened, setOpened] = useState<number[]>([]);
   const [message, setMessage] = useState("");

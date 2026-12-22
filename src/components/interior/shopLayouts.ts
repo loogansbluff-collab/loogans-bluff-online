@@ -158,7 +158,6 @@ export const plans: Record<string, [number, number, number, number, number]> = {
   "LB-BARN-001": [5, 2, 1, 2, 0],
   "LB-BARN-002": [6, 0, 11, 5, 2],
   "LB-HOME-003": [3, 2, 5, 3, 7],
-  "LB-HOME-004": [5, 0, 7, 10, 4],
   "LB-GROCERY-001": [4, 1, 8, 0, 1],
   "LB-PHARMACY-001": [1, 2, 3, 9, 4],
   "LB-FIREHALL-001": [7, 1, 5, 10, 10],
@@ -217,7 +216,7 @@ export const plans: Record<string, [number, number, number, number, number]> = {
 };
 export const businesses = prepare(library.flat());
 export function shopItems(id: string) {
-  const business = businesses.get(id);
+  const business = businesses.get(id === "LB-HOME-004" ? "LB-HOME-004/6" : id);
   if (business) return business.targets;
   if (id === laundryId) return laundryItems;
   if (mainStreet[id]) return mainStreet[id];

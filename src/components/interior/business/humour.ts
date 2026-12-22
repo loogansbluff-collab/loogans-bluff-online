@@ -111,13 +111,6 @@ export const humour: Record<string, Display> = {
     "M9 50H91Q87 88 50 88Q13 88 9 50ZM27 38Q13 27 28 13M49 38Q35 27 50 13M71 38Q57 27 72 13",
     6,
   ],
-  "LB-HOME-004": [
-    "Room 8 ocean view",
-    "Look past the car park.",
-    "That blue tarp is the ocean.",
-    "M12 12H88V88H12ZM50 12V88M12 58Q41 52 42 12M88 58Q59 52 58 12M12 58L33 88M88 58L67 88",
-    7,
-  ],
   "LB-GROCERY-001": [
     "Employee of the month",
     "Self-checkout, lane 3.",

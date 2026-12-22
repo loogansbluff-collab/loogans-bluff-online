@@ -1,5 +1,6 @@
 "use client";
 
+import MotelNotice from "./business/MotelNotice";
 import TownHumour from "./business/TownHumour";
 import TunesMenu from "./TunesMenu";
 import SportsTV from "./SportsTV";
@@ -72,7 +73,7 @@ export default function InteriorCanvas() {
           <InteriorFixtures />
         </>
       )}
-      {interiorId && <TownHumour id={interiorId} />}
+      {interiorId === "LB-HOME-004" ? <MotelNotice /> : interiorId && <TownHumour id={interiorId} />}
       {!watching && <FirstPersonHands />}
     </Canvas>
     {isTavern && <SportsTV screen={screen} />}

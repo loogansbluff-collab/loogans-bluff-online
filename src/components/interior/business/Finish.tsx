@@ -3,11 +3,26 @@ import { useEffect, useMemo } from "react";
 import { CanvasTexture, SRGBColorSpace, RepeatWrapping } from "three";
 import type { Vec3 } from "@/data/town";
 import { businesses } from "../shopLayouts";
+import { MotelPrint } from "./MotelNotice";
 import ClinicMemorial from "./ClinicMemorial";
 import MainStreetProp from "../MainStreetProp";
 
+import { item } from "../mainStreetItems";
+import { design } from "./catalogue";
+const keyRack = item(
+  "shop/roomKeys",
+  "Room keys",
+  "",
+  "Q",
+  [0, 1.2, -5.74],
+  design("roomKeys").size,
+  0,
+  false,
+);
+
 // Wall, lower trim, floor, floor treatment
 const palettes: Record<string, string[]> = {
+  woodland: ["#ffebcd", "#7d452e", "#b78756", "wood"],
   care: ["#e6faf4", "#147875", "#c7e2e1", "tile"],
   civic: ["#c3cdd6", "#203653", "#8494a1", "tile"],
   rescue: ["#f4debf", "#a72b22", "#808994", "lane"],
@@ -177,6 +192,12 @@ export default function Finish({ id, name }: { id: string; name: string }) {
           )}
         </group>
       ))}
+      {id.startsWith("LB-HOME-004/") && id !== "LB-HOME-004/6" && (
+        <MotelPrint unit={Number(id.slice(-1))} />
+      )}
+      {id === "LB-HOME-004/6" && (
+        <MainStreetProp item={keyRack} active={false} searched={false} />
+      )}
       {decor.map((item, i) => (
         <MainStreetProp key={i} item={item} active={false} searched={false} />
       ))}

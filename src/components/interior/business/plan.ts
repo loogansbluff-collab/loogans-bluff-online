@@ -81,7 +81,7 @@ export function prepare(library: Legacy[]) {
         const spec = old ? { name: old[1], size: old[3] } : design(key);
         // Keep the first two displays at the back. Alternate side, order and floor stations.
         let slot = n;
-        if (n >= 2 && n < 8) {
+        if (!code.startsWith("HOME-004/") && n >= 2 && n < 8) {
           const side = Math.floor((n - 2) / 3),
             rank = (n - 2) % 3;
           slot =
@@ -90,7 +90,22 @@ export function prepare(library: Legacy[]) {
             ((rank + Math.floor(arrangement / 2) + side) % 3);
         }
         let [x, z, turn] = positions[slot];
-        if (n >= 8) {
+        if (code.startsWith("HOME-004/")) {
+          if (key.startsWith("nightstand")) {
+            if (n < 2) x = n === 0 ? 0.72 : -0.72;
+            else z += n === 6 && code.endsWith("/5") ? 1.15 : -1.15;
+          }
+          if (key === "reception") {
+            x = 0;
+            z = -2.35;
+            turn = 0;
+          }
+          if (code === "HOME-004/6" && n === 9) {
+            x = 2.72;
+            z = 4.92;
+            turn = 2;
+          }
+        } else if (n >= 8) {
           const side = n === 8 ? -1 : 1;
           if ((arrangement + n) % 4 === 0) {
             x = side * 2.67;
