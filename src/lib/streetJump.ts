@@ -21,27 +21,39 @@ function within(p: Platform, x: number, z: number) {
   return Math.abs(x - p.x) <= p.width / 2 && Math.abs(z - p.z) <= p.depth / 2;
 }
 
+// The bin faces -Z. The raised lid is on the negative world-X side.
+function overOpening(p: Platform, x: number) {
+  return p === dumpster && x <= p.x;
+}
+
 const gravity = 28;
 export class StreetJump {
   height = 0;
   velocity = 0;
   support: Platform | null = null;
+  private onOpening = false;
   get airborne() {
     return this.velocity !== 0 || this.height !== (this.support?.height ?? 0);
   }
   jump() {
-    if (this.airborne) return;
+    if (this.airborne || this.onOpening) return;
     this.support = null;
     this.velocity = Math.sqrt(2 * gravity * 1.14);
   }
   blocks(x: number, z: number) {
-    return platforms.some((p) => this.height < p.height && within(p, x, z));
+    // Only a player already standing on the lid can walk over the opening.
+    return platforms.some(
+      (p) =>
+        within(p, x, z) &&
+        (this.height < p.height || (this.support !== p && overOpening(p, x))),
+    );
   }
   advance(x: number, z: number, dt: number) {
     const prev = this.height;
     this.height += this.velocity * dt - (gravity * dt * dt) / 2;
     this.velocity -= gravity * dt;
     this.support = null;
+    this.onOpening = false;
     let floor = 0;
     for (const p of platforms) {
       if (
@@ -52,6 +64,7 @@ export class StreetJump {
       ) {
         floor = p.height;
         this.support = p;
+        this.onOpening = overOpening(p, x);
       }
     }
     if (this.height <= floor) {
