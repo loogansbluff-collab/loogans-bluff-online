@@ -1,11 +1,14 @@
 import { townData } from "@/data/town";
 
 const barber = townData.buildings.find((b) => b.id === "LB-BARBER-001")!;
+const depth = 1.32;
+// Allow for the rear wall finish and keep the lid clear of it.
+const wallGap = 0.20;
 export const dumpster = {
   x: barber.position[0],
-  z: barber.position[2] - barber.size[2] / 2 - 1.68,
+  z: barber.position[2] - barber.size[2] / 2 - wallGap - depth / 2,
   width: 2.48,
-  depth: 1.32,
+  depth,
   height: 1.12,
   slogan: ["Yesterday’s haircuts.", "Bring your own glue."],
 };
