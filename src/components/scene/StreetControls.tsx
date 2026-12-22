@@ -70,6 +70,7 @@ export default function StreetControls() {
   const setStreetEntry = useGameStore((state) => state.setStreetEntry);
   const setStreetEntryYaw = useGameStore((state) => state.setStreetEntryYaw);
   const [jump] = useState(() => new StreetJump());
+  const exitButton = useRef<HTMLButtonElement | null>(null);
   const pressedKeys = useRef(new Set<string>());
   const forward = useRef(new Vector3());
   const right = useRef(new Vector3());
@@ -77,6 +78,26 @@ export default function StreetControls() {
   const returningToAerial = useRef(false);
   const wasPointerLocked = useRef(false);
   const touchLook = useRef<{ id: number; x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    const exit = document.createElement("button");
+    exit.type = "button";
+    exit.textContent = window.matchMedia("(pointer: coarse)").matches
+      ? "Jump Out" : "Jump Out · Space";
+    exit.style.cssText =
+      "display:none;position:absolute;bottom:24%;left:50%;transform:translateX(-50%);z-index:10;background:#10232e;border:2px solid #ffc765;border-radius:9px;color:white;font:bold 16px sans-serif;padding:14px 20px;white-space:nowrap;touch-action:manipulation";
+    exit.onclick = (event) => {
+      event.stopPropagation();
+      exit.blur();
+      if (jump.inside) jump.jump();
+    };
+    gl.domElement.parentElement?.appendChild(exit);
+    exitButton.current = exit;
+    return () => {
+      exit.remove();
+      exitButton.current = null;
+    };
+  }, [gl, jump]);
 
   useEffect(() => {
     const streetY = townData.streetSpawn[1];
@@ -296,6 +317,12 @@ export default function StreetControls() {
     const directionX = movement.current.x,
       directionZ = movement.current.z;
     for (let i = 0; i < steps; i++) {
+      if (jump.locked) {
+        pressedKeys.current.clear();
+        jump.moveInBin(camera.position, step);
+        if (!jump.locked) break;
+        continue;
+      }
       if (directionX || directionZ) {
         const speed =
           SPEED * (jump.airborne && pressedKeys.current.has("KeyW") ? 1.3 : 1);
@@ -357,6 +384,11 @@ export default function StreetControls() {
       jump.advance(camera.position.x, camera.position.z, step);
     }
 
+    if (exitButton.current) {
+      const display = jump.inside ? "block" : "none";
+      if (exitButton.current.style.display !== display)
+        exitButton.current.style.display = display;
+    }
     camera.position.x = clamp(
       camera.position.x,
       WEST_WALK_MIN_X,
