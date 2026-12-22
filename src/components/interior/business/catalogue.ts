@@ -6,6 +6,45 @@ import { food } from "./food";
 import { trade } from "./trade";
 import type { Vec3 } from "@/data/town";
 
+// Recess backing faces where a later detail would otherwise occupy the
+// same depth. Only change the touching face, keeping the opposite end fixed.
+function separateFaces(parts: Part[]) {
+  const flat = (part: Part, axis: number) =>
+    (part.shape === "box" && (!part.angle || axis === 2)) ||
+    (part.shape === "tube" && axis === 1 && !part.angle) ||
+    (part.shape === "disc" && axis === 2);
+
+  const gap = 0.0015;
+  for (let i = parts.length - 2; i >= 0; i--) {
+    const base = parts[i];
+    for (let axis = 0; axis < 3; axis++) {
+      if (!flat(base, axis)) continue;
+      for (const side of [-1, 1]) {
+        const face = base.p[axis] + side * base.s[axis] / 2;
+        const depths: number[] = [];
+        for (let j = i + 1; j < parts.length; j++) {
+          const detail = parts[j];
+          if (detail.color === base.color || !flat(detail, axis)) continue;
+          const depth = side * (face - detail.p[axis]) - detail.s[axis] / 2;
+          if (depth < -gap || depth > base.s[axis] / 2) continue;
+          if (base.p.every((v, d) => d === axis ||
+            Math.abs(v - detail.p[d]) < (base.s[d] + detail.s[d]) / 2 - 1e-6))
+            depths.push(depth);
+        }
+        let inset = 0;
+        for (const depth of depths.sort((a, b) => a - b)) {
+          if (depth >= inset + gap) break;
+          inset = Math.max(inset, depth + gap);
+        }
+        if (inset > 0 && inset < base.s[axis] / 2) {
+          base.p[axis] -= side * inset / 2;
+          base.s[axis] -= inset;
+        }
+      }
+    }
+  }
+}
+
 function assemble(key: string) {
   const k = kit();
   const name =
@@ -34,6 +73,7 @@ function assemble(key: string) {
       s[i] *= scale;
     }
   for (let i = 0; i < 3; i++) size[i] *= scale;
+  separateFaces(k.parts);
   return { name, size, parts: k.parts };
 }
 const cache = new Map<string, { name: string; size: Vec3; parts: Part[] }>();
