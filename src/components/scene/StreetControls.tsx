@@ -1,11 +1,13 @@
 "use client";
 
+import { StreetJump, dumpster } from "@/lib/streetJump";
 import { enterInterior } from "@/lib/enterInterior";
 import { tryAutomaticEntry } from "@/lib/automaticDoors";
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
 import GameMouseLook from "@/components/scene/GameMouseLook";
+import { LidSearch } from "./BluffDisposal";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MathUtils, PerspectiveCamera, Vector3 } from "three";
 import { townData } from "@/data/town";
 import {
@@ -25,7 +27,9 @@ import {
 } from "@/lib/westWorld";
 import { useGameStore } from "@/state/gameStore";
 
-const BARBER = townData.buildings.find((building) => building.id === "LB-BARBER-001");
+const BARBER = townData.buildings.find(
+  (building) => building.id === "LB-BARBER-001",
+);
 const SPEED = 8;
 const PLAYER_RADIUS = 0.4;
 const TOUCH_LOOK_SPEED = 0.004;
@@ -49,8 +53,12 @@ function isBlocked(x: number, z: number) {
     const [buildingX, , buildingZ] = building.position;
     // The redesigned motel is wider than its original residential lot data.
     // Match its rendered solid body without changing property or doorway logic.
-    const [width, , depth] = building.id === "LB-HOME-004" ? [12, 3.9, 4.8] : building.size;
-    return Math.abs(x - buildingX) < width / 2 + PLAYER_RADIUS && Math.abs(z - buildingZ) < depth / 2 + PLAYER_RADIUS;
+    const [width, , depth] =
+      building.id === "LB-HOME-004" ? [12, 3.9, 4.8] : building.size;
+    return (
+      Math.abs(x - buildingX) < width / 2 + PLAYER_RADIUS &&
+      Math.abs(z - buildingZ) < depth / 2 + PLAYER_RADIUS
+    );
   });
 }
 
@@ -61,6 +69,7 @@ export default function StreetControls() {
   const setPlayerPosition = useGameStore((state) => state.setPlayerPosition);
   const setStreetEntry = useGameStore((state) => state.setStreetEntry);
   const setStreetEntryYaw = useGameStore((state) => state.setStreetEntryYaw);
+  const [jump] = useState(() => new StreetJump());
   const pressedKeys = useRef(new Set<string>());
   const forward = useRef(new Vector3());
   const right = useRef(new Vector3());
@@ -75,9 +84,13 @@ export default function StreetControls() {
     const oneShotEntryYaw = useGameStore.getState().streetEntryYaw;
     const landedFromAerial = Math.abs(camera.position.y - streetY) < 0.05;
     const [spawnX, , spawnZ] = townData.streetSpawn;
-    const entryX = oneShotEntry?.[0] ?? (landedFromAerial ? camera.position.x : spawnX);
-    const entryZ = oneShotEntry?.[2] ?? (landedFromAerial ? camera.position.z : spawnZ);
+    const entryX =
+      oneShotEntry?.[0] ?? (landedFromAerial ? camera.position.x : spawnX);
+    let entryZ =
+      oneShotEntry?.[2] ?? (landedFromAerial ? camera.position.z : spawnZ);
 
+    if (jump.blocks(entryX, entryZ))
+      entryZ = dumpster.z - dumpster.depth / 2 - 0.5;
     camera.position.set(entryX, streetY, entryZ);
     camera.rotation.order = "YXZ";
     camera.rotation.set(0, oneShotEntryYaw ?? 0, 0);
@@ -106,14 +119,34 @@ export default function StreetControls() {
     // Capture before the billboard's document listener. The first click back
     // belongs to the game even if the cursor is still over the sign.
     const resumeFromSponsor = (event: MouseEvent) => {
-      if (!resumeMouse || event.button !== 0 || event.target !== gl.domElement) return;
+      if (!resumeMouse || event.button !== 0 || event.target !== gl.domElement)
+        return;
       event.stopImmediatePropagation();
       requestGameMouseLock();
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.code === "Space") {
+        if (
+          event.altKey ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.defaultPrevented
+        )
+          return;
+        if (
+          event.target instanceof HTMLElement &&
+          (event.target.isContentEditable ||
+            event.target.closest("input,textarea,select,button,[role=dialog]"))
+        )
+          return;
+        event.preventDefault();
+        if (!event.repeat) jump.jump();
+        return;
+      }
       if (MOVE_KEYS.has(event.code)) {
-        if (resumeMouse && event.isTrusted && !event.repeat) requestGameMouseLock();
+        if (resumeMouse && event.isTrusted && !event.repeat)
+          requestGameMouseLock();
         // A key held across an interior exit must be released before it moves us again.
         if (!event.repeat) pressedKeys.current.add(event.code);
         return;
@@ -144,7 +177,12 @@ export default function StreetControls() {
     const onPointerLockChange = () => {
       const locked = Boolean(document.pointerLockElement);
       if (locked) resumeMouse = false;
-      if (wasPointerLocked.current && !locked && useGameStore.getState().mode === "street") returnToAerial();
+      if (
+        wasPointerLocked.current &&
+        !locked &&
+        useGameStore.getState().mode === "street"
+      )
+        returnToAerial();
       wasPointerLocked.current = locked;
     };
 
@@ -160,13 +198,19 @@ export default function StreetControls() {
     const onTouchStart = (event: TouchEvent) => {
       if (event.touches.length !== 1) return;
       const touch = event.touches[0];
-      touchLook.current = { id: touch.identifier, x: touch.clientX, y: touch.clientY };
+      touchLook.current = {
+        id: touch.identifier,
+        x: touch.clientX,
+        y: touch.clientY,
+      };
     };
 
     const onTouchMove = (event: TouchEvent) => {
       const active = touchLook.current;
       if (!active) return;
-      const touch = Array.from(event.touches).find((item) => item.identifier === active.id);
+      const touch = Array.from(event.touches).find(
+        (item) => item.identifier === active.id,
+      );
       if (!touch) return;
 
       event.preventDefault();
@@ -177,7 +221,11 @@ export default function StreetControls() {
 
       camera.rotation.y -= dx * TOUCH_LOOK_SPEED;
       camera.rotation.x -= dy * TOUCH_LOOK_SPEED;
-      camera.rotation.x = MathUtils.clamp(camera.rotation.x, -MAX_LOOK_UP, MAX_LOOK_UP);
+      camera.rotation.x = MathUtils.clamp(
+        camera.rotation.x,
+        -MAX_LOOK_UP,
+        MAX_LOOK_UP,
+      );
     };
 
     const clearTouchLook = () => {
@@ -212,55 +260,129 @@ export default function StreetControls() {
       touchLook.current = null;
       pressedKeys.current.clear();
     };
-  }, [camera, gl, requestFocus, setMode, setPlayerPosition, setStreetEntry, setStreetEntryYaw]);
+  }, [
+    jump,
+    camera,
+    gl,
+    requestFocus,
+    setMode,
+    setPlayerPosition,
+    setStreetEntry,
+    setStreetEntryYaw,
+  ]);
 
   useFrame((_, delta) => {
     camera.getWorldDirection(forward.current);
     forward.current.y = 0;
 
+    const dt = Math.min(delta, 0.12);
+    const steps = Math.max(1, Math.ceil(dt * 120));
+    const step = dt / steps;
+    movement.current.set(0, 0, 0);
     if (forward.current.lengthSq() > 0) {
       forward.current.normalize();
       right.current.set(-forward.current.z, 0, forward.current.x);
-      movement.current.set(0, 0, 0);
 
-      if (pressedKeys.current.has("KeyW")) movement.current.add(forward.current);
-      if (pressedKeys.current.has("KeyS")) movement.current.sub(forward.current);
+      if (pressedKeys.current.has("KeyW"))
+        movement.current.add(forward.current);
+      if (pressedKeys.current.has("KeyS"))
+        movement.current.sub(forward.current);
       if (pressedKeys.current.has("KeyD")) movement.current.add(right.current);
       if (pressedKeys.current.has("KeyA")) movement.current.sub(right.current);
 
-      if (movement.current.lengthSq() > 0) {
-        movement.current.normalize().multiplyScalar(SPEED * delta);
+      movement.current.normalize();
+    }
+    // Small steps keep doors, railings and the lid solid even after slow frames.
+    const directionX = movement.current.x,
+      directionZ = movement.current.z;
+    for (let i = 0; i < steps; i++) {
+      if (directionX || directionZ) {
+        const speed =
+          SPEED * (jump.airborne && pressedKeys.current.has("KeyW") ? 1.3 : 1);
+        movement.current.set(
+          directionX * speed * step,
+          0,
+          directionZ * speed * step,
+        );
 
         // Trigger at the centered barber door before the solid wall.
-        if (BARBER && useGameStore.getState().mode === "street" && movement.current.z < -0.001) {
+        if (
+          BARBER &&
+          useGameStore.getState().mode === "street" &&
+          movement.current.z < 0
+        ) {
           const [bx, , bz] = BARBER.position;
           const threshold = bz + BARBER.size[2] / 2 + 0.75;
           const nextZ = camera.position.z + movement.current.z;
           const nextX = camera.position.x + movement.current.x;
-          if (camera.position.z >= bz + BARBER.size[2] / 2 + 0.39 && nextZ <= threshold && Math.abs(nextX - bx) <= 0.55) {
+          if (
+            camera.position.z >= bz + BARBER.size[2] / 2 + 0.39 &&
+            nextZ <= threshold &&
+            Math.abs(nextX - bx) <= 0.55
+          ) {
             if (enterInterior(BARBER.id)) return;
           }
         }
-        if (tryAutomaticEntry(camera.position.x, camera.position.z, movement.current.x, movement.current.z)) return;
-        const proposedX = clamp(camera.position.x + movement.current.x, WEST_WALK_MIN_X, EAST_WALK_MAX_X);
-        if (!isBlocked(proposedX, camera.position.z)) camera.position.x = proposedX;
+        if (
+          tryAutomaticEntry(
+            camera.position.x,
+            camera.position.z,
+            movement.current.x,
+            movement.current.z,
+          )
+        )
+          return;
+        const proposedX = clamp(
+          camera.position.x + movement.current.x,
+          WEST_WALK_MIN_X,
+          EAST_WALK_MAX_X,
+        );
+        if (
+          !jump.blocks(proposedX, camera.position.z) &&
+          !isBlocked(proposedX, camera.position.z)
+        )
+          camera.position.x = proposedX;
 
         const proposedZ = clamp(
           camera.position.z + movement.current.z,
           -NORTH_SOUTH_WALK_LIMIT,
           NORTH_SOUTH_WALK_LIMIT,
         );
-        if (!isBlocked(camera.position.x, proposedZ)) camera.position.z = proposedZ;
+        if (
+          !jump.blocks(camera.position.x, proposedZ) &&
+          !isBlocked(camera.position.x, proposedZ)
+        )
+          camera.position.z = proposedZ;
       }
+      jump.advance(camera.position.x, camera.position.z, step);
     }
 
-    camera.position.x = clamp(camera.position.x, WEST_WALK_MIN_X, EAST_WALK_MAX_X);
-    camera.position.z = clamp(camera.position.z, -NORTH_SOUTH_WALK_LIMIT, NORTH_SOUTH_WALK_LIMIT);
+    camera.position.x = clamp(
+      camera.position.x,
+      WEST_WALK_MIN_X,
+      EAST_WALK_MAX_X,
+    );
+    camera.position.z = clamp(
+      camera.position.z,
+      -NORTH_SOUTH_WALK_LIMIT,
+      NORTH_SOUTH_WALK_LIMIT,
+    );
     camera.position.y =
-      townData.streetSpawn[1] + getEastBridgeDeckHeight(camera.position.x, camera.position.z);
+      townData.streetSpawn[1] +
+      jump.height +
+      getEastBridgeDeckHeight(camera.position.x, camera.position.z);
 
-    setPlayerPosition([camera.position.x, camera.position.y, camera.position.z]);
-  });
+    setPlayerPosition([
+      camera.position.x,
+      camera.position.y,
+      camera.position.z,
+    ]);
+  }, -1);
 
-  return <GameMouseLook />;
+  return (
+    <>
+      <GameMouseLook />
+      <LidSearch jump={jump} />
+    </>
+  );
 }

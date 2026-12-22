@@ -1,0 +1,59 @@
+import { townData } from "@/data/town";
+
+const barber = townData.buildings.find((b) => b.id === "LB-BARBER-001")!;
+export const dumpster = {
+  x: barber.position[0],
+  z: barber.position[2] - barber.size[2] / 2 - 1.68,
+  width: 2.48,
+  depth: 1.82,
+  height: 1.04,
+  slogan: ["Yesterday’s haircuts.", "Bring your own glue."],
+};
+export type Platform = Pick<
+  typeof dumpster,
+  "x" | "z" | "width" | "depth" | "height"
+>;
+const platforms: Platform[] = [dumpster];
+function within(p: Platform, x: number, z: number) {
+  return Math.abs(x - p.x) <= p.width / 2 && Math.abs(z - p.z) <= p.depth / 2;
+}
+
+const gravity = 28;
+export class StreetJump {
+  height = 0;
+  velocity = 0;
+  support: Platform | null = null;
+  get airborne() {
+    return this.velocity !== 0 || this.height !== (this.support?.height ?? 0);
+  }
+  jump() {
+    if (this.airborne) return;
+    this.support = null;
+    this.velocity = Math.sqrt(2 * gravity * 1.14);
+  }
+  blocks(x: number, z: number) {
+    return platforms.some((p) => this.height < p.height && within(p, x, z));
+  }
+  advance(x: number, z: number, dt: number) {
+    const prev = this.height;
+    this.height += this.velocity * dt - (gravity * dt * dt) / 2;
+    this.velocity -= gravity * dt;
+    this.support = null;
+    let floor = 0;
+    for (const p of platforms) {
+      if (
+        prev >= p.height &&
+        this.height <= p.height &&
+        p.height > floor &&
+        within(p, x, z)
+      ) {
+        floor = p.height;
+        this.support = p;
+      }
+    }
+    if (this.height <= floor) {
+      this.height = floor;
+      this.velocity = 0;
+    }
+  }
+}

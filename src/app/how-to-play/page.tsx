@@ -5,6 +5,7 @@ const desktop = [
   ["Enter Walk Around", "Click WALK AROUND, click a building, or choose a property in the Town Directory to visit it."],
   ["Look around", "Move your mouse. If the mouse is not captured, click the game area first."],
   ["W / A / S / D", "Move forward / left / backward / right."],
+  ["Space bar", "Jump outdoors. Hold W and tap Space for a faster forward jump. Release W over a lid to land, then look down."],
   ["1 / 2 / 3", "Select Larry / Barry / Garry."],
   ["Q / G", "Use your character's left / right tool. Face a searchable object and get close enough to tap it."],
   ["F / R", "Optional shortcuts. Press F to enter a nearby shop or R to leave."],
