@@ -45,15 +45,49 @@ export default function BluffDisposal() {
   const { width: w, depth: d, height: h } = bin;
   // Extend the steel body while keeping the wheels, sign and lid at their original sizes.
   const rise = h - 1.04;
+  const halfLid = (d - 0.025) / 2;
+  const hingeY = h - 0.068;
+  const inside = "#091210";
   return (
     <group position={[bin.x, 0, bin.z]} rotation={[0, Math.PI, 0]}>
-      <Block
-        p={[0, 0.54 + rise / 2, 0]}
-        s={[w - 0.12, 0.73 + rise, d - 0.12]}
-        c={green}
-      />
+      {/* Hollow body with a recessed liner and a narrow lip around the opening. */}
       <Block p={[0, 0.21, 0]} s={[w - 0.08, 0.07, d - 0.08]} c={rim} />
-      <Block p={[0, 0.895 + rise, 0]} s={[w, 0.075, d]} c={rim} />
+      <Block p={[0, 0.25, 0]} s={[w - 0.18, 0.02, d - 0.18]} c={inside} />
+      {sides.map((side) => (
+        <group key={side}>
+          <Block
+            p={[0, 0.54 + rise / 2, side * (d / 2 - 0.09)]}
+            s={[w - 0.12, 0.73 + rise, 0.06]}
+            c={green}
+          />
+          <Block
+            p={[side * (w / 2 - 0.09), 0.54 + rise / 2, 0]}
+            s={[0.06, 0.73 + rise, d - 0.24]}
+            c={green}
+          />
+          <Block
+            p={[0, 0.6, side * (d / 2 - 0.13)]}
+            s={[w - 0.24, 0.71, 0.02]}
+            c={inside}
+          />
+          <Block
+            p={[side * (w / 2 - 0.13), 0.6, 0]}
+            s={[0.02, 0.71, d - 0.28]}
+            c={inside}
+          />
+          <Block
+            p={[0, hingeY - 0.079, side * (d / 2 - 0.07)]}
+            s={[w, 0.078, 0.14]}
+            c={rim}
+          />
+          <Block
+            p={[side * (w / 2 - 0.07), hingeY - 0.079, 0]}
+            s={[0.14, 0.078, d - 0.28]}
+            c={rim}
+          />
+        </group>
+      ))}
+      <Block p={[0, hingeY - 0.079, 0]} s={[0.07, 0.078, d - 0.28]} c={rim} />
       <mesh position={[0, 0.55 + rise / 2, d / 2 - 0.056]}>
         <planeGeometry args={[1.72, 0.548]} />
         <meshBasicMaterial map={label} toneMapped={false} />
@@ -75,19 +109,38 @@ export default function BluffDisposal() {
             s={[0.106, 0.15, 0.014]}
             c={rubber}
           />
-          <Block
-            p={[(i * w) / 4, 0.972 + rise, 0]}
-            s={[w / 2 - 0.022, 0.08, d - 0.025]}
-            c={rubber}
-          />
-          {[-2, -1, 0, 1, 2].map((n) => (
+          {/* Local +X opens toward the wall. The clippers stay on the opposite lid. */}
+          <group
+            position={[(i * w) / 4, hingeY, -halfLid]}
+            rotation={[i === 1 ? (-92 * Math.PI) / 180 : 0, 0, 0]}
+          >
             <Block
-              key={n}
-              p={[(i * w) / 4 + n * 0.219, h - 0.014, 0]}
-              s={[0.064, 0.028, d - 0.25]}
-              c="#343c41"
+              p={[0, 0, halfLid]}
+              s={[w / 2 - 0.022, 0.08, 2 * halfLid]}
+              c={rubber}
             />
-          ))}
+            {[-2, -1, 0, 1, 2].map((n) => (
+              <Block
+                key={n}
+                p={[n * 0.219, 0.054, halfLid]}
+                s={[0.064, 0.028, d - 0.25]}
+                c="#343c41"
+              />
+            ))}
+            {i === 1 &&
+              [-1, 0, 1].map((n) => (
+                <Block
+                  key={n}
+                  p={[n * 0.33, -0.053, halfLid]}
+                  s={[0.066, 0.026, d - 0.29]}
+                  c="#303941"
+                />
+              ))}
+            <mesh rotation={[0, 0, Math.PI / 2]}>
+              <cylinderGeometry args={[0.058, 0.058, w / 2 - 0.06, 16]} />
+              <meshStandardMaterial color={metal} />
+            </mesh>
+          </group>
           {sides.map((j) => (
             <group
               key={j}
