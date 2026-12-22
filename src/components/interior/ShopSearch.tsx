@@ -176,20 +176,8 @@ export default function ShopSearch({
     const hint = document.createElement("div");
     hint.style.cssText =
       "position:absolute;left:50%;top:59%;transform:translateX(-50%);background:#10232ef2;border:1px solid #ffc765;color:white;font:bold 15px sans-serif;text-align:center;padding:9px 16px;border-radius:8px;pointer-events:none;width:max-content;max-width:88%;z-index:5";
-    hint.textContent =
-      message ||
-      (aim < 0
-        ? ""
-        : opened.includes(aim)
-          ? names[aim] + " • Searched"
-          : names[aim] +
-            " • " +
-            players[aim] +
-            " (" +
-            (aim + 1) +
-            ") • " +
-            custom[aim].key +
-            " or Click / tap");
+    hint.textContent = message ||
+      (aim >= 0 && opened.includes(aim) ? names[aim] + " • Searched" : "");
     if (hint.textContent) canvas.parentElement?.appendChild(hint);
     const activate = (event: Event) => {
       if (
@@ -201,17 +189,11 @@ export default function ShopSearch({
         return;
       const i = target.current;
       if (i < 0 || opened.includes(i)) return;
-      if (character !== players[i].toLowerCase()) {
-        setMessage("Switch to " + players[i] + " (" + (i + 1) + ")");
-        return;
-      }
+      if (character !== players[i].toLowerCase()) return;
       if (
         event.type === "loogans-interior-impact" &&
         (event as CustomEvent).detail.key !== custom[i].key
-      ) {
-        setMessage("Use " + custom[i].key + " or click / tap • " + names[i]);
-        return;
-      }
+      ) return;
       setOpened((old) => [...old, i]);
       setMessage("Found • " + custom[i].find);
     };
