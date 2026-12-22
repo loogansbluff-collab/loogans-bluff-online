@@ -52,13 +52,6 @@ export default function Bridge() {
           })}
         </group>
       ))}
-
-      {[-0.32, 0.32].map((offset) => (
-        <mesh key={offset} position={[centerX + offset, WEST_BRIDGE_DECK_Y - 0.17, WEST_EXIT_Z]}>
-          <boxGeometry args={[0.22, 0.52, WEST_BRIDGE_WIDTH + 0.2]} />
-          <meshStandardMaterial color="#56554f" roughness={0.92} />
-        </mesh>
-      ))}
     </group>
   );
 }
