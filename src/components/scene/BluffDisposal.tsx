@@ -1,8 +1,20 @@
 "use client";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { CanvasTexture, Group, Mesh, MeshStandardMaterial, SRGBColorSpace, Vector3 } from "three";
-import { dumpster as bin, type StreetJump } from "@/lib/streetJump";
+import {
+  CanvasTexture,
+  Matrix4,
+  InstancedMesh,
+  PlaneGeometry,
+  Group,
+  Mesh,
+  MeshStandardMaterial,
+  SRGBColorSpace,
+  Vector3,
+} from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { Salvage } from "./Salvage";
+import { dumpsters, type Platform, type StreetJump } from "@/lib/streetJump";
 import { useGameStore } from "@/state/gameStore";
 type XYZ = [number, number, number];
 const green = "#218c45",
@@ -22,18 +34,19 @@ const sides = [-1, 1];
 // Bake wear into the steel itself so rust and scratches need no overlay meshes.
 function steelMap(width: number, height: number, floor = false) {
   const canvas = document.createElement("canvas");
-  const w = canvas.width = Math.round(width * 384);
-  const h = canvas.height = Math.round(height * 384);
+  const w = (canvas.width = Math.round(width * 384));
+  const h = (canvas.height = Math.round(height * 384));
   const c = canvas.getContext("2d")!;
   let seed = w * h;
-  const random = () => ((seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296);
+  const random = () =>
+    (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   const wash = c.createLinearGradient(0, 0, 0, h);
   wash.addColorStop(0, floor ? "#737e84" : "#aab5bb");
   wash.addColorStop(0.24, floor ? "#939da2" : "#d3d9db");
   wash.addColorStop(1, floor ? "#838e94" : "#949fa4");
   c.fillStyle = wash;
   c.fillRect(0, 0, w, h);
-  for (let i = 0; i < w * h / 28; i++) {
+  for (let i = 0; i < (w * h) / 28; i++) {
     c.fillStyle = random() < 0.5 ? "#26373e0b" : "#ffffff17";
     c.fillRect(random() * w, random() * h, 2 + random() * 48, 1);
   }
@@ -48,13 +61,21 @@ function steelMap(width: number, height: number, floor = false) {
     const x = random() ** 3 * 84;
     const y = random() ** 2 * 105;
     c.fillStyle = ["#66321daf", "#ad5426a3", "#d38a435c"][i % 3];
-    c.fillRect((i & 1) ? x : w - x, (i & 2) ? y : h - y,
-      random() * 5, random() * (i % 19 ? 4 : 22));
+    c.fillRect(
+      i & 1 ? x : w - x,
+      i & 2 ? y : h - y,
+      random() * 5,
+      random() * (i % 19 ? 4 : 22),
+    );
   }
   if (!floor) {
     for (const x of [18, w - 18]) {
       for (const y of [22, h / 2, h - 22]) {
-        for (const [offset, color] of [[2, "#525353"], [0, "#b5babc"], [-2, "#e1e5e6"]] as const) {
+        for (const [offset, color] of [
+          [2, "#525353"],
+          [0, "#b5babc"],
+          [-2, "#e1e5e6"],
+        ] as const) {
           c.fillStyle = color;
           c.beginPath();
           c.arc(x, y + offset, offset < 0 ? 2 : 5, 0, Math.PI * 2);
@@ -74,9 +95,14 @@ function SteelLiner() {
   const depth = bin.depth - 0.28;
   const base = floorY;
   const height = bin.height - 0.186 - base;
-  const maps = useMemo(() => [
-    steelMap(width, height), steelMap(depth, height), steelMap(width, depth, true),
-  ], [width, depth, height]);
+  const maps = useMemo(
+    () => [
+      steelMap(width, height),
+      steelMap(depth, height),
+      steelMap(width, depth, true),
+    ],
+    [width, depth, height],
+  );
   useEffect(() => () => maps.forEach((map) => map.dispose()), [maps]);
 
   // Single inward-facing surfaces meet at the rim, clear of the outer shell.
@@ -88,13 +114,23 @@ function SteelLiner() {
       </mesh>
       {sides.map((side) => (
         <group key={side}>
-          <mesh position={[0, height / 2, side * depth / 2]} rotation={[0, side > 0 ? Math.PI : 0, 0]}>
+          <mesh
+            position={[0, height / 2, (side * depth) / 2]}
+            rotation={[0, side > 0 ? Math.PI : 0, 0]}
+          >
             <planeGeometry args={[width, height]} />
             <meshBasicMaterial map={maps[0]} toneMapped={false} />
           </mesh>
-          <mesh position={[side * width / 2, height / 2, 0]} rotation={[0, -side * Math.PI / 2, 0]}>
+          <mesh
+            position={[(side * width) / 2, height / 2, 0]}
+            rotation={[0, (-side * Math.PI) / 2, 0]}
+          >
             <planeGeometry args={[depth, height]} />
-            <meshBasicMaterial map={maps[1]} color="#dae0e3" toneMapped={false} />
+            <meshBasicMaterial
+              map={maps[1]}
+              color="#dae0e3"
+              toneMapped={false}
+            />
           </mesh>
         </group>
       ))}
@@ -102,12 +138,22 @@ function SteelLiner() {
   );
 }
 
-export default function BluffDisposal() {
-  const label = useMemo(() => {
-    const canvas = document.createElement("canvas");
-    canvas.width = 1200;
-    canvas.height = 382;
-    const c = canvas.getContext("2d")!;
+const bin = dumpsters[0]; // Shared dimensions for the template.
+function signs() {
+  const canvas = document.createElement("canvas");
+  const cols = 5,
+    rows = Math.ceil(dumpsters.length / cols);
+  const w = 640,
+    h = 204;
+  canvas.width = cols * w;
+  canvas.height = rows * h;
+  const c = canvas.getContext("2d")!;
+  const planes = dumpsters.map((item, i) => {
+    const x = i % cols,
+      y = Math.floor(i / cols);
+    c.save();
+    c.translate(x * w, y * h);
+    c.scale(w / 1200, h / 382);
     c.fillStyle = "#fffae6";
     c.fillRect(0, 0, 1200, 382);
     c.fillStyle = "#103e2c";
@@ -119,20 +165,96 @@ export default function BluffDisposal() {
     c.fillText("BLUFF DISPOSAL", 600, 87, 1110);
     c.fillStyle = "#142b24";
     c.font = "bold 94px sans-serif";
-    bin.slogan.forEach((line, i) => c.fillText(line, 600, 212 + 103 * i, 1140));
-    const map = new CanvasTexture(canvas);
-    map.colorSpace = SRGBColorSpace;
-    map.anisotropy = 4;
-    return map;
+    item.slogan.forEach((line, j) =>
+      c.fillText(line, 600, 212 + 103 * j, 1140),
+    );
+    c.restore();
+    const plane = new PlaneGeometry(1.72, 0.548);
+    const uv = plane.attributes.uv;
+    for (let j = 0; j < uv.count; j++) {
+      uv.setXY(
+        j,
+        (x + 0.005 + uv.getX(j) * 0.99) / cols,
+        1 - (y + 0.01 + (1 - uv.getY(j)) * 0.98) / rows,
+      );
+    }
+    return plane
+      .translate(0, 0.55 + (item.height - 1.04) / 2, item.depth / 2 - 0.056)
+      .rotateY(item.yaw)
+      .translate(item.x, 0, item.z);
+  });
+  const map = new CanvasTexture(canvas);
+  map.colorSpace = SRGBColorSpace;
+  map.anisotropy = 4;
+  const geometry = mergeGeometries(planes);
+  planes.forEach((p) => p.dispose());
+  return { geometry, map };
+}
+
+export default function BluffDisposal() {
+  const label = useMemo(signs, []);
+  const template = useRef<Group>(null);
+  const copies = useRef<Group>(null);
+  useEffect(
+    () => () => {
+      label.map.dispose();
+      label.geometry.dispose();
+    },
+    [label],
+  );
+  useLayoutEffect(() => {
+    const source = template.current!,
+      scene = copies.current!;
+    source.updateMatrixWorld(true);
+    const transforms = dumpsters.map((b) =>
+      new Matrix4().makeRotationY(b.yaw).setPosition(b.x, 0, b.z),
+    );
+    const instances: InstancedMesh[] = [];
+    source.traverse((part) => {
+      if (!(part instanceof Mesh)) return;
+      const batch = new InstancedMesh(
+        part.geometry,
+        part.material,
+        dumpsters.length,
+      );
+      const matrix = new Matrix4();
+      transforms.forEach((placement, i) =>
+        batch.setMatrixAt(
+          i,
+          matrix.multiplyMatrices(placement, part.matrixWorld),
+        ),
+      );
+      instances.push(batch);
+      scene.add(batch);
+    });
+    return () => {
+      instances.forEach((batch) => {
+        scene.remove(batch);
+        batch.dispose();
+      });
+    };
   }, []);
-  useEffect(() => () => label.dispose(), [label]);
+  return (
+    <>
+      <group visible={false} ref={template}>
+        <BinBody />
+      </group>
+      <group ref={copies} />
+      <mesh geometry={label.geometry}>
+        <meshBasicMaterial map={label.map} toneMapped={false} />
+      </mesh>
+    </>
+  );
+}
+
+function BinBody() {
   const { width: w, depth: d, height: h } = bin;
   // Extend the steel body while keeping the wheels, sign and lid at their original sizes.
   const rise = h - 1.04;
   const halfLid = (d - 0.025) / 2;
   const hingeY = h - 0.068;
   return (
-    <group position={[bin.x, 0, bin.z]} rotation={[0, Math.PI, 0]}>
+    <group>
       {/* Hollow body with a recessed liner and a narrow lip around the opening. */}
       <Block p={[0, 0.21, 0]} s={[w - 0.08, 0.07, d - 0.08]} c={rim} />
       <SteelLiner />
@@ -161,10 +283,6 @@ export default function BluffDisposal() {
         </group>
       ))}
       <Block p={[0, hingeY - 0.079, 0]} s={[0.07, 0.078, d - 0.28]} c={rim} />
-      <mesh position={[0, 0.55 + rise / 2, d / 2 - 0.056]}>
-        <planeGeometry args={[1.72, 0.548]} />
-        <meshBasicMaterial map={label} toneMapped={false} />
-      </mesh>
       {sides.map((i) => (
         <group key={i}>
           <Block
@@ -235,24 +353,46 @@ export default function BluffDisposal() {
   );
 }
 
-const barberSearch = {
-  label: "Broken clippers",
-  character: "barry",
-  side: 1,
-  reward: "A gold comb",
-  // World +X is under the closed lid. The clipper body is 0.16 high.
-  point: new Vector3(bin.x + bin.width / 5, floorY + 0.08, bin.z),
-};
-
 export function DumpsterSearch({ jump }: { jump: StreetJump }) {
+  const [active, setActive] = useState<Platform | null>(null);
+  const found = useRef(new Set<string>());
+  useFrame(() => {
+    if (active !== jump.active) setActive(jump.active);
+  });
+  return active ? (
+    <InsideSearch
+      key={active.id}
+      jump={jump}
+      item={active}
+      found={found.current}
+    />
+  ) : null;
+}
+
+function InsideSearch({
+  jump,
+  item,
+  found,
+}: {
+  jump: StreetJump;
+  item: Platform;
+  found: Set<string>;
+}) {
   const { camera, gl } = useThree();
   const object = useRef<Group>(null);
   const hint = useRef<HTMLDivElement | null>(null);
-  const found = useRef(false);
+
   const offset = useMemo(() => new Vector3(), []);
   const direction = useMemo(() => new Vector3(), []);
-  const item = barberSearch;
-  const point = item.point;
+  const point = useMemo(
+    () =>
+      new Vector3(
+        item.x - (item.nz * item.width) / 5,
+        floorY + 0.08,
+        item.z + (item.nx * item.width) / 5,
+      ),
+    [item],
+  );
   const wasInside = useRef(false);
   const highlighted = useRef(false);
   const aimed = () =>
@@ -268,7 +408,7 @@ export function DumpsterSearch({ jump }: { jump: StreetJump }) {
     hint.current = el;
     const search = (event: Event) => {
       if (
-        found.current ||
+        found.has(item.id) ||
         !aimed() ||
         useGameStore.getState().testCharacter !== item.character
       )
@@ -281,10 +421,10 @@ export function DumpsterSearch({ jump }: { jump: StreetJump }) {
         return;
       if (
         event.type === "loogans-tool-impact" &&
-        (event as CustomEvent).detail?.side !== item.side
+        (event as CustomEvent).detail?.side !== 1
       )
         return;
-      found.current = true;
+      found.add(item.id);
     };
     document.addEventListener("click", search);
     window.addEventListener("loogans-tool-impact", search);
@@ -294,7 +434,7 @@ export function DumpsterSearch({ jump }: { jump: StreetJump }) {
       el.remove();
       hint.current = null;
     };
-  }, [gl, camera, jump, point, offset, direction, item]);
+  }, [gl, camera, jump, point, offset, direction, item, found]);
   useFrame(() => {
     if (!object.current || !hint.current) return;
     // StreetControls has already moved the camera this frame. Aim once,
@@ -307,16 +447,19 @@ export function DumpsterSearch({ jump }: { jump: StreetJump }) {
       if (el.style.display !== "none") el.style.display = "none";
       return;
     }
-    const targeted = !found.current && aimed();
+    const targeted = !found.has(item.id) && aimed();
     if (highlighted.current !== targeted) {
       highlighted.current = targeted;
       object.current.traverse((part) => {
-        if (part instanceof Mesh && part.material instanceof MeshStandardMaterial) {
+        if (
+          part instanceof Mesh &&
+          part.material instanceof MeshStandardMaterial
+        ) {
           part.material.emissive.setHex(targeted ? 0x553000 : 0);
         }
       });
     }
-    if (!found.current) return;
+    if (!found.has(item.id)) return;
     const msg = `Found • ${item.reward}`;
     if (el.textContent !== msg) el.textContent = msg;
     if (el.style.display === "none") el.style.display = "block";
@@ -326,20 +469,26 @@ export function DumpsterSearch({ jump }: { jump: StreetJump }) {
       ref={object}
       visible={false}
       position={point}
-      rotation={[0, -0.75, 0]}
+      rotation={[0, item.yaw - Math.PI - 0.75, 0]}
     >
-      <Block p={[0, 0, 0]} s={[0.231, 0.16, 0.52]} c="#c33830" />
-      <Block p={[0, 0.09, 0.04]} s={[0.173, 0.025, 0.338]} c={rubber} />
-      <Block p={[0, 0.112, 0.1]} s={[0.072, 0.025, 0.096]} c={metal} />
-      <Block p={[0, 0, -0.263]} s={[0.289, 0.125, 0.108]} c={metal} />
-      {Array.from({ length: 10 }, (_, i) => (
-        <Block
-          key={i}
-          p={[(i - 4.5) * 0.028, 0.025, -0.34]}
-          s={[0.019, 0.04, 0.064]}
-          c="#efeee0"
-        />
-      ))}
+      {item.model !== "clip" ? (
+        <Salvage item={item} />
+      ) : (
+        <>
+          <Block p={[0, 0, 0]} s={[0.231, 0.16, 0.52]} c="#c33830" />
+          <Block p={[0, 0.09, 0.04]} s={[0.173, 0.025, 0.338]} c={rubber} />
+          <Block p={[0, 0.112, 0.1]} s={[0.072, 0.025, 0.096]} c={metal} />
+          <Block p={[0, 0, -0.263]} s={[0.289, 0.125, 0.108]} c={metal} />
+          {Array.from({ length: 10 }, (_, i) => (
+            <Block
+              key={i}
+              p={[(i - 4.5) * 0.028, 0.025, -0.34]}
+              s={[0.019, 0.04, 0.064]}
+              c="#efeee0"
+            />
+          ))}
+        </>
+      )}
     </group>
   );
 }

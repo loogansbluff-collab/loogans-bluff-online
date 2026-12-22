@@ -1,6 +1,6 @@
 "use client";
 
-import { StreetJump, dumpster } from "@/lib/streetJump";
+import { StreetJump, binAt } from "@/lib/streetJump";
 import { enterInterior } from "@/lib/enterInterior";
 import { tryAutomaticEntry } from "@/lib/automaticDoors";
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
@@ -106,13 +106,16 @@ export default function StreetControls() {
     const oneShotEntryYaw = useGameStore.getState().streetEntryYaw;
     const landedFromAerial = Math.abs(camera.position.y - streetY) < 0.05;
     const [spawnX, , spawnZ] = townData.streetSpawn;
-    const entryX =
+    let entryX =
       oneShotEntry?.[0] ?? (landedFromAerial ? camera.position.x : spawnX);
     let entryZ =
       oneShotEntry?.[2] ?? (landedFromAerial ? camera.position.z : spawnZ);
 
-    if (jump.blocks(entryX, entryZ))
-      entryZ = dumpster.z - dumpster.depth / 2 - 0.5;
+    const bin = binAt(entryX, entryZ);
+    if (bin) {
+      entryX = bin.x + bin.nx * (bin.depth / 2 + 0.5);
+      entryZ = bin.z + bin.nz * (bin.depth / 2 + 0.5);
+    }
     camera.position.set(entryX, streetY, entryZ);
     camera.rotation.order = "YXZ";
     camera.rotation.set(0, oneShotEntryYaw ?? 0, 0);

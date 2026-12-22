@@ -1,29 +1,50 @@
 import { townData } from "@/data/town";
+import { disposal } from "@/data/disposal";
+import { rowFacesNorth, MOTEL_DEPTH } from "@/lib/buildingFacing";
 
-const barber = townData.buildings.find((b) => b.id === "LB-BARBER-001")!;
 const depth = 1.32;
-// Allow for the rear wall finish and keep the lid clear of it.
-const wallGap = 0.30;
-export const dumpster = {
-  x: barber.position[0],
-  z: barber.position[2] - barber.size[2] / 2 - wallGap - depth / 2,
-  width: 2.48,
-  depth,
-  height: 1.12,
-  slogan: ["Yesterday’s haircuts.", "Bring your own glue."],
-};
-export type Platform = Pick<
-  typeof dumpster,
-  "x" | "z" | "width" | "depth" | "height"
->;
-const platforms: Platform[] = [dumpster];
+export const dumpsters = disposal.map((item, index) => {
+  const b = townData.buildings.find((b) => b.id === item.id)!;
+  const [x, , z] = b.position;
+  // Normal to the rear wall, pointing toward the sign.
+  const tunes = item.id === "LB-TUNES-001";
+  const motel = item.id === "LB-HOME-004";
+  const nx = tunes ? 1 : 0;
+  const nz = tunes
+    ? 0
+    : item.id !== "LB-COMMUNITY-001" && rowFacesNorth(z)
+      ? 1
+      : -1;
+  const wall = tunes ? b.size[0] : motel ? MOTEL_DEPTH : b.size[2];
+  const offset = wall / 2 + (motel ? 0.68 : 0.3) + depth / 2;
+  return {
+    ...item,
+    index,
+    nx,
+    nz,
+    yaw: Math.atan2(nx, nz),
+    x: x + nx * offset,
+    z: z + nz * offset,
+    width: 2.48,
+    depth,
+    height: 1.12,
+  };
+});
+export type Platform = (typeof dumpsters)[number];
+const platforms = dumpsters;
+export function binAt(x: number, z: number) {
+  return platforms.find((p) => within(p, x, z));
+}
 function within(p: Platform, x: number, z: number) {
-  return Math.abs(x - p.x) <= p.width / 2 && Math.abs(z - p.z) <= p.depth / 2;
+  return (
+    Math.abs(x - p.x) <= (p.nx ? p.depth : p.width) / 2 &&
+    Math.abs(z - p.z) <= (p.nx ? p.width : p.depth) / 2
+  );
 }
 
-// The bin faces -Z. The raised lid is on the negative world-X side.
-function overOpening(p: Platform, x: number) {
-  return p === dumpster && x <= p.x;
+// Open half is local +X for all orientations.
+function overOpening(p: Platform, x: number, z: number) {
+  return (x - p.x) * p.nz - (z - p.z) * p.nx >= 0;
 }
 
 const gravity = 28;
@@ -31,6 +52,7 @@ export class StreetJump {
   height = 0;
   velocity = 0;
   support: Platform | null = null;
+  active: Platform | null = null;
   private phase: "free" | "dropping" | "inside" | "escaping" = "free";
   private elapsed = 0;
   private entryX = 0;
@@ -46,27 +68,29 @@ export class StreetJump {
   private readonly low = 0.81 - townData.streetSpawn[1];
 
   moveInBin(pos: { x: number; z: number }, dt: number) {
-    const bin = dumpster;
-    const openX = bin.x - bin.width / 4;
+    const bin = this.active!;
+    const openX = bin.x + (bin.nz * bin.width) / 4;
+    const openZ = bin.z - (bin.nx * bin.width) / 4;
     const smooth = (v: number) => v * v * (3 - 2 * v);
     this.elapsed += dt;
     if (this.phase === "dropping") {
       const t = Math.min(1, this.elapsed / 0.44);
       const center = smooth(Math.min(1, t * 2));
       pos.x = this.entryX + (openX - this.entryX) * center;
-      pos.z = this.entryZ + (bin.z - this.entryZ) * center;
+      pos.z = this.entryZ + (openZ - this.entryZ) * center;
       this.height = bin.height + (this.low - bin.height) * t * t;
       if (t === 1) this.phase = "inside";
     } else if (this.phase === "escaping") {
       const t = Math.min(1, this.elapsed / 0.68);
       // Rise through the opening before crossing the rim.
       const across = smooth(Math.max(0, Math.min(1, (t - 0.38) / 0.55)));
-      pos.x = openX + (bin.width / 2) * across;
-      pos.z = bin.z;
+      pos.x = openX - bin.nz * (bin.width / 2) * across;
+      pos.z = openZ + bin.nx * (bin.width / 2) * across;
       this.height = this.low + (bin.height - this.low) * t + 6 * t * (1 - t);
       if (t === 1) {
         this.height = bin.height;
         this.support = bin;
+        this.active = null;
         this.phase = "free";
       }
     }
@@ -89,11 +113,17 @@ export class StreetJump {
     return platforms.some(
       (p) =>
         within(p, x, z) &&
-        (this.height < p.height || (this.support !== p && overOpening(p, x))),
+        (this.height < p.height ||
+          (this.support !== p && overOpening(p, x, z))),
     );
   }
   advance(x: number, z: number, dt: number) {
-    if (this.support === dumpster && within(dumpster, x, z) && overOpening(dumpster, x)) {
+    if (
+      this.support &&
+      within(this.support, x, z) &&
+      overOpening(this.support, x, z)
+    ) {
+      this.active = this.support;
       this.entryX = x;
       this.entryZ = z;
       this.elapsed = 0;

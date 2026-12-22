@@ -1,3 +1,5 @@
+import { rowFacesNorth, MOTEL_DEPTH } from "@/lib/buildingFacing";
+export { rowFacesNorth, MOTEL_DEPTH };
 import { bluffTunes, townData, tunesDoorWidth, tunesFront } from "@/data/town";
 import { useGameStore } from "@/state/gameStore";
 import { enterInterior, exitInterior, isInteriorShopId } from "@/lib/enterInterior";
@@ -72,13 +74,6 @@ const STANDARD_BUSINESSES = new Set([
   "LB-CHICKEN-001",
   "LB-FISH-001"
 ]);
-export function rowFacesNorth(z: number) {
-  if (z < 0) {
-    const phase = ((-z - 12) % 32 + 32) % 32;
-    return phase < 8 || phase > 24;
-  }
-  return Math.abs(Math.round((32 - z) / 16)) % 2 === 1;
-}
 export function standardDoorX(width: number) {
   return width > 4.5 ? width * 0.28 : width * 0.25;
 }
@@ -91,7 +86,7 @@ export const automaticDoors: AutomaticDoorSpec[] = townData.buildings.filter(b =
   return { id: b.id, x: b.position[0] + (main ? 0 : direction * standardDoorX(b.size[0])), z: b.position[2] + direction * b.size[2] / 2, direction, width: main ? 1.1 : 0.92, height: 2.3 };
 });
 export const MOTEL_UNIT_XS = [-4.66, -2.66, -0.66, 1.34, 3.34, 5.34] as const;
-export const MOTEL_DEPTH = 4.8;
+
 const motel = townData.buildings.find(b => b.id === "LB-HOME-004");
 if (motel) {
   const direction: 1 | -1 = rowFacesNorth(motel.position[2]) ? -1 : 1;
