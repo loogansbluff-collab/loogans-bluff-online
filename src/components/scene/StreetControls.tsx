@@ -5,7 +5,7 @@ import { enterInterior } from "@/lib/enterInterior";
 import { tryAutomaticEntry } from "@/lib/automaticDoors";
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
 import GameMouseLook from "@/components/scene/GameMouseLook";
-import { LidSearch } from "./BluffDisposal";
+import { DumpsterSearch } from "./BluffDisposal";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
 import { MathUtils, PerspectiveCamera, Vector3 } from "three";
@@ -414,7 +414,7 @@ export default function StreetControls() {
   return (
     <>
       <GameMouseLook />
-      <LidSearch jump={jump} />
+      <DumpsterSearch jump={jump} />
     </>
   );
 }

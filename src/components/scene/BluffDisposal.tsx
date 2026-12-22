@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { CanvasTexture, Group, SRGBColorSpace, Vector3 } from "three";
+import { CanvasTexture, Group, Mesh, MeshStandardMaterial, SRGBColorSpace, Vector3 } from "three";
 import { dumpster as bin, type StreetJump } from "@/lib/streetJump";
 import { useGameStore } from "@/state/gameStore";
 type XYZ = [number, number, number];
@@ -17,6 +17,7 @@ function Block({ p, s, c }: { p: XYZ; s: XYZ; c: string }) {
     </mesh>
   );
 }
+const floorY = 0.26;
 const sides = [-1, 1];
 // Bake wear into the steel itself so rust and scratches need no overlay meshes.
 function steelMap(width: number, height: number, floor = false) {
@@ -71,7 +72,7 @@ function steelMap(width: number, height: number, floor = false) {
 function SteelLiner() {
   const width = bin.width - 0.28;
   const depth = bin.depth - 0.28;
-  const base = 0.26;
+  const base = floorY;
   const height = bin.height - 0.186 - base;
   const maps = useMemo(() => [
     steelMap(width, height), steelMap(depth, height), steelMap(width, depth, true),
@@ -181,7 +182,7 @@ export default function BluffDisposal() {
             s={[0.106, 0.15, 0.014]}
             c={rubber}
           />
-          {/* Local +X opens toward the wall. The clippers stay on the opposite lid. */}
+          {/* Local +X opens toward the wall. The opposite lid is the landing platform. */}
           <group
             position={[(i * w) / 4, hingeY, -halfLid]}
             rotation={[i === 1 ? (-92 * Math.PI) / 180 : 0, 0, 0]}
@@ -234,21 +235,30 @@ export default function BluffDisposal() {
   );
 }
 
-export function LidSearch({ jump }: { jump: StreetJump }) {
+const barberSearch = {
+  label: "Broken clippers",
+  character: "barry",
+  switchHint: "Switch to Barry (2)",
+  side: 1,
+  key: "G",
+  reward: "A gold comb",
+  // World +X is under the closed lid. The clipper body is 0.16 high.
+  point: new Vector3(bin.x + bin.width / 5, floorY + 0.08, bin.z),
+};
+
+export function DumpsterSearch({ jump }: { jump: StreetJump }) {
   const { camera, gl } = useThree();
   const object = useRef<Group>(null);
   const hint = useRef<HTMLDivElement | null>(null);
   const found = useRef(false);
   const offset = useMemo(() => new Vector3(), []);
   const direction = useMemo(() => new Vector3(), []);
-  const point = useMemo(
-    () =>
-      new Vector3(bin.x + 0.62, bin.height + 0.09, bin.z + bin.depth * 0.18),
-    [],
-  );
+  const item = barberSearch;
+  const point = item.point;
+  const wasInside = useRef(false);
+  const highlighted = useRef(false);
   const aimed = () =>
-    jump.support === bin &&
-    !jump.airborne &&
+    jump.inside &&
     camera
       .getWorldDirection(direction)
       .dot(offset.copy(point).sub(camera.position).normalize()) > 0.956;
@@ -262,7 +272,7 @@ export function LidSearch({ jump }: { jump: StreetJump }) {
       if (
         found.current ||
         !aimed() ||
-        useGameStore.getState().testCharacter !== "barry"
+        useGameStore.getState().testCharacter !== item.character
       )
         return;
       if (
@@ -273,7 +283,7 @@ export function LidSearch({ jump }: { jump: StreetJump }) {
         return;
       if (
         event.type === "loogans-tool-impact" &&
-        (event as CustomEvent).detail?.side !== 1
+        (event as CustomEvent).detail?.side !== item.side
       )
         return;
       found.current = true;
@@ -286,23 +296,35 @@ export function LidSearch({ jump }: { jump: StreetJump }) {
       el.remove();
       hint.current = null;
     };
-  }, [gl, camera, jump, point, offset, direction]);
+  }, [gl, camera, jump, point, offset, direction, item]);
   useFrame(() => {
     if (!object.current || !hint.current) return;
-    const onTop = jump.support === bin && !jump.airborne;
-    object.current.visible = onTop;
+    // StreetControls has already moved the camera this frame. Aim once,
+    // leaving mouse and touch look free until the next landing.
+    if (jump.inside && !wasInside.current) camera.lookAt(point);
+    wasInside.current = jump.inside;
+    object.current.visible = jump.inside;
     const el = hint.current;
-    if (!onTop) {
+    if (!jump.inside) {
       if (el.style.display !== "none") el.style.display = "none";
       return;
     }
+    const targeted = !found.current && aimed();
+    if (highlighted.current !== targeted) {
+      highlighted.current = targeted;
+      object.current.traverse((part) => {
+        if (part instanceof Mesh && part.material instanceof MeshStandardMaterial) {
+          part.material.emissive.setHex(targeted ? 0x553000 : 0);
+        }
+      });
+    }
     const msg = found.current
-      ? "Found • A gold comb"
-      : !aimed()
-        ? "Look down for the clippers"
-        : useGameStore.getState().testCharacter === "barry"
-          ? "Broken clippers • G or click / tap"
-          : "Broken clippers • Switch to Barry (2)";
+      ? `Found • ${item.reward}`
+      : !targeted
+        ? "Face the item to search"
+        : useGameStore.getState().testCharacter === item.character
+          ? `${item.label} • ${item.key} or click / tap`
+          : `${item.label} • ${item.switchHint}`;
     if (el.textContent !== msg) el.textContent = msg;
     if (el.style.display === "none") el.style.display = "block";
   });
@@ -311,7 +333,7 @@ export function LidSearch({ jump }: { jump: StreetJump }) {
       ref={object}
       visible={false}
       position={point}
-      rotation={[0, -0.45, 0]}
+      rotation={[0, -0.75, 0]}
     >
       <Block p={[0, 0, 0]} s={[0.231, 0.16, 0.52]} c="#c33830" />
       <Block p={[0, 0.09, 0.04]} s={[0.173, 0.025, 0.338]} c={rubber} />
