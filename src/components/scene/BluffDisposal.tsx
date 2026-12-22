@@ -18,6 +18,89 @@ function Block({ p, s, c }: { p: XYZ; s: XYZ; c: string }) {
   );
 }
 const sides = [-1, 1];
+// Bake wear into the steel itself so rust and scratches need no overlay meshes.
+function steelMap(width: number, height: number, floor = false) {
+  const canvas = document.createElement("canvas");
+  const w = canvas.width = Math.round(width * 384);
+  const h = canvas.height = Math.round(height * 384);
+  const c = canvas.getContext("2d")!;
+  let seed = w * h;
+  const random = () => ((seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296);
+  const wash = c.createLinearGradient(0, 0, 0, h);
+  wash.addColorStop(0, floor ? "#737e84" : "#aab5bb");
+  wash.addColorStop(0.24, floor ? "#939da2" : "#d3d9db");
+  wash.addColorStop(1, floor ? "#838e94" : "#949fa4");
+  c.fillStyle = wash;
+  c.fillRect(0, 0, w, h);
+  for (let i = 0; i < w * h / 28; i++) {
+    c.fillStyle = random() < 0.5 ? "#26373e0b" : "#ffffff17";
+    c.fillRect(random() * w, random() * h, 2 + random() * 48, 1);
+  }
+  for (const edge of [0, w]) {
+    const shade = c.createLinearGradient(edge, 0, edge ? w - 46 : 46, 0);
+    shade.addColorStop(0, "#352c2699");
+    shade.addColorStop(1, "#352c2600");
+    c.fillStyle = shade;
+    c.fillRect(0, 0, w, h);
+  }
+  for (let i = 0; i < 2200; i++) {
+    const x = random() ** 3 * 84;
+    const y = random() ** 2 * 105;
+    c.fillStyle = ["#66321daf", "#ad5426a3", "#d38a435c"][i % 3];
+    c.fillRect((i & 1) ? x : w - x, (i & 2) ? y : h - y,
+      random() * 5, random() * (i % 19 ? 4 : 22));
+  }
+  if (!floor) {
+    for (const x of [18, w - 18]) {
+      for (const y of [22, h / 2, h - 22]) {
+        for (const [offset, color] of [[2, "#525353"], [0, "#b5babc"], [-2, "#e1e5e6"]] as const) {
+          c.fillStyle = color;
+          c.beginPath();
+          c.arc(x, y + offset, offset < 0 ? 2 : 5, 0, Math.PI * 2);
+          c.fill();
+        }
+      }
+    }
+  }
+  const map = new CanvasTexture(canvas);
+  map.colorSpace = SRGBColorSpace;
+  map.anisotropy = 4;
+  return map;
+}
+
+function SteelLiner() {
+  const width = bin.width - 0.28;
+  const depth = bin.depth - 0.28;
+  const base = 0.26;
+  const height = bin.height - 0.186 - base;
+  const maps = useMemo(() => [
+    steelMap(width, height), steelMap(depth, height), steelMap(width, depth, true),
+  ], [width, depth, height]);
+  useEffect(() => () => maps.forEach((map) => map.dispose()), [maps]);
+
+  // Single inward-facing surfaces meet at the rim, clear of the outer shell.
+  return (
+    <group position={[0, base, 0]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[width, depth]} />
+        <meshBasicMaterial map={maps[2]} toneMapped={false} />
+      </mesh>
+      {sides.map((side) => (
+        <group key={side}>
+          <mesh position={[0, height / 2, side * depth / 2]} rotation={[0, side > 0 ? Math.PI : 0, 0]}>
+            <planeGeometry args={[width, height]} />
+            <meshBasicMaterial map={maps[0]} toneMapped={false} />
+          </mesh>
+          <mesh position={[side * width / 2, height / 2, 0]} rotation={[0, -side * Math.PI / 2, 0]}>
+            <planeGeometry args={[depth, height]} />
+            <meshBasicMaterial map={maps[1]} color="#dae0e3" toneMapped={false} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
 export default function BluffDisposal() {
   const label = useMemo(() => {
     const canvas = document.createElement("canvas");
@@ -47,12 +130,11 @@ export default function BluffDisposal() {
   const rise = h - 1.04;
   const halfLid = (d - 0.025) / 2;
   const hingeY = h - 0.068;
-  const inside = "#091210";
   return (
     <group position={[bin.x, 0, bin.z]} rotation={[0, Math.PI, 0]}>
       {/* Hollow body with a recessed liner and a narrow lip around the opening. */}
       <Block p={[0, 0.21, 0]} s={[w - 0.08, 0.07, d - 0.08]} c={rim} />
-      <Block p={[0, 0.25, 0]} s={[w - 0.18, 0.02, d - 0.18]} c={inside} />
+      <SteelLiner />
       {sides.map((side) => (
         <group key={side}>
           <Block
@@ -64,16 +146,6 @@ export default function BluffDisposal() {
             p={[side * (w / 2 - 0.09), 0.54 + rise / 2, 0]}
             s={[0.06, 0.73 + rise, d - 0.24]}
             c={green}
-          />
-          <Block
-            p={[0, 0.6, side * (d / 2 - 0.13)]}
-            s={[w - 0.24, 0.71, 0.02]}
-            c={inside}
-          />
-          <Block
-            p={[side * (w / 2 - 0.13), 0.6, 0]}
-            s={[0.02, 0.71, d - 0.28]}
-            c={inside}
           />
           <Block
             p={[0, hingeY - 0.079, side * (d / 2 - 0.07)]}
