@@ -43,34 +43,40 @@ export default function BluffDisposal() {
   }, []);
   useEffect(() => () => label.dispose(), [label]);
   const { width: w, depth: d, height: h } = bin;
+  // Extend the steel body while keeping the wheels, sign and lid at their original sizes.
+  const rise = h - 1.04;
   return (
     <group position={[bin.x, 0, bin.z]} rotation={[0, Math.PI, 0]}>
-      <Block p={[0, 0.54, 0]} s={[w - 0.12, 0.73, d - 0.12]} c={green} />
+      <Block
+        p={[0, 0.54 + rise / 2, 0]}
+        s={[w - 0.12, 0.73 + rise, d - 0.12]}
+        c={green}
+      />
       <Block p={[0, 0.21, 0]} s={[w - 0.08, 0.07, d - 0.08]} c={rim} />
-      <Block p={[0, 0.895, 0]} s={[w, 0.075, d]} c={rim} />
-      <mesh position={[0, 0.55, d / 2 - 0.056]}>
+      <Block p={[0, 0.895 + rise, 0]} s={[w, 0.075, d]} c={rim} />
+      <mesh position={[0, 0.55 + rise / 2, d / 2 - 0.056]}>
         <planeGeometry args={[1.72, 0.548]} />
         <meshBasicMaterial map={label} toneMapped={false} />
       </mesh>
       {sides.map((i) => (
         <group key={i}>
           <Block
-            p={[i * (w / 2 - 0.21), 0.54, d / 2 - 0.05]}
-            s={[0.09, 0.61, 0.052]}
+            p={[i * (w / 2 - 0.21), 0.54 + rise / 2, d / 2 - 0.05]}
+            s={[0.09, 0.61 + rise, 0.052]}
             c={rim}
           />
           <Block
-            p={[i * (w / 2 - 0.04), 0.61, 0]}
+            p={[i * (w / 2 - 0.04), 0.61 + rise / 2, 0]}
             s={[0.15, 0.22, d - 0.16]}
             c={metal}
           />
           <Block
-            p={[i * (w / 2 - 0.04), 0.61, d / 2 - 0.077]}
+            p={[i * (w / 2 - 0.04), 0.61 + rise / 2, d / 2 - 0.077]}
             s={[0.106, 0.15, 0.014]}
             c={rubber}
           />
           <Block
-            p={[(i * w) / 4, 0.972, 0]}
+            p={[(i * w) / 4, 0.972 + rise, 0]}
             s={[w / 2 - 0.022, 0.08, d - 0.025]}
             c={rubber}
           />
@@ -111,7 +117,8 @@ export function LidSearch({ jump }: { jump: StreetJump }) {
   const offset = useMemo(() => new Vector3(), []);
   const direction = useMemo(() => new Vector3(), []);
   const point = useMemo(
-    () => new Vector3(bin.x + 0.62, bin.height + 0.09, bin.z + 0.36),
+    () =>
+      new Vector3(bin.x + 0.62, bin.height + 0.09, bin.z + bin.depth * 0.18),
     [],
   );
   const aimed = () =>

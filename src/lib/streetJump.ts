@@ -5,8 +5,8 @@ export const dumpster = {
   x: barber.position[0],
   z: barber.position[2] - barber.size[2] / 2 - 1.68,
   width: 2.48,
-  depth: 1.82,
-  height: 1.04,
+  depth: 1.32,
+  height: 1.12,
   slogan: ["Yesterday’s haircuts.", "Bring your own glue."],
 };
 export type Platform = Pick<
