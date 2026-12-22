@@ -238,9 +238,7 @@ export default function BluffDisposal() {
 const barberSearch = {
   label: "Broken clippers",
   character: "barry",
-  switchHint: "Switch to Barry (2)",
   side: 1,
-  key: "G",
   reward: "A gold comb",
   // World +X is under the closed lid. The clipper body is 0.16 high.
   point: new Vector3(bin.x + bin.width / 5, floorY + 0.08, bin.z),
@@ -318,13 +316,8 @@ export function DumpsterSearch({ jump }: { jump: StreetJump }) {
         }
       });
     }
-    const msg = found.current
-      ? `Found • ${item.reward}`
-      : !targeted
-        ? "Face the item to search"
-        : useGameStore.getState().testCharacter === item.character
-          ? `${item.label} • ${item.key} or click / tap`
-          : `${item.label} • ${item.switchHint}`;
+    if (!found.current) return;
+    const msg = `Found • ${item.reward}`;
     if (el.textContent !== msg) el.textContent = msg;
     if (el.style.display === "none") el.style.display = "block";
   });

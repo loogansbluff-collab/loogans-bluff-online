@@ -80,10 +80,11 @@ export default function StreetControls() {
   const touchLook = useRef<{ id: number; x: number; y: number } | null>(null);
 
   useEffect(() => {
+    if (!window.matchMedia("(pointer: coarse)").matches) return;
     const exit = document.createElement("button");
     exit.type = "button";
-    exit.textContent = window.matchMedia("(pointer: coarse)").matches
-      ? "Jump Out" : "Jump Out · Space";
+    exit.textContent = "↑";
+    exit.setAttribute("aria-label", "Jump out");
     exit.style.cssText =
       "display:none;position:absolute;bottom:24%;left:50%;transform:translateX(-50%);z-index:10;background:#10232e;border:2px solid #ffc765;border-radius:9px;color:white;font:bold 16px sans-serif;padding:14px 20px;white-space:nowrap;touch-action:manipulation";
     exit.onclick = (event) => {
