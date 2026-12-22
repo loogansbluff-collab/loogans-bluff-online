@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect } from "react";
 import { townData } from "@/data/town";
 import { enterInterior } from "@/lib/enterInterior";
+import { nearestMotelUnit } from "@/lib/automaticDoors";
 import { findNearestProperty } from "@/lib/proximity";
 import { isSouthTreeLotId } from "@/lib/southDecor";
 import { useGameStore } from "@/state/gameStore";
@@ -57,7 +58,7 @@ export default function HomePage() {
 
       if (!nearest) return;
 
-      enterInterior(nearest.id);
+      enterInterior(nearest.id, nearest.id === "LB-HOME-004" ? nearestMotelUnit(playerPosition[0]) : undefined);
     };
 
     window.addEventListener("keydown", onKeyDown);

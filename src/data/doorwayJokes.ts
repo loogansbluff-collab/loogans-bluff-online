@@ -15,7 +15,12 @@ export const doorwayJokes: Record<string, { entrance: string[]; exit: string[] }
   "LB-BARN-001": { entrance: ["We heard you", "broke down."], exit: ["Now you're", "broke, too!"] },
   "LB-BARN-002": { entrance: ["Feed your", "livestock. They're", "counting on you."], exit: ["Your pigs eat", "better than Larry."] },
   "LB-HOME-003": { entrance: ["Come hungry.", "Our cook just", "got out of jail."], exit: ["Still alive?", "Leave a review!"] },
-  "LB-HOME-004": { entrance: ["We rent rooms", "by the night or", "by the excuse."], exit: ["We never", "saw you two."] },
+  "LB-HOME-004/1": { entrance: ["Careful.", "There may be", "naked people", "in here."], exit: ["Well, that's", "something you", "can't unsee."] },
+  "LB-HOME-004/2": { entrance: ["Recognize", "the vehicle", "parked outside?"], exit: ["Bet you wish", "you hadn't", "opened that", "door."] },
+  "LB-HOME-004/3": { entrance: ["If the bed's", "rocking, don't", "come knocking."], exit: ["You knocked", "anyway,", "didn't you?"] },
+  "LB-HOME-004/4": { entrance: ["What happens", "in Room 4", "stays in", "Room 4."], exit: ["Unless someone", "uploads the", "video."] },
+  "LB-HOME-004/5": { entrance: ["Your neighbour", "said they were", "working", "overtime."], exit: ["Apparently,", "they're getting", "paid by the", "hour."] },
+  "LB-HOME-004/6": { entrance: ["Checking in?", "Real names", "are optional."], exit: ["If anyone asks,", "you were", "never here."] },
   "LB-GROCERY-001": { entrance: ["Grab a cart.", "You'll need", "a loan."], exit: ["Enjoy your", "three groceries!"] },
   "LB-PHARMACY-001": { entrance: ["We've got a pill", "for almost", "everything."], exit: ["Sorry, there's", "no cure", "for stupid."] },
   "LB-FIREHALL-001": { entrance: ["Got something", "hot for us?"], exit: ["Please stop", "burning your", "damn toast."] },
@@ -75,3 +80,8 @@ export const doorwayJokes: Record<string, { entrance: string[]; exit: string[] }
   "LB-COMMUNITY-001": { entrance: ["Please don't", "pee in the pool."], exit: ["We know", "what you did."] },
   "LB-TUNES-001": { entrance: ["Come discover", "your next", "favourite artist."], exit: ["Please sing in", "somebody else's", "shower."] },
 };
+
+// The six motel doors share one interior. Unit 6 is the office.
+export function doorMessageId(id: string | null, unit?: number) {
+  return id === "LB-HOME-004" ? `${id}/${unit ?? 6}` : id;
+}

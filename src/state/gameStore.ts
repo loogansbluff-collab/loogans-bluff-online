@@ -10,7 +10,8 @@ type GameState = {
   mode: GameMode;
   setMode: (mode: GameMode) => void;
   interiorId: string | null;
-  setInteriorId: (id: string | null) => void;
+  interiorUnit?: number;
+  setInteriorId: (id: string | null, unit?: number) => void;
   selectedId: string | null;
   setSelectedId: (id: string | null) => void;
   playerPosition: PlayerPosition;
@@ -32,7 +33,7 @@ export const useGameStore = create<GameState>((set) => ({
   mode: "aerial",
   setMode: (mode) => set({ mode }),
   interiorId: null,
-  setInteriorId: (id) => set({ interiorId: id }),
+  setInteriorId: (id, unit) => set({ interiorId: id, interiorUnit: unit }),
   selectedId: null,
   setSelectedId: (id) => set({ selectedId: id }),
   playerPosition: [0, 0, 0],

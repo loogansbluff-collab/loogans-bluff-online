@@ -1,4 +1,5 @@
 "use client";
+import { doorMessageId } from "@/data/doorwayJokes";
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { MathUtils, type Group } from "three";
@@ -19,7 +20,7 @@ export default function AutomaticDoor({ door, position, rotation = 0, children }
   });
   return <group position={position} rotation={[0, rotation, 0]}>
     <mesh position={[0, height / 2, 0.012]}><boxGeometry args={[width, height, 0.025]} /><meshBasicMaterial color="#080e1b" toneMapped={false} /></mesh>
-    <DoorwayMessage buildingId={door.id} kind={door.id === "LB-TAVERN-001" ? "barEntrance" : "entrance"} position={[0, height * 0.64, 0.03]} rotation={[0, 0, 0]} width={width * 0.89} />
+    <DoorwayMessage buildingId={doorMessageId(door.id, door.unit)} kind={door.id === "LB-TAVERN-001" ? "barEntrance" : "entrance"} position={[0, height * 0.64, 0.03]} rotation={[0, 0, 0]} width={width * 0.89} />
     <group ref={hinge} position={[-width / 2, height / 2, 0.09]}>
       <mesh position={[width / 2, 0, 0]}><boxGeometry args={[width, height, 0.12]} /><meshStandardMaterial color="#171717" /></mesh>
       <mesh position={[width * 0.83, 0, 0.075]}><sphereGeometry args={[0.045, 10, 10]} /><meshStandardMaterial color="#d6b36a" /></mesh>

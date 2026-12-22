@@ -115,7 +115,7 @@ export function tryAutomaticEntry(x: number, z: number, dx: number, dz: number) 
     const distance = (z - door.z) * door.direction;
     const nextDistance = (z + dz - door.z) * door.direction;
     if (dz * door.direction < -0.001 && distance >= 0.39 && nextDistance <= 0.75 && Math.abs(x + dx - door.x) <= door.width / 2) {
-      if (enterInterior(door.id)) return true;
+      if (enterInterior(door.id, door.unit)) return true;
     }
   }
   return false;
@@ -125,3 +125,14 @@ export function tryAutomaticExit(x: number, z: number, dx: number, dz: number, h
   return exitInterior();
 }
 export { exitInterior as exitThroughAutomaticDoor };
+
+export function nearestMotelUnit(x: number) {
+  let distance = Infinity;
+  let unit: number | undefined;
+  for (const door of automaticDoors) {
+    if (door.id !== "LB-HOME-004" || Math.abs(door.x - x) >= distance) continue;
+    distance = Math.abs(door.x - x);
+    unit = door.unit;
+  }
+  return unit;
+}

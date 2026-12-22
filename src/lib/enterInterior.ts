@@ -85,7 +85,7 @@ export function isInteriorShopId(id: string) {
   return INTERIOR_SHOP_IDS.has(id);
 }
 
-export function enterInterior(id: string) {
+export function enterInterior(id: string, unit?: number) {
   const state = useGameStore.getState();
   if (state.mode !== "street" || !isInteriorShopId(id)) return false;
 
@@ -94,7 +94,7 @@ export function enterInterior(id: string) {
   }
 
   state.setSelectedId(null);
-  state.setInteriorId(id);
+  state.setInteriorId(id, unit);
   state.setMode("interior");
   return true;
 }
