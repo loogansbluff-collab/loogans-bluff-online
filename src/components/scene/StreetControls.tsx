@@ -1,6 +1,7 @@
 "use client";
 
-import { benches, nearTrail, trailBlocked, trailLimit } from "@/lib/riverTrail";
+import { benches, onRiverTrail, outsidePermittedTrail, trailBlocked, trailLimit } from "@/lib/riverTrail";
+import { RING_EDGE_X } from "@/lib/streetDimensions";
 import { stopPostBlocked } from "@/lib/streetLayout";
 import { townDecorBlocked } from "@/lib/townDecor";
 import {offResortPath} from "@/lib/resortPaths";
@@ -60,8 +61,9 @@ function isBlocked(x: number, z: number) {
   if (isInCountryWestRoadblock(x, z)) return true;
   if (isInCountryWestHouse(x, z)) return true;
   if (isInWestRiverChannel(x, z)) return true;
-  // The old west bridge boundary extends north along the entire bank.
-  if (z < -190 && x < -35 && nearTrail(x,z,3.45)) return false;
+  // A surveyed bank trail is outside the old bridge rail and rural travel
+  // envelopes; actual river water, buildings and fixtures were checked above.
+  if (x < -RING_EDGE_X && onRiverTrail(x,z)) return false;
   if (isInWestBridgeRailZone(x, z)) return true;
   if (isOutsideWestRuralTravelCorridor(x, z)) return true;
 
@@ -129,6 +131,9 @@ export default function StreetControls() {
     let entryZ =
       oneShotEntry?.[2] ?? (landedFromAerial ? camera.position.z : spawnZ);
 
+    if (!oneShotEntry && outsidePermittedTrail(entryX,entryZ)) {
+      entryX=spawnX; entryZ=spawnZ;
+    }
     const bin = binAt(entryX, entryZ);
     if (bin) {
       entryX = bin.x + bin.nx * (bin.depth / 2 + 0.5);
@@ -499,3 +504,4 @@ export default function StreetControls() {
     </>
   );
 }
+

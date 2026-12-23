@@ -2,7 +2,7 @@
 
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
-import { BackSide, BufferGeometry, Color, Float32BufferAttribute, Group, IcosahedronGeometry } from "three";
+import { BackSide, BufferGeometry, Color, Float32BufferAttribute, Group, IcosahedronGeometry, ShaderMaterial } from "three";
 
 const gradient = `
   varying vec3 skyRay;
@@ -12,6 +12,17 @@ const gradient = `
   }`;
 const skyColor = `
   varying vec3 skyRay;
+  uniform float uTime;
+  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float noise2(vec2 p){
+    vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+    return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);
+  }
+  float fbm(vec2 p){
+    float v=0., a=.5;
+    for(int i=0;i<5;i++){v+=a*noise2(p);p=p*2.04+vec2(3.2,8.1);a*=.5;}
+    return v;
+  }
   void main() {
     vec3 ray = normalize(skyRay);
     float h = clamp(ray.y, 0., 1.);
@@ -28,6 +39,24 @@ const skyColor = `
     sky += vec3(.32,.18,.045) * exp(-22.*d);
     float aa = max(.0008, fwidth(d));
     sky = mix(sky, vec3(1.,.94,.63), 1. - smoothstep(.032-aa,.032+aa,d));
+    // A distant storm stays fixed on the southern horizon; the northwest
+    // sunset and ordinary daytime sky remain untouched.
+    float south=smoothstep(.32,.86,ray.z)*(1.-smoothstep(.47,.8,h));
+    vec2 uv=vec2(atan(ray.x, max(.001,ray.z)),h);
+    float cloud=fbm(uv*vec2(7.,12.)+vec2(uTime*.015,0.));
+    float bank=smoothstep(.26,.58,cloud+.24*(1.-h));
+    vec3 storm=mix(vec3(.14,.20,.29),vec3(.39,.43,.49),cloud);
+    sky=mix(sky,storm,south*(.58+.42*bank));
+    // A brief forked flash, not a full-screen strobe.
+    float cycle=mod(uTime,23.);
+    float flash=smoothstep(0.,.07,cycle)*(1.-smoothstep(.13,.32,cycle));
+    float boltX=-.19+.12*sin(floor(uTime/23.)*2.17);
+    float zig=boltX+.02*sin(h*70.)+.011*sin(h*145.);
+    float bolt=1.-smoothstep(.0015,.005,abs(uv.x-zig));
+    bolt*=smoothstep(.025,.05,h)*(1.-smoothstep(.36,.40,h));
+    float fork=1.-smoothstep(.001,.003,abs(uv.x-zig-(.24-h)*.4));
+    fork*=smoothstep(.05,.085,h)*(1.-smoothstep(.19,.23,h));
+    sky+=south*flash*(vec3(.19,.21,.28)*exp(-11.*abs(uv.x-boltX))+vec3(.85,.89,1.)*max(bolt,fork*.8));
     gl_FragColor = vec4(sky,1.);
     #include <colorspace_fragment>
   }`;
@@ -83,23 +112,31 @@ function cloudBank() {
 export default function DaySky() {
   const sky = useRef<Group>(null);
   const drift = useRef<Group>(null);
+  const stormMaterial = useRef<ShaderMaterial>(null);
+  const uniforms = useMemo(() => ({uTime:{value:0}}),[]);
   const clouds = useMemo(cloudBank, []);
-  useFrame(({ camera }, delta) => {
+  useFrame(({ camera, clock }, delta) => {
     if (!sky.current) return;
     sky.current.position.copy(camera.position);
+    if (stormMaterial.current) stormMaterial.current.uniforms.uTime.value=clock.elapsedTime;
     if (drift.current) drift.current.rotation.y += Math.min(delta, .1) * .006;
   });
   return (
     <group ref={sky}>
       <mesh renderOrder={-100} raycast={() => null}>
         <sphereGeometry args={[170, 48, 32]} />
-        <shaderMaterial side={BackSide} depthWrite={false} vertexShader={gradient} fragmentShader={skyColor} />
+        <shaderMaterial ref={stormMaterial} uniforms={uniforms} side={BackSide} depthWrite={false} vertexShader={gradient} fragmentShader={skyColor} />
       </mesh>
       <group ref={drift}>
       <mesh geometry={clouds} renderOrder={-99} raycast={() => null}>
-        <meshBasicMaterial vertexColors depthWrite={false} toneMapped={false} />
+        <shaderMaterial vertexColors depthWrite={false} toneMapped={false}
+          vertexShader={`varying vec3 vTint; varying vec3 vRay; void main(){vTint=color;vRay=mat3(modelMatrix)*position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`}
+          fragmentShader={`varying vec3 vTint; varying vec3 vRay; void main(){vec3 r=normalize(vRay);float s=smoothstep(.30,.88,r.z)*(1.-smoothstep(.45,.75,r.y));gl_FragColor=vec4(mix(vTint,vTint*vec3(.32,.37,.47),s),1.);
+          #include <colorspace_fragment>
+          }`} />
       </mesh>
       </group>
     </group>
   );
 }
+

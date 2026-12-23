@@ -436,6 +436,23 @@ function landscape() {
     tree(x, -541 - 18 * Math.sin(x * .043) - rand() * 6, 12 + rand() * 15, true);
   for (let z = -542; z <= 192; z += 7)
     tree(-375 - rand() * 19, z, 8 + rand() * 13, true);
+  // Southern woodland starts behind the existing landing park. Reuse the
+  // distant casino/golf pine batch, so hundreds of trees cost only one draw.
+  for (let z=56; z<=192; z+=8) {
+    for (let x=-76; x<=225; x+=7) {
+      const px=x+rand()*3, pz=z+rand()*4, h=6+rand()*8;
+      if (nearRiver(px,pz,WEST_RIVER_BANK_WIDTH+3+h*.34) || nearTrail(px,pz,3+h*.34)) continue;
+      tree(px,pz,h,true);
+    }
+  }
+  // More varied bankside woodland between town and the south river trail.
+  for (let z=-189;z<56;z+=8) {
+    for (let x=-72;x<-42;x+=8) {
+      const px=x+rand()*3,pz=z+rand()*3,h=4+rand()*5;
+      if(Math.abs(pz+51)<9 || nearTrail(px,pz,3+h*.34) || nearRiver(px,pz,WEST_RIVER_BANK_WIDTH+2+h*.34))continue;
+      tree(px,pz,h,true);
+    }
+  }
   return { cube, pine, round, pole, wheel };
 }
 
@@ -690,3 +707,4 @@ export default function GolfCourse() {
     </>
   );
 }
+

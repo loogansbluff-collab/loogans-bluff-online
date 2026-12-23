@@ -1,9 +1,10 @@
 "use client";
 
-import { trailStart, trailWidth } from "@/lib/riverTrail";
+import { trailStart, southStart, trailWidth, bridgeJunction } from "@/lib/riverTrail";
 import StreetFurniture from "./StreetFurniture";
 import { crossings, crossingWidth, crossStreets } from "@/lib/streetLayout";
 import { EDGE_INSET, STREET_WIDTH } from "@/lib/streetDimensions";
+import { DoubleSide } from "three";
 import { townData } from "@/data/town";
 
 import { WEST_APPROACH_START_X, WEST_APPROACH_END_X, WEST_APPROACH_WIDTH, WEST_EXIT_Z,
@@ -63,6 +64,7 @@ const surfaces = orderedRoads.flatMap(road => {
   const depth = street && alongX ? STREET_WIDTH :
     road.id === "LB-ROAD-NS-001" ? 85 : originalDepth;
   const footprint = { minX: x - width / 2, maxX: x + width / 2, minZ: z - depth / 2, maxZ: z + depth / 2 };
+  if (road.id === "LB-ROAD-EW-001") footprint.minX = -34;
   if (street) {
     streets.push({ bounds: footprint, alongX, top: y + height / 2 });
   }
@@ -78,6 +80,7 @@ const surfaces = orderedRoads.flatMap(road => {
 
 const exits = [
   [trailStart.x, trailStart.z, trailWidth],
+  [southStart.x, southStart.z, trailWidth],
   [WEST_APPROACH_START_X, WEST_EXIT_Z, WEST_APPROACH_WIDTH],
   [EAST_BRIDGE_PATH_WEST_X, EAST_BRIDGE_Z, EAST_BRIDGE_PATH_WIDTH],
 ];
@@ -161,7 +164,9 @@ function markings(side: -1 | 0 | 1) {
       const a = z + side * (width / 2 - startInset);
       const b = z + side * (width / 2 - endInset);
       const pieces = clearCrossings([{ minX: x0, maxX: x1, minZ: z - width / 2, maxZ: z + width / 2 }], true);
-      for (const { minX, maxX } of pieces) {
+      const opened = x0 >= WEST_APPROACH_END_X && x1 <= WEST_APPROACH_START_X
+        ? pieces.flatMap(p => subtract(p,{...p,minX:bridgeJunction.x-trailWidth/2,maxX:bridgeJunction.x+trailWidth/2})) : pieces;
+      for (const { minX, maxX } of opened) {
         const lo = a + (b - a) * (minX - x0) / (x1 - x0);
         const hi = a + (b - a) * (maxX - x0) / (x1 - x0);
         paint.push(
@@ -187,10 +192,36 @@ function markings(side: -1 | 0 | 1) {
 const centreLines = new Float32Array(markings(0));
 const edgeLines = new Float32Array([...markings(-1), ...markings(1)]);
 
+// Close the two exposed west corners with a quarter-circle of pavement.
+// Its straight edges meet the existing north/south and east/west rectangles.
+function RoundedWestCorner({ z, direction }: { z:number; direction:number }) {
+  const radius=STREET_WIDTH/2;
+  const steps=18;
+  const point=(i:number,r:number)=>[-34-r*Math.cos(i*Math.PI/2/steps), z+direction*r*Math.sin(i*Math.PI/2/steps)];
+  const asphalt:number[]=[];
+  const paint:number[]=[];
+  const surface=(out:number[], a:number[],b:number[],c:number[],y:number)=>out.push(a[0],y,a[1],b[0],y,b[1],c[0],y,c[1]);
+  const curbs=Array.from({length:steps},(_,i)=>{
+    const a=point(i,radius), b=point(i+1,radius);
+    surface(asphalt,[-34,z],a,b,.04);
+    const p=point(i,radius-EDGE_INSET-.028),q=point(i+1,radius-EDGE_INSET-.028);
+    const r=point(i,radius-EDGE_INSET+.028),t=point(i+1,radius-EDGE_INSET+.028);
+    surface(paint,p,q,r,.052);surface(paint,q,t,r,.052);
+    const c=point(i,radius+.065),d=point(i+1,radius+.065);
+    return {x:(c[0]+d[0])/2,z:(c[1]+d[1])/2,length:Math.hypot(d[0]-c[0],d[1]-c[1]),yaw:-Math.atan2(d[1]-c[1],d[0]-c[0])};
+  });
+  return <group>
+    <mesh><bufferGeometry><bufferAttribute attach="attributes-position" args={[new Float32Array(asphalt),3]}/></bufferGeometry><meshStandardMaterial color="#53575a" roughness={.95} flatShading side={DoubleSide}/></mesh>
+    <mesh><bufferGeometry><bufferAttribute attach="attributes-position" args={[new Float32Array(paint),3]}/></bufferGeometry><meshBasicMaterial color="#fff3d5" side={DoubleSide}/></mesh>
+    {curbs.map((c,i)=><mesh key={i} position={[c.x,.0585,c.z]} rotation={[0,c.yaw,0]}><boxGeometry args={[c.length+.005,.117,.13]}/><meshStandardMaterial color="#d3cfc2"/></mesh>)}
+  </group>;
+}
 export default function Roads() {
   return (
     <group>
       <StreetFurniture edges={edges} />
+      <RoundedWestCorner z={-195} direction={-1}/>
+      <RoundedWestCorner z={39} direction={1}/>
       {surfaces.map(surface => (
         <mesh key={surface.id} position={surface.position}>
           <boxGeometry args={surface.size} />
@@ -218,3 +249,4 @@ export default function Roads() {
     </group>
   );
 }
+

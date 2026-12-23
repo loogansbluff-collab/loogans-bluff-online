@@ -1,61 +1,127 @@
 import { CatmullRomCurve3, Vector3 } from "three";
-import { RING_EDGE_X } from "./streetDimensions";
-import { riverSamples, NORTH_WALK_MIN_Z } from "./westWorld";
+import { RING_EDGE_X, STREET_WIDTH } from "./streetDimensions";
+import { riverSamples, WEST_EXIT_Z, WEST_APPROACH_END_X, WEST_BRIDGE_WEST_X } from "./westWorld";
 
 export const trailStart = { x: -RING_EDGE_X, z: -193.5 };
+export const southStart = { x: -RING_EDGE_X, z: 37.5 };
+export const bridgeJunction = { x: -54, z: WEST_EXIT_Z };
 export const trailWidth = 2.4;
-const knots = [
-  [trailStart.x, trailStart.z], [-40, -193.5], [-46, -197],
-  [-49, -204], [-59, -209], [-62, -219], [-68, -224],
-].map(([x,z]) => new Vector3(x,0,z));
+type Point = { x: number; z: number };
+type Fixture = Point & { yaw: number };
 
-// Follow the east bank, turning northwest with the river beyond the pines.
+function smooth(points: Point[]) {
+  const curve = new CatmullRomCurve3(points.map(p => new Vector3(p.x,0,p.z)), false, "catmullrom", 0.5);
+  const count = Math.max(2, (points.length-1)*16);
+  return Array.from({length: count+1}, (_, i) => curve.getPoint(i/count));
+}
+const knots = [
+  trailStart, {x:-40,z:-193.5}, {x:-46,z:-197}, {x:-49,z:-204},
+  {x:-59,z:-209}, {x:-62,z:-219}, {x:-68,z:-224},
+];
+// Follow the east bank, turning northwest with the existing river.
 const bank = riverSamples.filter(p => p.z <= -233 && p.z >= -432).reverse();
 for (let i = 0; i < bank.length; i += 3) {
   const p = bank[i], a = bank[Math.max(0,i-1)], b = bank[Math.min(bank.length-1,i+1)];
   const dx = b.x-a.x, dz = b.z-a.z;
   const offset = (p.radius + 6.6 + Math.sin(i * 0.56) * 1.35) / Math.hypot(dx,dz);
-  knots.push(new Vector3(p.x - dz * offset, 0, p.z + dx * offset));
+  knots.push({x:p.x-dz*offset,z:p.z+dx*offset});
 }
-const curve = new CatmullRomCurve3(knots, false, "catmullrom", 0.5);
-export const trail = Array.from({length: (knots.length-1)*12 + 1},
-  (_, i) => curve.getPoint(i / ((knots.length-1)*12)));
+export const trail = smooth(knots);
 const end = trail[trail.length-1];
 export const trailLimit = end.z - 4;
 
-export function nearTrail(x: number, z: number, radius: number) {
-  if (z > trailStart.z + radius + 1 || z < end.z - radius - 1 || x > trailStart.x + radius) return false;
-  for (let i = 1; i < trail.length; i++) {
-    const a = trail[i-1], b = trail[i];
-    if (z < Math.min(a.z,b.z)-radius || z > Math.max(a.z,b.z)+radius) continue;
+function bankPoint(z: number): Point {
+  let p = riverSamples[0];
+  for (const candidate of riverSamples) if (Math.abs(candidate.z-z)<Math.abs(p.z-z)) p=candidate;
+  return { x:p.x+p.radius+7.2+Math.sin(z*.13)*1.45, z };
+}
+const northJoin = trail.reduce((a,b)=>Math.abs(b.z+219)<Math.abs(a.z+219)?b:a);
+const northernLink = smooth([
+  bridgeJunction, {x:-54,z:-55}, {x:-57,z:-62},
+  ...Array.from({length:15},(_,i)=>bankPoint(-70-i*10)),
+  {x:northJoin.x,z:northJoin.z},
+]);
+const southernLink = smooth([
+  bridgeJunction, {x:-54,z:-47}, {x:-57,z:-40},
+  ...Array.from({length:20},(_,i)=>bankPoint(-32+i*10)),
+  bankPoint(166),
+]);
+const southJoin = southernLink.reduce((a,b)=>Math.abs(b.z-38)<Math.abs(a.z-38)?b:a);
+const southwestLink = smooth([
+  southStart,{x:-40,z:37.5},{x:-45,z:40.2},{x:-51,z:37.1},
+  {x:southJoin.x+5,z:southJoin.z+1.4},{x:southJoin.x,z:southJoin.z},
+]);
+export const trailPaths = [trail,northernLink,southernLink,southwestLink];
+
+function nearPath(path: Point[], x: number, z: number, radius: number) {
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i-1], b = path[i];
+    if (z < Math.min(a.z,b.z)-radius || z > Math.max(a.z,b.z)+radius ||
+        x < Math.min(a.x,b.x)-radius || x > Math.max(a.x,b.x)+radius) continue;
     const dx = b.x-a.x, dz = b.z-a.z;
-    const t = Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz)));
+    const len=dx*dx+dz*dz;
+    if (!len) continue;
+    const t = Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/len));
     if ((x-a.x-t*dx)**2 + (z-a.z-t*dz)**2 <= radius*radius) return true;
   }
   return false;
 }
-
-function beside(z: number, distance: number) {
-  const i = Math.min(trail.length-2, Math.max(1, trail.findIndex(p => p.z <= z)));
-  const dx = trail[i+1].x-trail[i-1].x, dz = trail[i+1].z-trail[i-1].z;
-  const angle = Math.atan2(dz, -dx);
-  return { x: trail[i].x - Math.sin(angle)*distance,
-    z: trail[i].z - Math.cos(angle)*distance, yaw: angle };
+export function nearTrail(x: number,z: number,radius: number) {
+  return trailPaths.some(path=>nearPath(path,x,z,radius));
 }
-export const benches = [-216,-249,-295,-337,-384,end.z+4].map(z => beside(z, 2.12));
-const board = beside(-354, 3.25);
-export const warning = {...board, yaw: board.yaw + Math.PI/2 - 0.36};
+function beside(path: Point[],z: number,distance: number): Fixture {
+  let i=1;
+  for(let j=2;j<path.length-1;j++) if(Math.abs(path[j].z-z)<Math.abs(path[i].z-z)) i=j;
+  const a=path[i-1], b=path[i+1], p=path[i];
+  const dx=b.x-a.x,dz=b.z-a.z;
+  const yaw=Math.atan2(dz,-dx);
+  return { x:p.x-Math.sin(yaw)*distance,z:p.z-Math.cos(yaw)*distance,yaw };
+}
+export const benches = [
+  ...[-216,-249,-295,-337,-384,end.z+4].map(z=>beside(trail,z,2.12)),
+  ...[-79,-111,-143,-177,-202].map(z=>beside(northernLink,z,2.12)),
+  ...[-21,5,26,60,90,120,151].map(z=>beside(southernLink,z,2.12)),
+];
+const board=beside(trail,-354,3.25);
+export const warning={...board,yaw:board.yaw+Math.PI/2-.36};
+// Face approaching walkers; keep the signposts clear of the full gravel width.
+export const entranceSigns: Fixture[] = [
+  {x:-40.2,z:-190.6,yaw:Math.PI/2},
+  {x:-40.2,z:34.7,yaw:Math.PI/2},
+  {x:-49.8,z:-57.0,yaw:0},
+  {x:-49.8,z:-45.0,yaw:Math.PI},
+];
 
-const fixtures = [...benches, warning];
-export function trailBlocked(x: number,z: number) {
-  if (z < NORTH_WALK_MIN_Z && !nearTrail(x,z,3.45)) return true;
-  if (z > -190 || x > -33) return false;
+export function onRiverTrail(x:number,z:number) {
+  return nearTrail(x,z,trailWidth/2-.27);
+}
+
+// Town is unchanged inside its streets. Outside its western edge, or beyond
+// the north/south town boundary, travel is allowed only on the rendered
+// paths or bridge/highway. The yellow-pole forecourt (z=46) remains accessible.
+export function outsidePermittedTrail(x:number,z:number) {
+  if (x < -RING_EDGE_X) {
+    if (onRiverTrail(x,z)) return false;
+    if (x >= WEST_BRIDGE_WEST_X-.35 && x <= -RING_EDGE_X &&
+        Math.abs(z-WEST_EXIT_Z)<= (x<=WEST_APPROACH_END_X+.35?1.55:STREET_WIDTH/2-.27)) return false;
+    // Preserve the established rural highway restrictions handled separately.
+    if (x < WEST_BRIDGE_WEST_X-.35 && z>=-55 && z<=40) return false;
+    return true;
+  }
+  // Keep east-side resort and golf access exactly as before.
+  if (x < 147.9 && (z < -197.1 || z > 48.5)) return true;
+  return false;
+}
+
+const fixtures=[...benches,warning,...entranceSigns];
+export function trailBlocked(x:number,z:number) {
+  if(outsidePermittedTrail(x,z)) return true;
   for (const item of fixtures) {
-    const dx = x-item.x, dz = z-item.z;
-    if (Math.abs(dx)>2 || Math.abs(dz)>2) continue;
-    const c = Math.cos(item.yaw), s = Math.sin(item.yaw);
-    if (Math.abs(c*dx-s*dz) < (item===warning ? 1.86 : 1.36) &&
-        Math.abs(s*dx+c*dz) < (item===warning ? 0.48 : 0.72)) return true;
+    const dx=x-item.x,dz=z-item.z;
+    if(Math.abs(dx)>2.6||Math.abs(dz)>2.6) continue;
+    const c=Math.cos(item.yaw),s=Math.sin(item.yaw);
+    const sign=item===warning||entranceSigns.includes(item);
+    if(Math.abs(c*dx-s*dz)<(sign?1.86:1.36)&&Math.abs(s*dx+c*dz)<(sign ? .48 : .72)) return true;
   }
   return false;
 }
