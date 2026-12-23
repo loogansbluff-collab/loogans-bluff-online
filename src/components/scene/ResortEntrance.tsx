@@ -37,7 +37,7 @@ function texture(
   return map;
 }
 
-// Paint pavement, striping and shoulders on a single plane to avoid depth flicker.
+// The texture only masks the curved junction. Use the same finish as town streets.
 const roadWidth = mid + 3.5 - start,
   length = casinoEnd - golfEnd;
 function road() {
@@ -55,28 +55,8 @@ function road() {
     path.lineTo(mid - 3, center + 7);
     path.quadraticCurveTo(mid - 3, center + 3, mid - 7, center + 2.75);
     path.lineTo(start, center + 2.05);
-    c.lineWidth = 0.68;
-    c.strokeStyle = "#afa18a";
-    c.stroke(path);
-    c.fillStyle = "#41474a";
+    c.fillStyle = "#ffffff";
     c.fill(path);
-    c.save();
-    c.clip(path);
-    c.strokeStyle = "#eee1be";
-    c.lineWidth = 0.14;
-    c.stroke(path);
-    c.strokeStyle = "#eec265";
-    c.lineWidth = 0.1;
-    c.setLineDash([1.6, 1.25]);
-    c.beginPath();
-    c.moveTo(start + 0.6, center);
-    c.lineTo(mid - 4, center);
-    c.moveTo(mid, golfEnd);
-    c.lineTo(mid, center - 4);
-    c.moveTo(mid, center + 4);
-    c.lineTo(mid, casinoEnd);
-    c.stroke();
-    c.restore();
   });
 }
 
@@ -197,7 +177,7 @@ export default function ResortEntrance() {
         rotation={[-Math.PI / 2, 0, 0]}
       >
         <planeGeometry args={[roadWidth, length]} />
-        <meshBasicMaterial map={surface} alphaTest={0.5} toneMapped={false} />
+        <meshStandardMaterial map={surface} alphaTest={0.5} color="#5a4030" roughness={0.95} />
       </mesh>
       <mesh geometry={garden}>
         <meshStandardMaterial vertexColors flatShading />
