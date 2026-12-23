@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { Text } from "@react-three/drei";
-import { BufferGeometry, Color, Float32BufferAttribute } from "three";
+import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute } from "three";
 import { trailPaths, trailWidth, benches, warning, entranceSigns } from "@/lib/riverTrail";
 
 function gravel(trail: { x: number; z: number }[]) {
@@ -21,7 +21,8 @@ function gravel(trail: { x: number; z: number }[]) {
       colors.push(color.r,color.g,color.b);
       if (i && j) {
         const d=i*bands.length+j, c=d-1, b0=d-bands.length, a0=b0-1;
-        indices.push(a0,c,b0,b0,c,d);
+        // The strip faces upward: previous across-band edge crossed with the next path segment.
+        indices.push(a0,b0,c,b0,d,c);
       }
     });
   });
@@ -45,7 +46,7 @@ export default function RiverTrail() {
   const paths = useMemo(() => trailPaths.map(gravel),[]);
   return <group>
     {paths.map((path,i)=><mesh key={i} geometry={path} position={[0,i*.001,0]}>
-      <meshStandardMaterial vertexColors roughness={1} polygonOffset polygonOffsetUnits={-1}/>
+      <meshStandardMaterial vertexColors roughness={1} side={DoubleSide} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1}/>
     </mesh>)}
     {benches.map(({x,z,yaw},i) => (
       <group key={i} position={[x,0,z]} rotation={[0,yaw,0]}>
@@ -63,7 +64,7 @@ export default function RiverTrail() {
       {[-1.13,1.13].map(at=><Timber key={at} at={[at,1.1,0]} size={[.14,2.2,.14]} color="#724629"/>)}
       <Timber at={[0,1.82,.09]} size={[3.12,1.65,.15]} color="#d79b52"/>
       <Timber at={[0,1.82,.166]} size={[2.99,1.52,.035]} color="#173e35"/>
-      <Text position={[0,2.26,.2]} fontSize={.235} color="#ffd176" textAlign="center" lineHeight={1.05}>{"BLUFF SCENIC\nRIVER WALK"}</Text>
+      <Text position={[0,2.26,.2]} fontSize={.205} color="#ffd176" textAlign="center" lineHeight={1.05}>{`BLUFF SCENIC\nRIVER WALK ${i % 2 === 0 ? "NORTH" : "SOUTH"}`}</Text>
       <Timber at={[0,1.99,.19]} size={[2.68,.018,.01]} color="#d79b52"/>
       <Text position={[0,1.61,.2]} fontSize={.145} color="#fff5d8" textAlign="center" lineHeight={1.22}>{"Enjoy the scenery.\nIf you fall in, please float\ndownstream quietly.\nNo screaming allowed."}</Text>
     </group>)}
