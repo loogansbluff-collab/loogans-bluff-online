@@ -38,12 +38,12 @@ export function nearTrail(x: number, z: number, radius: number) {
 function beside(z: number, distance: number) {
   const i = Math.min(trail.length-2, Math.max(1, trail.findIndex(p => p.z <= z)));
   const dx = trail[i+1].x-trail[i-1].x, dz = trail[i+1].z-trail[i-1].z;
-  const angle = Math.atan2(dz, dx);
+  const angle = Math.atan2(dz, -dx);
   return { x: trail[i].x - Math.sin(angle)*distance,
-    z: trail[i].z + Math.cos(angle)*distance, yaw: angle };
+    z: trail[i].z - Math.cos(angle)*distance, yaw: angle };
 }
-export const benches = [-216,-249,-295,-337,-384,end.z+4].map(z => beside(z, 1.95));
-const board = beside(-354, 2.85);
+export const benches = [-216,-249,-295,-337,-384,end.z+4].map(z => beside(z, 2.12));
+const board = beside(-354, 3.25);
 export const warning = {...board, yaw: board.yaw + Math.PI/2 - 0.36};
 
 const fixtures = [...benches, warning];
