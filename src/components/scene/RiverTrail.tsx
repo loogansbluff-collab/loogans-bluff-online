@@ -44,6 +44,91 @@ function gravel(trail: TrailPoint[], index: number) {
   return geo;
 }
 
+// Build both southern gravel routes as one surface. A softly rounded distance
+// union eliminates their internal edges rather than stacking two ribbons.
+function joinedGravel(main: TrailPoint[], connector: TrailPoint[]) {
+  const radius=trailWidth/2, step=.24, blend=.56, padding=radius+blend+step*2;
+  const grid=new Map<string,{x:number;z:number;dist:[number,number]}>();
+  const key=(x:number,z:number)=>x+","+z;
+  [main,connector].forEach((path,route)=>{
+    for(let i=1;i<path.length;i++){
+      const a=path[i-1], b=path[i], dx=b.x-a.x, dz=b.z-a.z, len=dx*dx+dz*dz;
+      if(!len) continue;
+      for(let x=Math.floor((Math.min(a.x,b.x)-padding)/step);x<=Math.ceil((Math.max(a.x,b.x)+padding)/step);x++){
+        for(let z=Math.floor((Math.min(a.z,b.z)-padding)/step);z<=Math.ceil((Math.max(a.z,b.z)+padding)/step);z++){
+          const px=x*step-a.x, pz=z*step-a.z;
+          const t=Math.max(0,Math.min(1,(px*dx+pz*dz)/len));
+          const d=Math.hypot(px-t*dx,pz-t*dz);
+          if(d>padding) continue;
+          const id=key(x,z);
+          let entry=grid.get(id);
+          if(!entry){entry={x,z,dist:[padding,padding]};grid.set(id,entry);}
+          entry.dist[route]=Math.min(entry.dist[route],d);
+        }
+      }
+    }
+  });
+  type Sample={x:number;z:number;sdf:number;shade:number};
+  const samples=new Map<string,Sample>();
+  const sample=(x:number,z:number):Sample=>{
+    const id=key(x,z), cached=samples.get(id);
+    if(cached) return cached;
+    const [a,b]=grid.get(id)?.dist??[padding,padding];
+    const h=Math.max(0,blend-Math.abs(a-b))/blend;
+    const worldX=x*step, worldZ=z*step;
+    const rough=.025*Math.sin(worldX*1.9+worldZ*.8)+.015*Math.sin(worldZ*3.1-worldX*.7);
+    const shade=Math.min(a,b)-h*h*blend*.25-radius+rough;
+    // Keep the same flat road and town entrances, with no gravel on asphalt.
+    const sdf=Math.max(shade,main[0].z-worldZ,worldX-connector[0].x,worldZ-main[main.length-1].z);
+    const result={x:worldX,z:worldZ,sdf,shade};
+    samples.set(id,result);return result;
+  };
+  const pos:number[]=[],colors:number[]=[],indices:number[]=[];
+  const vertexIds=new Map<string,number>();
+  const palette=["#746346","#ab895b","#cfac79","#c6a16e"].map(t=>new Color(t));
+  const color=new Color();
+  function vertex(p:Sample){
+    const id=p.x.toFixed(6)+","+p.z.toFixed(6), existing=vertexIds.get(id);
+    if(existing!==undefined)return existing;
+    const depth=Math.min(1,Math.max(0,-p.shade/radius));
+    if(depth<.16) color.copy(palette[0]).lerp(palette[1],depth/.16);
+    else if(depth<.43) color.copy(palette[1]).lerp(palette[2],(depth-.16)/.27);
+    else color.copy(palette[2]).lerp(palette[3],(depth-.43)/.57);
+    color.multiplyScalar(1+.035*Math.sin(p.x*2.3+p.z*1.7)*Math.cos(p.z*2.1-p.x*.6));
+    const n=pos.length/3;
+    pos.push(p.x,.04,p.z);colors.push(color.r,color.g,color.b);vertexIds.set(id,n);return n;
+  }
+  function triangle(a:Sample,b:Sample,c:Sample){
+    const input=[a,b,c], output:Sample[]=[];
+    for(let i=0;i<3;i++){
+      const p=input[i],q=input[(i+1)%3];
+      if(p.sdf<=0)output.push(p);
+      if((p.sdf<=0)!==(q.sdf<=0)){
+        const t=p.sdf/(p.sdf-q.sdf);
+        output.push({x:p.x+t*(q.x-p.x),z:p.z+t*(q.z-p.z),sdf:0,shade:p.shade+t*(q.shade-p.shade)});
+      }
+    }
+    if(output.length<3)return;
+    const first=vertex(output[0]);
+    for(let i=1;i+1<output.length;i++){
+      const b=vertex(output[i]),c=vertex(output[i+1]);
+      if(first!==b&&first!==c&&b!==c)indices.push(first,b,c);
+    }
+  }
+  for(const {x,z} of grid.values()){
+    const a=sample(x,z),b=sample(x,z+1),c=sample(x+1,z+1),d=sample(x+1,z);
+    if(Math.min(a.sdf,b.sdf,c.sdf,d.sdf)>0)continue;
+    triangle(a,b,c);triangle(a,c,d);
+  }
+  const geo=new BufferGeometry();
+  geo.setAttribute("position",new Float32BufferAttribute(pos,3));
+  geo.setAttribute("color",new Float32BufferAttribute(colors,3));
+  geo.setIndex(indices);
+  const normals=new Float32Array(pos.length);
+  for(let i=1;i<normals.length;i+=3)normals[i]=1;
+  geo.setAttribute("normal",new Float32BufferAttribute(normals,3));return geo;
+}
+
 // Closed, smoothly sloping concrete-to-gravel wedges. Both the walkway and
 // kerb taper together instead of leaving a raised, square end beside the trail.
 function transition(side:number, curb:boolean) {
@@ -86,7 +171,10 @@ function Timber({at,size,color}:{at:Triple;size:Triple;color:string}) {
 }
 
 export default function RiverTrail() {
-  const paths = useMemo(() => trailPaths.map((path,i)=>gravel(visiblePath(path,i),i)),[]);
+  const paths = useMemo(() => [
+    ...trailPaths.slice(0,2).map((path,i)=>gravel(visiblePath(path,i),i)),
+    joinedGravel(visiblePath(trailPaths[2],2),trailPaths[3]),
+  ],[]);
   const aprons = useMemo(()=>[-1,1].flatMap(side=>[transition(side,false),transition(side,true)]),[]);
   return <group>
     {paths.map((path,i)=><mesh key={i} geometry={path} position={[0,i*.001,0]}>
