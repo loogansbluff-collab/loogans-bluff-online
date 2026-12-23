@@ -1,4 +1,5 @@
 "use client";
+import { nearTrail } from "@/lib/riverTrail";
 import { nearRiver, WEST_RIVER_BANK_WIDTH } from "@/lib/westWorld";
 import { warnings } from "@/lib/resortPaths";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
@@ -252,7 +253,7 @@ function landscape() {
       : ["#25502e", "#2d6135", "#487637", "#366435"];
     const tint = color[Math.floor(rand() * 4)];
     // Consume the usual tint draw before pruning so other trees stay put.
-    if (far && x < 0 && nearRiver(x, z, WEST_RIVER_BANK_WIDTH + h * 0.34 + 2)) return;
+    if (far && x < 0 && (nearRiver(x, z, WEST_RIVER_BANK_WIDTH + h * 0.34 + 2) || nearTrail(x,z,h*.34+4))) return;
     if (!far) pole.push([x, y + h * 0.22, z, 0.21, h * 0.44, 0.21, "#65432d"]);
     if (!far && rand() < 0.37) {
       round.push(

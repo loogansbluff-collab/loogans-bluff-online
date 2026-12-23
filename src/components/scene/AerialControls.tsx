@@ -1,5 +1,6 @@
 "use client";
 
+import { trailLimit } from "@/lib/riverTrail";
 import { MapControls } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
@@ -9,7 +10,7 @@ import { EAST_AERIAL_MAX_X, WEST_AERIAL_MIN_X } from "@/lib/westWorld";
 import { useGameStore } from "@/state/gameStore";
 
 const LANDING_TARGET: [number, number, number] = [0, 0, 32];
-const NORTH_TARGET_Z = -355;
+const NORTH_TARGET_Z = trailLimit;
 const SOUTH_TARGET_Z = 32;
 const CAMERA_HEIGHT = 14;
 const CAMERA_SOUTH_OFFSET = 38;
