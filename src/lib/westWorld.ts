@@ -11,14 +11,27 @@ export const SOUTH_WALK_MAX_Z = 197;
 
 export const WEST_EXIT_Z = -51;
 export const WEST_APPROACH_START_X = -35.5;
-export const WEST_APPROACH_END_X = -70.5;
+export const WEST_APPROACH_END_X = -58.5;
 export const WEST_APPROACH_WIDTH = 3;
 
 export const WEST_BRIDGE_EAST_X = WEST_APPROACH_END_X;
-export const WEST_BRIDGE_WEST_X = -91.5;
-export const WEST_BRIDGE_WIDTH = 3.4;
-export const WEST_BRIDGE_DECK_Y = 0.12;
-const WEST_BRIDGE_WALK_HALF_WIDTH = WEST_BRIDGE_WIDTH / 2 - 0.42;
+export const WEST_BRIDGE_WEST_X = WEST_BRIDGE_EAST_X - 42;
+export const WEST_BRIDGE_WIDTH = 4.2;
+const WEST_BRIDGE_WALK_HALF_WIDTH = WEST_BRIDGE_WIDTH / 2 - 0.55;
+const span = WEST_BRIDGE_EAST_X - WEST_BRIDGE_WEST_X;
+const rise = 6.5;
+
+// Match the lake crossing's sin² profile, meeting both trails flush with zero slope.
+export function westBridgeRise(x: number) {
+  if (x <= WEST_BRIDGE_WEST_X || x >= WEST_BRIDGE_EAST_X) return 0;
+  return rise * Math.sin(Math.PI * (x - WEST_BRIDGE_WEST_X) / span) ** 2;
+}
+
+export function westBridgePitch(x: number, facingX: number) {
+  if (x <= WEST_BRIDGE_WEST_X || x >= WEST_BRIDGE_EAST_X) return 0;
+  const slope = rise * Math.PI / span * Math.sin(2 * Math.PI * (x - WEST_BRIDGE_WEST_X) / span);
+  return 0.65 * Math.atan(slope * facingX);
+}
 
 export const WEST_FAR_TRAIL_START_X = WEST_BRIDGE_WEST_X;
 export const WEST_FAR_TRAIL_END_X = -116;
@@ -183,7 +196,10 @@ export function isOnWestBridgeDeck(x: number, z: number) {
 
 export function isInWestBridgeRailZone(x: number, z: number) {
   if (x > WEST_BRIDGE_EAST_X + 0.35 || x < WEST_BRIDGE_WEST_X - 0.35) return false;
-  return Math.abs(z - WEST_EXIT_Z) > WEST_BRIDGE_WALK_HALF_WIDTH;
+  const side = Math.abs(z - WEST_EXIT_Z);
+  // Keep the existing travel boundary away from the crossing. Extending the
+  // ramp into town must not create an invisible wall along the entire bank.
+  return side > WEST_BRIDGE_WALK_HALF_WIDTH && (side <= WEST_BRIDGE_WIDTH / 2 + 0.7 || x <= -70.5);
 }
 
 export function isInWestRiverChannel(x: number, z: number) {

@@ -28,6 +28,9 @@ import {
   isInCountryWestHouse,
   isInCountryWestRoadblock,
   isInWestBridgeRailZone,
+  isOnWestBridgeDeck,
+  westBridgeRise,
+  westBridgePitch,
   isInWestRiverChannel,
   isOutsideWestRuralTravelCorridor,
 } from "@/lib/westWorld";
@@ -78,6 +81,7 @@ export default function StreetControls() {
   const setPlayerPosition = useGameStore((state) => state.setPlayerPosition);
   const setStreetEntry = useGameStore((state) => state.setStreetEntry);
   const setStreetEntryYaw = useGameStore((state) => state.setStreetEntryYaw);
+  const bridgeTilt = useRef(0);
   const [jump] = useState(() => new StreetJump());
   const exitButton = useRef<HTMLButtonElement | null>(null);
   const pressedKeys = useRef(new Set<string>());
@@ -126,6 +130,7 @@ export default function StreetControls() {
       entryZ = bin.z + bin.nz * (bin.depth / 2 + 0.5);
     }
     camera.position.set(entryX, streetY, entryZ);
+    bridgeTilt.current = 0;
     camera.rotation.order = "YXZ";
     camera.rotation.set(0, oneShotEntryYaw ?? 0, 0);
     setPlayerPosition([entryX, streetY, entryZ]);
@@ -424,7 +429,18 @@ export default function StreetControls() {
       NORTH_WALK_MIN_Z,
       SOUTH_WALK_MAX_Z,
     );
+    const { x, z } = camera.position;
+    const crossing = isOnWestBridgeDeck(x, z);
+    // Apply only the change in slope, preserving mouse/touch look and jump height.
+    const tilt = crossing ? westBridgePitch(x, forward.current.x) : 0;
+    if (tilt !== bridgeTilt.current) {
+      const limit = Math.PI / 2 - 0.001;
+      const manual = clamp(camera.rotation.x - bridgeTilt.current, -limit, limit);
+      camera.rotation.x = clamp(manual + tilt, -limit, limit);
+      bridgeTilt.current = tilt;
+    }
     camera.position.y =
+      (crossing ? westBridgeRise(x) : 0) +
       townData.streetSpawn[1] +
       jump.height +
       golfHeight(camera.position.x,camera.position.z) +

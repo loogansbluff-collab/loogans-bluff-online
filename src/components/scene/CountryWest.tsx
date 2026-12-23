@@ -26,7 +26,7 @@ import {
   getWestRiverWidth,
   WEST_EXIT_Z,
   WEST_FAR_TRAIL_END_X,
-  WEST_FAR_TRAIL_START_X,
+  WEST_BRIDGE_EAST_X,
   WEST_FAR_TRAIL_WIDTH,
   WEST_GROUND_MIN_X,
   WEST_RIVER_BANK_WIDTH,
@@ -89,7 +89,7 @@ function distanceToDriveway(x: number, z: number) {
 }
 
 function distanceToFarTrail(x: number, z: number) {
-  const closestX = Math.max(WEST_FAR_TRAIL_END_X, Math.min(WEST_FAR_TRAIL_START_X, x));
+  const closestX = Math.max(WEST_FAR_TRAIL_END_X, Math.min(WEST_BRIDGE_EAST_X, x));
   return Math.hypot(x - closestX, z - WEST_EXIT_Z);
 }
 
