@@ -1,6 +1,7 @@
 "use client";
 
 import { benches, onRiverTrail, outsidePermittedTrail, trailBlocked, trailLimit } from "@/lib/riverTrail";
+import { ADVENTURE_END_Z, onSouthAdventure, skywalkBenchBlocked, skywalkBenches, southAdventureHeight, SKY_START_Z } from "@/lib/southAdventure";
 import { RING_EDGE_X } from "@/lib/streetDimensions";
 import { stopPostBlocked } from "@/lib/streetLayout";
 import { townDecorBlocked } from "@/lib/townDecor";
@@ -52,6 +53,9 @@ function clamp(value: number, min: number, max: number) {
 }
 
 function isBlocked(x: number, z: number) {
+  if (onSouthAdventure(x,z)) return skywalkBenchBlocked(x,z);
+  // Extending the global walk bounds must never unlock the lake or mountains.
+  if (z > SOUTH_WALK_MAX_Z) return true;
   if (trailBlocked(x,z)) return true;
   if (townDecorBlocked(x, z, PLAYER_RADIUS) || stopPostBlocked(x, z, PLAYER_RADIUS)) return true;
   if (offResortPath(x,z) || casinoBlocked(x,z)) return true;
@@ -131,7 +135,7 @@ export default function StreetControls() {
     let entryZ =
       oneShotEntry?.[2] ?? (landedFromAerial ? camera.position.z : spawnZ);
 
-    if (!oneShotEntry && outsidePermittedTrail(entryX,entryZ)) {
+    if (!oneShotEntry && outsidePermittedTrail(entryX,entryZ) && !onSouthAdventure(entryX,entryZ)) {
       entryX=spawnX; entryZ=spawnZ;
     }
     const bin = binAt(entryX, entryZ);
@@ -139,11 +143,12 @@ export default function StreetControls() {
       entryX = bin.x + bin.nx * (bin.depth / 2 + 0.5);
       entryZ = bin.z + bin.nz * (bin.depth / 2 + 0.5);
     }
-    camera.position.set(entryX, streetY, entryZ);
+    const entryHeight=streetY+southAdventureHeight(entryX,entryZ);
+    camera.position.set(entryX, entryHeight, entryZ);
     bridgeTilt.current = 0;
     camera.rotation.order = "YXZ";
     camera.rotation.set(0, oneShotEntryYaw ?? 0, 0);
-    setPlayerPosition([entryX, streetY, entryZ]);
+    setPlayerPosition([entryX, entryHeight, entryZ]);
     setStreetEntry(null);
     setStreetEntryYaw(null);
 
@@ -164,12 +169,12 @@ export default function StreetControls() {
       if (jump.airborne || jump.locked || pressedKeys.current.size ||
           useGameStore.getState().mode !== "street") return;
       const facing = camera.getWorldDirection(new Vector3());
-      for (const seat of benches) {
-        const toSeat = new Vector3(seat.x, 0.75, seat.z).sub(camera.position);
+      for (const seat of [...benches.map(b=>({...b,y:0})),...skywalkBenches]) {
+        const toSeat = new Vector3(seat.x, seat.y+0.75, seat.z).sub(camera.position);
         if (toSeat.length() > 3.6 || facing.dot(toSeat.normalize()) < 0.82) continue;
         standing.current = camera.position.clone();
-        camera.position.set(seat.x, 1.27, seat.z);
-        setPlayerPosition([seat.x, 1.27, seat.z]);
+        camera.position.set(seat.x, seat.y+1.27, seat.z);
+        setPlayerPosition([seat.x, seat.y+1.27, seat.z]);
         camera.rotation.set(0,seat.yaw + Math.PI,0,"YXZ");
         break;
       }
@@ -439,7 +444,7 @@ export default function StreetControls() {
         const proposedZ = clamp(
           camera.position.z + movement.current.z,
           trailLimit,
-          SOUTH_WALK_MAX_Z,
+          ADVENTURE_END_Z,
         );
         if (
           !jump.blocks(camera.position.x, proposedZ) &&
@@ -471,9 +476,13 @@ export default function StreetControls() {
     camera.position.z = clamp(
       camera.position.z,
       trailLimit,
-      SOUTH_WALK_MAX_Z,
+      ADVENTURE_END_Z,
     );
     const { x, z } = camera.position;
+    if(camera instanceof PerspectiveCamera){
+      const far=z>SKY_START_Z-1?1550:760;
+      if(camera.far!==far){camera.far=far;camera.updateProjectionMatrix();}
+    }
     const crossing = isOnWestBridgeDeck(x, z);
     // Apply only the change in slope, preserving mouse/touch look and jump height.
     const tilt = crossing ? westBridgePitch(x, forward.current.x) : 0;
@@ -485,6 +494,7 @@ export default function StreetControls() {
     }
     camera.position.y =
       (crossing ? westBridgeRise(x) : 0) +
+      southAdventureHeight(x,z) +
       townData.streetSpawn[1] +
       jump.height +
       golfHeight(camera.position.x,camera.position.z) +

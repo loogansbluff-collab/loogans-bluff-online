@@ -6,6 +6,7 @@ import TreeScenery, {type TreeKind,type TreePlacement} from "./TreeScenery";
 import { benches, entranceSigns, warning, nearTrail, trailPaths } from "@/lib/riverTrail";
 import { nearRiver, riverSamples, WEST_EXIT_Z, WEST_RIVER_BANK_WIDTH } from "@/lib/westWorld";
 import { RING_EDGE_X } from "@/lib/streetDimensions";
+import { nearSkywalk } from "@/lib/southAdventure";
 import { TREES } from "@/lib/townDecor";
 
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
@@ -27,7 +28,7 @@ export function landscape(){
   const cell=6;
   const key=(x:number,z:number)=>Math.floor(x/cell)+","+Math.floor(z/cell);
   function put(x:number,z:number,kind:TreeKind,height:number,radius:number,far=false){
-    if(nearRiver(x,z,WEST_RIVER_BANK_WIDTH+radius+.65))return;
+    if(nearRiver(x,z,WEST_RIVER_BANK_WIDTH+radius+.65)||nearSkywalk(x,z,radius+.8))return;
     if(Math.abs(z-WEST_EXIT_Z)<7 && x<-RING_EDGE_X && x>-118)return;
     // Broadleaf canopy can arch over the pathway; low conifer branches cannot.
     const trailGap=kind==="fir"||height<6.5?radius*1.1+1.55:2.45;
@@ -142,7 +143,7 @@ const ranges:Range[]=[
   {bounds:[-625,-280,-488,-185],peaks:[[-478,-382,145,135,118],[-402,-330,108,100,92],[-543,-278,115,89,70],[-380,-240,78,65,60]]},
   {bounds:[-605,-270,-35,245],peaks:[[-492,90,132,105,97],[-408,157,90,72,73],[-535,175,64,65,62],[-374,36,51,64,63]]},
   {bounds:[-151,235,-735,-470],peaks:[[-65,-603,145,84,103],[12,-640,172,112,90],[105,-584,116,88,101],[181,-648,123,69,80]]},
-  {bounds:[-245,245,218,405],peaks:[[-120,315,47,115,77],[-13,345,62,110,71],[125,300,43,108,74]],south:true},
+
 ];
 // Height-field silhouettes with broad slopes, broken ridges and natural rock
 // colours. All ranges stand outside the current walking bounds and river.

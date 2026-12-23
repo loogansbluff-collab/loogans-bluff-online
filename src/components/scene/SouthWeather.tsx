@@ -1,0 +1,106 @@
+"use client";
+
+import { useEffect,useMemo,useRef } from "react";
+import { useFrame,useThree } from "@react-three/fiber";
+import { AmbientLight,BufferGeometry,DirectionalLight,Float32BufferAttribute,FogExp2,LineBasicMaterial,LineSegments,Object3D,SpotLight,Vector3 } from "three";
+import { forestWeather } from "@/lib/southAdventure";
+import { useGameStore } from "@/state/gameStore";
+
+const COUNT=720;
+type RainParticle={x:number;y:number;z:number;speed:number;length:number};
+function makeRain(){
+  let n=3217;const random=()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296);
+  const drops:RainParticle[]=Array.from({length:COUNT},()=>({x:(random()-.5)*30,y:random()*21-5,z:(random()-.5)*30,speed:13+random()*10,length:.30+random()*.48}));
+  const g=new BufferGeometry();g.setAttribute("position",new Float32BufferAttribute(new Float32Array(COUNT*6),3));
+  return {drops,g,random};
+}
+
+type WeatherAudio={context:AudioContext;source:AudioBufferSourceNode;rain:GainNode;rumble:GainNode};
+function weatherAudio():WeatherAudio{
+  const context=new AudioContext(),source=context.createBufferSource();
+  const buffer=context.createBuffer(1,context.sampleRate*4,context.sampleRate),data=buffer.getChannelData(0);
+  let seed=9183;for(let i=0;i<data.length;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;data[i]=seed/4294967296*2-1;}
+  source.buffer=buffer;source.loop=true;
+  const high=context.createBiquadFilter();high.type="highpass";high.frequency.value=720;
+  const low=context.createBiquadFilter();low.type="lowpass";low.frequency.value=4200;
+  const rain=context.createGain();rain.gain.value=0;
+  source.connect(high);high.connect(low);low.connect(rain);rain.connect(context.destination);
+  const thunderFilter=context.createBiquadFilter();thunderFilter.type="lowpass";thunderFilter.frequency.value=105;
+  const rumble=context.createGain();rumble.gain.value=0;source.connect(thunderFilter);thunderFilter.connect(rumble);rumble.connect(context.destination);
+  source.start();void context.resume().catch(()=>{});
+  return {context,source,rain,rumble};
+}
+
+// Lighting is local to the mountain walk. No real-time shadow maps or full
+// screen flashes; town and the original river remain exactly as before.
+export default function SouthWeather(){
+  const {scene}=useThree();
+  const ambient=useRef<AmbientLight>(null),sun=useRef<DirectionalLight>(null),lamp=useRef<SpotLight>(null),rain=useRef<LineSegments>(null),rainMaterial=useRef<LineBasicMaterial>(null);
+  const target=useMemo(()=>new Object3D(),[]),fog=useMemo(()=>new FogExp2("#142229",0),[]);
+  const streaks=useMemo(makeRain,[]);
+  const direction=useRef(new Vector3()),weather=useRef(0),audio=useRef<WeatherAudio|null>(null);
+  useEffect(()=>{
+    const old=scene.fog;scene.fog=fog;
+    const start=()=>{
+      if(useGameStore.getState().mode!=="street")return;
+      if(audio.current){if(audio.current.context.state==="suspended")void audio.current.context.resume().catch(()=>{});return;}
+      try{audio.current=weatherAudio();}catch{/* Unsupported audio devices remain silent. */}
+    };
+    window.addEventListener("pointerdown",start,{passive:true});window.addEventListener("keydown",start);
+    return ()=>{
+      window.removeEventListener("pointerdown",start);window.removeEventListener("keydown",start);
+      if(scene.fog===fog)scene.fog=old;
+      streaks.g.dispose();
+      if(audio.current){try{audio.current.source.stop();void audio.current.context.close().catch(()=>{});}catch{}audio.current=null;}
+    };
+  },[scene,fog,streaks]);
+  useFrame(({camera,clock},delta)=>{
+    const dt=Math.min(.08,delta),active=useGameStore.getState().mode==="street";
+    const wanted=active?forestWeather(camera.position.x,camera.position.z):0;
+    weather.current+=(wanted-weather.current)*Math.min(1,dt*3);
+    const w=weather.current,time=clock.elapsedTime,cycle=time%23;
+    const lightning=cycle<.23?Math.sin(Math.PI*cycle/.23)*.40:0;
+    if(ambient.current)ambient.current.intensity=.8*(1-w)+.105*w+lightning*w;
+    if(sun.current)sun.current.intensity=1*(1-w)+.10*w+lightning*w*.45;
+    fog.density=w*.032;
+    if(lamp.current){
+      lamp.current.visible=w>.025;
+      lamp.current.intensity=88*w;
+      lamp.current.position.copy(camera.position);lamp.current.position.y-=.16;
+      camera.getWorldDirection(direction.current);
+      target.position.copy(camera.position).addScaledVector(direction.current,18);
+      target.updateMatrixWorld();
+    }
+    if(rain.current&&rainMaterial.current){
+      rain.current.visible=w>.015;
+      rainMaterial.current.opacity=.34*w;
+      if(w>.015){
+        rain.current.position.copy(camera.position);
+        const attr=streaks.g.attributes.position;
+        streaks.drops.forEach((d,i)=>{
+          d.y-=d.speed*dt;d.x+=dt*.95;d.z+=dt*.38;
+          if(d.y<-6){d.y=15+streaks.random()*2;d.x=(streaks.random()-.5)*30;d.z=(streaks.random()-.5)*30;}
+          if(d.x>15)d.x-=30;if(d.z>15)d.z-=30;
+          attr.setXYZ(i*2,d.x,d.y,d.z);attr.setXYZ(i*2+1,d.x-.07,d.y+d.length,d.z-.035);
+        });
+        attr.needsUpdate=true;
+      }
+    }
+    const a=audio.current;
+    if(a&&a.context.state==="running"){
+      const now=a.context.currentTime;
+      a.rain.gain.setTargetAtTime(.075*w,now,.13);
+      const thunder=cycle>.55&&cycle<4.7?Math.pow(Math.sin(Math.PI*(cycle-.55)/4.15),2):0;
+      a.rumble.gain.setTargetAtTime(w*(.035+.16*thunder),now,.4);
+    }
+  });
+  return <>
+    <ambientLight ref={ambient} intensity={.8}/>
+    <directionalLight ref={sun} position={[20,30,10]} intensity={1}/>
+    <primitive object={target}/>
+    <spotLight ref={lamp} target={target} color="#ecf1da" intensity={0} distance={31} angle={.37} penumbra={.58} decay={2} visible={false}/>
+    <lineSegments ref={rain} geometry={streaks.g} frustumCulled={false} visible={false} raycast={()=>null}>
+      <lineBasicMaterial ref={rainMaterial} color="#becdd3" transparent opacity={0} depthWrite={false}/>
+    </lineSegments>
+  </>;
+}

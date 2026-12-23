@@ -80,6 +80,7 @@ export const WEST_RIVER_POINTS = [
   [-85, 92],
   [-81, 138],
   [-84, 178],
+  [-86, 198.4],
 ] as const;
 
 export const WEST_RIVER_MIN_WIDTH = 9.5;

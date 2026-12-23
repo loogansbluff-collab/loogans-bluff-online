@@ -2,6 +2,8 @@
 
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
+import { forestWeather } from "@/lib/southAdventure";
+import { useGameStore } from "@/state/gameStore";
 import { BackSide, BufferGeometry, Color, Float32BufferAttribute, Group, IcosahedronGeometry, ShaderMaterial } from "three";
 
 const gradient = `
@@ -13,6 +15,7 @@ const gradient = `
 const skyColor = `
   varying vec3 skyRay;
   uniform float uTime;
+  uniform float uForest;
   float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
   float noise2(vec2 p){
     vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
@@ -57,6 +60,8 @@ const skyColor = `
     float fork=1.-smoothstep(.001,.003,abs(uv.x-zig-(.24-h)*.4));
     fork*=smoothstep(.05,.085,h)*(1.-smoothstep(.19,.23,h));
     sky+=south*flash*(vec3(.19,.21,.28)*exp(-11.*abs(uv.x-boltX))+vec3(.85,.89,1.)*max(bolt,fork*.8));
+    sky=mix(sky,vec3(.065,.095,.12)+sky*.13,uForest*.94);
+    sky+=vec3(.08,.095,.11)*flash*uForest;
     gl_FragColor = vec4(sky,1.);
     #include <colorspace_fragment>
   }`;
@@ -113,12 +118,18 @@ export default function DaySky() {
   const sky = useRef<Group>(null);
   const drift = useRef<Group>(null);
   const stormMaterial = useRef<ShaderMaterial>(null);
-  const uniforms = useMemo(() => ({uTime:{value:0}}),[]);
+  const uniforms = useMemo(() => ({uTime:{value:0},uForest:{value:0}}),[]);
+  const cloudUniforms=useMemo(()=>({uForest:{value:0}}),[]);
   const clouds = useMemo(cloudBank, []);
   useFrame(({ camera, clock }, delta) => {
     if (!sky.current) return;
     sky.current.position.copy(camera.position);
-    if (stormMaterial.current) stormMaterial.current.uniforms.uTime.value=clock.elapsedTime;
+    if (stormMaterial.current) {
+      stormMaterial.current.uniforms.uTime.value=clock.elapsedTime;
+      const wanted=useGameStore.getState().mode==="street"?forestWeather(camera.position.x,camera.position.z):0;
+      uniforms.uForest.value+=(wanted-uniforms.uForest.value)*Math.min(1,delta*3);
+      cloudUniforms.uForest.value=uniforms.uForest.value;
+    }
     if (drift.current) drift.current.rotation.y += Math.min(delta, .1) * .006;
   });
   return (
@@ -129,9 +140,9 @@ export default function DaySky() {
       </mesh>
       <group ref={drift}>
       <mesh geometry={clouds} renderOrder={-99} raycast={() => null}>
-        <shaderMaterial vertexColors depthWrite={false} toneMapped={false}
+        <shaderMaterial vertexColors depthWrite={false} toneMapped={false} uniforms={cloudUniforms}
           vertexShader={`varying vec3 vTint; varying vec3 vRay; void main(){vTint=color;vRay=mat3(modelMatrix)*position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`}
-          fragmentShader={`varying vec3 vTint; varying vec3 vRay; void main(){vec3 r=normalize(vRay);float s=smoothstep(.30,.88,r.z)*(1.-smoothstep(.45,.75,r.y));gl_FragColor=vec4(mix(vTint,vTint*vec3(.32,.37,.47),s),1.);
+          fragmentShader={`uniform float uForest; varying vec3 vTint; varying vec3 vRay; void main(){vec3 r=normalize(vRay);float s=smoothstep(.30,.88,r.z)*(1.-smoothstep(.45,.75,r.y));gl_FragColor=vec4(mix(vTint,vTint*vec3(.32,.37,.47),s)*(1.-.85*uForest),1.);
           #include <colorspace_fragment>
           }`} />
       </mesh>

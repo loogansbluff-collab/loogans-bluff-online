@@ -1,0 +1,136 @@
+import { CatmullRomCurve3, Vector3 } from "three";
+import { trailPaths } from "./riverTrail";
+
+const south=trailPaths[2];
+const end=south[south.length-1];
+const before=south[south.length-5];
+export const SKY_START_Z=end.z;
+export const LAKE_NORTH_Z=198;
+export const SKY_END_Z=482;
+export const STORM_START_Z=487;
+export const ADVENTURE_END_Z=654;
+
+// A single continuous, gently rolling pedestrian route. The existing gravel
+// surface meets the grey deck exactly, without moving its original endpoint.
+const knots=[
+  [end.x,.042,end.z],
+  [end.x+(end.x-before.x)*1.2,.20,172],
+  [-70,4.5,190],[-78,12,214],[-72,21,246],[-55,29,277],
+  [-33,33,309],[-45,35,342],[-61,33,373],[-85,28,404],
+  [-100,20,438],[-111,12,466],[-115,8.5,SKY_END_Z],
+  [-119,7,497],[-135,6.1,516],[-130,5.2,536],
+  [-111,4.4,555],[-103,3.2,579],[-118,3.8,603],
+  [-133,5.2,625],[-125,4.7,ADVENTURE_END_Z],
+].map(([x,y,z])=>new Vector3(x,y,z));
+const curve=new CatmullRomCurve3(knots,false,"centripetal");
+curve.arcLengthDivisions=1400;
+const count=Math.ceil(curve.getLength()/.65);
+const clamp=(t:number)=>Math.max(0,Math.min(1,t));
+export const smoothStep=(t:number)=>{const a=clamp(t);return a*a*(3-2*a);};
+export const LOOKOUTS=[214,258,309,355,404] as const;
+
+export function pathHalfWidth(z:number){
+  if(z>=SKY_END_Z+8)return 1.35;
+  const base=1.2+.7*smoothStep((z-SKY_START_Z)/12)-.55*smoothStep((z-SKY_END_Z+8)/16);
+  const extra=Math.max(...LOOKOUTS.map(at=>2.35*smoothStep(1-Math.abs(z-at)/10)));
+  return base+extra;
+}
+export type RoutePoint={x:number;y:number;z:number;nx:number;nz:number;width:number};
+const raw=Array.from({length:count+1},(_,i)=>curve.getPointAt(i/count));
+// Insert exact architectural boundaries in the rendered strip.
+for(const z of [SKY_END_Z,SKY_END_Z+8,...LOOKOUTS]){
+  const i=raw.findIndex(p=>p.z>=z);
+  if(i>0&&Math.abs(raw[i].z-z)>.0001){const a=raw[i-1],b=raw[i];raw.splice(i,0,a.clone().lerp(b,(z-a.z)/(b.z-a.z)));}
+}
+export const southRoute:RoutePoint[]=raw.map((p,i)=>{
+  const a=raw[Math.max(0,i-1)],b=raw[Math.min(raw.length-1,i+1)],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
+  return {x:p.x,y:p.y,z:p.z,nx:-dz/len,nz:dx/len,width:pathHalfWidth(p.z)};
+});
+
+export function routeAtZ(z:number):RoutePoint{
+  let lo=0,hi=southRoute.length-1;
+  if(z<=southRoute[0].z)return southRoute[0];
+  if(z>=southRoute[hi].z)return southRoute[hi];
+  while(hi-lo>1){const m=(lo+hi)>>1;if(southRoute[m].z<=z)lo=m;else hi=m;}
+  const a=southRoute[lo],b=southRoute[hi],t=(z-a.z)/(b.z-a.z),nx=a.nx+(b.nx-a.nx)*t,nz=a.nz+(b.nz-a.nz)*t,len=Math.hypot(nx,nz);
+  return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z,nx:nx/len,nz:nz/len,width:pathHalfWidth(z)};
+}
+
+export type RouteHit=RoutePoint & {distance:number;cross:number};
+export function nearestSouthRoute(x:number,z:number,search=13):RouteHit|null {
+  if(z<SKY_START_Z-search||z>ADVENTURE_END_Z+search||x<-170-search||x>-17+search)return null;
+  // Binary search the monotonic Z samples; only examine nearby segments.
+  let lo=0,hi=southRoute.length-1;
+  while(hi-lo>1){const m=(lo+hi)>>1;if(southRoute[m].z<z-search)lo=m;else hi=m;}
+  let best:RouteHit|null=null;
+  for(let i=Math.max(1,lo);i<southRoute.length;i++){
+    const a=southRoute[i-1],b=southRoute[i];
+    if(a.z>z+search)break;
+    if(b.z<z-search)continue;
+    const dx=b.x-a.x,dz=b.z-a.z,len=dx*dx+dz*dz;
+    const t=clamp(((x-a.x)*dx+(z-a.z)*dz)/len),px=a.x+dx*t,pz=a.z+dz*t;
+    const ddx=x-px,ddz=z-pz,d=Math.hypot(ddx,ddz);
+    if(d>search||(best&&d>=best.distance))continue;
+    const nx=-dz/Math.sqrt(len),nz=dx/Math.sqrt(len);
+    best={x:px,z:pz,y:a.y+(b.y-a.y)*t,nx,nz,width:pathHalfWidth(pz),distance:d,cross:ddx*nx+ddz*nz};
+  }
+  return best;
+}
+export function nearSkywalk(x:number,z:number,padding:number){
+  const hit=nearestSouthRoute(x,z,padding+5);
+  return !!hit&&hit.distance<hit.width+padding;
+}
+export function onSouthAdventure(x:number,z:number){
+  if(z<SKY_START_Z-.5||z>ADVENTURE_END_Z-.8)return false;
+  const hit=nearestSouthRoute(x,z,6);
+  return !!hit&&hit.distance<=hit.width-.42;
+}
+export function southAdventureHeight(x:number,z:number){
+  const hit=nearestSouthRoute(x,z,6);
+  return hit&&hit.distance<=hit.width+.1&&z>=SKY_START_Z-.45?hit.y:0;
+}
+export const skywalkBenches=LOOKOUTS.map((z,i)=>{
+  const p=routeAtZ(z),side=i%2===0?1:-1;
+  const x=p.x+p.nx*side*(p.width-.70),bz=p.z+p.nz*side*(p.width-.70);
+  return {x,z:bz,y:p.y,yaw:Math.atan2(p.nx*side,p.nz*side)};
+});
+export function skywalkBenchBlocked(x:number,z:number){
+  for(const b of skywalkBenches){
+    const dx=x-b.x,dz=z-b.z;
+    if(Math.abs(dx)>3||Math.abs(dz)>3)continue;
+    const c=Math.cos(b.yaw),s=Math.sin(b.yaw);
+    if(Math.abs(c*dx-s*dz)<1.26&&Math.abs(s*dx+c*dz)<.52)return true;
+  }
+  return false;
+}
+export function forestWeather(x:number,z:number){
+  return smoothStep((z-STORM_START_Z)/34)*(1-smoothStep((Math.abs(x+121)-38)/30));
+}
+
+// Irregular shore, broad foothills and snow-covered western ridges. The
+// walking corridor is carved to its surveyed height; its sides stay solid.
+type Peak=[number,number,number,number,number];
+const peaks:Peak[]=[
+  [-448,374,205,158,120],[-568,413,235,118,132],[-347,458,164,115,114],
+  [-390,526,139,161,126],[-286,594,110,112,145],[-510,594,190,147,156],
+  [-201,670,109,109,113],[-76,731,105,126,109],[46,660,73,105,122],
+  [-169,558,33,48,55],[-55,577,38,55,78],[-165,622,52,52,61],
+];
+export function shoreZ(x:number){return 469+9*Math.sin(x*.027)+4*Math.cos(x*.061)+Math.max(0,x-12)*.27-185*smoothStep((-x-235)/220);}
+export function southLandHeight(x:number,z:number){
+  const shore=shoreZ(x);
+  const boundary=smoothStep((z-shore)/24)*smoothStep((180-x)/28)*smoothStep((x+645)/22);
+  let hills=0;
+  for(const [px,pz,h,rx,rz] of peaks){
+    const dx=(x-px)/rx,dz=(z-pz)/rz,a=Math.atan2(dz,dx);
+    const field=Math.max(0,1-(dx*dx+dz*dz)*(1+.10*Math.sin(a*5+px)+.055*Math.sin(a*11+pz)));
+    hills=Math.max(hills,h*Math.pow(field,1.4));
+  }
+  const rough=.94+.05*Math.sin(x*.12+z*.07)+.035*Math.sin(x*.31-z*.22)+.025*Math.sin(z*.66+x*.27);
+  const base=(2.8+hills*rough)*boundary-.16;
+  if(z<SKY_END_Z-16)return base;
+  const hit=nearestSouthRoute(x,z,26);
+  if(!hit||hit.z<SKY_END_Z-15)return base;
+  const weight=(1-smoothStep((hit.distance-3.2)/14))*smoothStep((hit.z-(SKY_END_Z-12))/12);
+  return base+(hit.y-.12-base)*weight;
+}

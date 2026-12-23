@@ -247,7 +247,7 @@ function landscape() {
     const y = golfHeight(x, z);
     const tint=rand();
     // Preserve the seeded placement of the existing golf-course props.
-    if(far && x<76 && z<-200)return;
+    if(far && ((x<76 && z<-200)||z>197))return;
     const broad=!far && rand()<.37;
     trees.push({x,y,z,height:h,radius:h*(far?.24:broad?.31:.25),kind:broad?"oak":"fir",far,variant:tint*1000});
   }
@@ -547,8 +547,8 @@ export default function GolfCourse() {
   return (
     <>
       {/* Extend only north and east. The existing west bank and town stay intact. */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[315, 0, -76]}>
-        <planeGeometry args={[234, 620]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[315, 0, -94]}>
+        <planeGeometry args={[234, 584]} />
         <meshStandardMaterial color="#314a35" />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -292]}>

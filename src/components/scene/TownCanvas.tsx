@@ -11,6 +11,8 @@ import DaySky from "@/components/scene/DaySky";
 import Ground from "@/components/scene/Ground";
 import RiverTrail from "./RiverTrail";
 import ForestLandscape from "./ForestLandscape";
+import SouthAdventure from "./SouthAdventure";
+import SouthWeather from "./SouthWeather";
 import WestWorld from "@/components/scene/WestWorld";
 import EastLake from "@/components/scene/EastLake";
 import GolfCourse from "./GolfCourse";
@@ -55,13 +57,13 @@ function TownScene() {
   return (
     <>
       <DaySky />
-      <ambientLight intensity={0.8} />
-      <directionalLight position={[20, 30, 10]} intensity={1} />
+      <SouthWeather />
 
       <Ground size={townData.groundSize} />
       <WestWorld />
       <RiverTrail />
       <ForestLandscape />
+      <SouthAdventure />
       <EastLake />
       <EastLakeBridge />
       <ResortEntrance />
