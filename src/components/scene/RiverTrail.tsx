@@ -3,9 +3,18 @@
 import { useMemo } from "react";
 import { Text } from "@react-three/drei";
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute } from "three";
-import { trailPaths, trailWidth, benches, warning, entranceSigns } from "@/lib/riverTrail";
+import { trailPaths, trailWidth, bridgeJunction, bridgeWalk, benches, warning, entranceSigns } from "@/lib/riverTrail";
 
-function gravel(trail: { x: number; z: number }[]) {
+import { STREET_WIDTH } from "@/lib/streetDimensions";
+
+type TrailPoint = { x:number; z:number };
+function visiblePath(path: TrailPoint[], index: number): TrailPoint[] {
+  if (index !== 1 && index !== 2) return path;
+  // The asphalt and zebra markings, not gravel, cover the highway.
+  const dir=index===1?-1:1, edge=bridgeJunction.z+dir*STREET_WIDTH/2;
+  return [{x:bridgeJunction.x,z:edge},...path.filter(p=>dir*(p.z-edge)>.001)];
+}
+function gravel(trail: TrailPoint[], index: number) {
   const pos: number[] = [], colors: number[] = [], indices: number[] = [];
   const color = new Color();
   const bands = [-1,-0.84,-0.57,0,0.57,0.84,1];
@@ -15,7 +24,8 @@ function gravel(trail: { x: number; z: number }[]) {
     const dx = b.x-a.x, dz = b.z-a.z;
     const scale = trailWidth/2 / Math.hypot(dx,dz);
     bands.forEach((band,j) => {
-      const u = band * scale * (1 + (i ? .034*Math.sin(i*1.27+j) : 0));
+      const seam = index===1||index===2 ? Math.min(1,Math.max(0,(Math.abs(p.z-bridgeJunction.z)-STREET_WIDTH/2-.5)/2)) : 1;
+      const u = band * scale * (1 + (i ? seam*.034*Math.sin(i*1.27+j) : 0));
       pos.push(p.x-dz*u,0.04,p.z+dx*u);
       color.set(tones[j]).multiplyScalar(1+.055*Math.cos(i*2.47+j));
       colors.push(color.r,color.g,color.b);
@@ -34,6 +44,39 @@ function gravel(trail: { x: number; z: number }[]) {
   return geo;
 }
 
+// Closed, smoothly sloping concrete-to-gravel wedges. Both the walkway and
+// kerb taper together instead of leaving a raised, square end beside the trail.
+function transition(side:number, curb:boolean) {
+  const pos:number[]=[], colors:number[]=[], indices:number[]=[];
+  const sand=new Color("#ab895b"), concrete=new Color(curb?"#d3cfc2":"#c2bfb5");
+  const tint=new Color();
+  const n=14;
+  for(let i=0;i<=n;i++){
+    const t=i/n, eased=t*t*(3-2*t);
+    const x=bridgeWalk.start+t*bridgeWalk.apronLength;
+    const edge=STREET_WIDTH/2;
+    const low=edge+(curb?0:.13);
+    const high=edge+(curb ? .13 : bridgeWalk.reach-.12*(1-eased));
+    const y=.04+(curb ? .117-.04 : .11-.04)*eased;
+    tint.copy(sand).lerp(concrete,eased);
+    for(const [z,height] of [[low,0],[low,y],[high,y],[high,0]]){
+      pos.push(x,height,bridgeJunction.z+side*z);
+      colors.push(tint.r,tint.g,tint.b);
+    }
+    if(i){
+      for(let j=0;j<4;j++){
+        const a=(i-1)*4+j,b=(i-1)*4+(j+1)%4,c=i*4+j,d=i*4+(j+1)%4;
+        indices.push(a,b,c,b,d,c);
+      }
+    }
+  }
+  indices.push(0,2,1,0,3,2,n*4,n*4+1,n*4+2,n*4,n*4+2,n*4+3);
+  const geo=new BufferGeometry();
+  geo.setAttribute("position",new Float32BufferAttribute(pos,3));
+  geo.setAttribute("color",new Float32BufferAttribute(colors,3));
+  geo.setIndex(indices);geo.computeVertexNormals();return geo;
+}
+
 type Triple = [number,number,number];
 function Timber({at,size,color}:{at:Triple;size:Triple;color:string}) {
   return <mesh position={at}>
@@ -43,11 +86,13 @@ function Timber({at,size,color}:{at:Triple;size:Triple;color:string}) {
 }
 
 export default function RiverTrail() {
-  const paths = useMemo(() => trailPaths.map(gravel),[]);
+  const paths = useMemo(() => trailPaths.map((path,i)=>gravel(visiblePath(path,i),i)),[]);
+  const aprons = useMemo(()=>[-1,1].flatMap(side=>[transition(side,false),transition(side,true)]),[]);
   return <group>
     {paths.map((path,i)=><mesh key={i} geometry={path} position={[0,i*.001,0]}>
       <meshStandardMaterial vertexColors roughness={1} side={DoubleSide} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1}/>
     </mesh>)}
+    {aprons.map((geo,i)=><mesh key={i} geometry={geo}><meshStandardMaterial vertexColors side={DoubleSide} roughness={1}/></mesh>)}
     {benches.map(({x,z,yaw},i) => (
       <group key={i} position={[x,0,z]} rotation={[0,yaw,0]}>
         {[-.72,.72].map(s => <group key={s}>

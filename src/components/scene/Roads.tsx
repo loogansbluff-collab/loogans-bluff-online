@@ -169,10 +169,15 @@ function markings(side: -1 | 0 | 1) {
       for (const { minX, maxX } of opened) {
         const lo = a + (b - a) * (minX - x0) / (x1 - x0);
         const hi = a + (b - a) * (maxX - x0) / (x1 - x0);
-        paint.push(
-          minX,y,lo-halfLine, minX,y,lo+halfLine, maxX,y,hi+halfLine,
-          minX,y,lo-halfLine, maxX,y,hi+halfLine, maxX,y,hi-halfLine,
-        );
+        const isApproach=x0>=WEST_APPROACH_END_X && x1<=WEST_APPROACH_START_X;
+        const fade=(x:number)=>isApproach?Math.min(1,Math.max(0,(Math.abs(x-bridgeJunction.x)-trailWidth/2)/.55)):1;
+        const split=[minX,...[bridgeJunction.x-trailWidth/2-.55,bridgeJunction.x+trailWidth/2+.55].filter(x=>isApproach&&x>minX&&x<maxX),maxX];
+        for(let i=1;i<split.length;i++){
+          const l=split[i-1],h=split[i];
+          const z0=lo+(hi-lo)*(l-minX)/(maxX-minX),z1=lo+(hi-lo)*(h-minX)/(maxX-minX);
+          const f0=halfLine*fade(l),f1=halfLine*fade(h);
+          paint.push(l,y,z0-f0,l,y,z0+f0,h,y,z1+f1,l,y,z0-f0,h,y,z1+f1,h,y,z1-f1);
+        }
       }
     };
     // Follow the inside of the guardrails for the final three units.

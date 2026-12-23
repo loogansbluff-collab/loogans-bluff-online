@@ -69,7 +69,7 @@ type Block = [number, number, number, number, number, number, string, number?];
 export function streetBlocks(edges: Edge[]) {
   const blocks: Block[] = [];
   const approachEdges: Edge[] = [-1,1].map(side => ({
-    alongX:true, start:bridgeWalk.start, end:bridgeWalk.end,
+    alongX:true, start:bridgeWalk.start+bridgeWalk.apronLength, end:bridgeWalk.end,
     edge:WEST_EXIT_Z+side*half, side, sidewalk:true,
   }));
   for (const e of [...edges,...approachEdges]) {
@@ -84,7 +84,6 @@ export function streetBlocks(edges: Edge[]) {
     const cuts = crossings.filter(c => c.alongX === alongX &&
       Math.abs((alongX ? c.z : c.x) - road) < 0.01)
       .map(c => alongX ? c.x : c.z);
-    if (approachEdges.includes(e)) cuts.push(bridgeWalk.start);
     // Some buildings are flush against the central north-south pavement.
     const gaps: [number, number][] = [];
     if (!alongX && Math.abs(road) < 0.01) {

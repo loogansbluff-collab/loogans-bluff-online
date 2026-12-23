@@ -5,8 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import { BufferGeometry, Float32BufferAttribute, ShaderMaterial, Vector3 } from "three";
 import Bridge from "@/components/scene/Bridge";
 import CountryWest from "@/components/scene/CountryWest";
-import { bridgeJunction } from "@/lib/riverTrail";
-import { crossingWidth } from "@/lib/streetLayout";
+import { bridgeJunction, trailWidth } from "@/lib/riverTrail";
 import {
   getWestRiverCurve,
   getWestRiverWidth,
@@ -103,8 +102,17 @@ export default function WestWorld() {
   const approachCenterX = (WEST_APPROACH_START_X + WEST_APPROACH_END_X) / 2;
   // Start the yellow line beyond the ring-road pedestrian crossing.
   const crossingClearance = 1.31;
-  const trailCrossingGap = crossingWidth/2+.07;
+  const trailCrossingGap = trailWidth/2;
   const approachPaint = [[WEST_APPROACH_END_X,bridgeJunction.x-trailCrossingGap],[bridgeJunction.x+trailCrossingGap,WEST_APPROACH_START_X-crossingClearance]];
+  const centerPaint:number[]=[];
+  for(const [a,b] of approachPaint){
+    const points=[a,...[bridgeJunction.x-trailCrossingGap-.55,bridgeJunction.x+trailCrossingGap+.55].filter(x=>x>a&&x<b),b];
+    const half=(x:number)=>.045*Math.min(1,Math.max(0,(Math.abs(x-bridgeJunction.x)-trailCrossingGap)/.55));
+    for(let i=1;i<points.length;i++){
+      const l=points[i-1],h=points[i],f=half(l),g=half(h),z=WEST_EXIT_Z,y=.0585;
+      centerPaint.push(l,y,z-f,l,y,z+f,h,y,z+g,l,y,z-f,h,y,z+g,h,y,z-g);
+    }
+  }
   const farTrailLength = WEST_FAR_TRAIL_START_X - WEST_FAR_TRAIL_END_X;
   const farTrailCenterX = (WEST_FAR_TRAIL_START_X + WEST_FAR_TRAIL_END_X) / 2;
 
@@ -184,12 +192,10 @@ export default function WestWorld() {
       </mesh>
 
       {/* Solid to the bridge, then a short no-passing run before the straight. */}
-      {approachPaint.map(([a,b]) => (
-        <mesh key={a} position={[(a+b)/2,0.053,WEST_EXIT_Z]}>
-          <boxGeometry args={[b-a,0.011,0.09]}/>
-          <meshStandardMaterial color="#ffc548"/>
-        </mesh>
-      ))}
+      <mesh>
+        <bufferGeometry><bufferAttribute attach="attributes-position" args={[new Float32Array(centerPaint),3]}/></bufferGeometry>
+        <meshStandardMaterial color="#ffc548" flatShading />
+      </mesh>
       <mesh position={[WEST_FAR_TRAIL_START_X - 2.5, 0.053, WEST_EXIT_Z]}>
         <boxGeometry args={[5, 0.011, 0.09]} />
         <meshStandardMaterial color="#ffc548" />

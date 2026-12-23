@@ -7,7 +7,7 @@ export const southStart = { x: -RING_EDGE_X, z: 37.5 };
 export const bridgeJunction = { x: -54, z: WEST_EXIT_Z };
 export const trailWidth = 2.4;
 // Match the town's existing 0.84-wide sidewalk and 0.13 curb.
-export const bridgeWalk = { start: bridgeJunction.x + trailWidth / 2, end: -RING_EDGE_X, reach: .97, landingReach: 4.05 };
+export const bridgeWalk = { start: bridgeJunction.x + trailWidth / 2, end: -RING_EDGE_X, reach: .97, landingReach: 4.05, apronLength: .95 };
 export function onBridgeWalk(x:number,z:number) {
   const side = Math.abs(z-WEST_EXIT_Z);
   // The small overlap at the gravel seam lets the player transfer between surfaces.
@@ -45,12 +45,12 @@ function bankPoint(z: number): Point {
 }
 const northJoin = trail.reduce((a,b)=>Math.abs(b.z+219)<Math.abs(a.z+219)?b:a);
 const northernLink = smooth([
-  bridgeJunction, {x:-54,z:-55}, {x:-57,z:-62},
+  bridgeJunction, {x:-54,z:-54}, {x:-54,z:-56}, {x:-57,z:-62},
   ...Array.from({length:15},(_,i)=>bankPoint(-70-i*10)),
   {x:northJoin.x,z:northJoin.z},
 ]);
 const southernLink = smooth([
-  bridgeJunction, {x:-54,z:-47}, {x:-57,z:-40},
+  bridgeJunction, {x:-54,z:-48}, {x:-54,z:-46}, {x:-57,z:-40},
   ...Array.from({length:20},(_,i)=>bankPoint(-32+i*10)),
   bankPoint(166),
 ]);
