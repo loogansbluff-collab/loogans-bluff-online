@@ -1,5 +1,6 @@
 "use client";
 
+import { trailStart, trailWidth } from "@/lib/riverTrail";
 import StreetFurniture from "./StreetFurniture";
 import { crossings, crossingWidth, crossStreets } from "@/lib/streetLayout";
 import { EDGE_INSET, STREET_WIDTH } from "@/lib/streetDimensions";
@@ -76,6 +77,7 @@ const surfaces = orderedRoads.flatMap(road => {
 });
 
 const exits = [
+  [trailStart.x, trailStart.z, trailWidth],
   [WEST_APPROACH_START_X, WEST_EXIT_Z, WEST_APPROACH_WIDTH],
   [EAST_BRIDGE_PATH_WEST_X, EAST_BRIDGE_Z, EAST_BRIDGE_PATH_WIDTH],
 ];

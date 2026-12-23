@@ -51,10 +51,13 @@ function makeStripGeometry(points: StripPoint[], y: number) {
 }
 
 const WATER_VERTEX_SHADER = `
+  attribute float distanceAlong;
+  varying float vDistance;
   varying vec3 vWorldPosition;
 
   void main() {
     vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+    vDistance = distanceAlong;
     vWorldPosition = worldPosition.xyz;
     gl_Position = projectionMatrix * viewMatrix * worldPosition;
   }
@@ -62,10 +65,11 @@ const WATER_VERTEX_SHADER = `
 
 const WATER_FRAGMENT_SHADER = `
   uniform float uTime;
+  varying float vDistance;
   varying vec3 vWorldPosition;
 
   void main() {
-    float flow = vWorldPosition.z * 0.23 - uTime * 1.25;
+    float flow = vDistance * 0.23 + uTime * 1.25;
     float rippleA = sin(flow + vWorldPosition.x * 0.55);
     float rippleB = sin(flow * 1.7 - vWorldPosition.x * 0.34 + uTime * 0.32);
     float ripple = smoothstep(1.15, 1.82, rippleA + rippleB);
@@ -78,7 +82,14 @@ const WATER_FRAGMENT_SHADER = `
     vec3 baseColor = mix(deepWater, riverBlue, 0.42 + broadVariation * 0.12);
     vec3 color = mix(baseColor, highlight, ripple * 0.26);
 
-    gl_FragColor = vec4(color, 0.94);
+    // Break the warm reflection into short facets as the water moves.
+    vec2 view = normalize(cameraPosition.xz - vWorldPosition.xz + vec2(.00001));
+    float alignment = max(0., dot(view, vec2(.92388,.38268)));
+    float facets = sin(vWorldPosition.z * 9. + vWorldPosition.x * 3. + uTime * 2.);
+    float sparkle = smoothstep(.4, 1.6, facets + rippleA * .7 + rippleB * .45);
+    color = mix(color, vec3(.88,.37,.16), .32 * pow(alignment, 5.));
+    color = mix(color, vec3(1.,.81,.39), pow(alignment, 43.) * (.18 + .82 * sparkle));
+    gl_FragColor = vec4(color, 0.96);
   }
 `;
 
@@ -96,12 +107,18 @@ export default function WestWorld() {
   const { waterGeometry, westBankGeometry, eastBankGeometry } = useMemo(() => {
     const curve = getWestRiverCurve();
     const water: StripPoint[] = [];
+    const distances: number[] = [];
+    let distance = 0;
+    let previous = curve.getPoint(0);
     const westBank: StripPoint[] = [];
     const eastBank: StripPoint[] = [];
 
     for (let i = 0; i <= WEST_RIVER_SAMPLE_COUNT; i += 1) {
       const t = i / WEST_RIVER_SAMPLE_COUNT;
       const point = curve.getPoint(t);
+      distance += previous.distanceTo(point);
+      distances.push(distance, distance);
+      previous = point;
       const tangent = curve.getTangent(t).normalize();
       const normal = new Vector3(-tangent.z, 0, tangent.x).normalize();
       const halfWidth = getWestRiverWidth(t) / 2;
@@ -116,8 +133,10 @@ export default function WestWorld() {
       eastBank.push({ left: waterRight, right: eastOuter });
     }
 
+    const waterGeometry = makeStripGeometry(water, 0.02);
+    waterGeometry.setAttribute("distanceAlong", new Float32BufferAttribute(distances, 1));
     return {
-      waterGeometry: makeStripGeometry(water, 0.02),
+      waterGeometry,
       westBankGeometry: makeStripGeometry(westBank, 0.035),
       eastBankGeometry: makeStripGeometry(eastBank, 0.035),
     };
@@ -133,6 +152,20 @@ export default function WestWorld() {
     <group>
       <mesh position={[extensionCenterX, -0.012, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[extensionWidth, 396]} />
+        <meshStandardMaterial color="#314a35" />
+      </mesh>
+
+      {/* Extend the terrain past the northern treeline and the western horizon. */}
+      <mesh position={[-454, 0, -94]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[388, 584]} />
+        <meshStandardMaterial color="#314a35" />
+      </mesh>
+      <mesh position={[-229, 0, -292]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[62, 188]} />
+        <meshStandardMaterial color="#314a35" />
+      </mesh>
+      <mesh position={[-225, 0, -533]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[846, 294]} />
         <meshStandardMaterial color="#314a35" />
       </mesh>
 
@@ -174,6 +207,7 @@ export default function WestWorld() {
           vertexShader={WATER_VERTEX_SHADER}
           fragmentShader={WATER_FRAGMENT_SHADER}
           uniforms={{ uTime: { value: 0 } }}
+          polygonOffset polygonOffsetUnits={-1}
           transparent
           depthWrite={false}
         />

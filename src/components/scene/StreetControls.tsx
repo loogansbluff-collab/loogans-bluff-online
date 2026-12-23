@@ -1,5 +1,6 @@
 "use client";
 
+import { benches, nearTrail, trailBlocked, trailLimit } from "@/lib/riverTrail";
 import { stopPostBlocked } from "@/lib/streetLayout";
 import { townDecorBlocked } from "@/lib/townDecor";
 import {offResortPath} from "@/lib/resortPaths";
@@ -23,7 +24,6 @@ import {
 } from "@/lib/eastLake";
 import {
   EAST_WALK_MAX_X,
-  NORTH_WALK_MIN_Z,
   SOUTH_WALK_MAX_Z,
   WEST_WALK_MIN_X,
   isInCountryWestHouse,
@@ -51,6 +51,7 @@ function clamp(value: number, min: number, max: number) {
 }
 
 function isBlocked(x: number, z: number) {
+  if (trailBlocked(x,z)) return true;
   if (townDecorBlocked(x, z, PLAYER_RADIUS) || stopPostBlocked(x, z, PLAYER_RADIUS)) return true;
   if (offResortPath(x,z) || casinoBlocked(x,z)) return true;
   if (inResortPlanting(x,z) || golfBlocked(x,z)) return true;
@@ -58,8 +59,10 @@ function isBlocked(x: number, z: number) {
   if (isInEastLake(x, z)) return true;
   if (isInCountryWestRoadblock(x, z)) return true;
   if (isInCountryWestHouse(x, z)) return true;
-  if (isInWestBridgeRailZone(x, z)) return true;
   if (isInWestRiverChannel(x, z)) return true;
+  // The old west bridge boundary extends north along the entire bank.
+  if (z < -190 && x < -35 && nearTrail(x,z,3.45)) return false;
+  if (isInWestBridgeRailZone(x, z)) return true;
   if (isOutsideWestRuralTravelCorridor(x, z)) return true;
 
   return townData.buildings.some((building) => {
@@ -83,6 +86,7 @@ export default function StreetControls() {
   const setStreetEntry = useGameStore((state) => state.setStreetEntry);
   const setStreetEntryYaw = useGameStore((state) => state.setStreetEntryYaw);
   const bridgeTilt = useRef(0);
+  const standing = useRef<Vector3 | null>(null);
   const [jump] = useState(() => new StreetJump());
   const exitButton = useRef<HTMLButtonElement | null>(null);
   const pressedKeys = useRef(new Set<string>());
@@ -145,7 +149,31 @@ export default function StreetControls() {
       camera.updateProjectionMatrix();
     }
 
+    const stand = () => {
+      if (!standing.current) return;
+      camera.position.copy(standing.current);
+      standing.current = null;
+    };
+    const sit = () => {
+      if (standing.current) { stand(); return; }
+      if (jump.airborne || jump.locked || pressedKeys.current.size ||
+          useGameStore.getState().mode !== "street") return;
+      const facing = camera.getWorldDirection(new Vector3());
+      for (const seat of benches) {
+        const toSeat = new Vector3(seat.x, 0.75, seat.z).sub(camera.position);
+        if (toSeat.length() > 3.6 || facing.dot(toSeat.normalize()) < 0.82) continue;
+        standing.current = camera.position.clone();
+        camera.position.set(seat.x, 1.27, seat.z);
+        setPlayerPosition([seat.x, 1.27, seat.z]);
+        camera.rotation.set(0,seat.yaw + Math.PI,0,"YXZ");
+        break;
+      }
+    };
+    const useBench = (event: MouseEvent) => {
+      if (event.button === 0 && event.target === gl.domElement) sit();
+    };
     const returnToAerial = () => {
+      stand();
       if (returningToAerial.current) return;
       returningToAerial.current = true;
       requestFocus([camera.position.x, 0, camera.position.z]);
@@ -167,6 +195,10 @@ export default function StreetControls() {
 
     const onKeyDown = (event: KeyboardEvent) => {
       if(document.querySelector("#casino-lobby[open]"))return;
+      if (event.code === "KeyE" && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey) {
+        sit();
+        return;
+      }
       if (event.code === "Space") {
         if (
           event.altKey ||
@@ -182,10 +214,12 @@ export default function StreetControls() {
         )
           return;
         event.preventDefault();
+        if (standing.current) { stand(); return; }
         if (!event.repeat) jump.jump();
         return;
       }
       if (MOVE_KEYS.has(event.code)) {
+        stand();
         if (!document.pointerLockElement && event.isTrusted && !event.repeat &&
             (resumeMouse || window.matchMedia("(any-pointer: fine)").matches))
           requestGameMouseLock();
@@ -276,6 +310,7 @@ export default function StreetControls() {
     };
 
     window.addEventListener("click", resumeFromSponsor, true);
+    window.addEventListener("click", useBench);
     window.addEventListener("blur", resetInput);
     window.addEventListener("loogans-billboard-open", onBillboard);
     window.addEventListener("keydown", onKeyDown);
@@ -290,6 +325,8 @@ export default function StreetControls() {
 
     return () => {
       window.removeEventListener("click", resumeFromSponsor, true);
+      window.removeEventListener("click", useBench);
+      stand();
       window.removeEventListener("blur", resetInput);
       window.removeEventListener("loogans-billboard-open", onBillboard);
       window.removeEventListener("keydown", onKeyDown);
@@ -316,6 +353,7 @@ export default function StreetControls() {
 
   useFrame((_, delta) => {
     if(document.getElementById("casino-lobby")?.hasAttribute("open"))return;
+    if (standing.current) return;
     camera.getWorldDirection(forward.current);
     forward.current.y = 0;
 
@@ -395,7 +433,7 @@ export default function StreetControls() {
 
         const proposedZ = clamp(
           camera.position.z + movement.current.z,
-          NORTH_WALK_MIN_Z,
+          trailLimit,
           SOUTH_WALK_MAX_Z,
         );
         if (
@@ -427,7 +465,7 @@ export default function StreetControls() {
     );
     camera.position.z = clamp(
       camera.position.z,
-      NORTH_WALK_MIN_Z,
+      trailLimit,
       SOUTH_WALK_MAX_Z,
     );
     const { x, z } = camera.position;
