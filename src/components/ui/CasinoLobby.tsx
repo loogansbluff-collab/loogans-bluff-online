@@ -4,7 +4,7 @@ import { captureEntryMouse } from "@/lib/gameMouseLock";
 import css from "./CasinoLobby.module.css";
 const machines = Array.from({ length: 8 }, (_, i) => ({
   name: i === 0 ? "Sloty" : "Reserved",
-  url: i === 0 ? "https://sloty.fun/" : null,
+  url: i === 0 ? "https://sloty.fun/r/LSTV" : null,
 }));
 export default function CasinoLobby() {
   const ref = useRef<HTMLDialogElement>(null);
