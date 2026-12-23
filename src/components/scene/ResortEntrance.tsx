@@ -55,8 +55,23 @@ function road() {
     path.lineTo(mid - 3, center + 7);
     path.quadraticCurveTo(mid - 3, center + 3, mid - 7, center + 2.75);
     path.lineTo(start, center + 2.05);
-    c.fillStyle = "#ffffff";
+    c.fillStyle = "#5a4030";
     c.fill(path);
+    c.strokeStyle = "#fff3d5";
+    c.lineWidth = 0.055;
+    for (const side of [-1, 1]) {
+      c.beginPath();
+      c.moveTo(start, center + side * 1.72);
+      c.lineTo(mid - 7, center + side * 2.37);
+      c.quadraticCurveTo(mid - 2.62, center + side * 2.62, mid - 2.62, center + side * 7);
+      c.lineTo(mid - 2.62, side < 0 ? golfEnd : casinoEnd);
+      c.stroke();
+    }
+    // Keep the casino forecourt entrance open.
+    c.beginPath();
+    c.moveTo(mid + 2.62, golfEnd);
+    c.lineTo(mid + 2.62, casinoEnd - 7);
+    c.stroke();
   });
 }
 
@@ -177,7 +192,7 @@ export default function ResortEntrance() {
         rotation={[-Math.PI / 2, 0, 0]}
       >
         <planeGeometry args={[roadWidth, length]} />
-        <meshStandardMaterial map={surface} alphaTest={0.5} color="#5a4030" roughness={0.95} />
+        <meshStandardMaterial map={surface} alphaTest={0.5} roughness={0.95} />
       </mesh>
       <mesh geometry={garden}>
         <meshStandardMaterial vertexColors flatShading />

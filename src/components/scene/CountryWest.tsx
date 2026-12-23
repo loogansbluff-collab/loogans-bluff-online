@@ -157,7 +157,7 @@ function makeTreeSpecs() {
   return trees.filter(tree => clearOfBillboard(tree.x, tree.z));
 }
 
-function makeRoadGeometry(width: number, y: number) {
+function makeRoadGeometry(width: number, y: number, offset = 0) {
   const curve = getCountryWestRoadCurve();
   const positions: number[] = [];
   const indices: number[] = [];
@@ -168,8 +168,8 @@ function makeRoadGeometry(width: number, y: number) {
     const tangent = curve.getTangent(t).normalize();
     // Meet the end of the straight approach squarely without a triangular gap.
     const normal = i === 0 ? new Vector3(0, 0, -1) : new Vector3(-tangent.z, 0, tangent.x).normalize();
-    const left = point.clone().addScaledVector(normal, width / 2);
-    const right = point.clone().addScaledVector(normal, -width / 2);
+    const left = point.clone().addScaledVector(normal, offset + width / 2);
+    const right = point.clone().addScaledVector(normal, offset - width / 2);
 
     positions.push(left.x, y, left.z, right.x, y, right.z);
 
@@ -233,6 +233,9 @@ export default function CountryWest() {
   const crownRef = useRef<InstancedMesh>(null);
   const roadGeometry = useMemo(() => makeRoadGeometry(COUNTRY_WEST_ROAD_WIDTH, 0.0465), []);
   const centreLine = useMemo(() => makeRoadGeometry(0.09, 0.0585), []);
+  const edges = useMemo(() => [-1, 1].map(side =>
+    makeRoadGeometry(0.055, 0.0565, side * (COUNTRY_WEST_ROAD_WIDTH / 2 - 0.38))
+  ), []);
   const treeSpecs = useMemo(() => makeTreeSpecs(), []);
 
   useLayoutEffect(() => {
@@ -276,6 +279,11 @@ export default function CountryWest() {
         <meshStandardMaterial color="#ffc548" />
       </mesh>
 
+      {edges.map((edge, i) => (
+        <mesh key={i} geometry={edge}>
+          <meshBasicMaterial color="#fff3d5" polygonOffset polygonOffsetFactor={-1} />
+        </mesh>
+      ))}
       <instancedMesh ref={trunkRef} args={[undefined, undefined, treeSpecs.length]}>
         <cylinderGeometry args={[0.18, 0.26, 1.25, 6]} />
         <meshStandardMaterial color="#5b3a24" roughness={0.95} />

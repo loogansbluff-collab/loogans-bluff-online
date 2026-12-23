@@ -71,6 +71,21 @@ function deckHeightAt(t: number) {
   return EAST_BRIDGE_DECK_BASE_Y + EAST_BRIDGE_ARCH_HEIGHT * arch * arch;
 }
 
+// Use the existing deck samples for continuous edge stripes on the arch.
+const edgePaint = new Float32Array([-1, 1].flatMap(side => {
+  const vertices: number[] = [];
+  const z = EAST_BRIDGE_Z + side * (EAST_BRIDGE_WIDTH / 2 - 0.38);
+  const a = z - 0.0275, b = z + 0.0275;
+  for (let i = 0; i < SEGMENTS; i++) {
+    const dx = (EAST_BRIDGE_EAST_X - EAST_BRIDGE_WEST_X) / SEGMENTS;
+    const x = EAST_BRIDGE_WEST_X + i * dx;
+    const y = deckHeightAt(i / SEGMENTS) + 0.016;
+    const next = deckHeightAt((i + 1) / SEGMENTS) + 0.016;
+    vertices.push(x,y,a, x,y,b, x+dx,next,b, x,y,a, x+dx,next,b, x+dx,next,a);
+  }
+  return vertices;
+}));
+
 export default function EastLakeBridge() {
   const aerial = useGameStore((state) => state.mode === "aerial");
   const [hovered, setHovered] = useState(false);
@@ -89,6 +104,12 @@ export default function EastLakeBridge() {
 
   return (
     <group>
+      <mesh>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[edgePaint, 3]} />
+        </bufferGeometry>
+        <meshBasicMaterial color="#fff3d5" polygonOffset polygonOffsetFactor={-1} />
+      </mesh>
       <mesh position={[pathCenterX, 0.03, EAST_BRIDGE_Z]}>
         <boxGeometry args={[pathLength, 0.06, EAST_BRIDGE_PATH_WIDTH]} />
         <meshStandardMaterial color="#53575a" roughness={0.96} />

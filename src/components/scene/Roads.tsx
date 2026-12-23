@@ -2,6 +2,10 @@
 
 import { townData } from "@/data/town";
 
+import { WEST_APPROACH_START_X, WEST_APPROACH_END_X, WEST_APPROACH_WIDTH, WEST_EXIT_Z,
+  WEST_FAR_TRAIL_START_X, WEST_FAR_TRAIL_END_X, WEST_FAR_TRAIL_WIDTH, COUNTRY_WEST_ROAD_WIDTH } from "@/lib/westWorld";
+import { EAST_BRIDGE_PATH_WEST_X, EAST_BRIDGE_WEST_X, EAST_BRIDGE_PATH_WIDTH, EAST_BRIDGE_Z } from "@/lib/eastLake";
+
 type TrailPoint = [number, number];
 
 const SOUTH_PATH_POINTS: TrailPoint[] = [
@@ -64,38 +68,74 @@ const surfaces = orderedRoads.flatMap(road => {
   }));
 });
 
-// Paint the original street centres, clipping at junctions and overlapping
-// street extensions. One mesh covers all markings without changing the roads.
-const paint: number[] = [];
-const halfLine = 0.09 / 2;
-streets.forEach(({ bounds, alongX, top }, index) => {
-  const x = (bounds.minX + bounds.maxX) / 2;
-  const z = (bounds.minZ + bounds.maxZ) / 2;
-  let strips = [alongX
-    ? { ...bounds, minZ: z - halfLine, maxZ: z + halfLine }
-    : { ...bounds, minX: x - halfLine, maxX: x + halfLine }];
-  streets.forEach((other, j) => {
-    if (other.alongX !== alongX || j < index) {
-      // At a T-junction the other road may end halfway across the paint.
-      const clip = { ...other.bounds };
-      if (other.alongX !== alongX) {
-        if (alongX) {
-          clip.minZ -= halfLine;
-          clip.maxZ += halfLine;
-        } else {
-          clip.minX -= halfLine;
-          clip.maxX += halfLine;
+const exits = [
+  [WEST_APPROACH_START_X, WEST_EXIT_Z, WEST_APPROACH_WIDTH],
+  [EAST_BRIDGE_PATH_WEST_X, EAST_BRIDGE_Z, EAST_BRIDGE_PATH_WIDTH],
+];
+
+// Generate all town paint from the same footprints, excluding dirt alleys.
+function markings(side: -1 | 0 | 1) {
+  const paint: number[] = [];
+  const halfLine = (side ? 0.055 : 0.09) / 2;
+  streets.forEach(({ bounds, alongX, top }, index) => {
+    const x = (bounds.minX + bounds.maxX) / 2;
+    const z = (bounds.minZ + bounds.maxZ) / 2;
+    const insetX = side < 0 ? bounds.minX + 0.38 : bounds.maxX - 0.38;
+    const insetZ = side < 0 ? bounds.minZ + 0.38 : bounds.maxZ - 0.38;
+    const lineX = side ? insetX : x;
+    const lineZ = side ? insetZ : z;
+    let strips = [alongX
+      ? { ...bounds, minZ: lineZ - halfLine, maxZ: lineZ + halfLine }
+      : { ...bounds, minX: lineX - halfLine, maxX: lineX + halfLine }];
+    streets.forEach((other, j) => {
+      if (other.alongX !== alongX || j < index) {
+        // At a T-junction the other road may end halfway across the paint.
+        const clip = { ...other.bounds };
+        if (other.alongX !== alongX) {
+          if (alongX) {
+            clip.minZ -= halfLine;
+            clip.maxZ += halfLine;
+          } else {
+            clip.minX -= halfLine;
+            clip.maxX += halfLine;
+          }
         }
+        strips = strips.flatMap(strip => subtract(strip, clip));
       }
-      strips = strips.flatMap(strip => subtract(strip, clip));
+    });
+    // Leave the outside edge open where each bridge approach meets the ring road.
+    if (!alongX && side) {
+      for (const [exitX, exitZ, width] of exits) {
+        const edge = side < 0 ? bounds.minX : bounds.maxX;
+        if (edge !== exitX) continue;
+        strips = strips.flatMap(strip => subtract(strip, {
+          ...bounds, minZ: exitZ - width / 2, maxZ: exitZ + width / 2,
+        }));
+      }
+    }
+    for (const { minX: a, maxX: b, minZ: c, maxZ: d } of strips) {
+      const y = top + 0.012;
+      paint.push(a, y, c, a, y, d, b, y, d, a, y, c, b, y, d, b, y, c);
     }
   });
-  for (const { minX: a, maxX: b, minZ: c, maxZ: d } of strips) {
-    const y = top + 0.012;
-    paint.push(a, y, c, a, y, d, b, y, d, a, y, c, b, y, d, b, y, c);
+  if (side) {
+    // Straight paved links, with a small taper into the wider rural curve.
+    const link = (x0: number, x1: number, z: number, width: number, y: number, endWidth = width) => {
+      const a = z + side * (width / 2 - 0.38);
+      const b = z + side * (endWidth / 2 - 0.38);
+      paint.push(
+        x0,y,a-halfLine, x0,y,a+halfLine, x1,y,b+halfLine,
+        x0,y,a-halfLine, x1,y,b+halfLine, x1,y,b-halfLine,
+      );
+    };
+    link(WEST_APPROACH_END_X, WEST_APPROACH_START_X, WEST_EXIT_Z, WEST_APPROACH_WIDTH, 0.0565);
+    link(WEST_FAR_TRAIL_END_X, WEST_FAR_TRAIL_START_X, WEST_EXIT_Z, COUNTRY_WEST_ROAD_WIDTH, 0.0565, WEST_FAR_TRAIL_WIDTH);
+    link(EAST_BRIDGE_PATH_WEST_X, EAST_BRIDGE_WEST_X, EAST_BRIDGE_Z, EAST_BRIDGE_PATH_WIDTH, 0.07);
   }
-});
-const centreLines = new Float32Array(paint);
+  return paint;
+}
+const centreLines = new Float32Array(markings(0));
+const edgeLines = new Float32Array([...markings(-1), ...markings(1)]);
 
 export default function Roads() {
   return (
@@ -111,6 +151,12 @@ export default function Roads() {
           <bufferAttribute attach="attributes-position" args={[centreLines, 3]} />
         </bufferGeometry>
         <meshBasicMaterial color="#ffc548" polygonOffset polygonOffsetFactor={-1} />
+      </mesh>
+      <mesh>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[edgeLines, 3]} />
+        </bufferGeometry>
+        <meshBasicMaterial color="#fff3d5" polygonOffset polygonOffsetFactor={-1} />
       </mesh>
       {SOUTH_PATH_SEGMENTS.map((segment) => (
         <mesh key={segment.id} position={segment.position} rotation={[0, segment.rotation, 0]}>
