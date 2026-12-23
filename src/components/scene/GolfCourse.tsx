@@ -1,4 +1,5 @@
 "use client";
+import { nearRiver, WEST_RIVER_BANK_WIDTH } from "@/lib/westWorld";
 import { warnings } from "@/lib/resortPaths";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -250,6 +251,8 @@ function landscape() {
       ? ["#234e43", "#285945", "#30594b", "#3b6659"]
       : ["#25502e", "#2d6135", "#487637", "#366435"];
     const tint = color[Math.floor(rand() * 4)];
+    // Consume the usual tint draw before pruning so other trees stay put.
+    if (far && x < 0 && nearRiver(x, z, WEST_RIVER_BANK_WIDTH + h * 0.34 + 2)) return;
     if (!far) pole.push([x, y + h * 0.22, z, 0.21, h * 0.44, 0.21, "#65432d"]);
     if (!far && rand() < 0.37) {
       round.push(
@@ -421,6 +424,17 @@ function landscape() {
       }
     }
   }
+  // Frame the bend beyond the walking limit without closing the channel.
+  for (let z = -392; z >= -475; z -= 8) {
+    for (let x = -246; x < 12; x += 7) {
+      tree(x + rand() * 4, z - rand() * 4, 6 + rand() * 10, true);
+    }
+  }
+  // Distant evergreen silhouettes hide the far shore and the end of the bend.
+  for (let x = -575; x <= 20; x += 7)
+    tree(x, -541 - 18 * Math.sin(x * .043) - rand() * 6, 12 + rand() * 15, true);
+  for (let z = -542; z <= 192; z += 7)
+    tree(-375 - rand() * 19, z, 8 + rand() * 13, true);
   return { cube, pine, round, pole, wheel };
 }
 

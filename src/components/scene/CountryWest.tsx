@@ -23,8 +23,7 @@ import {
   COUNTRY_WEST_ROADBLOCK_WIDTH,
   getCountryWestRoadCurve,
   getCountryWestRoadblockPose,
-  getWestRiverCurve,
-  getWestRiverWidth,
+  riverSamples,
   WEST_EXIT_Z,
   WEST_FAR_TRAIL_END_X,
   WEST_FAR_TRAIL_START_X,
@@ -32,7 +31,6 @@ import {
   WEST_FAR_TRAIL_WIDTH,
   WEST_GROUND_MIN_X,
   WEST_RIVER_BANK_WIDTH,
-  WEST_RIVER_SAMPLE_COUNT,
 } from "@/lib/westWorld";
 
 type TreeSpec = {
@@ -102,24 +100,14 @@ function isInsideClearing(x: number, z: number) {
 }
 
 function isSafelyWestOfRiver(x: number, z: number) {
-  const curve = getWestRiverCurve();
-  let closestT = 0;
-  let closestZDistance = Number.POSITIVE_INFINITY;
-
-  for (let i = 0; i <= WEST_RIVER_SAMPLE_COUNT; i += 1) {
-    const t = i / WEST_RIVER_SAMPLE_COUNT;
-    const point = curve.getPoint(t);
-    const zDistance = Math.abs(z - point.z);
-    if (zDistance < closestZDistance) {
-      closestZDistance = zDistance;
-      closestT = t;
-    }
+  // Only the original south reach borders this forest.
+  let point = riverSamples[riverSamples.length - 1];
+  for (let i = riverSamples.length - 2; i >= 0; i--) {
+    const next = riverSamples[i];
+    if (Math.abs(next.z - z) > Math.abs(point.z - z)) break;
+    point = next;
   }
-
-  const riverPoint = curve.getPoint(closestT);
-  const westTreeLimit =
-    riverPoint.x - getWestRiverWidth(closestT) / 2 - WEST_RIVER_BANK_WIDTH - RIVER_TREE_CLEARANCE;
-  return x <= westTreeLimit;
+  return x <= point.x - point.radius - WEST_RIVER_BANK_WIDTH - RIVER_TREE_CLEARANCE;
 }
 
 function makeTreeSpecs() {

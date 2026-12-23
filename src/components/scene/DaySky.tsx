@@ -5,17 +5,30 @@ import { useMemo, useRef } from "react";
 import { BackSide, BufferGeometry, Color, Float32BufferAttribute, Group, IcosahedronGeometry } from "three";
 
 const gradient = `
-  varying float altitude;
+  varying vec3 skyRay;
   void main() {
-    altitude = normalize(position).y;
+    skyRay = mat3(modelMatrix) * position;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
   }`;
 const skyColor = `
-  varying float altitude;
+  varying vec3 skyRay;
   void main() {
-    float h = clamp(altitude, 0., 1.);
+    vec3 ray = normalize(skyRay);
+    float h = clamp(ray.y, 0., 1.);
     vec3 blue = mix(vec3(.55,.86,1.), vec3(.055,.43,1.), smoothstep(0.,.42,h));
-    gl_FragColor = vec4(mix(blue, vec3(.018,.20,.76), smoothstep(.32,1.,h)),1.);
+    vec3 day = mix(blue, vec3(.018,.20,.76), smoothstep(.32,1.,h));
+    // North is -Z and west is -X. Fix the sun to compass bearing 292.5°.
+    vec3 sun = normalize(vec3(-.92388, .083, -.38268));
+    float d = length(ray - sun);
+    float dusk = smoothstep(-.15, .85, dot(ray.xz, sun.xz)) * (1. - smoothstep(.02,.42,h));
+    vec3 horizon = mix(vec3(1.,.36,.095),vec3(.98,.18,.20),smoothstep(.01,.15,h));
+    horizon = mix(horizon,vec3(.28,.12,.44),smoothstep(.10,.33,h));
+    vec3 sky = mix(day, horizon, dusk);
+    sky = mix(sky, vec3(1.,.68,.24), .8 * exp(-6.5*d));
+    sky += vec3(.32,.18,.045) * exp(-22.*d);
+    float aa = max(.0008, fwidth(d));
+    sky = mix(sky, vec3(1.,.94,.63), 1. - smoothstep(.032-aa,.032+aa,d));
+    gl_FragColor = vec4(sky,1.);
     #include <colorspace_fragment>
   }`;
 
@@ -34,7 +47,7 @@ function cloudBank() {
   for (const [count, elevation, spread] of [[17, .09, .13], [11, .34, .22], [8, .68, .24], [5, 1.05, .25], [1, 1.48, 0]]) {
     for (let i = 0; i < count; i++) {
       const angle = (i + random() * .45) * Math.PI * 2 / count + elevation * 3;
-      const height = elevation + random() * spread;
+      const height = Math.max(.165, elevation + random() * spread);
       const radius = 128 * Math.cos(height);
       const scale = .62 + random() * .6;
       const sin = Math.sin(angle), cos = Math.cos(angle);
@@ -69,11 +82,12 @@ function cloudBank() {
 
 export default function DaySky() {
   const sky = useRef<Group>(null);
+  const drift = useRef<Group>(null);
   const clouds = useMemo(cloudBank, []);
   useFrame(({ camera }, delta) => {
     if (!sky.current) return;
     sky.current.position.copy(camera.position);
-    sky.current.rotation.y += Math.min(delta, .1) * .006;
+    if (drift.current) drift.current.rotation.y += Math.min(delta, .1) * .006;
   });
   return (
     <group ref={sky}>
@@ -81,9 +95,11 @@ export default function DaySky() {
         <sphereGeometry args={[170, 48, 32]} />
         <shaderMaterial side={BackSide} depthWrite={false} vertexShader={gradient} fragmentShader={skyColor} />
       </mesh>
+      <group ref={drift}>
       <mesh geometry={clouds} renderOrder={-99} raycast={() => null}>
         <meshBasicMaterial vertexColors depthWrite={false} toneMapped={false} />
       </mesh>
+      </group>
     </group>
   );
 }

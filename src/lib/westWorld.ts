@@ -63,7 +63,14 @@ export const COUNTRY_WEST_ROADBLOCK_WIDTH = 5.2;
 export const COUNTRY_WEST_ROADBLOCK_DEPTH = 0.7;
 const COUNTRY_WEST_ROADBLOCK_COLLISION_PADDING = 0.55;
 
+// The original reach retains its knot spacing and width phase under the bridge.
+const northernReach = [
+  [-555, -605], [-488, -577], [-420, -549], [-352, -521],
+  [-284, -493], [-220, -468], [-158, -447], [-108, -421],
+  [-82, -386], [-80, -347], [-77, -302], [-85, -258],
+] as const;
 export const WEST_RIVER_POINTS = [
+  ...northernReach,
   [-82, -209],
   [-79, -160],
   [-84, -112],
@@ -78,7 +85,7 @@ export const WEST_RIVER_POINTS = [
 export const WEST_RIVER_MIN_WIDTH = 9.5;
 export const WEST_RIVER_MAX_WIDTH = 12;
 export const WEST_RIVER_BANK_WIDTH = 2.4;
-export const WEST_RIVER_SAMPLE_COUNT = 96;
+export const WEST_RIVER_SAMPLE_COUNT = (WEST_RIVER_POINTS.length - 1) * 12;
 
 const RIVER_COLLISION_PADDING = 0.7;
 const WEST_RURAL_CORRIDOR_PADDING = 0.55;
@@ -134,7 +141,8 @@ export function getWestRiverCurve() {
 }
 
 export function getWestRiverWidth(t: number) {
-  const wave = 0.5 + 0.5 * Math.sin(t * Math.PI * 4.2 + 0.65);
+  const originalT = (t * (WEST_RIVER_POINTS.length - 1) - northernReach.length) / 8;
+  const wave = 0.5 + 0.5 * Math.sin(originalT * Math.PI * 4.2 + 0.65);
   return WEST_RIVER_MIN_WIDTH + (WEST_RIVER_MAX_WIDTH - WEST_RIVER_MIN_WIDTH) * wave;
 }
 
@@ -203,25 +211,28 @@ export function isInWestBridgeRailZone(x: number, z: number) {
   return side > WEST_BRIDGE_WALK_HALF_WIDTH && (side <= WEST_BRIDGE_WIDTH / 2 + 0.7 || x <= -70.5);
 }
 
-export function isInWestRiverChannel(x: number, z: number) {
-  if (isOnWestBridgeDeck(x, z)) return false;
+// Cache the same centreline samples used to draw the river, including its bend.
+const channel = getWestRiverCurve();
+export const riverSamples = Array.from({ length: WEST_RIVER_SAMPLE_COUNT + 1 }, (_, i) => {
+  const t = i / WEST_RIVER_SAMPLE_COUNT;
+  const { x, z } = channel.getPoint(t);
+  return { x, z, radius: getWestRiverWidth(t) / 2 };
+});
 
-  const curve = getWestRiverCurve();
-  let closestDistanceSq = Number.POSITIVE_INFINITY;
-  let closestT = 0;
-
-  for (let i = 0; i <= WEST_RIVER_SAMPLE_COUNT; i += 1) {
-    const t = i / WEST_RIVER_SAMPLE_COUNT;
-    const point = curve.getPoint(t);
-    const dx = x - point.x;
-    const dz = z - point.z;
-    const distanceSq = dx * dx + dz * dz;
-    if (distanceSq < closestDistanceSq) {
-      closestDistanceSq = distanceSq;
-      closestT = t;
-    }
+export function nearRiver(x: number, z: number, padding: number) {
+  for (let i = 1; i < riverSamples.length; i++) {
+    const a = riverSamples[i - 1], b = riverSamples[i];
+    const max = Math.max(a.radius, b.radius) + padding;
+    if (z < a.z - max || z > b.z + max ||
+        x < Math.min(a.x,b.x) - max || x > Math.max(a.x,b.x) + max) continue;
+    const dx = b.x - a.x, dz = b.z - a.z;
+    const t = Math.max(0, Math.min(1, ((x-a.x)*dx + (z-a.z)*dz) / (dx*dx + dz*dz)));
+    const radius = a.radius + (b.radius - a.radius) * t + padding;
+    if ((x-a.x-dx*t)**2 + (z-a.z-dz*t)**2 <= radius ** 2) return true;
   }
+  return false;
+}
 
-  const collisionRadius = getWestRiverWidth(closestT) / 2 + RIVER_COLLISION_PADDING;
-  return closestDistanceSq < collisionRadius * collisionRadius;
+export function isInWestRiverChannel(x: number, z: number) {
+  return !isOnWestBridgeDeck(x, z) && nearRiver(x, z, RIVER_COLLISION_PADDING);
 }
