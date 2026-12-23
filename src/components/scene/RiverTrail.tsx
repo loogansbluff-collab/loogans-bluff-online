@@ -14,39 +14,9 @@ function visiblePath(path: TrailPoint[], index: number): TrailPoint[] {
   const dir=index===1?-1:1, edge=bridgeJunction.z+dir*STREET_WIDTH/2;
   return [{x:bridgeJunction.x,z:edge},...path.filter(p=>dir*(p.z-edge)>.001)];
 }
-function gravel(trail: TrailPoint[], index: number) {
-  const pos: number[] = [], colors: number[] = [], indices: number[] = [];
-  const color = new Color();
-  const bands = [-1,-0.84,-0.57,0,0.57,0.84,1];
-  const tones = ["#746346","#ab895b","#cfac79","#c6a16e","#cfac79","#ab895b","#746346"];
-  trail.forEach((p,i) => {
-    const a = trail[Math.max(0,i-1)], b = trail[Math.min(i+1,trail.length-1)];
-    const dx = b.x-a.x, dz = b.z-a.z;
-    const scale = trailWidth/2 / Math.hypot(dx,dz);
-    bands.forEach((band,j) => {
-      const seam = index===1||index===2 ? Math.min(1,Math.max(0,(Math.abs(p.z-bridgeJunction.z)-STREET_WIDTH/2-.5)/2)) : 1;
-      const u = band * scale * (1 + (i ? seam*.034*Math.sin(i*1.27+j) : 0));
-      pos.push(p.x-dz*u,0.04,p.z+dx*u);
-      color.set(tones[j]).multiplyScalar(1+.055*Math.cos(i*2.47+j));
-      colors.push(color.r,color.g,color.b);
-      if (i && j) {
-        const d=i*bands.length+j, c=d-1, b0=d-bands.length, a0=b0-1;
-        // The strip faces upward: previous across-band edge crossed with the next path segment.
-        indices.push(a0,b0,c,b0,d,c);
-      }
-    });
-  });
-  const geo = new BufferGeometry();
-  geo.setAttribute("position", new Float32BufferAttribute(pos,3));
-  geo.setAttribute("color", new Float32BufferAttribute(colors,3));
-  geo.setIndex(indices);
-  geo.computeVertexNormals();
-  return geo;
-}
-
-// Build both southern gravel routes as one surface. A softly rounded distance
+// Build each pair of connected gravel routes as one surface. A softly rounded distance
 // union eliminates their internal edges rather than stacking two ribbons.
-function joinedGravel(main: TrailPoint[], connector: TrailPoint[]) {
+function joinedGravel(main: TrailPoint[], connector: TrailPoint[], clip: (x:number,z:number)=>number) {
   const radius=trailWidth/2, step=.24, blend=.56, padding=radius+blend+step*2;
   const grid=new Map<string,{x:number;z:number;dist:[number,number]}>();
   const key=(x:number,z:number)=>x+","+z;
@@ -79,7 +49,7 @@ function joinedGravel(main: TrailPoint[], connector: TrailPoint[]) {
     const rough=.025*Math.sin(worldX*1.9+worldZ*.8)+.015*Math.sin(worldZ*3.1-worldX*.7);
     const shade=Math.min(a,b)-h*h*blend*.25-radius+rough;
     // Keep the same flat road and town entrances, with no gravel on asphalt.
-    const sdf=Math.max(shade,main[0].z-worldZ,worldX-connector[0].x,worldZ-main[main.length-1].z);
+    const sdf=Math.max(shade,clip(worldX,worldZ));
     const result={x:worldX,z:worldZ,sdf,shade};
     samples.set(id,result);return result;
   };
@@ -172,12 +142,20 @@ function Timber({at,size,color}:{at:Triple;size:Triple;color:string}) {
 
 export default function RiverTrail() {
   const paths = useMemo(() => [
-    ...trailPaths.slice(0,2).map((path,i)=>gravel(visiblePath(path,i),i)),
-    joinedGravel(visiblePath(trailPaths[2],2),trailPaths[3]),
+    joinedGravel(trailPaths[0],visiblePath(trailPaths[1],1),(x,z)=>Math.max(
+      x-trailPaths[0][0].x,
+      z-(bridgeJunction.z-STREET_WIDTH/2),
+      trailPaths[0][trailPaths[0].length-1].z-z,
+    )),
+    joinedGravel(visiblePath(trailPaths[2],2),trailPaths[3],(x,z)=>Math.max(
+      bridgeJunction.z+STREET_WIDTH/2-z,
+      x-trailPaths[3][0].x,
+      z-trailPaths[2][trailPaths[2].length-1].z,
+    )),
   ],[]);
   const aprons = useMemo(()=>[-1,1].flatMap(side=>[transition(side,false),transition(side,true)]),[]);
   return <group>
-    {paths.map((path,i)=><mesh key={i} geometry={path} position={[0,i*.001,0]}>
+    {paths.map((path,i)=><mesh key={i} geometry={path} position={[0,i*.002,0]}>
       <meshStandardMaterial vertexColors roughness={1} side={DoubleSide} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1}/>
     </mesh>)}
     {aprons.map((geo,i)=><mesh key={i} geometry={geo}><meshStandardMaterial vertexColors side={DoubleSide} roughness={1}/></mesh>)}
