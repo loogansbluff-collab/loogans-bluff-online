@@ -148,20 +148,32 @@ export default function DaySky() {
   const sky = useRef<Group>(null);
   const drift = useRef<Group>(null);
   const stormMaterial = useRef<ShaderMaterial>(null);
+  const daylightCloudMaterial = useRef<ShaderMaterial>(null);
+  const forestBlend = useRef(0);
   const uniforms = useMemo(() => ({uTime:{value:0},uForest:{value:0}}),[]);
   const cloudUniforms=useMemo(()=>({uForest:{value:0},uTime:{value:0}}),[]);
   const clouds = useMemo(cloudBank, []);
   useFrame(({ camera, clock }, delta) => {
     if (!sky.current) return;
     sky.current.position.copy(camera.position);
-    if (stormMaterial.current) {
-      stormMaterial.current.uniforms.uTime.value=clock.elapsedTime;
-      const wanted=useGameStore.getState().mode==="street"?forestWeather(camera.position.x,camera.position.z):0;
-      uniforms.uForest.value+=(wanted-uniforms.uForest.value)*Math.min(1,delta*3);
-      cloudUniforms.uForest.value=uniforms.uForest.value;
-      cloudUniforms.uTime.value=clock.elapsedTime;
+    // R3F copies uniform objects into ShaderMaterial. Always update the
+    // actual material uniforms, not the initial React prop objects.
+    const weather=useGameStore.getState().mode==="street"
+      ? forestWeather(camera.position.x,camera.position.z) : 0;
+    // Let the overcast settle ahead of the heaviest rainfall.
+    const wanted=Math.min(1,weather*2);
+    forestBlend.current+=(wanted-forestBlend.current)*Math.min(1,delta*3);
+    const blend=forestBlend.current;
+    for (const material of [stormMaterial.current,daylightCloudMaterial.current]) {
+      if (!material) continue;
+      material.uniforms.uTime.value=clock.elapsedTime;
+      material.uniforms.uForest.value=blend;
     }
-    if (drift.current) drift.current.rotation.y += Math.min(delta, .1) * .006;
+    if (drift.current) {
+      // At full overcast, only the continuous storm-cloud dome remains.
+      drift.current.visible=blend<.985;
+      drift.current.rotation.y += Math.min(delta, .1) * .006;
+    }
   });
   return (
     <group ref={sky}>
@@ -171,7 +183,7 @@ export default function DaySky() {
       </mesh>
       <group ref={drift}>
       <mesh geometry={clouds} renderOrder={-99} raycast={() => null}>
-        <shaderMaterial vertexColors depthWrite={false} toneMapped={false} uniforms={cloudUniforms}
+        <shaderMaterial ref={daylightCloudMaterial} vertexColors depthWrite={false} toneMapped={false} uniforms={cloudUniforms}
           vertexShader={`varying vec3 vTint; varying vec3 vRay; void main(){vTint=color;vRay=mat3(modelMatrix)*position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`}
           fragmentShader={`uniform float uForest; uniform float uTime; varying vec3 vTint; varying vec3 vRay; ${mountainClouds}
           void main(){vec3 r=normalize(vRay);float s=smoothstep(.30,.88,r.z)*(1.-smoothstep(.45,.75,r.y));vec3 cloud=mix(vTint,vTint*vec3(.32,.37,.47),s);
