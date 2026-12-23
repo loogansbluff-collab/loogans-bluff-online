@@ -25,7 +25,7 @@ const SIGN_HEIGHT = 5.95;
 const SIGN_BOARD_HEIGHT = 2.25;
 const SIGN_BOARD_WIDTH = 8.4;
 
-function resortSign() {
+function resortSign(leaving = false) {
   const canvas = document.createElement("canvas");
   canvas.width = 2016;
   canvas.height = 540;
@@ -37,16 +37,28 @@ function resortSign() {
   ctx.strokeRect(18, 18, 1980, 504);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillStyle = "#fff3d6";
-  ctx.font = "bold 164px Georgia, serif";
-  ctx.fillText("BUTTINSKI'S", 1008, 128, 1890);
-  ctx.fillStyle = "#f3c675";
-  ctx.font = "bold 106px sans-serif";
-  ctx.fillText("GOLF & CASINO RESORT", 1008, 270, 1890);
-  ctx.fillStyle = "#fff3d6";
-  ctx.font = "bold 76px sans-serif";
-  ctx.fillText("Where the greens take your balls", 1008, 383, 1890);
-  ctx.fillText("and the casino takes your money.", 1008, 466, 1890);
+  if (leaving) {
+    ctx.fillStyle = "#f3c675";
+    ctx.font = "bold 106px sans-serif";
+    ctx.fillText("THANKS FOR VISITING", 1008, 104, 1890);
+    ctx.fillStyle = "#fff3d6";
+    ctx.font = "bold 164px Georgia, serif";
+    ctx.fillText("BUTTINSKI'S", 1008, 254, 1890);
+    ctx.font = "italic bold 86px Georgia, serif";
+    ctx.fillText("We'll clean up your mess", 1008, 385, 1890);
+    ctx.fillText("and send you the bill.", 1008, 466, 1890);
+  } else {
+    ctx.fillStyle = "#fff3d6";
+    ctx.font = "bold 164px Georgia, serif";
+    ctx.fillText("BUTTINSKI'S", 1008, 128, 1890);
+    ctx.fillStyle = "#f3c675";
+    ctx.font = "bold 106px sans-serif";
+    ctx.fillText("GOLF & CASINO RESORT", 1008, 270, 1890);
+    ctx.fillStyle = "#fff3d6";
+    ctx.font = "bold 76px sans-serif";
+    ctx.fillText("Where the greens take your balls", 1008, 383, 1890);
+    ctx.fillText("and the casino takes your money.", 1008, 466, 1890);
+  }
   const map = new CanvasTexture(canvas);
   map.colorSpace = SRGBColorSpace;
   map.anisotropy = 4;
@@ -63,7 +75,11 @@ export default function EastLakeBridge() {
   const [hovered, setHovered] = useState(false);
   useCursor(aerial && hovered);
   const sign = useMemo(resortSign, []);
-  useEffect(() => () => sign.dispose(), [sign]);
+  const farewell = useMemo(() => resortSign(true), []);
+  useEffect(() => () => {
+    sign.dispose();
+    farewell.dispose();
+  }, [sign, farewell]);
   const span = EAST_BRIDGE_EAST_X - EAST_BRIDGE_WEST_X;
   const segmentDx = span / SEGMENTS;
   const pathLength = EAST_BRIDGE_WEST_X - EAST_BRIDGE_PATH_WEST_X;
@@ -165,7 +181,7 @@ export default function EastLakeBridge() {
             rotation={[0, side * Math.PI / 2, 0]}
           >
             <planeGeometry args={[SIGN_BOARD_WIDTH, SIGN_BOARD_HEIGHT]} />
-            <meshBasicMaterial map={sign} toneMapped={false} />
+            <meshBasicMaterial map={side > 0 ? farewell : sign} toneMapped={false} />
           </mesh>
         ))}
       </group>
