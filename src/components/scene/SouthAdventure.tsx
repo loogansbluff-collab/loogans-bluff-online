@@ -126,6 +126,48 @@ function MountainWarning(){
   </group>;
 }
 
+// Temporary trail closure. Keep all its lettering on one texture so the
+// sign stays stable in motion, including when viewed through the rain.
+function washoutSignTexture(){
+  const canvas=document.createElement("canvas");canvas.width=1100;canvas.height=620;
+  const ctx=canvas.getContext("2d")!;
+  ctx.fillStyle="#e99b36";ctx.fillRect(0,0,1100,620);
+  ctx.fillStyle="#2a2622";ctx.fillRect(24,24,1052,572);
+  for(let x=-80;x<1100;x+=135){
+    ctx.fillStyle="#e99b36";
+    ctx.beginPath();ctx.moveTo(x,24);ctx.lineTo(x+75,24);ctx.lineTo(x+120,76);ctx.lineTo(x+45,76);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(x,544);ctx.lineTo(x+75,544);ctx.lineTo(x+120,596);ctx.lineTo(x+45,596);ctx.closePath();ctx.fill();
+  }
+  ctx.fillStyle="#962c26";ctx.fillRect(48,92,1004,128);
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  function line(text:string,y:number,size:number,color:string,bold=false){
+    ctx.font=(bold?"bold ":"")+size+"px Arial, sans-serif";
+    ctx.fillStyle=color;ctx.fillText(text,550,y,978);
+  }
+  line("WARNING",156,86,"#fff2d5",true);
+  line("The storm washed out the pathway.",291,57,"#fff0d3");
+  line("And the last player.",367,69,"#ffd784",true);
+  line("CHECK BACK SOON.",474,64,"#fff0d3",true);
+  const texture=new CanvasTexture(canvas);texture.colorSpace=SRGBColorSpace;texture.anisotropy=4;
+  return texture;
+}
+function WashoutRoadblock(){
+  const p=routeAtZ(ADVENTURE_END_Z-.48);
+  const face=useMemo(washoutSignTexture,[]);
+  useEffect(()=>()=>face.dispose(),[face]);
+  return <group position={[p.x,p.y,p.z]} rotation={[0,Math.atan2(-p.nz,p.nx),0]}>
+    {[-1.02,1.02].map(x=><group key={x}>
+      <mesh position={[x,.66,0]}><boxGeometry args={[.12,1.32,.14]}/><meshStandardMaterial color="#b17435" roughness={.92}/></mesh>
+      <mesh position={[x,.10,0]}><boxGeometry args={[.42,.16,.75]}/><meshStandardMaterial color="#51483a" roughness={.98}/></mesh>
+    </group>)}
+    <mesh position={[0,1.31,0]}><boxGeometry args={[2.55,1.435,.14]}/><meshStandardMaterial color="#e99b36" roughness={.94}/></mesh>
+    <mesh position={[0,1.31,.092]}>
+      <planeGeometry args={[2.55,1.435]}/>
+      <meshStandardMaterial map={face} emissiveMap={face} emissive="#ffffff" emissiveIntensity={.16} roughness={.94} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-2}/>
+    </mesh>
+  </group>;
+}
+
 const WATER_VERTEX=`
 varying vec3 world;
 void main(){
@@ -289,5 +331,6 @@ export default function SouthAdventure(){
     <group position={[end.x,end.y+.33,end.z]} rotation={[0,Math.atan2(end.nx,end.nz),Math.PI/2]}>
       <mesh><cylinderGeometry args={[.31,.37,3.8,9]}/><meshStandardMaterial color="#51483a" roughness={1}/></mesh>
     </group>
+    <WashoutRoadblock/>
   </group>;
 }
