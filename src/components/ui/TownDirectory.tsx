@@ -114,7 +114,7 @@ export default function TownDirectory() {
                     <button
                       key={building.id}
                       type="button"
-                      onClick={() => enterStreetInFront(building.id)}
+                      onClick={(event) => enterStreetInFront(building.id, "directory", event.nativeEvent)}
                       className="block w-full rounded px-2 py-2 text-left hover:bg-white/10"
                     >
                       <div className="text-xs font-medium">{directoryName}</div>
@@ -132,7 +132,7 @@ export default function TownDirectory() {
                   <button
                     key={lot.id}
                     type="button"
-                    onClick={() => enterStreetInFront(lot.id)}
+                    onClick={(event) => enterStreetInFront(lot.id, "directory", event.nativeEvent)}
                     className="block w-full rounded px-2 py-2 text-left hover:bg-white/10"
                   >
                     <div className="flex items-center gap-2 text-xs font-medium">

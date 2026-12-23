@@ -3,7 +3,7 @@
 import { useThree } from "@react-three/fiber";
 import { useEffect } from "react";
 import { Euler, MathUtils } from "three";
-import { requestGameMouseLock } from "@/lib/gameMouseLock";
+import { captureEntryMouse } from "@/lib/gameMouseLock";
 import { useGameStore } from "@/state/gameStore";
 
 export default function GameMouseLook() {
@@ -19,8 +19,7 @@ export default function GameMouseLook() {
       camera.quaternion.setFromEuler(euler);
     };
     const onClick = (event: MouseEvent) => {
-      if (event.button !== 0 || window.matchMedia("(pointer: coarse)").matches) return;
-      if (useGameStore.getState().mode !== "aerial") requestGameMouseLock();
+      if (useGameStore.getState().mode !== "aerial") captureEntryMouse(event);
     };
     document.addEventListener("mousemove", onMove);
     gl.domElement.addEventListener("click", onClick);

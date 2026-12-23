@@ -1,5 +1,6 @@
 "use client";
 
+import { captureEntryMouse } from "@/lib/gameMouseLock";
 import { bluffTunes, townData, tunesFront } from "@/data/town";
 import { isSouthTreeLotId } from "@/lib/southDecor";
 import { useGameStore } from "@/state/gameStore";
@@ -24,7 +25,7 @@ function rowFacesNorth(z: number) {
   return Math.abs(rowIndex) % 2 === 1;
 }
 
-export function enterStreetInFront(propertyId: string, source: "directory" | "exit" = "directory") {
+export function enterStreetInFront(propertyId: string, source: "directory" | "exit" = "directory", event?: MouseEvent) {
   if (isSouthTreeLotId(propertyId)) return false;
 
   const building = townData.buildings.find((item) => item.id === propertyId);
@@ -64,6 +65,7 @@ export function enterStreetInFront(propertyId: string, source: "directory" | "ex
   state.setSelectedId(null);
   state.setStreetEntry(entry);
   state.setStreetEntryYaw(tunes ? -Math.PI / 2 : faceNorth ? Math.PI : 0);
+  if (event) captureEntryMouse(event);
   state.setMode("street");
   return true;
 }

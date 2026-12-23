@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { requestGameMouseLock } from "@/lib/gameMouseLock";
+import { captureEntryMouse } from "@/lib/gameMouseLock";
 import { useGameStore } from "@/state/gameStore";
 
 export default function TopHud() {
@@ -54,8 +54,8 @@ export default function TopHud() {
           type="button"
           onClick={(event) => {
             event.currentTarget.blur();
+            captureEntryMouse(event.nativeEvent);
             setMode("street");
-            if (!mobileTouchOnly) requestGameMouseLock();
           }}
           className="pointer-events-auto rounded bg-slate-900/90 px-3 py-2 text-xs font-semibold text-white shadow-lg sm:px-4 sm:text-sm"
         >

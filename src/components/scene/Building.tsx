@@ -109,7 +109,7 @@ export default function Building({ building }: { building: BuildingData }) {
     if (!start.current) return;
     const distance = Math.hypot(event.clientX - start.current[0], event.clientY - start.current[1]);
     start.current = null;
-    if (distance <= 5 && mode === "aerial") enterStreetInFront(building.id);
+    if (distance <= 5 && mode === "aerial") enterStreetInFront(building.id, "directory", event.nativeEvent);
   };
 
   if (building.id === bluffTunes.id) return (

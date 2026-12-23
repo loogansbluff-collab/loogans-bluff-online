@@ -24,7 +24,7 @@ export default function Lot({ lot }: { lot: LotData }) {
     if (!start.current) return;
     const distance = Math.hypot(event.clientX - start.current[0], event.clientY - start.current[1]);
     start.current = null;
-    if (distance <= 5 && mode === "aerial") enterStreetInFront(lot.id);
+    if (distance <= 5 && mode === "aerial") enterStreetInFront(lot.id, "directory", event.nativeEvent);
   };
 
   return (

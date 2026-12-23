@@ -172,7 +172,8 @@ export default function StreetControls() {
         return;
       }
       if (MOVE_KEYS.has(event.code)) {
-        if (resumeMouse && event.isTrusted && !event.repeat)
+        if (!document.pointerLockElement && event.isTrusted && !event.repeat &&
+            (resumeMouse || window.matchMedia("(any-pointer: fine)").matches))
           requestGameMouseLock();
         // A key held across an interior exit must be released before it moves us again.
         if (!event.repeat) pressedKeys.current.add(event.code);

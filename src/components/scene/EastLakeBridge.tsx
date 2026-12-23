@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useCursor } from "@react-three/drei";
+import { captureEntryMouse } from "@/lib/gameMouseLock";
 import { townData } from "@/data/town";
 import { useGameStore } from "@/state/gameStore";
 import { CanvasTexture, SRGBColorSpace } from "three";
@@ -150,6 +151,7 @@ export default function EastLakeBridge() {
               event.stopPropagation();
               if (event.button !== 0 || event.delta > 5) return;
               setHovered(false);
+              captureEntryMouse(event.nativeEvent);
               useGameStore.setState({
                 selectedId: null,
                 streetEntry: [EAST_BRIDGE_PATH_WEST_X + 1, townData.streetSpawn[1], EAST_BRIDGE_Z],
