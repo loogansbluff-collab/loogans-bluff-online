@@ -57,7 +57,7 @@ export function stopPostBlocked(x: number, z: number, radius: number) {
 export type Edge = {
   alongX: boolean; start: number; end: number; edge: number; side: number; sidewalk: boolean;
 };
-type Block = [number, number, number, number, number, number, string];
+type Block = [number, number, number, number, number, number, string, number?];
 
 export function streetBlocks(edges: Edge[]) {
   const blocks: Block[] = [];
@@ -101,9 +101,11 @@ export function streetBlocks(edges: Edge[]) {
         blocks.push([alongX ? at : curb, h/2, alongX ? curb : at,
           alongX ? length - 0.012 : curbWidth, h, alongX ? curbWidth : length - 0.012, "#d3cfc2"]);
         if (e.sidewalk) {
-          const slab = lowered ? 0.048 : sidewalkHeight;
-          blocks.push([at, slab/2, edge + side * sidewalkCentre, length - 0.018, slab, sidewalkWidth,
-            n % 2 ? "#bcbab1" : "#c2bfb5"]);
+          // Lower only the kerb side of a ramp. The building edge stays flush.
+          const drop = lowered ? sidewalkHeight - h : 0;
+          blocks.push([at, (sidewalkHeight - drop)/2, edge + side * sidewalkCentre,
+            length - 0.018, sidewalkHeight, sidewalkWidth,
+            n % 2 ? "#bcbab1" : "#c2bfb5", side * drop]);
         }
       }
     }

@@ -46,10 +46,12 @@ export default function StreetFurniture({ edges }: { edges: Edge[] }) {
   useLayoutEffect(() => {
     const obj = new Object3D();
     const color = new Color();
-    blocks.forEach(([x, y, z, w, h, d, tint], i) => {
+    blocks.forEach(([x, y, z, w, h, d, tint, rise = 0], i) => {
       obj.position.set(x, y, z);
       obj.scale.set(w, h, d);
       obj.updateMatrix();
+      // The unit box spans local z = -0.5 to 0.5.
+      obj.matrix.elements[9] = rise;
       concrete.current!.setMatrixAt(i, obj.matrix);
       concrete.current!.setColorAt(i, color.set(tint));
     });
