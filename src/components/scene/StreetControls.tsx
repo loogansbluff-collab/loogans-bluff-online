@@ -1,5 +1,6 @@
 "use client";
 
+import { inResortPlanting } from "@/lib/resort";
 import { StreetJump, binAt } from "@/lib/streetJump";
 import { enterInterior } from "@/lib/enterInterior";
 import { tryAutomaticEntry } from "@/lib/automaticDoors";
@@ -41,6 +42,7 @@ function clamp(value: number, min: number, max: number) {
 }
 
 function isBlocked(x: number, z: number) {
+  if (inResortPlanting(x,z)) return true;
   if (isInEastBridgeRailZone(x, z)) return true;
   if (isInEastLake(x, z)) return true;
   if (isInCountryWestRoadblock(x, z)) return true;
