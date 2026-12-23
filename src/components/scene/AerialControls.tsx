@@ -9,7 +9,7 @@ import { EAST_AERIAL_MAX_X, WEST_AERIAL_MIN_X } from "@/lib/westWorld";
 import { useGameStore } from "@/state/gameStore";
 
 const LANDING_TARGET: [number, number, number] = [0, 0, 32];
-const NORTH_TARGET_Z = -197;
+const NORTH_TARGET_Z = -355;
 const SOUTH_TARGET_Z = 32;
 const CAMERA_HEIGHT = 14;
 const CAMERA_SOUTH_OFFSET = 38;

@@ -82,7 +82,7 @@ export default function DaySky() {
         <shaderMaterial side={BackSide} depthWrite={false} vertexShader={gradient} fragmentShader={skyColor} />
       </mesh>
       <mesh geometry={clouds} renderOrder={-99} raycast={() => null}>
-        <meshBasicMaterial vertexColors toneMapped={false} />
+        <meshBasicMaterial vertexColors depthWrite={false} toneMapped={false} />
       </mesh>
     </group>
   );

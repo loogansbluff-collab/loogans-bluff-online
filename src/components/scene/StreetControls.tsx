@@ -1,5 +1,6 @@
 "use client";
 
+import { golfHeight, golfBlocked } from "@/lib/golf";
 import { inResortPlanting } from "@/lib/resort";
 import { StreetJump, binAt } from "@/lib/streetJump";
 import { enterInterior } from "@/lib/enterInterior";
@@ -18,7 +19,8 @@ import {
 } from "@/lib/eastLake";
 import {
   EAST_WALK_MAX_X,
-  NORTH_SOUTH_WALK_LIMIT,
+  NORTH_WALK_MIN_Z,
+  SOUTH_WALK_MAX_Z,
   WEST_WALK_MIN_X,
   isInCountryWestHouse,
   isInCountryWestRoadblock,
@@ -42,7 +44,7 @@ function clamp(value: number, min: number, max: number) {
 }
 
 function isBlocked(x: number, z: number) {
-  if (inResortPlanting(x,z)) return true;
+  if (inResortPlanting(x,z) || golfBlocked(x,z)) return true;
   if (isInEastBridgeRailZone(x, z)) return true;
   if (isInEastLake(x, z)) return true;
   if (isInCountryWestRoadblock(x, z)) return true;
@@ -128,7 +130,7 @@ export default function StreetControls() {
     if (camera instanceof PerspectiveCamera) {
       camera.fov = 70;
       camera.near = 0.1;
-      camera.far = 200;
+      camera.far = 760;
       camera.updateProjectionMatrix();
     }
 
@@ -379,8 +381,8 @@ export default function StreetControls() {
 
         const proposedZ = clamp(
           camera.position.z + movement.current.z,
-          -NORTH_SOUTH_WALK_LIMIT,
-          NORTH_SOUTH_WALK_LIMIT,
+          NORTH_WALK_MIN_Z,
+          SOUTH_WALK_MAX_Z,
         );
         if (
           !jump.blocks(camera.position.x, proposedZ) &&
@@ -403,12 +405,13 @@ export default function StreetControls() {
     );
     camera.position.z = clamp(
       camera.position.z,
-      -NORTH_SOUTH_WALK_LIMIT,
-      NORTH_SOUTH_WALK_LIMIT,
+      NORTH_WALK_MIN_Z,
+      SOUTH_WALK_MAX_Z,
     );
     camera.position.y =
       townData.streetSpawn[1] +
       jump.height +
+      golfHeight(camera.position.x,camera.position.z) +
       getEastBridgeDeckHeight(camera.position.x, camera.position.z);
 
     setPlayerPosition([

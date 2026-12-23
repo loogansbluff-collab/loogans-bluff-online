@@ -5,8 +5,8 @@ import { EAST_BRIDGE_Z } from "./eastLake";
 // Planning envelopes only, without fences or invisible travel restrictions.
 // Both include their access roads. Leave the junction clear between them.
 export const resortPlots = {
-  golf: { minX: 165, maxX: 196, minZ: -194, maxZ: -74 },
-  casino: { minX: 161, maxX: 196, minZ: -60, maxZ: -25 },
+  golf: { minX: 165, maxX: 390, minZ: -345, maxZ: -74 },
+  casino: { minX: 161, maxX: 335, minZ: -60, maxZ: 58 },
 } as const;
 
 export const junctionX = 167.5;
@@ -16,7 +16,7 @@ export const islandX = junctionX + 6;
 export const islandRadius = [2.25, 6.2] as const;
 export const trees = [
   golfEnd + 4,
-  golfEnd + 13,
+  golfEnd + 16,
   golfEnd + 22,
   casinoEnd - 12,
   casinoEnd - 4,

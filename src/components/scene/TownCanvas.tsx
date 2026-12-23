@@ -10,6 +10,7 @@ import DaySky from "@/components/scene/DaySky";
 import Ground from "@/components/scene/Ground";
 import WestWorld from "@/components/scene/WestWorld";
 import EastLake from "@/components/scene/EastLake";
+import GolfCourse from "./GolfCourse";
 import ResortEntrance from "./ResortEntrance";
 import EastLakeBridge from "@/components/scene/EastLakeBridge";
 import Building from "@/components/scene/Building";
@@ -59,6 +60,7 @@ function TownScene() {
       <EastLake />
       <EastLakeBridge />
       <ResortEntrance />
+      <GolfCourse />
       <Roads />
       <MainStreetProps />
       <BluffDisposal />
