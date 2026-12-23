@@ -1,4 +1,5 @@
 "use client";
+import { warnings } from "@/lib/resortPaths";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
@@ -281,6 +282,15 @@ function landscape() {
       tree(405 + row * 8 + rand() * 5, z, 10 + rand() * 11 + row * 4, true);
   }
   groves.forEach(([x, z]) => tree(x, z, 5 + rand() * 5));
+  // Keep the first line of trees outside the free-roaming grounds.
+  for (let x = 164; x < 402; x += 4) {
+    tree(x, -351 - rand() * 3, 7 + rand() * 6);
+    if (x > 179) tree(x, -75 + rand() * 2, 5 + rand() * 4);
+  }
+  for (let z = -348; z < -78; z += 4) {
+    tree(396 + rand() * 3, z, 7 + rand() * 5);
+    if (z < -110) tree(163 - rand() * 2, z, 6 + rand() * 5);
+  }
   for (const { tx, tz, x, z, n } of holes) {
     const y = golfHeight(x, z) + 0.03;
     pole.push([x, y + 1.68, z, 0.047, 3.36, 0.047, "#ffffff"]);
@@ -573,6 +583,24 @@ export default function GolfCourse() {
         <Batch key={k} kind={k} list={parts[k]} />
       ))}
       <Pins />
+      {warnings.map(([x, z, yaw, title, line], i) => (
+        <group
+          key={title}
+          position={[x, golfHeight(x, z), z]}
+          rotation={[0, yaw, 0]}
+        >
+          <mesh position={[0, 0.69, 0]}>
+            <boxGeometry args={[0.14, 1.4, 0.14]} />
+            <meshStandardMaterial color="#85532d" />
+          </mesh>
+          <Board
+            at={[0, 1.58, 0]}
+            w={i < 2 ? 2.7 : 4}
+            h={i < 2 ? 0.92 : 1.3}
+            lines={[title, line]}
+          />
+        </group>
+      ))}
       <Board
         at={[195.5, 4.7, -97.61]}
         w={11.5}

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef } from "react";
+import {forecourtWidth} from "@/lib/resortPaths";
 import { useFrame } from "@react-three/fiber";
 import { CanvasTexture, SRGBColorSpace, Group } from "three";
 import { casinoX, front } from "@/lib/casino";
@@ -95,7 +96,7 @@ export default function Casino() {
     <>
       {block(167.5, 0.035, -40, 6, 0.04, 6, "#5a4030")}
       {block(181.75, 0.035, -40, 22.5, 0.04, 6, "#5a4030")}
-      {block(190, 0.035, -33.5, 6, 0.04, 7, "#5a4030")}
+      {block(190, 0.035, -33.5, forecourtWidth, 0.04, 7, "#5a4030")}
       <group
         position={[casinoX, 0, front]}
         rotation={[0, Math.PI, 0]}
@@ -104,7 +105,7 @@ export default function Casino() {
           e.stopPropagation();
           captureEntryMouse(e.nativeEvent);
           useGameStore.setState({
-            streetEntry: [casinoX, townData.streetSpawn[1], front - 15],
+            streetEntry: [casinoX, townData.streetSpawn[1], front - 12],
             streetEntryYaw: Math.PI,
             selectedId: null,
             mode: "street",

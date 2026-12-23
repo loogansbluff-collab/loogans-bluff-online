@@ -1,5 +1,6 @@
 "use client";
 
+import {offResortPath} from "@/lib/resortPaths";
 import {casinoBlocked,atCasinoDoor,front} from "@/lib/casino";
 import { golfHeight, golfBlocked } from "@/lib/golf";
 import { inResortPlanting } from "@/lib/resort";
@@ -45,7 +46,7 @@ function clamp(value: number, min: number, max: number) {
 }
 
 function isBlocked(x: number, z: number) {
-  if(casinoBlocked(x,z)) return true;
+  if (offResortPath(x,z) || casinoBlocked(x,z)) return true;
   if (inResortPlanting(x,z) || golfBlocked(x,z)) return true;
   if (isInEastBridgeRailZone(x, z)) return true;
   if (isInEastLake(x, z)) return true;
