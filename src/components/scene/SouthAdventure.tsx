@@ -87,6 +87,22 @@ function Wayfinding({z,title,sub}:{z:number;title:string;sub:string}){
   </group>;
 }
 
+function MountainWarning(){
+  const p=routeAtZ(SKY_END_Z+9),r=p.width+1.56,angle=Math.atan2(-p.nz,p.nx);
+  return <group position={[p.x-p.nx*r,p.y,p.z-p.nz*r]} rotation={[0,angle,0]}>
+    {[-1.06,1.06].map(x=><mesh key={x} position={[x,1.15,0]}><boxGeometry args={[.15,2.60,.15]}/><meshStandardMaterial color="#5b4632" roughness={.96}/></mesh>)}
+    <mesh position={[0,1.80,0]}><boxGeometry args={[2.75,1.90,.16]}/><meshStandardMaterial color="#c99450" roughness={.92}/></mesh>
+    <mesh position={[0,1.80,.087]}><boxGeometry args={[2.61,1.76,.025]}/><meshStandardMaterial color="#2c2926" roughness={.94}/></mesh>
+    <mesh position={[0,2.47,.11]}><boxGeometry args={[2.49,.35,.018]}/><meshStandardMaterial color="#962c26" roughness={.88}/></mesh>
+    <Text position={[0,2.47,.127]} fontSize={.245} color="#fff2d5" textAlign="center">WARNING</Text>
+    <Text position={[0,2.11,.112]} fontSize={.145} color="#fff0d3" textAlign="center">You are now entering</Text>
+    <Text position={[0,1.85,.112]} fontSize={.207} maxWidth={2.48} color="#ffd784" textAlign="center">{"Deadman's Mountain"}</Text>
+    <mesh position={[0,1.63,.111]}><boxGeometry args={[2.30,.014,.009]}/><meshStandardMaterial color="#c99450"/></mesh>
+    <Text position={[0,1.44,.112]} fontSize={.13} lineHeight={1.15} maxWidth={2.47} color="#fff0d3" textAlign="center">{"Seriously, you might not\nmake it out alive."}</Text>
+    <Text position={[0,1.12,.112]} fontSize={.166} color="#ffc77d" textAlign="center">Enter at own risk.</Text>
+  </group>;
+}
+
 const WATER_VERTEX=`
 varying vec3 world;
 void main(){
@@ -242,7 +258,7 @@ export default function SouthAdventure(){
     <Blocks blocks={parts.caps} color="#747a7d"/>
     {skywalkBenches.map((seat,i)=><Bench key={i} seat={seat}/>)}
     <Wayfinding z={SKY_START_Z+5} title="SOUTH LAKE SKYWALK" sub="Five scenic lookouts"/>
-    <Wayfinding z={SKY_END_Z+9} title="MOUNTAIN TRAIL" sub="Beyond this point, things get a little weird."/>
+    <MountainWarning/>
     <TreeScenery trees={trees}/>
     <DistantShips/>
     {/* A fallen trunk closes the unfinished mountain route without a sharp

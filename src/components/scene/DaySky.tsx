@@ -12,6 +12,36 @@ const gradient = `
     skyRay = mat3(modelMatrix) * position;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
   }`;
+const mountainClouds = `
+  float mountainHash(vec2 p){return fract(sin(dot(p,vec2(137.4,271.9)))*43758.5453);}
+  float mountainNoise(vec2 p){
+    vec2 i=floor(p), f=fract(p);f=f*f*(3.-2.*f);
+    return mix(mix(mountainHash(i),mountainHash(i+vec2(1.,0.)),f.x),
+      mix(mountainHash(i+vec2(0.,1.)),mountainHash(i+vec2(1.,1.)),f.x),f.y);
+  }
+  float mountainFbm(vec2 p){
+    float v=0.,a=.54;
+    for(int i=0;i<5;i++){v+=a*mountainNoise(p);p=p*2.04+vec2(4.7,1.9);a*=.48;}
+    return v;
+  }
+  vec3 mountainOvercast(vec3 ray,float time){
+    // Ray-based mapping is continuous at the zenith and around the horizon;
+    // the layers drift overhead rather than revealing a blue opening.
+    vec2 p=ray.xz/(.58+max(0.,ray.y));
+    float broad=mountainFbm(p*4.1+vec2(time*.021,-time*.010));
+    float middle=mountainFbm(p*8.2+vec2(-time*.015,time*.009)+vec2(3.8,7.2));
+    float billow=smoothstep(.22,.80,broad*.65+middle*.35);
+    float folds=pow(max(0.,1.-abs(middle-.49)*2.),2.);
+    vec3 slate=mix(vec3(.022,.024,.028),vec3(.102,.107,.115),billow);
+    slate*=.76+.20*folds+.12*max(0.,ray.y);
+    float cycle=mod(time,23.);
+    float flash=smoothstep(0.,.07,cycle)*(1.-smoothstep(.13,.32,cycle));
+    // Lightning briefly brightens the existing cloud texture, without
+    // clearing the overcast or exposing the ordinary daytime sky.
+    return slate+vec3(.10,.105,.12)*flash*(.45+.55*billow);
+  }
+`;
+
 const skyColor = `
   varying vec3 skyRay;
   uniform float uTime;
@@ -26,6 +56,7 @@ const skyColor = `
     for(int i=0;i<5;i++){v+=a*noise2(p);p=p*2.04+vec2(3.2,8.1);a*=.5;}
     return v;
   }
+  ${mountainClouds}
   void main() {
     vec3 ray = normalize(skyRay);
     float h = clamp(ray.y, 0., 1.);
@@ -60,8 +91,7 @@ const skyColor = `
     float fork=1.-smoothstep(.001,.003,abs(uv.x-zig-(.24-h)*.4));
     fork*=smoothstep(.05,.085,h)*(1.-smoothstep(.19,.23,h));
     sky+=south*flash*(vec3(.19,.21,.28)*exp(-11.*abs(uv.x-boltX))+vec3(.85,.89,1.)*max(bolt,fork*.8));
-    sky=mix(sky,vec3(.065,.095,.12)+sky*.13,uForest*.94);
-    sky+=vec3(.08,.095,.11)*flash*uForest;
+    if(uForest>.0001)sky=mix(sky,mountainOvercast(ray,uTime),smoothstep(0.,1.,uForest));
     gl_FragColor = vec4(sky,1.);
     #include <colorspace_fragment>
   }`;
@@ -119,7 +149,7 @@ export default function DaySky() {
   const drift = useRef<Group>(null);
   const stormMaterial = useRef<ShaderMaterial>(null);
   const uniforms = useMemo(() => ({uTime:{value:0},uForest:{value:0}}),[]);
-  const cloudUniforms=useMemo(()=>({uForest:{value:0}}),[]);
+  const cloudUniforms=useMemo(()=>({uForest:{value:0},uTime:{value:0}}),[]);
   const clouds = useMemo(cloudBank, []);
   useFrame(({ camera, clock }, delta) => {
     if (!sky.current) return;
@@ -129,6 +159,7 @@ export default function DaySky() {
       const wanted=useGameStore.getState().mode==="street"?forestWeather(camera.position.x,camera.position.z):0;
       uniforms.uForest.value+=(wanted-uniforms.uForest.value)*Math.min(1,delta*3);
       cloudUniforms.uForest.value=uniforms.uForest.value;
+      cloudUniforms.uTime.value=clock.elapsedTime;
     }
     if (drift.current) drift.current.rotation.y += Math.min(delta, .1) * .006;
   });
@@ -142,7 +173,10 @@ export default function DaySky() {
       <mesh geometry={clouds} renderOrder={-99} raycast={() => null}>
         <shaderMaterial vertexColors depthWrite={false} toneMapped={false} uniforms={cloudUniforms}
           vertexShader={`varying vec3 vTint; varying vec3 vRay; void main(){vTint=color;vRay=mat3(modelMatrix)*position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`}
-          fragmentShader={`uniform float uForest; varying vec3 vTint; varying vec3 vRay; void main(){vec3 r=normalize(vRay);float s=smoothstep(.30,.88,r.z)*(1.-smoothstep(.45,.75,r.y));gl_FragColor=vec4(mix(vTint,vTint*vec3(.32,.37,.47),s)*(1.-.85*uForest),1.);
+          fragmentShader={`uniform float uForest; uniform float uTime; varying vec3 vTint; varying vec3 vRay; ${mountainClouds}
+          void main(){vec3 r=normalize(vRay);float s=smoothstep(.30,.88,r.z)*(1.-smoothstep(.45,.75,r.y));vec3 cloud=mix(vTint,vTint*vec3(.32,.37,.47),s);
+          if(uForest>.0001)cloud=mix(cloud,mountainOvercast(r,uTime),smoothstep(0.,1.,uForest));
+          gl_FragColor=vec4(cloud,1.);
           #include <colorspace_fragment>
           }`} />
       </mesh>
