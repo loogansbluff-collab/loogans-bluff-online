@@ -64,7 +64,7 @@ export default function RiverTrail() {
       {[-1.13,1.13].map(at=><Timber key={at} at={[at,1.1,0]} size={[.14,2.2,.14]} color="#724629"/>)}
       <Timber at={[0,1.82,.09]} size={[3.12,1.65,.15]} color="#d79b52"/>
       <Timber at={[0,1.82,.166]} size={[2.99,1.52,.035]} color="#173e35"/>
-      <Text position={[0,2.26,.2]} fontSize={.205} color="#ffd176" textAlign="center" lineHeight={1.05}>{`BLUFF SCENIC\nRIVER WALK ${i % 2 === 0 ? "NORTH" : "SOUTH"}`}</Text>
+      <Text position={[0,2.26,.2]} fontSize={.205} color="#ffd176" textAlign="center" lineHeight={1.05}>{`SCENIC RIVER WALK\n${i % 2 === 0 ? "NORTH" : "SOUTH"}`}</Text>
       <Timber at={[0,1.99,.19]} size={[2.68,.018,.01]} color="#d79b52"/>
       <Text position={[0,1.61,.2]} fontSize={.145} color="#fff5d8" textAlign="center" lineHeight={1.22}>{"Enjoy the scenery.\nIf you fall in, please float\ndownstream quietly.\nNo screaming allowed."}</Text>
     </group>)}
