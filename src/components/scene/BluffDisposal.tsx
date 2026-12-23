@@ -192,9 +192,11 @@ function signs() {
 }
 
 export default function BluffDisposal() {
+  const aerial = useGameStore((state) => state.mode === "aerial");
   const label = useMemo(signs, []);
   const template = useRef<Group>(null);
   const copies = useRef<Group>(null);
+  const closeDetails = useRef<Group>(null);
   useEffect(
     () => () => {
       label.map.dispose();
@@ -225,11 +227,14 @@ export default function BluffDisposal() {
         ),
       );
       instances.push(batch);
-      scene.add(batch);
+      // Keep the same instances across mode changes. Thin metal edges and
+      // lid ribs shimmer when they occupy less than a pixel in flyover.
+      const parent = part.parent?.name === "walk-detail" ? closeDetails.current! : scene;
+      parent.add(batch);
     });
     return () => {
       instances.forEach((batch) => {
-        scene.remove(batch);
+        batch.removeFromParent();
         batch.dispose();
       });
     };
@@ -240,8 +245,10 @@ export default function BluffDisposal() {
         <BinBody />
       </group>
       <group ref={copies} />
+      <group ref={closeDetails} visible={!aerial} />
       <mesh geometry={label.geometry}>
-        <meshBasicMaterial map={label.map} toneMapped={false} />
+        <meshBasicMaterial map={label.map} toneMapped={false}
+          polygonOffset={aerial} polygonOffsetFactor={0} polygonOffsetUnits={-2} />
       </mesh>
     </>
   );
@@ -310,27 +317,29 @@ function BinBody() {
               s={[w / 2 - 0.022, 0.08, 2 * halfLid]}
               c={rubber}
             />
-            {[-2, -1, 0, 1, 2].map((n) => (
-              <Block
-                key={n}
-                p={[n * 0.219, 0.054, halfLid]}
-                s={[0.064, 0.028, d - 0.25]}
-                c="#343c41"
-              />
-            ))}
-            {i === 1 &&
-              [-1, 0, 1].map((n) => (
+            <group name="walk-detail">
+              {[-2, -1, 0, 1, 2].map((n) => (
                 <Block
                   key={n}
-                  p={[n * 0.33, -0.053, halfLid]}
-                  s={[0.066, 0.026, d - 0.29]}
-                  c="#303941"
+                  p={[n * 0.219, 0.054, halfLid]}
+                  s={[0.064, 0.028, d - 0.25]}
+                  c="#343c41"
                 />
               ))}
-            <mesh rotation={[0, 0, Math.PI / 2]}>
-              <cylinderGeometry args={[0.058, 0.058, w / 2 - 0.06, 16]} />
-              <meshStandardMaterial color={metal} />
-            </mesh>
+              {i === 1 &&
+                [-1, 0, 1].map((n) => (
+                  <Block
+                    key={n}
+                    p={[n * 0.33, -0.053, halfLid]}
+                    s={[0.066, 0.026, d - 0.29]}
+                    c="#303941"
+                  />
+                ))}
+              <mesh rotation={[0, 0, Math.PI / 2]}>
+                <cylinderGeometry args={[0.058, 0.058, w / 2 - 0.06, 16]} />
+                <meshStandardMaterial color={metal} />
+              </mesh>
+            </group>
           </group>
           {sides.map((j) => (
             <group
@@ -341,10 +350,12 @@ function BinBody() {
                 <cylinderGeometry args={[0.105, 0.105, 0.115, 16]} />
                 <meshStandardMaterial color={rubber} />
               </mesh>
-              <mesh rotation={[0, Math.PI / 2, 0]}>
-                <cylinderGeometry args={[0.046, 0.046, 0.121, 12]} />
-                <meshStandardMaterial color={metal} />
-              </mesh>
+              <group name="walk-detail">
+                <mesh rotation={[0, Math.PI / 2, 0]}>
+                  <cylinderGeometry args={[0.046, 0.046, 0.121, 12]} />
+                  <meshStandardMaterial color={metal} />
+                </mesh>
+              </group>
             </group>
           ))}
         </group>
