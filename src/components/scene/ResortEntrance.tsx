@@ -61,16 +61,16 @@ function road() {
     c.lineWidth = 0.055;
     for (const side of [-1, 1]) {
       c.beginPath();
-      c.moveTo(start, center + side * 1.72);
-      c.lineTo(mid - 7, center + side * 2.37);
-      c.quadraticCurveTo(mid - 2.62, center + side * 2.62, mid - 2.62, center + side * 7);
-      c.lineTo(mid - 2.62, side < 0 ? golfEnd : casinoEnd);
+      c.moveTo(start, center + side * 1.93);
+      c.lineTo(mid - 7, center + side * 2.63);
+      c.quadraticCurveTo(mid - 2.88, center + side * 2.88, mid - 2.88, center + side * 7);
+      c.lineTo(mid - 2.88, side < 0 ? golfEnd : casinoEnd);
       c.stroke();
     }
     // Keep the casino forecourt entrance open.
     c.beginPath();
-    c.moveTo(mid + 2.62, golfEnd);
-    c.lineTo(mid + 2.62, casinoEnd - 7);
+    c.moveTo(mid + 2.88, golfEnd);
+    c.lineTo(mid + 2.88, casinoEnd - 7);
     c.stroke();
   });
 }

@@ -1,3 +1,4 @@
+import { RING_EDGE_X, STREET_WIDTH } from "./streetDimensions";
 import { CatmullRomCurve3, Vector3 } from "three";
 
 export const WEST_GROUND_MIN_X = -260;
@@ -10,13 +11,13 @@ export const NORTH_WALK_MIN_Z = -355;
 export const SOUTH_WALK_MAX_Z = 197;
 
 export const WEST_EXIT_Z = -51;
-export const WEST_APPROACH_START_X = -35.5;
+export const WEST_APPROACH_START_X = -RING_EDGE_X;
 export const WEST_APPROACH_END_X = -58.5;
-export const WEST_APPROACH_WIDTH = 3;
+export const WEST_APPROACH_WIDTH = STREET_WIDTH;
 
 export const WEST_BRIDGE_EAST_X = WEST_APPROACH_END_X;
 export const WEST_BRIDGE_WEST_X = WEST_BRIDGE_EAST_X - 42;
-export const WEST_BRIDGE_WIDTH = 4.2;
+export const WEST_BRIDGE_WIDTH = STREET_WIDTH;
 const WEST_BRIDGE_WALK_HALF_WIDTH = WEST_BRIDGE_WIDTH / 2 - 0.55;
 const span = WEST_BRIDGE_EAST_X - WEST_BRIDGE_WEST_X;
 const rise = 6.5;
@@ -35,7 +36,7 @@ export function westBridgePitch(x: number, facingX: number) {
 
 export const WEST_FAR_TRAIL_START_X = WEST_BRIDGE_WEST_X;
 export const WEST_FAR_TRAIL_END_X = -116;
-export const WEST_FAR_TRAIL_WIDTH = 3;
+export const WEST_FAR_TRAIL_WIDTH = STREET_WIDTH;
 
 export const COUNTRY_WEST_ROAD_POINTS = [
   [-116, -51],
@@ -45,7 +46,7 @@ export const COUNTRY_WEST_ROAD_POINTS = [
   [-159, -29],
   [-168, -18],
 ] as const;
-export const COUNTRY_WEST_ROAD_WIDTH = 3.2;
+export const COUNTRY_WEST_ROAD_WIDTH = STREET_WIDTH;
 export const COUNTRY_WEST_ROAD_SAMPLE_COUNT = 48;
 export const COUNTRY_WEST_CLEARING_CENTER: [number, number] = [-182, 8];
 export const COUNTRY_WEST_CLEARING_RADIUS = 11;

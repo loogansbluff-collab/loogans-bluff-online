@@ -1,3 +1,4 @@
+import { RING_EDGE_X, STREET_WIDTH } from "./streetDimensions";
 export const EAST_LAKE_CENTER_X = 105;
 export const EAST_LAKE_CENTER_Z = -67;
 export const EAST_LAKE_WIDTH = 120;
@@ -8,12 +9,12 @@ export const EAST_BRIDGE_Z = -67;
 // Both ends must reach beyond the padded lake boundary across the full walking width.
 export const EAST_BRIDGE_WEST_X = 46.1;
 export const EAST_BRIDGE_EAST_X = 147.9;
-export const EAST_BRIDGE_WIDTH = 4.2;
+export const EAST_BRIDGE_WIDTH = STREET_WIDTH;
 export const EAST_BRIDGE_WALK_HALF_WIDTH = 1.55;
 export const EAST_BRIDGE_DECK_BASE_Y = 0.22;
 export const EAST_BRIDGE_ARCH_HEIGHT = 6.5;
-export const EAST_BRIDGE_PATH_WEST_X = 35.5;
-export const EAST_BRIDGE_PATH_WIDTH = 3.4;
+export const EAST_BRIDGE_PATH_WEST_X = RING_EDGE_X;
+export const EAST_BRIDGE_PATH_WIDTH = STREET_WIDTH;
 
 const EAST_BRIDGE_ENDPOINT_PADDING = 0.45;
 const EAST_BRIDGE_RAIL_COLLISION_PADDING = 0.7;

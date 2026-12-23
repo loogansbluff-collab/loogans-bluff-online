@@ -1,5 +1,6 @@
 "use client";
 
+import { EDGE_INSET } from "@/lib/streetDimensions";
 import RoadsideBillboard, { clearOfBillboard } from "./RoadsideBillboard";
 import { Text } from "@react-three/drei";
 import { useLayoutEffect, useMemo, useRef } from "react";
@@ -234,7 +235,7 @@ export default function CountryWest() {
   const roadGeometry = useMemo(() => makeRoadGeometry(COUNTRY_WEST_ROAD_WIDTH, 0.0465), []);
   const centreLine = useMemo(() => makeRoadGeometry(0.09, 0.0585), []);
   const edges = useMemo(() => [-1, 1].map(side =>
-    makeRoadGeometry(0.055, 0.0565, side * (COUNTRY_WEST_ROAD_WIDTH / 2 - 0.38))
+    makeRoadGeometry(0.055, 0.0565, side * (COUNTRY_WEST_ROAD_WIDTH / 2 - EDGE_INSET))
   ), []);
   const treeSpecs = useMemo(() => makeTreeSpecs(), []);
 

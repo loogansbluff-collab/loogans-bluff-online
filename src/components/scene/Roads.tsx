@@ -1,9 +1,10 @@
 "use client";
 
+import { EDGE_INSET, STREET_WIDTH } from "@/lib/streetDimensions";
 import { townData } from "@/data/town";
 
 import { WEST_APPROACH_START_X, WEST_APPROACH_END_X, WEST_APPROACH_WIDTH, WEST_EXIT_Z,
-  WEST_FAR_TRAIL_START_X, WEST_FAR_TRAIL_END_X, WEST_FAR_TRAIL_WIDTH, COUNTRY_WEST_ROAD_WIDTH } from "@/lib/westWorld";
+  WEST_FAR_TRAIL_START_X, WEST_FAR_TRAIL_END_X, WEST_FAR_TRAIL_WIDTH } from "@/lib/westWorld";
 import { EAST_BRIDGE_PATH_WEST_X, EAST_BRIDGE_WEST_X, EAST_BRIDGE_PATH_WIDTH, EAST_BRIDGE_Z } from "@/lib/eastLake";
 
 type TrailPoint = [number, number];
@@ -51,12 +52,16 @@ const occupied: Footprint[] = [];
 const streets: { bounds: Footprint; alongX: boolean; top: number }[] = [];
 const surfaces = orderedRoads.flatMap(road => {
   const [x, y, originalZ] = road.position;
-  const [width, height, originalDepth] = road.size;
+  const [originalWidth, height, originalDepth] = road.size;
   const z = road.id === "LB-ROAD-NS-001" ? -3.5 : originalZ;
-  const depth = road.id === "LB-ROAD-NS-001" ? 85 : originalDepth;
+  const street = road.id.startsWith("LB-ROAD-");
+  const alongX = originalWidth > originalDepth;
+  const width = street && !alongX ? STREET_WIDTH : originalWidth;
+  const depth = street && alongX ? STREET_WIDTH :
+    road.id === "LB-ROAD-NS-001" ? 85 : originalDepth;
   const footprint = { minX: x - width / 2, maxX: x + width / 2, minZ: z - depth / 2, maxZ: z + depth / 2 };
-  if (road.id.startsWith("LB-ROAD-")) {
-    streets.push({ bounds: footprint, alongX: width > depth, top: y + height / 2 });
+  if (street) {
+    streets.push({ bounds: footprint, alongX, top: y + height / 2 });
   }
   const pieces = occupied.reduce<Footprint[]>((parts, previous) => parts.flatMap(part => subtract(part, previous)), [footprint]);
   occupied.push(...pieces);
@@ -80,8 +85,8 @@ function markings(side: -1 | 0 | 1) {
   streets.forEach(({ bounds, alongX, top }, index) => {
     const x = (bounds.minX + bounds.maxX) / 2;
     const z = (bounds.minZ + bounds.maxZ) / 2;
-    const insetX = side < 0 ? bounds.minX + 0.38 : bounds.maxX - 0.38;
-    const insetZ = side < 0 ? bounds.minZ + 0.38 : bounds.maxZ - 0.38;
+    const insetX = side < 0 ? bounds.minX + EDGE_INSET : bounds.maxX - EDGE_INSET;
+    const insetZ = side < 0 ? bounds.minZ + EDGE_INSET : bounds.maxZ - EDGE_INSET;
     const lineX = side ? insetX : x;
     const lineZ = side ? insetZ : z;
     let strips = [alongX
@@ -119,18 +124,26 @@ function markings(side: -1 | 0 | 1) {
     }
   });
   if (side) {
-    // Straight paved links, with a small taper into the wider rural curve.
-    const link = (x0: number, x1: number, z: number, width: number, y: number, endWidth = width) => {
-      const a = z + side * (width / 2 - 0.38);
-      const b = z + side * (endWidth / 2 - 0.38);
+    // Keep the straight links aligned with the curved highway.
+    const link = (x0: number, x1: number, z: number, width: number, y: number, startInset = EDGE_INSET, endInset = EDGE_INSET) => {
+      const a = z + side * (width / 2 - startInset);
+      const b = z + side * (width / 2 - endInset);
       paint.push(
         x0,y,a-halfLine, x0,y,a+halfLine, x1,y,b+halfLine,
         x0,y,a-halfLine, x1,y,b+halfLine, x1,y,b-halfLine,
       );
     };
-    link(WEST_APPROACH_END_X, WEST_APPROACH_START_X, WEST_EXIT_Z, WEST_APPROACH_WIDTH, 0.0565);
-    link(WEST_FAR_TRAIL_END_X, WEST_FAR_TRAIL_START_X, WEST_EXIT_Z, COUNTRY_WEST_ROAD_WIDTH, 0.0565, WEST_FAR_TRAIL_WIDTH);
-    link(EAST_BRIDGE_PATH_WEST_X, EAST_BRIDGE_WEST_X, EAST_BRIDGE_Z, EAST_BRIDGE_PATH_WIDTH, 0.07);
+    // Follow the inside of the guardrails for the final three units.
+    const railInset = 0.38;
+    const west = WEST_APPROACH_END_X + 3;
+    const far = WEST_FAR_TRAIL_START_X - 3;
+    const east = EAST_BRIDGE_WEST_X - 3;
+    link(WEST_APPROACH_END_X, west, WEST_EXIT_Z, WEST_APPROACH_WIDTH, 0.0565, railInset);
+    link(west, WEST_APPROACH_START_X, WEST_EXIT_Z, WEST_APPROACH_WIDTH, 0.0565);
+    link(WEST_FAR_TRAIL_END_X, far, WEST_EXIT_Z, WEST_FAR_TRAIL_WIDTH, 0.0565);
+    link(far, WEST_FAR_TRAIL_START_X, WEST_EXIT_Z, WEST_FAR_TRAIL_WIDTH, 0.0565, EDGE_INSET, railInset);
+    link(EAST_BRIDGE_PATH_WEST_X, east, EAST_BRIDGE_Z, EAST_BRIDGE_PATH_WIDTH, 0.07);
+    link(east, EAST_BRIDGE_WEST_X, EAST_BRIDGE_Z, EAST_BRIDGE_PATH_WIDTH, 0.07, EDGE_INSET, railInset);
   }
   return paint;
 }
