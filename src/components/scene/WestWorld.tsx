@@ -144,26 +144,11 @@ export default function WestWorld() {
         <meshStandardMaterial color="#53575a" roughness={0.95} />
       </mesh>
 
-      {/* Solid to the bridge, then a short no-passing run before the straight. */}
+      {/* The solid line ends at the rural edge of the bridge. */}
       <mesh position={[approachCenterX, 0.053, WEST_EXIT_Z]}>
         <boxGeometry args={[approachLength, 0.011, 0.09]} />
         <meshStandardMaterial color="#ffc548" />
       </mesh>
-      <mesh position={[WEST_FAR_TRAIL_START_X - 2.5, 0.053, WEST_EXIT_Z]}>
-        <boxGeometry args={[5, 0.011, 0.09]} />
-        <meshStandardMaterial color="#ffc548" />
-      </mesh>
-      {Array.from({ length: 3 }, (_, i) => {
-        const spacing = (farTrailLength - 5) / 3;
-        const x = WEST_FAR_TRAIL_START_X - 5 - (i + 0.5) * spacing;
-        return (
-          <mesh key={i} position={[x, 0.053, WEST_EXIT_Z]}>
-            <boxGeometry args={[spacing * 0.56, 0.011, 0.09]} />
-            <meshStandardMaterial color="#ffc548" />
-          </mesh>
-        );
-      })}
-
       <CountryWest />
 
       <mesh geometry={waterGeometry}>

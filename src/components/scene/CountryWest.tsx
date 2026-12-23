@@ -27,6 +27,7 @@ import {
   getWestRiverWidth,
   WEST_EXIT_Z,
   WEST_FAR_TRAIL_END_X,
+  WEST_FAR_TRAIL_START_X,
   WEST_BRIDGE_EAST_X,
   WEST_FAR_TRAIL_WIDTH,
   WEST_GROUND_MIN_X,
@@ -190,6 +191,39 @@ function makeRoadGeometry(width: number, y: number, offset = 0) {
   return geometry;
 }
 
+// One distance-based pattern from the bridge exit to the private driveway.
+function makeHighwayDashes() {
+  const curve = getCountryWestRoadCurve();
+  const straight = WEST_FAR_TRAIL_START_X - WEST_FAR_TRAIL_END_X;
+  const length = straight + curve.getLength();
+  const count = Math.max(1, Math.round(length / 3.5));
+  const spacing = length / count;
+  const positions: number[] = [];
+  const indices: number[] = [];
+
+  for (let i = 0; i < count; i++) {
+    // Leave half a gap at each end so the first dash clears the solid line.
+    for (let j = 0; j <= 4; j++) {
+      const distance = (i + 0.22 + 0.56 * j / 4) * spacing;
+      const t = Math.max(0, (distance - straight) / (length - straight));
+      const point = t === 0
+        ? new Vector3(WEST_FAR_TRAIL_START_X - distance, 0, WEST_EXIT_Z)
+        : curve.getPointAt(t);
+      const tangent = t === 0 ? new Vector3(-1, 0, 0) : curve.getTangentAt(t);
+      const dx = -tangent.z * 0.045;
+      const dz = tangent.x * 0.045;
+      const a = positions.length / 3;
+      positions.push(point.x + dx, 0.0585, point.z + dz, point.x - dx, 0.0585, point.z - dz);
+      if (j < 4) indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+    }
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
 function CountryWestRoadblock() {
   const pose = useMemo(() => getCountryWestRoadblockPose(), []);
   const postOffset = COUNTRY_WEST_ROADBLOCK_WIDTH / 2 - 0.45;
@@ -233,7 +267,7 @@ export default function CountryWest() {
   const trunkRef = useRef<InstancedMesh>(null);
   const crownRef = useRef<InstancedMesh>(null);
   const roadGeometry = useMemo(() => makeRoadGeometry(COUNTRY_WEST_ROAD_WIDTH, 0.0465), []);
-  const centreLine = useMemo(() => makeRoadGeometry(0.09, 0.0585), []);
+  const centreLine = useMemo(makeHighwayDashes, []);
   const edges = useMemo(() => [-1, 1].map(side =>
     makeRoadGeometry(0.055, 0.0565, side * (COUNTRY_WEST_ROAD_WIDTH / 2 - EDGE_INSET))
   ), []);
