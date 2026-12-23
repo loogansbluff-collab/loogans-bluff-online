@@ -44,12 +44,16 @@ const orderedRoads = [...townData.roads].sort((a, b) => {
   return priority(a.id) - priority(b.id);
 });
 const occupied: Footprint[] = [];
+const streets: { bounds: Footprint; alongX: boolean; top: number }[] = [];
 const surfaces = orderedRoads.flatMap(road => {
   const [x, y, originalZ] = road.position;
   const [width, height, originalDepth] = road.size;
   const z = road.id === "LB-ROAD-NS-001" ? -3.5 : originalZ;
   const depth = road.id === "LB-ROAD-NS-001" ? 85 : originalDepth;
   const footprint = { minX: x - width / 2, maxX: x + width / 2, minZ: z - depth / 2, maxZ: z + depth / 2 };
+  if (road.id.startsWith("LB-ROAD-")) {
+    streets.push({ bounds: footprint, alongX: width > depth, top: y + height / 2 });
+  }
   const pieces = occupied.reduce<Footprint[]>((parts, previous) => parts.flatMap(part => subtract(part, previous)), [footprint]);
   occupied.push(...pieces);
   return pieces.map((part, index) => ({
@@ -60,6 +64,39 @@ const surfaces = orderedRoads.flatMap(road => {
   }));
 });
 
+// Paint the original street centres, clipping at junctions and overlapping
+// street extensions. One mesh covers all markings without changing the roads.
+const paint: number[] = [];
+const halfLine = 0.09 / 2;
+streets.forEach(({ bounds, alongX, top }, index) => {
+  const x = (bounds.minX + bounds.maxX) / 2;
+  const z = (bounds.minZ + bounds.maxZ) / 2;
+  let strips = [alongX
+    ? { ...bounds, minZ: z - halfLine, maxZ: z + halfLine }
+    : { ...bounds, minX: x - halfLine, maxX: x + halfLine }];
+  streets.forEach((other, j) => {
+    if (other.alongX !== alongX || j < index) {
+      // At a T-junction the other road may end halfway across the paint.
+      const clip = { ...other.bounds };
+      if (other.alongX !== alongX) {
+        if (alongX) {
+          clip.minZ -= halfLine;
+          clip.maxZ += halfLine;
+        } else {
+          clip.minX -= halfLine;
+          clip.maxX += halfLine;
+        }
+      }
+      strips = strips.flatMap(strip => subtract(strip, clip));
+    }
+  });
+  for (const { minX: a, maxX: b, minZ: c, maxZ: d } of strips) {
+    const y = top + 0.012;
+    paint.push(a, y, c, a, y, d, b, y, d, a, y, c, b, y, d, b, y, c);
+  }
+});
+const centreLines = new Float32Array(paint);
+
 export default function Roads() {
   return (
     <group>
@@ -69,6 +106,12 @@ export default function Roads() {
           <meshStandardMaterial color={surface.color} roughness={0.95} />
         </mesh>
       ))}
+      <mesh>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[centreLines, 3]} />
+        </bufferGeometry>
+        <meshBasicMaterial color="#ffc548" polygonOffset polygonOffsetFactor={-1} />
+      </mesh>
       {SOUTH_PATH_SEGMENTS.map((segment) => (
         <mesh key={segment.id} position={segment.position} rotation={[0, segment.rotation, 0]}>
           <boxGeometry args={segment.size} />
