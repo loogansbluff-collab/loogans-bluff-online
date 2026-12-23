@@ -1,5 +1,6 @@
 "use client";
 
+import {casinoBlocked,atCasinoDoor,front} from "@/lib/casino";
 import { golfHeight, golfBlocked } from "@/lib/golf";
 import { inResortPlanting } from "@/lib/resort";
 import { StreetJump, binAt } from "@/lib/streetJump";
@@ -44,6 +45,7 @@ function clamp(value: number, min: number, max: number) {
 }
 
 function isBlocked(x: number, z: number) {
+  if(casinoBlocked(x,z)) return true;
   if (inResortPlanting(x,z) || golfBlocked(x,z)) return true;
   if (isInEastBridgeRailZone(x, z)) return true;
   if (isInEastLake(x, z)) return true;
@@ -155,6 +157,7 @@ export default function StreetControls() {
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
+      if(document.querySelector("#casino-lobby[open]"))return;
       if (event.code === "Space") {
         if (
           event.altKey ||
@@ -217,6 +220,7 @@ export default function StreetControls() {
     };
 
     const onWheel = (event: WheelEvent) => {
+      if(document.querySelector("#casino-lobby[open]"))return;
       if (event.deltaY > 0) {
         event.preventDefault();
         returnToAerial();
@@ -302,6 +306,7 @@ export default function StreetControls() {
   ]);
 
   useFrame((_, delta) => {
+    if(document.getElementById("casino-lobby")?.hasAttribute("open"))return;
     camera.getWorldDirection(forward.current);
     forward.current.y = 0;
 
@@ -387,8 +392,16 @@ export default function StreetControls() {
         if (
           !jump.blocks(camera.position.x, proposedZ) &&
           !isBlocked(camera.position.x, proposedZ)
-        )
+        ) {
           camera.position.z = proposedZ;
+          if (movement.current.z>0 && atCasinoDoor(camera.position.x,proposedZ)) {
+            window.dispatchEvent(new Event("loogans-billboard-open"));
+            window.dispatchEvent(new Event("casino-enter"));
+            camera.position.z=front-5;
+            camera.rotation.set(0,0,0);
+            break;
+          }
+        }
       }
       jump.advance(camera.position.x, camera.position.z, step);
     }

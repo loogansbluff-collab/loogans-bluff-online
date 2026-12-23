@@ -1,5 +1,6 @@
 "use client";
 
+import CasinoLobby from "@/components/ui/CasinoLobby";
 import dynamic from "next/dynamic";
 import { useEffect } from "react";
 import { townData } from "@/data/town";
@@ -77,6 +78,7 @@ export default function HomePage() {
       <EconomyFooter />
       {mode === "aerial" ? <LegalLinks /> : null}
       <ModeFade />
+      {mode==="street" && <CasinoLobby />}
     </main>
   );
 }

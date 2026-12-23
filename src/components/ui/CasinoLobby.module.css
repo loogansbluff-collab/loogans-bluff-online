@@ -1,0 +1,115 @@
+.room {
+  margin: auto;
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  color: #fff2cd;
+  background:
+    radial-gradient(ellipse at top, #8b213e, transparent 65%),
+    repeating-linear-gradient(45deg, #230f20 0 20px, #321326 21px 22px);
+  text-align: center;
+  overscroll-behavior: contain;
+}
+.room[open] {
+  display: flex;
+}
+.room section {
+  margin: auto;
+  width: min(100%, 1100px);
+  padding: 18px;
+}
+.room h1 {
+  font: bold clamp(29px, 6vw, 70px) Georgia;
+  color: #ffdc83;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  text-shadow:
+    0 3px #5a2107,
+    0 0 22px #fb8258;
+}
+.room p {
+  max-width: 545px;
+  margin: 20px auto;
+  font: 17px/1.55 system-ui;
+}
+.room button {
+  border: 1px solid #efc170;
+  background: #291226;
+  padding: 12px 25px;
+  border-radius: 40px;
+  color: white;
+  margin: 5px;
+  font-weight: bold;
+}
+.room button:first-of-type,
+.room button:hover {
+  background: #ffda89;
+  color: #341123;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: clamp(12px, 2vw, 30px);
+  margin: 26px auto;
+}
+.grid > * {
+  display: grid;
+  gap: 6px;
+  padding: 9px 6%;
+  border: 4px ridge #bb8847;
+  border-radius: 24px 24px 8px 8px;
+  box-shadow:
+    0 9px #100a17,
+    0 14px 14px #0008;
+  background: linear-gradient(105deg, #542539, #1f1024 45%, #5c223c);
+  text-decoration: none;
+  color: #ffe399;
+}
+.grid > div {
+  filter: saturate(0.55) brightness(0.8);
+}
+.grid > a {
+  box-shadow:
+    0 0 16px #ffb742,
+    inset 0 0 9px orange;
+}
+.grid > a:hover,
+.grid > a:focus-visible {
+  transform: translateY(-4px);
+  outline: 3px solid #ffedbf;
+}
+.grid strong {
+  display: grid;
+  place-content: center;
+  min-height: clamp(70px, 13vh, 138px);
+  border: 4px inset #97582c;
+  border-radius: 10px;
+  color: #faddac;
+  background: radial-gradient(#312034, #100b18);
+  font: bold clamp(16px, 2vw, 27px) Georgia;
+}
+.grid a strong {
+  background: radial-gradient(#8742e7, #261057);
+  color: white;
+  font: bold italic clamp(21px, 3vw, 42px) system-ui;
+}
+.grid span {
+  font: bold 13px system-ui;
+}
+.grid i {
+  height: 24px;
+  transform: perspective(60px) rotateX(12deg);
+  background:
+    radial-gradient(circle at 80%, #ffba45 5%, transparent 6%),
+    radial-gradient(circle at 65%, #eb3249 5%, transparent 6%),
+    linear-gradient(120deg, #714454, #240e1d);
+  border-bottom: 4px solid #120819;
+}
+@media (max-width: 680px) {
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

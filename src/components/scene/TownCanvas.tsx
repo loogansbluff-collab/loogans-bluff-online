@@ -1,5 +1,6 @@
 "use client";
 
+import Casino from "./Casino";
 import { Canvas, useThree } from "@react-three/fiber";
 import { useEffect } from "react";
 import { PerspectiveCamera } from "three";
@@ -61,6 +62,7 @@ function TownScene() {
       <EastLakeBridge />
       <ResortEntrance />
       <GolfCourse />
+      <Casino />
       <Roads />
       <MainStreetProps />
       <BluffDisposal />
