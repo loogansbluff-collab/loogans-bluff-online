@@ -1,6 +1,7 @@
 import { townData } from "@/data/town";
 import { STREET_WIDTH, RING_EDGE_X } from "./streetDimensions";
 import { WEST_EXIT_Z } from "./westWorld";
+import { bridgeJunction, bridgeWalk } from "./riverTrail";
 import { EAST_BRIDGE_Z } from "./eastLake";
 
 const sidewalkCentre = 0.55;
@@ -45,6 +46,12 @@ for (const z of crossStreets) {
 }
 // Traffic joining the ring road from either bridge yields to the through street.
 approach(-outer, WEST_EXIT_Z, true, -1, true);
+// Move the original bridge stop post clear of the new south sidewalk.
+stopSigns[stopSigns.length-1].z = WEST_EXIT_Z + half + bridgeWalk.reach + .18;
+// Cross the west ring street on each side of the T and the approach at the trail junction.
+approach(-outer, WEST_EXIT_Z, false, -1, false);
+approach(-outer, WEST_EXIT_Z, false, 1, false);
+crossings.push({x:bridgeJunction.x,z:WEST_EXIT_Z,alongX:true,stop:0});
 approach(outer, EAST_BRIDGE_Z, true, 1, true);
 
 export function stopPostBlocked(x: number, z: number, radius: number) {
@@ -61,7 +68,11 @@ type Block = [number, number, number, number, number, number, string, number?];
 
 export function streetBlocks(edges: Edge[]) {
   const blocks: Block[] = [];
-  for (const e of edges) {
+  const approachEdges: Edge[] = [-1,1].map(side => ({
+    alongX:true, start:bridgeWalk.start, end:bridgeWalk.end,
+    edge:WEST_EXIT_Z+side*half, side, sidewalk:true,
+  }));
+  for (const e of [...edges,...approachEdges]) {
     const { alongX, edge, side } = e;
     // Leave the corner square to the north-south curb.
     const corner = (x: number) => [0, outer, -outer].some(axis =>
@@ -73,6 +84,7 @@ export function streetBlocks(edges: Edge[]) {
     const cuts = crossings.filter(c => c.alongX === alongX &&
       Math.abs((alongX ? c.z : c.x) - road) < 0.01)
       .map(c => alongX ? c.x : c.z);
+    if (approachEdges.includes(e)) cuts.push(bridgeWalk.start);
     // Some buildings are flush against the central north-south pavement.
     const gaps: [number, number][] = [];
     if (!alongX && Math.abs(road) < 0.01) {
@@ -109,6 +121,18 @@ export function streetBlocks(edges: Edge[]) {
         }
       }
     }
+  }
+  // Extend both west-side corner pads and provide matching curb landings on
+  // the inside of the ring street. The approach slabs already cover the corners
+  // up to sidewalkReach, so only extend beyond that edge to avoid stacked faces.
+  for (const side of [-1,1]) {
+    const padStart=half+bridgeWalk.reach;
+    const extension=bridgeWalk.landingReach-padStart;
+    blocks.push([bridgeWalk.end-sidewalkCentre, sidewalkHeight/2,
+      WEST_EXIT_Z+side*(padStart+extension/2),sidewalkWidth,sidewalkHeight,extension,"#c2bfb5"]);
+    const crossingOffset=half+.72;
+    blocks.push([-outer+half+sidewalkCentre, .048/2,
+      WEST_EXIT_Z+side*crossingOffset,sidewalkWidth,.048,1.24,"#c2bfb5"]);
   }
   for (const { x, z, alongX, stop } of crossings) {
     const paintY = x > outer ? 0.075 : 0.058;

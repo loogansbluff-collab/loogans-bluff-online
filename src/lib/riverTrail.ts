@@ -6,6 +6,14 @@ export const trailStart = { x: -RING_EDGE_X, z: -193.5 };
 export const southStart = { x: -RING_EDGE_X, z: 37.5 };
 export const bridgeJunction = { x: -54, z: WEST_EXIT_Z };
 export const trailWidth = 2.4;
+// Match the town's existing 0.84-wide sidewalk and 0.13 curb.
+export const bridgeWalk = { start: bridgeJunction.x + trailWidth / 2, end: -RING_EDGE_X, reach: .97, landingReach: 4.05 };
+export function onBridgeWalk(x:number,z:number) {
+  const side = Math.abs(z-WEST_EXIT_Z);
+  // The small overlap at the gravel seam lets the player transfer between surfaces.
+  if (x >= bridgeWalk.start-.35 && x <= bridgeWalk.end && side <= STREET_WIDTH/2+bridgeWalk.reach-.12) return true;
+  return x >= bridgeWalk.end-bridgeWalk.reach+.12 && x <= bridgeWalk.end && side <= bridgeWalk.landingReach-.12;
+}
 type Point = { x: number; z: number };
 type Fixture = Point & { yaw: number };
 
@@ -101,7 +109,7 @@ export function onRiverTrail(x:number,z:number) {
 // paths or bridge/highway. The yellow-pole forecourt (z=46) remains accessible.
 export function outsidePermittedTrail(x:number,z:number) {
   if (x < -RING_EDGE_X) {
-    if (onRiverTrail(x,z)) return false;
+    if (onRiverTrail(x,z) || onBridgeWalk(x,z)) return false;
     if (x >= WEST_BRIDGE_WEST_X-.35 && x <= -RING_EDGE_X &&
         Math.abs(z-WEST_EXIT_Z)<= (x<=WEST_APPROACH_END_X+.35?1.55:STREET_WIDTH/2-.27)) return false;
     // Preserve the established rural highway restrictions handled separately.

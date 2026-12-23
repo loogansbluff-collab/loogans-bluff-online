@@ -5,6 +5,8 @@ import { useFrame } from "@react-three/fiber";
 import { BufferGeometry, Float32BufferAttribute, ShaderMaterial, Vector3 } from "three";
 import Bridge from "@/components/scene/Bridge";
 import CountryWest from "@/components/scene/CountryWest";
+import { bridgeJunction } from "@/lib/riverTrail";
+import { crossingWidth } from "@/lib/streetLayout";
 import {
   getWestRiverCurve,
   getWestRiverWidth,
@@ -101,6 +103,8 @@ export default function WestWorld() {
   const approachCenterX = (WEST_APPROACH_START_X + WEST_APPROACH_END_X) / 2;
   // Start the yellow line beyond the ring-road pedestrian crossing.
   const crossingClearance = 1.31;
+  const trailCrossingGap = crossingWidth/2+.07;
+  const approachPaint = [[WEST_APPROACH_END_X,bridgeJunction.x-trailCrossingGap],[bridgeJunction.x+trailCrossingGap,WEST_APPROACH_START_X-crossingClearance]];
   const farTrailLength = WEST_FAR_TRAIL_START_X - WEST_FAR_TRAIL_END_X;
   const farTrailCenterX = (WEST_FAR_TRAIL_START_X + WEST_FAR_TRAIL_END_X) / 2;
 
@@ -180,10 +184,12 @@ export default function WestWorld() {
       </mesh>
 
       {/* Solid to the bridge, then a short no-passing run before the straight. */}
-      <mesh position={[approachCenterX - crossingClearance / 2, 0.053, WEST_EXIT_Z]}>
-        <boxGeometry args={[approachLength - crossingClearance, 0.011, 0.09]} />
-        <meshStandardMaterial color="#ffc548" />
-      </mesh>
+      {approachPaint.map(([a,b]) => (
+        <mesh key={a} position={[(a+b)/2,0.053,WEST_EXIT_Z]}>
+          <boxGeometry args={[b-a,0.011,0.09]}/>
+          <meshStandardMaterial color="#ffc548"/>
+        </mesh>
+      ))}
       <mesh position={[WEST_FAR_TRAIL_START_X - 2.5, 0.053, WEST_EXIT_Z]}>
         <boxGeometry args={[5, 0.011, 0.09]} />
         <meshStandardMaterial color="#ffc548" />
