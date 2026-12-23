@@ -2,7 +2,7 @@
 
 import { useEffect,useMemo,useRef,useLayoutEffect } from "react";
 import { useFrame } from "@react-three/fiber";
-import { BufferGeometry,Color,DoubleSide,ExtrudeGeometry,Float32BufferAttribute,Group,InstancedMesh,Object3D,ShaderMaterial,Shape } from "three";
+import { BufferGeometry,CanvasTexture,Color,DoubleSide,ExtrudeGeometry,Float32BufferAttribute,Group,InstancedMesh,Object3D,ShaderMaterial,Shape,SRGBColorSpace } from "three";
 import { Text } from "@react-three/drei";
 import TreeScenery,{type TreePlacement, type TreeKind} from "./TreeScenery";
 import { ADVENTURE_END_Z,LAKE_NORTH_Z,SKY_START_Z,SKY_END_Z,nearSkywalk,nearestSouthRoute,routeAtZ,shoreZ,skywalkBenches,southLandHeight,southRoute,type RoutePoint } from "@/lib/southAdventure";
@@ -87,19 +87,42 @@ function Wayfinding({z,title,sub}:{z:number;title:string;sub:string}){
   </group>;
 }
 
+function mountainWarningTexture(){
+  const canvas=document.createElement("canvas");canvas.width=1100;canvas.height=760;
+  const ctx=canvas.getContext("2d")!;
+  ctx.fillStyle="#c99450";ctx.fillRect(0,0,1100,760);
+  ctx.fillStyle="#2c2926";ctx.fillRect(28,28,1044,704);
+  ctx.fillStyle="#962c26";ctx.fillRect(52,50,996,140);
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  function line(text:string,y:number,size:number,color:string,bold=false){
+    ctx.font=(bold?"bold ":"")+size+"px Arial, sans-serif";
+    ctx.fillStyle=color;ctx.fillText(text,550,y,990);
+  }
+  line("WARNING",121,94,"#fff2d5",true);
+  line("You are now entering",248,57,"#fff0d3");
+  line("Dead Players Mountain",329,78,"#ffd784",true);
+  ctx.fillStyle="#c99450";ctx.fillRect(90,387,920,6);
+  line("Seriously, we have never heard",447,54,"#fff0d3");
+  line("survivor stories because",509,54,"#fff0d3");
+  line("there's never been one!",571,54,"#fff0d3");
+  line("Enter at own risk.",665,63,"#ffc77d",true);
+  const texture=new CanvasTexture(canvas);
+  texture.colorSpace=SRGBColorSpace;texture.anisotropy=4;
+  return texture;
+}
 function MountainWarning(){
   const p=routeAtZ(SKY_END_Z+9),r=p.width+1.56,angle=Math.atan2(-p.nz,p.nx);
+  const face=useMemo(mountainWarningTexture,[]);
+  useEffect(()=>()=>face.dispose(),[face]);
   return <group position={[p.x-p.nx*r,p.y,p.z-p.nz*r]} rotation={[0,angle,0]}>
     {[-1.06,1.06].map(x=><mesh key={x} position={[x,1.15,0]}><boxGeometry args={[.15,2.60,.15]}/><meshStandardMaterial color="#5b4632" roughness={.96}/></mesh>)}
     <mesh position={[0,1.80,0]}><boxGeometry args={[2.75,1.90,.16]}/><meshStandardMaterial color="#c99450" roughness={.92}/></mesh>
-    <mesh position={[0,1.80,.087]}><boxGeometry args={[2.61,1.76,.025]}/><meshStandardMaterial color="#2c2926" roughness={.94}/></mesh>
-    <mesh position={[0,2.47,.11]}><boxGeometry args={[2.49,.35,.018]}/><meshStandardMaterial color="#962c26" roughness={.88}/></mesh>
-    <Text position={[0,2.47,.127]} fontSize={.245} color="#fff2d5" textAlign="center">WARNING</Text>
-    <Text position={[0,2.11,.112]} fontSize={.145} color="#fff0d3" textAlign="center">You are now entering</Text>
-    <Text position={[0,1.85,.112]} fontSize={.207} maxWidth={2.48} color="#ffd784" textAlign="center">{"Deadman's Mountain"}</Text>
-    <mesh position={[0,1.63,.111]}><boxGeometry args={[2.30,.014,.009]}/><meshStandardMaterial color="#c99450"/></mesh>
-    <Text position={[0,1.44,.112]} fontSize={.13} lineHeight={1.15} maxWidth={2.47} color="#fff0d3" textAlign="center">{"Seriously, you might not\nmake it out alive."}</Text>
-    <Text position={[0,1.12,.112]} fontSize={.166} color="#ffc77d" textAlign="center">Enter at own risk.</Text>
+    {/* All lettering, border and panel art share a single face, with
+        sufficient depth clearance so the board never competes for pixels. */}
+    <mesh position={[0,1.80,.102]}>
+      <planeGeometry args={[2.75,1.90]}/>
+      <meshStandardMaterial map={face} roughness={.92} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-2}/>
+    </mesh>
   </group>;
 }
 
