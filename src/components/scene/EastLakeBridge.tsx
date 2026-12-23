@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useCursor } from "@react-three/drei";
+import { townData } from "@/data/town";
+import { useGameStore } from "@/state/gameStore";
 import { CanvasTexture, SRGBColorSpace } from "three";
 import {
   EAST_BRIDGE_ARCH_HEIGHT,
@@ -56,6 +59,9 @@ function deckHeightAt(t: number) {
 }
 
 export default function EastLakeBridge() {
+  const aerial = useGameStore((state) => state.mode === "aerial");
+  const [hovered, setHovered] = useState(false);
+  useCursor(aerial && hovered);
   const sign = useMemo(resortSign, []);
   useEffect(() => () => sign.dispose(), [sign]);
   const span = EAST_BRIDGE_EAST_X - EAST_BRIDGE_WEST_X;
@@ -118,6 +124,28 @@ export default function EastLakeBridge() {
       })}
 
       <group position={[EAST_BRIDGE_WEST_X - 0.35, 0, EAST_BRIDGE_Z]}>
+        {/* A little extra depth keeps the sign tappable edge-on from above. */}
+        {aerial && (
+          <mesh
+            position={[0, SIGN_HEIGHT - SIGN_BOARD_HEIGHT / 2 + 0.05, 0]}
+            onPointerOver={() => setHovered(true)}
+            onPointerOut={() => setHovered(false)}
+            onClick={(event) => {
+              event.stopPropagation();
+              if (event.button !== 0 || event.delta > 5) return;
+              setHovered(false);
+              useGameStore.setState({
+                selectedId: null,
+                streetEntry: [EAST_BRIDGE_PATH_WEST_X + 1, townData.streetSpawn[1], EAST_BRIDGE_Z],
+                streetEntryYaw: -Math.PI / 2,
+                mode: "street",
+              });
+            }}
+          >
+            <boxGeometry args={[2.4, SIGN_BOARD_HEIGHT, SIGN_BOARD_WIDTH]} />
+            <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+          </mesh>
+        )}
         {[-1, 1].map((side) => (
           <mesh key={side} position={[0, SIGN_HEIGHT / 2, side * (SIGN_BOARD_WIDTH / 2 - 0.45)]}>
             <boxGeometry args={[0.32, SIGN_HEIGHT, 0.32]} />
@@ -127,7 +155,7 @@ export default function EastLakeBridge() {
 
         <mesh position={[0, SIGN_HEIGHT - SIGN_BOARD_HEIGHT / 2 + 0.05, 0]}>
           <boxGeometry args={[0.28, SIGN_BOARD_HEIGHT, SIGN_BOARD_WIDTH]} />
-          <meshStandardMaterial color="#6f2e2e" roughness={0.86} />
+          <meshStandardMaterial color={aerial && hovered ? "#ffcf64" : "#6f2e2e"} roughness={0.86} />
         </mesh>
 
         {[-1, 1].map((side) => (
