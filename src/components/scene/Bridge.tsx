@@ -121,12 +121,64 @@ function signTexture(river: boolean) {
   return map;
 }
 
+function airportSignTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 640;
+  canvas.height = 400;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#07508e";
+  ctx.fillRect(0, 0, 640, 400);
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.roundRect(15, 15, 610, 370, 24);
+  ctx.stroke();
+
+  // White overhead aircraft pictogram, drawn into the same sign texture.
+  ctx.fillStyle = "#ffffff";
+  ctx.save();
+  ctx.translate(320, 146);
+  ctx.beginPath();
+  ctx.moveTo(0, -104);
+  ctx.quadraticCurveTo(15, -104, 15, -72);
+  ctx.lineTo(15, -19);
+  ctx.lineTo(130, 45);
+  ctx.lineTo(130, 66);
+  ctx.lineTo(15, 26);
+  ctx.lineTo(15, 76);
+  ctx.lineTo(47, 97);
+  ctx.lineTo(47, 110);
+  ctx.lineTo(0, 99);
+  ctx.lineTo(-47, 110);
+  ctx.lineTo(-47, 97);
+  ctx.lineTo(-15, 76);
+  ctx.lineTo(-15, 26);
+  ctx.lineTo(-130, 66);
+  ctx.lineTo(-130, 45);
+  ctx.lineTo(-15, -19);
+  ctx.lineTo(-15, -72);
+  ctx.quadraticCurveTo(-15, -104, 0, -104);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = "bold 102px Arial, sans-serif";
+  ctx.fillText("AIRPORT", 320, 317, 566);
+  const map = new CanvasTexture(canvas);
+  map.colorSpace = SRGBColorSpace;
+  map.anisotropy = 4;
+  return map;
+}
+
 function EntranceSigns() {
   const signs = useMemo(() => [
     { offset: 0.42, map: signTexture(false), width: 1.04, height: 0.91, y: 2.08 },
     { offset: -0.94, map: signTexture(true), width: 2.08, height: 0.52, y: 1.98 },
   ], []);
+  const airportMap = useMemo(airportSignTexture, []);
   useEffect(() => () => signs.forEach(({ map }) => map.dispose()), [signs]);
+  useEffect(() => () => airportMap.dispose(), [airportMap]);
   return (
     <>
       {[-1, 1].map((end) => (
@@ -153,6 +205,23 @@ function EntranceSigns() {
               </mesh>
             </group>
           ))}
+          {/* Westbound approach only: extend the existing No Passing post. */}
+          {end > 0 && (
+            <group position={[half - 0.12 + 0.42, 0, 0]}>
+              <mesh position={[0, 2.675, 0.28]}>
+                <boxGeometry args={[0.08, 1.19, 0.08]} />
+                <meshStandardMaterial color="#768787" />
+              </mesh>
+              <mesh position={[0, 3.02, 0.35]}>
+                <boxGeometry args={[1.28, 0.80, 0.065]} />
+                <meshStandardMaterial color="#566768" />
+              </mesh>
+              <mesh position={[0, 3.02, 0.40]}>
+                <planeGeometry args={[1.28, 0.80]} />
+                <meshBasicMaterial map={airportMap} toneMapped={false} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-2} />
+              </mesh>
+            </group>
+          )}
         </group>
       ))}
     </>
