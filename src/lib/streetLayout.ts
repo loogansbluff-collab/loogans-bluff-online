@@ -1,0 +1,122 @@
+import { townData } from "@/data/town";
+import { STREET_WIDTH, RING_EDGE_X } from "./streetDimensions";
+import { WEST_EXIT_Z } from "./westWorld";
+import { EAST_BRIDGE_Z } from "./eastLake";
+
+const half = STREET_WIDTH / 2;
+const outer = RING_EDGE_X - half;
+export const crossStreets = townData.roads
+  .filter(road => road.id.startsWith("LB-ROAD-EW-"))
+  .map(road => road.position[2]);
+export const crossings: { x: number; z: number; alongX: boolean; stop: number }[] = [];
+export const stopSigns: { x: number; z: number; yaw: number }[] = [];
+export const crossingWidth = 1.04;
+
+// Direction points out from the intersection, toward approaching traffic.
+function approach(x: number, z: number, alongX: boolean, direction: number, stop: boolean) {
+  const distance = half + 0.72;
+  crossings.push({
+    x: x + (alongX ? direction * distance : 0),
+    z: z + (alongX ? 0 : direction * distance),
+    alongX, stop: stop ? direction : 0,
+  });
+  if (!stop) return;
+  const offset = half + 1.82;
+  const shoulder = half + 0.24;
+  stopSigns.push({
+    x: x + direction * (alongX ? offset : shoulder),
+    z: z + direction * (alongX ? -shoulder : offset),
+    yaw: alongX ? direction * Math.PI / 2 : direction > 0 ? 0 : Math.PI,
+  });
+}
+
+const south = Math.max(...crossStreets);
+for (const z of crossStreets) {
+  for (const side of [-1, 1]) {
+    approach(0, z, true, side, true);
+    approach(side * outer, z, true, -side, z !== south);
+    if (z !== south || side < 0) approach(0, z, false, side, z === south);
+  }
+}
+// Traffic joining the ring road from either bridge yields to the through street.
+approach(-outer, WEST_EXIT_Z, true, -1, true);
+approach(outer, EAST_BRIDGE_Z, true, 1, true);
+
+export function stopPostBlocked(x: number, z: number, radius: number) {
+  for (const sign of stopSigns) {
+    if ((x - sign.x) ** 2 + (z - sign.z) ** 2 < (radius + 0.05) ** 2) return true;
+  }
+  return false;
+}
+
+export type Edge = {
+  alongX: boolean; start: number; end: number; edge: number; side: number; sidewalk: boolean;
+};
+type Block = [number, number, number, number, number, number, string];
+
+export function streetBlocks(edges: Edge[]) {
+  const blocks: Block[] = [];
+  for (const e of edges) {
+    const { alongX, edge, side } = e;
+    // Leave the corner square to the north-south curb.
+    const corner = (x: number) => [0, outer, -outer].some(axis =>
+      Math.abs(Math.abs(axis - x) - half) < 0.001);
+    const start = e.start + (alongX && corner(e.start) ? 0.13 : 0);
+    const end = e.end - (alongX && corner(e.end) ? 0.13 : 0);
+    if (end <= start) continue;
+    const road = edge - side * half;
+    const cuts = crossings.filter(c => c.alongX === alongX &&
+      Math.abs((alongX ? c.z : c.x) - road) < 0.01)
+      .map(c => alongX ? c.x : c.z);
+    // Some buildings are flush against the central north-south pavement.
+    const gaps: [number, number][] = [];
+    if (!alongX && Math.abs(road) < 0.01) {
+      for (const b of townData.buildings) {
+        if (Math.abs(b.position[0] - (edge + side * 0.065)) < b.size[0]/2 + 0.07)
+          gaps.push([b.position[2] - b.size[2]/2 - 0.02, b.position[2] + b.size[2]/2 + 0.02]);
+      }
+      for (const r of townData.roads) {
+        if (r.id.startsWith("LB-ALLEY-"))
+          gaps.push([r.position[2] - r.size[2]/2, r.position[2] + r.size[2]/2]);
+      }
+    }
+    const breaks = [start, ...[...gaps.flat(), ...cuts.flatMap(p => [p - 0.62, p + 0.62])]
+      .filter(p => p > start && p < end), end].sort((a,b) => a-b);
+    for (let i = 1; i < breaks.length; i++) {
+      const lo = breaks[i - 1], hi = breaks[i];
+      if (gaps.some(([a,b]) => lo >= a && hi <= b)) continue;
+      const lowered = cuts.some(p => Math.abs((lo + hi) / 2 - p) < 0.62);
+      const count = Math.ceil((hi - lo) / 1.55);
+      const length = (hi - lo) / count;
+      if (length < 0.03) continue;
+      for (let n = 0; n < count; n++) {
+        const at = lo + length * (n + 0.5);
+        const curb = edge + side * 0.065;
+        const h = lowered ? 0.048 : 0.117;
+        blocks.push([alongX ? at : curb, h/2, alongX ? curb : at,
+          alongX ? length - 0.012 : 0.13, h, alongX ? 0.13 : length - 0.012, "#d3cfc2"]);
+        if (e.sidewalk) {
+          const slab = lowered ? 0.048 : 0.11;
+          blocks.push([at, slab/2, edge + side * 0.55, length - 0.018, slab, 0.84,
+            n % 2 ? "#bcbab1" : "#c2bfb5"]);
+        }
+      }
+    }
+  }
+  for (const { x, z, alongX, stop } of crossings) {
+    const paintY = x > outer ? 0.075 : 0.058;
+    for (let i = -3; i <= 3; i++) {
+      const shift = i * 0.53;
+      blocks.push([x + (alongX ? 0 : shift), paintY, z + (alongX ? shift : 0),
+        alongX ? crossingWidth : 0.29, 0.012, alongX ? 0.29 : crossingWidth, "#fffdf2"]);
+    }
+    if (stop) {
+      blocks.push([x + stop * (alongX ? 0.85 : 0.99), paintY, z + stop * (alongX ? -0.99 : 0.85),
+        alongX ? 0.14 : 1.72, 0.012, alongX ? 1.72 : 0.14, "#fffdf2"]);
+    }
+  }
+  for (const {x,z} of stopSigns) {
+    blocks.push([x, 1.01, z, 0.07, 2.02, 0.07, "#858e92"]);
+  }
+  return blocks;
+}

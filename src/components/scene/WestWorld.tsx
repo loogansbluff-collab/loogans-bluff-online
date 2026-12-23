@@ -88,6 +88,8 @@ export default function WestWorld() {
   const extensionCenterX = (WEST_GROUND_MIN_X + WEST_GROUND_MAX_X) / 2;
   const approachLength = WEST_APPROACH_START_X - WEST_APPROACH_END_X;
   const approachCenterX = (WEST_APPROACH_START_X + WEST_APPROACH_END_X) / 2;
+  // Start the yellow line beyond the ring-road pedestrian crossing.
+  const crossingClearance = 1.31;
   const farTrailLength = WEST_FAR_TRAIL_START_X - WEST_FAR_TRAIL_END_X;
   const farTrailCenterX = (WEST_FAR_TRAIL_START_X + WEST_FAR_TRAIL_END_X) / 2;
 
@@ -144,11 +146,26 @@ export default function WestWorld() {
         <meshStandardMaterial color="#53575a" roughness={0.95} />
       </mesh>
 
-      {/* The solid line ends at the rural edge of the bridge. */}
-      <mesh position={[approachCenterX, 0.053, WEST_EXIT_Z]}>
-        <boxGeometry args={[approachLength, 0.011, 0.09]} />
+      {/* Solid to the bridge, then a short no-passing run before the straight. */}
+      <mesh position={[approachCenterX - crossingClearance / 2, 0.053, WEST_EXIT_Z]}>
+        <boxGeometry args={[approachLength - crossingClearance, 0.011, 0.09]} />
         <meshStandardMaterial color="#ffc548" />
       </mesh>
+      <mesh position={[WEST_FAR_TRAIL_START_X - 2.5, 0.053, WEST_EXIT_Z]}>
+        <boxGeometry args={[5, 0.011, 0.09]} />
+        <meshStandardMaterial color="#ffc548" />
+      </mesh>
+      {Array.from({ length: 3 }, (_, i) => {
+        const spacing = (farTrailLength - 5) / 3;
+        const x = WEST_FAR_TRAIL_START_X - 5 - (i + 0.5) * spacing;
+        return (
+          <mesh key={i} position={[x, 0.053, WEST_EXIT_Z]}>
+            <boxGeometry args={[spacing * 0.56, 0.011, 0.09]} />
+            <meshStandardMaterial color="#ffc548" />
+          </mesh>
+        );
+      })}
+
       <CountryWest />
 
       <mesh geometry={waterGeometry}>

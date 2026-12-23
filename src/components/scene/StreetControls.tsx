@@ -1,5 +1,6 @@
 "use client";
 
+import { stopPostBlocked } from "@/lib/streetLayout";
 import { townDecorBlocked } from "@/lib/townDecor";
 import {offResortPath} from "@/lib/resortPaths";
 import {casinoBlocked,atCasinoDoor,front} from "@/lib/casino";
@@ -50,7 +51,7 @@ function clamp(value: number, min: number, max: number) {
 }
 
 function isBlocked(x: number, z: number) {
-  if (townDecorBlocked(x, z, PLAYER_RADIUS)) return true;
+  if (townDecorBlocked(x, z, PLAYER_RADIUS) || stopPostBlocked(x, z, PLAYER_RADIUS)) return true;
   if (offResortPath(x,z) || casinoBlocked(x,z)) return true;
   if (inResortPlanting(x,z) || golfBlocked(x,z)) return true;
   if (isInEastBridgeRailZone(x, z)) return true;

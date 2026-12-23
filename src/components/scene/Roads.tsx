@@ -1,5 +1,7 @@
 "use client";
 
+import StreetFurniture from "./StreetFurniture";
+import { crossings, crossingWidth, crossStreets } from "@/lib/streetLayout";
 import { EDGE_INSET, STREET_WIDTH } from "@/lib/streetDimensions";
 import { townData } from "@/data/town";
 
@@ -78,6 +80,22 @@ const exits = [
   [EAST_BRIDGE_PATH_WEST_X, EAST_BRIDGE_Z, EAST_BRIDGE_PATH_WIDTH],
 ];
 
+const edges: { alongX: boolean; start: number; end: number; edge: number; side: number; sidewalk: boolean }[] = [];
+const south = Math.max(...crossStreets);
+
+function clearCrossings(parts: Footprint[], alongX: boolean) {
+  for (const c of crossings) {
+    if (c.alongX !== alongX) continue;
+    const gap = crossingWidth / 2 + 0.07;
+    const dx = alongX ? gap : STREET_WIDTH / 2;
+    const dz = alongX ? STREET_WIDTH / 2 : gap;
+    parts = parts.flatMap(p => subtract(p, {
+      minX: c.x - dx, maxX: c.x + dx, minZ: c.z - dz, maxZ: c.z + dz,
+    }));
+  }
+  return parts;
+}
+
 // Generate all town paint from the same footprints, excluding dirt alleys.
 function markings(side: -1 | 0 | 1) {
   const paint: number[] = [];
@@ -118,6 +136,18 @@ function markings(side: -1 | 0 | 1) {
         }));
       }
     }
+    if (side) {
+      const edge = (alongX ? lineZ : lineX) + side * EDGE_INSET;
+      for (const strip of strips) {
+        edges.push({
+          alongX, edge, side,
+          start: alongX ? strip.minX : strip.minZ,
+          end: alongX ? strip.maxX : strip.maxZ,
+          sidewalk: alongX && crossStreets.includes(z) && (z !== south || side < 0),
+        });
+      }
+    }
+    strips = clearCrossings(strips, alongX);
     for (const { minX: a, maxX: b, minZ: c, maxZ: d } of strips) {
       const y = top + 0.012;
       paint.push(a, y, c, a, y, d, b, y, d, a, y, c, b, y, d, b, y, c);
@@ -128,10 +158,15 @@ function markings(side: -1 | 0 | 1) {
     const link = (x0: number, x1: number, z: number, width: number, y: number, startInset = EDGE_INSET, endInset = EDGE_INSET) => {
       const a = z + side * (width / 2 - startInset);
       const b = z + side * (width / 2 - endInset);
-      paint.push(
-        x0,y,a-halfLine, x0,y,a+halfLine, x1,y,b+halfLine,
-        x0,y,a-halfLine, x1,y,b+halfLine, x1,y,b-halfLine,
-      );
+      const pieces = clearCrossings([{ minX: x0, maxX: x1, minZ: z - width / 2, maxZ: z + width / 2 }], true);
+      for (const { minX, maxX } of pieces) {
+        const lo = a + (b - a) * (minX - x0) / (x1 - x0);
+        const hi = a + (b - a) * (maxX - x0) / (x1 - x0);
+        paint.push(
+          minX,y,lo-halfLine, minX,y,lo+halfLine, maxX,y,hi+halfLine,
+          minX,y,lo-halfLine, maxX,y,hi+halfLine, maxX,y,hi-halfLine,
+        );
+      }
     };
     // Follow the inside of the guardrails for the final three units.
     const railInset = 0.38;
@@ -153,6 +188,7 @@ const edgeLines = new Float32Array([...markings(-1), ...markings(1)]);
 export default function Roads() {
   return (
     <group>
+      <StreetFurniture edges={edges} />
       {surfaces.map(surface => (
         <mesh key={surface.id} position={surface.position}>
           <boxGeometry args={surface.size} />
