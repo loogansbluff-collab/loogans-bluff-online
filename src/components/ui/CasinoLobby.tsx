@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { captureEntryMouse } from "@/lib/gameMouseLock";
 import css from "./CasinoLobby.module.css";
 const machines = Array.from({ length: 8 }, (_, i) => ({
-  name: i === 0 ? "Sloty.fun" : "Reserved",
+  name: i === 0 ? "Sloty" : "Reserved",
   url: i === 0 ? "https://sloty.fun/" : null,
 }));
 export default function CasinoLobby() {
@@ -36,7 +36,7 @@ export default function CasinoLobby() {
                   <>
                     <b>♦ &nbsp; 0{i + 1} &nbsp; ♦</b>
                     <strong>{name}</strong>
-                    <span>{url ? "Open Sloty.fun ↗" : "Offline"}</span>
+                    <span>{url ? "Online" : "Offline"}</span>
                     <i />
                   </>
                 );
@@ -54,7 +54,7 @@ export default function CasinoLobby() {
                 );
               })}
             </div>
-            <p>Sloty.fun opens in a new tab. Play responsibly.</p>
+            <p>Each casino opens in a new browser tab or window, where you can play its games directly. Please play responsibly.</p>
           </>
         ) : (
           <p>
