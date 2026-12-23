@@ -3,8 +3,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import type { Group } from "three";
-import { townData } from "@/data/town";
-import { isSouthTreeLotId } from "@/lib/southDecor";
+import { treeLots, benchPositions } from "@/lib/townDecor";
 
 function LeafClump({ position, scale, color }: { position: [number, number, number]; scale: [number, number, number]; color: string }) {
   return (
@@ -87,21 +86,6 @@ function SouthTree({ index, position }: { index: number; position: [number, numb
 }
 
 export default function SouthTrees() {
-  const treeLots = townData.lots.filter((lot) => isSouthTreeLotId(lot.id));
-  const sortedTreeLots = [...treeLots].sort((a, b) => a.position[0] - b.position[0]);
-  const benchPositions: [number, number, number][] = [];
-
-  for (let index = 0; index < sortedTreeLots.length - 1; index += 1) {
-    const [leftX, , leftZ] = sortedTreeLots[index].position;
-    const [rightX, , rightZ] = sortedTreeLots[index + 1].position;
-    const gap = rightX - leftX;
-    const benchX = (leftX + rightX) / 2;
-    const benchZ = (leftZ + rightZ) / 2;
-
-    if (gap < 3 || Math.abs(benchX) < 1.5) continue;
-    benchPositions.push([benchX, 0, benchZ]);
-  }
-
   return (
     <group>
       {treeLots.map((lot, index) => {
