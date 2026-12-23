@@ -91,7 +91,7 @@ export default function EastLakeBridge() {
     <group>
       <mesh position={[pathCenterX, 0.03, EAST_BRIDGE_Z]}>
         <boxGeometry args={[pathLength, 0.06, EAST_BRIDGE_PATH_WIDTH]} />
-        <meshStandardMaterial color="#4a3426" roughness={0.96} />
+        <meshStandardMaterial color="#53575a" roughness={0.96} />
       </mesh>
 
       {Array.from({ length: SEGMENTS }, (_, index) => {

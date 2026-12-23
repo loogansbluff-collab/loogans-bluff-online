@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
-import { BufferGeometry, Color, Float32BufferAttribute } from "three";
+import { useEffect, useMemo } from "react";
+import { BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, SRGBColorSpace } from "three";
 import {
   WEST_BRIDGE_EAST_X,
   WEST_BRIDGE_WEST_X,
@@ -85,11 +85,88 @@ function buildBridge() {
   return geometry;
 }
 
+function signTexture(river: boolean) {
+  const canvas = document.createElement("canvas");
+  canvas.width = river ? 1024 : 512;
+  canvas.height = river ? 256 : 448;
+  const ctx = canvas.getContext("2d")!;
+  const { width, height } = canvas;
+  ctx.fillStyle = river ? "#095958" : "#fffef6";
+  ctx.fillRect(0, 0, width, height);
+  ctx.strokeStyle = ctx.fillStyle = river ? "#ffffff" : "#15191b";
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.roundRect(15, 15, width - 30, height - 30, 22);
+  ctx.stroke();
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  if (river) {
+    ctx.font = "bold 126px Arial, sans-serif";
+    ctx.fillText("BLUFF RIVER", 512, 106, 910);
+    ctx.strokeStyle = "#79e0df";
+    ctx.beginPath();
+    for (let x = 110; x <= 914; x += 2) {
+      ctx.lineTo(x, 195 + 10 * Math.sin((x - 110) * Math.PI / 67));
+    }
+    ctx.stroke();
+  } else {
+    ctx.font = "bold 180px Arial, sans-serif";
+    ctx.fillText("NO", 256, 151);
+    ctx.font = "bold 106px Arial, sans-serif";
+    ctx.fillText("PASSING", 256, 314, 442);
+  }
+  const map = new CanvasTexture(canvas);
+  map.colorSpace = SRGBColorSpace;
+  map.anisotropy = 4;
+  return map;
+}
+
+function EntranceSigns() {
+  const signs = useMemo(() => [
+    { offset: 0.42, map: signTexture(false), width: 1.04, height: 0.91, y: 2.08 },
+    { offset: -0.94, map: signTexture(true), width: 2.08, height: 0.52, y: 1.98 },
+  ], []);
+  useEffect(() => () => signs.forEach(({ map }) => map.dispose()), [signs]);
+  return (
+    <>
+      {[-1, 1].map((end) => (
+        <group key={end} position={[end > 0 ? WEST_BRIDGE_EAST_X : WEST_BRIDGE_WEST_X, 0, 0]}
+               rotation={[0, end * Math.PI / 2, 0]}>
+          {signs.map(({ map, width, height, y, offset }, index) => (
+            <group key={index} position={[(index === 0 ? 1 : -1) * (half - 0.12), 0, 0]}>
+              {/* Bracket on the approach face of the lantern post. */}
+              <mesh position={[offset / 2, 1.19, 0.19]}>
+                <boxGeometry args={[Math.abs(offset) + 0.12, 0.12, 0.22]} />
+                <meshStandardMaterial color="#234549" />
+              </mesh>
+              <mesh position={[offset, (y + 1.19) / 2, 0.28]}>
+                <boxGeometry args={[0.08, y - 1.19, 0.08]} />
+                <meshStandardMaterial color="#768787" />
+              </mesh>
+              <mesh position={[offset, y, 0.35]}>
+                <boxGeometry args={[width, height, 0.065]} />
+                <meshStandardMaterial color="#566768" />
+              </mesh>
+              <mesh position={[offset, y, 0.385]}>
+                <planeGeometry args={[width, height]} />
+                <meshBasicMaterial map={map} toneMapped={false} />
+              </mesh>
+            </group>
+          ))}
+        </group>
+      ))}
+    </>
+  );
+}
+
 export default function Bridge() {
   const geometry = useMemo(buildBridge, []);
   return (
-    <mesh geometry={geometry} position={[0, 0, WEST_EXIT_Z]}>
-      <meshStandardMaterial vertexColors roughness={0.8} />
-    </mesh>
+    <group position={[0, 0, WEST_EXIT_Z]}>
+      <mesh geometry={geometry}>
+        <meshStandardMaterial vertexColors roughness={0.8} />
+      </mesh>
+      <EntranceSigns />
+    </group>
   );
 }

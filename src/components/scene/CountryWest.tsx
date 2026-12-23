@@ -157,7 +157,7 @@ function makeTreeSpecs() {
   return trees.filter(tree => clearOfBillboard(tree.x, tree.z));
 }
 
-function makeRoadGeometry() {
+function makeRoadGeometry(width: number, y: number) {
   const curve = getCountryWestRoadCurve();
   const positions: number[] = [];
   const indices: number[] = [];
@@ -166,11 +166,12 @@ function makeRoadGeometry() {
     const t = i / COUNTRY_WEST_ROAD_SAMPLE_COUNT;
     const point = curve.getPoint(t);
     const tangent = curve.getTangent(t).normalize();
-    const normal = new Vector3(-tangent.z, 0, tangent.x).normalize();
-    const left = point.clone().addScaledVector(normal, COUNTRY_WEST_ROAD_WIDTH / 2);
-    const right = point.clone().addScaledVector(normal, -COUNTRY_WEST_ROAD_WIDTH / 2);
+    // Meet the end of the straight approach squarely without a triangular gap.
+    const normal = i === 0 ? new Vector3(0, 0, -1) : new Vector3(-tangent.z, 0, tangent.x).normalize();
+    const left = point.clone().addScaledVector(normal, width / 2);
+    const right = point.clone().addScaledVector(normal, -width / 2);
 
-    positions.push(left.x, 0.027, left.z, right.x, 0.027, right.z);
+    positions.push(left.x, y, left.z, right.x, y, right.z);
 
     if (i < COUNTRY_WEST_ROAD_SAMPLE_COUNT) {
       const a = i * 2;
@@ -230,7 +231,8 @@ function CountryWestRoadblock() {
 export default function CountryWest() {
   const trunkRef = useRef<InstancedMesh>(null);
   const crownRef = useRef<InstancedMesh>(null);
-  const roadGeometry = useMemo(() => makeRoadGeometry(), []);
+  const roadGeometry = useMemo(() => makeRoadGeometry(COUNTRY_WEST_ROAD_WIDTH, 0.0465), []);
+  const centreLine = useMemo(() => makeRoadGeometry(0.09, 0.0585), []);
   const treeSpecs = useMemo(() => makeTreeSpecs(), []);
 
   useLayoutEffect(() => {
@@ -268,7 +270,10 @@ export default function CountryWest() {
   return (
     <group>
       <mesh geometry={roadGeometry}>
-        <meshStandardMaterial color="#4a3426" roughness={0.97} />
+        <meshStandardMaterial color="#53575a" roughness={0.95} />
+      </mesh>
+      <mesh geometry={centreLine}>
+        <meshStandardMaterial color="#ffc548" />
       </mesh>
 
       <instancedMesh ref={trunkRef} args={[undefined, undefined, treeSpecs.length]}>

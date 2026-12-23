@@ -136,13 +136,33 @@ export default function WestWorld() {
 
       <mesh position={[approachCenterX, 0.024, WEST_EXIT_Z]}>
         <boxGeometry args={[approachLength, 0.045, WEST_APPROACH_WIDTH]} />
-        <meshStandardMaterial color="#4a3426" roughness={0.95} />
+        <meshStandardMaterial color="#53575a" roughness={0.95} />
       </mesh>
 
       <mesh position={[farTrailCenterX, 0.024, WEST_EXIT_Z]}>
         <boxGeometry args={[farTrailLength, 0.045, WEST_FAR_TRAIL_WIDTH]} />
-        <meshStandardMaterial color="#4a3426" roughness={0.95} />
+        <meshStandardMaterial color="#53575a" roughness={0.95} />
       </mesh>
+
+      {/* Solid to the bridge, then a short no-passing run before the straight. */}
+      <mesh position={[approachCenterX, 0.053, WEST_EXIT_Z]}>
+        <boxGeometry args={[approachLength, 0.011, 0.09]} />
+        <meshStandardMaterial color="#ffc548" />
+      </mesh>
+      <mesh position={[WEST_FAR_TRAIL_START_X - 2.5, 0.053, WEST_EXIT_Z]}>
+        <boxGeometry args={[5, 0.011, 0.09]} />
+        <meshStandardMaterial color="#ffc548" />
+      </mesh>
+      {Array.from({ length: 3 }, (_, i) => {
+        const spacing = (farTrailLength - 5) / 3;
+        const x = WEST_FAR_TRAIL_START_X - 5 - (i + 0.5) * spacing;
+        return (
+          <mesh key={i} position={[x, 0.053, WEST_EXIT_Z]}>
+            <boxGeometry args={[spacing * 0.56, 0.011, 0.09]} />
+            <meshStandardMaterial color="#ffc548" />
+          </mesh>
+        );
+      })}
 
       <CountryWest />
 
