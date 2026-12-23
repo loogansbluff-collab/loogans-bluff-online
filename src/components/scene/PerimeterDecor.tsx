@@ -3,7 +3,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import type { Group } from "three";
-import { TREES, BENCHES, type TreeSpec, type BenchSpec } from "@/lib/townDecor";
+import { treeDimensions, TREES, BENCHES, type TreeSpec, type BenchSpec } from "@/lib/townDecor";
 
 function LeafClump({ position, scale, color }: { position: [number, number, number]; scale: [number, number, number]; color: string }) {
   return (
@@ -17,7 +17,6 @@ function LeafClump({ position, scale, color }: { position: [number, number, numb
 function PerimeterTree({ spec }: { spec: TreeSpec }) {
   const swayRef = useRef<Group>(null);
   const index = spec.variant;
-  const trunkHeight = 1.3 + (index % 3) * 0.12;
   const height = 2.35 + (index % 4) * 0.22;
   const crownScale = 0.9 + (index % 5) * 0.04;
   const phase = index * 0.71;
@@ -25,7 +24,7 @@ function PerimeterTree({ spec }: { spec: TreeSpec }) {
   const swayAmount = 0.014 + (index % 3) * 0.004;
   const isBroadleaf = index % 6 === 2;
   const foliageColor = ["#2f6b3b", "#356f3d", "#285d34", "#3f7844"][index % 4];
-  const crownY = 1.4 + height * 0.25;
+  const { crownY, trunkHeight } = treeDimensions(height, isBroadleaf);
 
   useFrame(({ clock }) => {
     if (!swayRef.current) return;

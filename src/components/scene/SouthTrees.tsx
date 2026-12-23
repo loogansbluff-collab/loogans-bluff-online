@@ -3,7 +3,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import type { Group } from "three";
-import { treeLots, benchPositions } from "@/lib/townDecor";
+import { treeDimensions, treeLots, benchPositions } from "@/lib/townDecor";
 
 function LeafClump({ position, scale, color }: { position: [number, number, number]; scale: [number, number, number]; color: string }) {
   return (
@@ -40,7 +40,6 @@ function ParkBench({ position }: { position: [number, number, number] }) {
 function SouthTree({ index, position }: { index: number; position: [number, number, number] }) {
   const swayRef = useRef<Group>(null);
   const height = 2.45 + (index % 4) * 0.28;
-  const trunkHeight = 1.35 + (index % 3) * 0.12;
   const crownScale = 0.92 + (index % 5) * 0.045;
   const lean = ((index % 5) - 2) * 0.018;
   const phase = index * 0.83;
@@ -55,7 +54,7 @@ function SouthTree({ index, position }: { index: number; position: [number, numb
     swayRef.current.rotation.x = Math.cos(t * 0.57 + phase * 0.7) * swayAmount * 0.45;
   });
 
-  const crownY = 1.45 + height * 0.25;
+  const { crownY, trunkHeight } = treeDimensions(height, isBroadleaf);
 
   return (
     <group position={position}>

@@ -56,10 +56,17 @@ for (let index = 0; index < sortedTreeLots.length - 1; index += 1) {
   benchPositions.push([benchX, 0, benchZ]);
 }
 
-const trunks = [
-  ...TREES.map(({ position }) => ({ position, radius: 0.25 })),
-  ...treeLots.map(({ position }) => ({ position, radius: 0.27 })),
+// Match the resort's circular stop distance. StreetControls slides along the free axis.
+const treePositions = [
+  ...TREES.map(({ position }) => position),
+  ...treeLots.map(({ position }) => position),
 ];
+
+// Clear a jumping camera (1.70 + 1.14), including near plane and wind sway.
+export function treeDimensions(height: number, broadleaf: boolean) {
+  const crownY = broadleaf ? 4.15 : 3.2 + height / 2;
+  return { crownY, trunkHeight: broadleaf ? 4.25 : 3.55 };
+}
 
 // Include the backrest, which extends a little behind each seat.
 const seats = [
@@ -76,10 +83,10 @@ const seats = [
 ];
 
 export function townDecorBlocked(x: number, z: number, playerRadius: number) {
-  for (const { position, radius } of trunks) {
+  for (const position of treePositions) {
     const dx = x - position[0];
     const dz = z - position[2];
-    if (dx * dx + dz * dz < (radius + playerRadius) ** 2) return true;
+    if (dx * dx + dz * dz < 0.55 ** 2) return true;
   }
   for (const seat of seats) {
     const dx = Math.max(0, Math.abs(x - seat.x) - seat.halfX);
