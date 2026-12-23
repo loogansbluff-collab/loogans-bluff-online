@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import type { PointerEvent } from "react";
 import { townData } from "@/data/town";
 import { isInteriorShopId } from "@/lib/enterInterior";
@@ -9,6 +9,7 @@ import { isSouthTreeLotId } from "@/lib/southDecor";
 import { useGameStore } from "@/state/gameStore";
 
 const PROXIMITY_RANGE = 4.5;
+const PROPERTIES = [...townData.buildings, ...townData.lots.filter((lot) => !isSouthTreeLotId(lot.id))];
 const CHARACTERS = [
   { id: "larry", number: 1, name: "Larry", color: "#a52b32" },
   { id: "barry", number: 2, name: "Barry", color: "#265399" },
@@ -39,7 +40,6 @@ function holdHandlers(code: MoveCode) {
 
 export default function MobileControls() {
   const mode = useGameStore((state) => state.mode);
-  const playerPosition = useGameStore((state) => state.playerPosition);
   const character = useGameStore((state) => state.testCharacter);
   const setCharacter = useGameStore((state) => state.setTestCharacter);
   const [touchCapable, setTouchCapable] = useState(false);
@@ -60,18 +60,13 @@ export default function MobileControls() {
     };
   }, []);
 
-  const nearest = useMemo(() => {
-    if (mode !== "street") return null;
-    return findNearestProperty(
-      playerPosition,
-      [...townData.buildings, ...townData.lots.filter((lot) => !isSouthTreeLotId(lot.id))],
-      PROXIMITY_RANGE,
-    );
-  }, [mode, playerPosition]);
+  const nearestId = useGameStore((state) => touchCapable && !mouseLocked && state.mode === "street"
+    ? findNearestProperty(state.playerPosition, PROPERTIES, PROXIMITY_RANGE)?.id ?? null
+    : null);
 
   if (!touchCapable || mouseLocked || (mode !== "street" && mode !== "interior")) return null;
 
-  const canEnter = mode === "street" && nearest && isInteriorShopId(nearest.id);
+  const canEnter = mode === "street" && nearestId && isInteriorShopId(nearestId);
 
   const moveButtonClass =
     "h-10 w-10 rounded-md bg-slate-950/80 text-lg font-bold text-white shadow-lg backdrop-blur-sm active:bg-slate-700/90";

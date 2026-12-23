@@ -78,12 +78,11 @@ function Marquee({ small = false }) {
   );
 }
 export default function Casino() {
-  const aerial = useGameStore((s) => s.mode === "aerial");
   const doors = useRef<Group>(null);
   useFrame(({ camera }, dt) => {
     if (!doors.current) return;
     const open =
-      !aerial &&
+      useGameStore.getState().mode !== "aerial" &&
       Math.abs(camera.position.x - casinoX) < 2.4 &&
       Math.abs(camera.position.z - front) < 4.6;
     doors.current.children.forEach((door, i) => {
@@ -101,7 +100,7 @@ export default function Casino() {
         position={[casinoX, 0, front]}
         rotation={[0, Math.PI, 0]}
         onClick={(e) => {
-          if (!aerial || e.delta > 5 || e.button !== 0) return;
+          if (useGameStore.getState().mode !== "aerial" || e.delta > 5 || e.button !== 0) return;
           e.stopPropagation();
           captureEntryMouse(e.nativeEvent);
           useGameStore.setState({

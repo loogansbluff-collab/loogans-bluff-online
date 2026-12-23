@@ -28,18 +28,26 @@ const InteriorCanvas = dynamic(() => import("@/components/interior/InteriorCanva
 });
 
 const PROXIMITY_RANGE = 4.5;
+const PROPERTIES = [...townData.buildings, ...townData.lots.filter((lot) => !isSouthTreeLotId(lot.id))];
 
 export default function HomePage() {
   const mode = useGameStore((state) => state.mode);
-  const playerPosition = useGameStore((state) => state.playerPosition);
 
   useEffect(() => {
-    if (mode === "street") void import("@/components/interior/InteriorCanvas").catch(() => {});
-  }, [mode]);
+    const preload = () => { void import("@/components/interior/InteriorCanvas").catch(() => {}); };
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(preload);
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(preload, 2500);
+    return () => window.clearTimeout(id);
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (mode !== "street" || event.code !== "KeyF") return;
+      if (event.code !== "KeyF") return;
+      const { mode, playerPosition } = useGameStore.getState();
+      if (mode !== "street") return;
 
       const target = event.target;
       if (
@@ -53,7 +61,7 @@ export default function HomePage() {
 
       const nearest = findNearestProperty(
         playerPosition,
-        [...townData.buildings, ...townData.lots.filter((lot) => !isSouthTreeLotId(lot.id))],
+        PROPERTIES,
         PROXIMITY_RANGE,
       );
 
@@ -64,7 +72,7 @@ export default function HomePage() {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mode, playerPosition]);
+  }, []);
 
   return (
     <main id="loogans-game-root" className="h-screen w-screen overflow-hidden bg-slate-950">

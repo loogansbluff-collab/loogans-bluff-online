@@ -7,7 +7,6 @@ import { useGameStore } from "@/state/gameStore";
 export default function TopHud() {
   const mode = useGameStore((state) => state.mode);
   const setMode = useGameStore((state) => state.setMode);
-  const playerPosition = useGameStore((state) => state.playerPosition);
   const requestFocus = useGameStore((state) => state.requestFocus);
   const [touchCapable, setTouchCapable] = useState(false);
   const [keyboardActive, setKeyboardActive] = useState(false);
@@ -31,6 +30,7 @@ export default function TopHud() {
   }, []);
 
   const returnToAerial = () => {
+    const { playerPosition } = useGameStore.getState();
     requestFocus([playerPosition[0], 0, playerPosition[2]]);
     if (document.pointerLockElement) document.exitPointerLock();
     setMode("aerial");

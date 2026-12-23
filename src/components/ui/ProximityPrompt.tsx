@@ -6,21 +6,14 @@ import { isSouthTreeLotId } from "@/lib/southDecor";
 import { useGameStore } from "@/state/gameStore";
 
 const PROXIMITY_RANGE = 4.5;
+const PROPERTIES = [...townData.buildings, ...townData.lots.filter((lot) => !isSouthTreeLotId(lot.id))];
 
 export default function ProximityPrompt() {
-  const mode = useGameStore((state) => state.mode);
-  const playerPosition = useGameStore((state) => state.playerPosition);
-
-  if (mode !== "street") return null;
-
-  const nearest = findNearestProperty(
-    playerPosition,
-    [...townData.buildings, ...townData.lots.filter((lot) => !isSouthTreeLotId(lot.id))],
-    PROXIMITY_RANGE,
-  );
-
+  const nearestId = useGameStore((state) => state.mode === "street"
+    ? findNearestProperty(state.playerPosition, PROPERTIES, PROXIMITY_RANGE)?.id ?? null
+    : null);
+  const nearest = PROPERTIES.find((property) => property.id === nearestId);
   if (!nearest) return null;
-
   const isLot = nearest.type === "lot";
 
   return (

@@ -84,7 +84,6 @@ const TOWN_BUSINESS_IDS = new Set([
 
 export default function Building({ building }: { building: BuildingData }) {
   const start = useRef<[number, number] | null>(null);
-  const mode = useGameStore((state) => state.mode);
   const [x, , z] = building.position;
   const [width, height, depth] = building.size;
   const isMainStreet = MAIN_STREET_IDS.has(building.id);
@@ -101,7 +100,7 @@ export default function Building({ building }: { building: BuildingData }) {
     if (!start.current) return;
     const distance = Math.hypot(event.clientX - start.current[0], event.clientY - start.current[1]);
     start.current = null;
-    if (distance <= 5 && mode === "aerial") enterStreetInFront(building.id, "directory", event.nativeEvent);
+    if (distance <= 5 && useGameStore.getState().mode === "aerial") enterStreetInFront(building.id, "directory", event.nativeEvent);
   };
 
   if (building.id === bluffTunes.id) return (

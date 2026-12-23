@@ -635,7 +635,15 @@ export default function GolfCourse() {
         <boxGeometry args={[0.16, 2, 0.16]} />
         <meshStandardMaterial color="#805133" />
       </mesh>
-      {aerial && (
+      <GolfAerialEntry />
+    </>
+  );
+}
+
+function GolfAerialEntry() {
+  const aerial = useGameStore((s) => s.mode === "aerial");
+  if (!aerial) return null;
+  return (
         <mesh
           position={[195.5, 3, -104]}
           onClick={(e) => {
@@ -653,8 +661,5 @@ export default function GolfCourse() {
           <boxGeometry args={[19, 7, 10]} />
           <meshBasicMaterial transparent opacity={0} depthWrite={false} />
         </mesh>
-      )}
-    </>
   );
 }
-

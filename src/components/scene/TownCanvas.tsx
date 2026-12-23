@@ -2,7 +2,7 @@
 
 import Casino from "./Casino";
 import { Canvas, useThree } from "@react-three/fiber";
-import { useEffect } from "react";
+import { memo, useEffect } from "react";
 import { PerspectiveCamera } from "three";
 import { townData } from "@/data/town";
 import { isSouthTreeLotId } from "@/lib/southDecor";
@@ -51,9 +51,7 @@ function AerialMode() {
   return <AerialControls />;
 }
 
-function TownScene() {
-  const mode = useGameStore((state) => state.mode);
-
+const StaticTown = memo(function StaticTown() {
   return (
     <>
       <DaySky />
@@ -81,7 +79,14 @@ function TownScene() {
       {townData.lots.filter((lot) => !isSouthTreeLotId(lot.id)).map((lot) => (
         <Lot key={lot.id} lot={lot} />
       ))}
+    </>
+  );
+});
 
+function ModeControls() {
+  const mode = useGameStore((state) => state.mode);
+  return (
+    <>
       {mode === "aerial" ? (
         <AerialMode />
       ) : (
@@ -94,7 +99,11 @@ function TownScene() {
   );
 }
 
-export default function TownCanvas() {
+function TownScene() {
+  return <><StaticTown /><ModeControls /></>;
+}
+
+const TownCanvas = memo(function TownCanvas() {
   return (
     <Canvas
       camera={{ position: AERIAL_START, fov: 50, near: 0.1, far: 1000 }}
@@ -103,4 +112,6 @@ export default function TownCanvas() {
       <TownScene />
     </Canvas>
   );
-}
+});
+
+export default TownCanvas;
