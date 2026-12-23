@@ -1,33 +1,35 @@
-import type { BuildingData } from "@/data/town";
 import { townData } from "@/data/town";
+import { MOTEL_UNIT_XS, MOTEL_DEPTH, rowFacesNorth, standardDoorX } from "@/lib/automaticDoors";
+import { STREET_WIDTH } from "@/lib/streetDimensions";
+import { crossStreets, sidewalkReach } from "@/lib/streetLayout";
 
-const WALKWAY_COLOR = "#8b8d86";
-const WALKWAY_WIDTH = 1.2;
-const WALKWAY_HEIGHT = 0.04;
-const WALKWAY_DOOR_GAP = 0.08;
-const DOOR_SOUTH_OFFSET_FROM_BUILDING_FACE = 0.12;
+export const MAIN_STREET_IDS = new Set([
+  "LB-BARBER-001",
+  "LB-LIQUOR-001",
+  "LB-HARDWARE-001",
+  "LB-GAS-001",
+  "LB-TAVERN-001",
+  "LB-REPAIR-001",
+]);
 
-export default function DoorWalkway({ building }: { building: BuildingData }) {
-  const frontRoad = townData.roads.find((road) => road.id === "LB-ROAD-EW-001");
-  if (!frontRoad) return null;
-
-  const [buildingX, , buildingZ] = building.position;
-  const [, , buildingDepth] = building.size;
-  const [, roadY, roadZ] = frontRoad.position;
-  const [, , roadDepth] = frontRoad.size;
-
-  const buildingSouthFace = buildingZ + buildingDepth / 2;
-  const doorPlaneZ = buildingSouthFace + DOOR_SOUTH_OFFSET_FROM_BUILDING_FACE;
-  const walkwayNorthEnd = doorPlaneZ - WALKWAY_DOOR_GAP;
-  const roadNorthEdge = roadZ - roadDepth / 2;
-  const walkwayDepth = roadNorthEdge - walkwayNorthEnd;
-
-  if (walkwayDepth <= 0) return null;
-
-  return (
-    <mesh position={[buildingX, roadY + WALKWAY_HEIGHT / 2, walkwayNorthEnd + walkwayDepth / 2]}>
-      <boxGeometry args={[WALKWAY_WIDTH, WALKWAY_HEIGHT, walkwayDepth]} />
-      <meshStandardMaterial color={WALKWAY_COLOR} />
-    </mesh>
-  );
+// The west-facing music hall and the aquatics parking aisle have custom paving.
+export function doorWalkways() {
+  return townData.buildings.flatMap(b => {
+    if (b.id === "LB-TUNES-001" || b.id === "LB-COMMUNITY-001") return [];
+    const [x, , z] = b.position;
+    const main = MAIN_STREET_IDS.has(b.id);
+    const motel = b.id === "LB-HOME-004";
+    const theatre = b.id === "LB-THEATER-001";
+    const dir = main || !rowFacesNorth(z) ? 1 : -1;
+    const depth = motel ? MOTEL_DEPTH : b.size[2];
+    const start = z + dir * (depth / 2 + (motel ? 0.65 : 0.3));
+    const distance = Math.min(...crossStreets.map(road => dir * (road - start)).filter(d => d > 0));
+    const length = distance - STREET_WIDTH / 2 - sidewalkReach;
+    if (!Number.isFinite(length) || length <= 0) return [];
+    const offsets = motel ? MOTEL_UNIT_XS : [main || theatre ? 0 : standardDoorX(b.size[0])];
+    return offsets.map(offset => ({
+      id: b.id, x: x + dir * offset, z: start + dir * length / 2,
+      width: theatre ? 1.95 : 1.2, length,
+    }));
+  });
 }

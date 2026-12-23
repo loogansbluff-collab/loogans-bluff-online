@@ -6,19 +6,11 @@ import BluffTunes from "./buildings/BluffTunes";
 import { bluffTunes, type BuildingData } from "@/data/town";
 import { enterStreetInFront } from "@/lib/enterBuildingStreet";
 import { useGameStore } from "@/state/gameStore";
-import DoorWalkway from "@/components/scene/DoorWalkway";
+import { MAIN_STREET_IDS } from "@/components/scene/DoorWalkway";
 import AquaticsCentreBuilding from "@/components/scene/buildings/AquaticsCentreBuilding";
 import MainStreetBuilding from "@/components/scene/buildings/MainStreetBuilding";
 import TownBusinessBuilding from "@/components/scene/buildings/TownBusinessBuilding";
 
-const MAIN_STREET_IDS = new Set([
-  "LB-BARBER-001",
-  "LB-LIQUOR-001",
-  "LB-HARDWARE-001",
-  "LB-GAS-001",
-  "LB-TAVERN-001",
-  "LB-REPAIR-001",
-]);
 
 const TOWN_BUSINESS_IDS = new Set([
   "LB-COPSHOP-001",
@@ -122,8 +114,6 @@ export default function Building({ building }: { building: BuildingData }) {
         <boxGeometry args={[width + 0.6, 0.15, depth + 0.6]} />
         <meshStandardMaterial color="#262626" />
       </mesh>
-
-      {isMainStreet ? <DoorWalkway building={building} /> : null}
 
       {isMainStreet ? (
         <MainStreetBuilding building={building} onPointerDown={onPointerDown} onPointerUp={onPointerUp} />

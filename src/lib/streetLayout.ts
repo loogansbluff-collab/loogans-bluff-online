@@ -3,6 +3,11 @@ import { STREET_WIDTH, RING_EDGE_X } from "./streetDimensions";
 import { WEST_EXIT_Z } from "./westWorld";
 import { EAST_BRIDGE_Z } from "./eastLake";
 
+const sidewalkCentre = 0.55;
+const sidewalkWidth = 0.84;
+export const sidewalkReach = sidewalkCentre + sidewalkWidth / 2;
+export const sidewalkHeight = 0.11;
+export const curbWidth = 0.13;
 const half = STREET_WIDTH / 2;
 const outer = RING_EDGE_X - half;
 export const crossStreets = townData.roads
@@ -94,10 +99,10 @@ export function streetBlocks(edges: Edge[]) {
         const curb = edge + side * 0.065;
         const h = lowered ? 0.048 : 0.117;
         blocks.push([alongX ? at : curb, h/2, alongX ? curb : at,
-          alongX ? length - 0.012 : 0.13, h, alongX ? 0.13 : length - 0.012, "#d3cfc2"]);
+          alongX ? length - 0.012 : curbWidth, h, alongX ? curbWidth : length - 0.012, "#d3cfc2"]);
         if (e.sidewalk) {
-          const slab = lowered ? 0.048 : 0.11;
-          blocks.push([at, slab/2, edge + side * 0.55, length - 0.018, slab, 0.84,
+          const slab = lowered ? 0.048 : sidewalkHeight;
+          blocks.push([at, slab/2, edge + side * sidewalkCentre, length - 0.018, slab, sidewalkWidth,
             n % 2 ? "#bcbab1" : "#c2bfb5"]);
         }
       }

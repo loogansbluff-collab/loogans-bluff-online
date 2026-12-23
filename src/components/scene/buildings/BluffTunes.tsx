@@ -1,5 +1,7 @@
 "use client";
 
+import { RING_EDGE_X } from "@/lib/streetDimensions";
+import { curbWidth } from "@/lib/streetLayout";
 import DoorwayMessage from "@/components/scene/DoorwayMessage";
 
 import { useFrame } from "@react-three/fiber";
@@ -101,14 +103,17 @@ function SlidingGlass({ side }: { side: number }) {
 
 export default function BluffTunes() {
   const [depth,height,width] = bluffTunes.size;
+  const apron = 1.8;
+  const pathLength = tunesFront - RING_EDGE_X - curbWidth - apron;
+  const pathCentre = apron + pathLength / 2;
   return <group position={bluffTunes.position} rotation={[0,-Math.PI/2,0]}>
     <Bar p={[0,height/2,0]} size={[width,height,depth]} />
     <Bar p={[0,height,0]} size={[width+0.2,0.16,depth+0.2]} color={steel} />
     <Bar p={[0,height-0.17,0]} size={[width+0.08,0.09,depth+0.08]} neon color={pink} />
     <group position={[0,0,depth/2]}>
-      <Bar p={[0,0.05,0.89]} size={[17.98,0.1,1.8]} color="#808497" />
-      <Bar p={[0,0.035,3.65]} size={[3.5,0.07,3.7]} color="#bbc1cc" />
-      {[2.7,3.6,4.5].map(z => <Bar key={z} p={[0,0.071,z]} size={[3.5,0.005,0.032]} color={steel} />)}
+      <Bar p={[0,0.05,apron / 2]} size={[17.98,0.1,apron]} color="#808497" />
+      <Bar p={[0,0.035,pathCentre]} size={[3.5,0.07,pathLength]} color="#bbc1cc" />
+      {[0.25,0.5,0.75].map(f => <Bar key={f} p={[0,0.074,apron + f * pathLength]} size={[3.5,0.005,0.032]} color={steel} />)}
       <Bar p={[0,1.62,0.025]} size={[5.6,3.04,0.04]} color="#080722" />
       <DoorwayMessage buildingId="LB-TUNES-001" kind="entrance" position={[0,1.64,0.065]} rotation={[0,0,0]} width={2.1} />
       <Bar p={[0,3.56,0.43]} size={[9,0.8,0.86]} color={steel} />
@@ -117,7 +122,7 @@ export default function BluffTunes() {
       <Panel kind="logo" p={[0,5.34,0.09]} w={12.6} h={2.5} />
       {sides.map(s => <group key={s}>
         <SlidingGlass side={s} />
-        <Bar p={[s*1.68,0.08,3.64]} size={[0.055,0.02,3.7]} neon color={blue} />
+        <Bar p={[s*1.68,0.08,pathCentre]} size={[0.055,0.02,pathLength]} neon color={blue} />
         <Bar p={[s*2.77,1.6,0.08]} size={[0.06,3,0.1]} neon color={blue} />
         <Panel kind="poster" p={[s*4.98,1.88,0.08]} w={1.72} h={2.94} />
         <Bar p={[s*7.56,3.65,0.12]} size={[2.65,7.3,0.32]} color={steel} />

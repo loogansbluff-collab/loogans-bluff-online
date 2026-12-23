@@ -8,7 +8,7 @@ import { useFrame } from "@react-three/fiber";
 import type { ThreeEvent } from "@react-three/fiber";
 import { useRef } from "react";
 import type { Group } from "three";
-import type { BuildingData } from "@/data/town";
+import { townData, type BuildingData } from "@/data/town";
 
 type Handler = (event: ThreeEvent<PointerEvent>) => void;
 
@@ -28,6 +28,9 @@ export default function AquaticsCentreBuilding({
 }) {
   const [x, , z] = building.position;
   const [width, height, depth] = building.size;
+  const access = townData.roads.find(r => r.id === "LB-ROAD-NS-NORTH-001")!;
+  const exitZ = access.position[2] - access.size[2] / 2 - z;
+  const apronZ = depth / 2 + 0.3;
   const frontZ = depth / 2 + 0.055;
   const automaticDoor = automaticDoors.find(door => door.id === building.id);
   const warningTextRef = useRef<Group>(null);
@@ -95,14 +98,16 @@ export default function AquaticsCentreBuilding({
       </group>
 
       <group position={[x, 0, z]}>
-        <mesh position={[0, 0.035, 14.5]}>
-          <boxGeometry args={[28, 0.07, 16]} />
-          <meshStandardMaterial color="#55585b" />
-        </mesh>
-
-        <mesh position={[0, 0.08, 19.25]}>
-          <boxGeometry args={[3, 0.025, 9.5]} />
-          <meshStandardMaterial color="#686b6e" />
+        {/* Separate parking bays meet the pedestrian aisle without buried faces. */}
+        {[-1, 1].map(side => (
+          <mesh key={side} position={[side * 7.75, 0.035, 14.5]}>
+            <boxGeometry args={[12.5, 0.07, 16]} />
+            <meshStandardMaterial color="#55585b" />
+          </mesh>
+        ))}
+        <mesh position={[0, 0.055, (apronZ + exitZ) / 2]}>
+          <boxGeometry args={[3, 0.11, exitZ - apronZ]} />
+          <meshStandardMaterial color="#abaea6" />
         </mesh>
 
         {STALL_ROW_Z.flatMap((rowZ) =>
@@ -121,12 +126,12 @@ export default function AquaticsCentreBuilding({
           </mesh>
         ))}
 
-        {[7.6, 11.8, 17.1, 21.3].map((lineZ) => (
-          <mesh key={lineZ} position={[0, 0.086, lineZ]}>
-            <boxGeometry args={[26.4, 0.025, 0.08]} />
+        {[7.6, 11.8, 17.1, 21.3].flatMap(lineZ => [-1, 1].map(side => (
+          <mesh key={lineZ * side} position={[side * 7.35, 0.086, lineZ]}>
+            <boxGeometry args={[11.7, 0.025, 0.08]} />
             <meshStandardMaterial color="#eee8d6" />
           </mesh>
-        ))}
+        )))}
       </group>
     </group>
   );

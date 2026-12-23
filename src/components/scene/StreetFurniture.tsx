@@ -2,7 +2,8 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { CanvasTexture, Color, DoubleSide, InstancedMesh, Object3D, SRGBColorSpace } from "three";
-import { stopSigns, streetBlocks, type Edge } from "@/lib/streetLayout";
+import { doorWalkways } from "./DoorWalkway";
+import { sidewalkHeight, stopSigns, streetBlocks, type Edge } from "@/lib/streetLayout";
 
 function stopTexture() {
   const canvas = document.createElement("canvas");
@@ -30,7 +31,13 @@ function stopTexture() {
 }
 
 export default function StreetFurniture({ edges }: { edges: Edge[] }) {
-  const blocks = useMemo(() => streetBlocks(edges), [edges]);
+  const blocks = useMemo(() => {
+    const pieces = streetBlocks(edges);
+    for (const p of doorWalkways()) {
+      pieces.push([p.x, sidewalkHeight / 2, p.z, p.width, sidewalkHeight, p.length, "#abaea6"]);
+    }
+    return pieces;
+  }, [edges]);
   const texture = useMemo(stopTexture, []);
   const concrete = useRef<InstancedMesh>(null);
   const faces = useRef<InstancedMesh>(null);
