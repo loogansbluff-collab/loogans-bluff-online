@@ -10,6 +10,7 @@ import { useGameStore } from "@/state/gameStore";
 import DaySky from "@/components/scene/DaySky";
 import Ground from "@/components/scene/Ground";
 import RiverTrail from "./RiverTrail";
+import ForestLandscape from "./ForestLandscape";
 import WestWorld from "@/components/scene/WestWorld";
 import EastLake from "@/components/scene/EastLake";
 import GolfCourse from "./GolfCourse";
@@ -60,6 +61,7 @@ function TownScene() {
       <Ground size={townData.groundSize} />
       <WestWorld />
       <RiverTrail />
+      <ForestLandscape />
       <EastLake />
       <EastLakeBridge />
       <ResortEntrance />

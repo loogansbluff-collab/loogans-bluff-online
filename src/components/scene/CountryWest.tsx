@@ -3,13 +3,11 @@
 import { EDGE_INSET } from "@/lib/streetDimensions";
 import RoadsideBillboard, { clearOfBillboard } from "./RoadsideBillboard";
 import { Text } from "@react-three/drei";
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useMemo } from "react";
+import TreeScenery, {type TreePlacement} from "./TreeScenery";
 import {
   BufferGeometry,
   Float32BufferAttribute,
-  InstancedMesh,
-  Matrix4,
-  Object3D,
   Vector3,
 } from "three";
 import CountryWestHouse from "@/components/scene/CountryWestHouse";
@@ -252,46 +250,13 @@ function CountryWestRoadblock() {
 }
 
 export default function CountryWest() {
-  const trunkRef = useRef<InstancedMesh>(null);
-  const crownRef = useRef<InstancedMesh>(null);
   const roadGeometry = useMemo(() => makeRoadGeometry(COUNTRY_WEST_ROAD_WIDTH, 0.0465), []);
   const centreLine = useMemo(makeHighwayDashes, []);
   const edges = useMemo(() => [-1, 1].map(side =>
     makeRoadGeometry(0.055, 0.0565, side * (COUNTRY_WEST_ROAD_WIDTH / 2 - EDGE_INSET))
   ), []);
-  const treeSpecs = useMemo(() => makeTreeSpecs(), []);
+  const treeSpecs = useMemo<TreePlacement[]>(() => makeTreeSpecs().map(t=>({x:t.x,z:t.z,height:5.0*t.scaleY,radius:1.45*t.scaleX,kind:"fir",yaw:t.rotation,far:true})), []);
 
-  useLayoutEffect(() => {
-    const trunk = trunkRef.current;
-    const crown = crownRef.current;
-    if (!trunk || !crown) return;
-
-    const dummy = new Object3D();
-    const trunkMatrix = new Matrix4();
-    const crownMatrix = new Matrix4();
-
-    treeSpecs.forEach((tree, index) => {
-      const trunkHeight = 1.25 * tree.scaleY;
-      const crownHeight = 2.25 * tree.scaleY;
-
-      dummy.position.set(tree.x, trunkHeight / 2, tree.z);
-      dummy.rotation.set(0, tree.rotation, 0);
-      dummy.scale.set(tree.scaleX, tree.scaleY, tree.scaleX);
-      dummy.updateMatrix();
-      trunkMatrix.copy(dummy.matrix);
-      trunk.setMatrixAt(index, trunkMatrix);
-
-      dummy.position.set(tree.x, trunkHeight + crownHeight * 0.43, tree.z);
-      dummy.rotation.set(0, tree.rotation, 0);
-      dummy.scale.set(tree.scaleX, tree.scaleY, tree.scaleX);
-      dummy.updateMatrix();
-      crownMatrix.copy(dummy.matrix);
-      crown.setMatrixAt(index, crownMatrix);
-    });
-
-    trunk.instanceMatrix.needsUpdate = true;
-    crown.instanceMatrix.needsUpdate = true;
-  }, [treeSpecs]);
 
   return (
     <group>
@@ -307,15 +272,7 @@ export default function CountryWest() {
           <meshBasicMaterial color="#fff3d5" polygonOffset polygonOffsetFactor={-1} />
         </mesh>
       ))}
-      <instancedMesh ref={trunkRef} args={[undefined, undefined, treeSpecs.length]}>
-        <cylinderGeometry args={[0.18, 0.26, 1.25, 6]} />
-        <meshStandardMaterial color="#5b3a24" roughness={0.95} />
-      </instancedMesh>
-
-      <instancedMesh ref={crownRef} args={[undefined, undefined, treeSpecs.length]}>
-        <coneGeometry args={[1.05, 2.25, 7]} />
-        <meshStandardMaterial color="#2f6b3b" roughness={0.95} />
-      </instancedMesh>
+      <TreeScenery trees={treeSpecs}/>
 
       <RoadsideBillboard />
       <CountryWestRoadblock />

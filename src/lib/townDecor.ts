@@ -19,10 +19,16 @@ export type BenchSpec = {
 };
 
 const WEST_SIDE_Z = SIDE_Z.filter((z) => Math.abs(z - WEST_EXIT_Z) > WEST_GATE_CLEARANCE);
+// Fill the gaps in the existing boulevard without changing the bench layout.
+const BETWEEN_Z = SIDE_Z.slice(1).map((z,i)=>(z+SIDE_Z[i])/2);
+const WEST_EXTRA_Z = BETWEEN_Z.filter(z=>Math.abs(z-WEST_EXIT_Z)>WEST_GATE_CLEARANCE+2);
+const EAST_EXTRA_Z = BETWEEN_Z.filter(z=>Math.abs(z+67)>8 && Math.abs(z+157)>11);
 
 export const TREES: TreeSpec[] = [
   ...WEST_SIDE_Z.map((z, index) => ({ key: `west-${index}`, position: [-39.5, 0, z] as [number, number, number], variant: index })),
   ...SIDE_Z.map((z, index) => ({ key: `east-${index}`, position: [39.5, 0, z] as [number, number, number], variant: index + 10 })),
+  ...WEST_EXTRA_Z.map((z,index)=>({key:`west-extra-${index}`,position:[-39.5,0,z] as [number,number,number],variant:index+31})),
+  ...EAST_EXTRA_Z.map((z,index)=>({key:`east-extra-${index}`,position:[39.5,0,z] as [number,number,number],variant:index+45})),
   ...NORTH_X.map((x, index) => ({ key: `north-${index}`, position: [x, 0, -190.5] as [number, number, number], variant: index + 20 })),
 ];
 

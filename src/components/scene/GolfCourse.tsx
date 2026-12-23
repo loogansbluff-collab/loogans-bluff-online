@@ -1,6 +1,5 @@
 "use client";
-import { nearTrail } from "@/lib/riverTrail";
-import { nearRiver, WEST_RIVER_BANK_WIDTH } from "@/lib/westWorld";
+import TreeScenery, {type TreePlacement} from "./TreeScenery";
 import { warnings } from "@/lib/resortPaths";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -204,7 +203,7 @@ function Batch({
   kind,
   list,
 }: {
-  kind: "cube" | "pine" | "round" | "pole" | "wheel";
+  kind: "cube" | "round" | "pole" | "wheel";
   list: Solid[];
 }) {
   const ref = useRef<InstancedMesh>(null);
@@ -229,8 +228,6 @@ function Batch({
         <boxGeometry />
       ) : kind === "round" ? (
         <dodecahedronGeometry args={[1]} />
-      ) : kind === "pine" ? (
-        <coneGeometry args={[1, 1, 7]} />
       ) : (
         <cylinderGeometry args={[1, 1, 1, 12]} />
       )}
@@ -240,40 +237,19 @@ function Batch({
 }
 function landscape() {
   const cube: Solid[] = [],
-    pine: Solid[] = [],
     round: Solid[] = [],
     pole: Solid[] = [],
     wheel: Solid[] = [];
+  const trees:TreePlacement[]=[];
   let seed = 679;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   function tree(x: number, z: number, h: number, far = false) {
     const y = golfHeight(x, z);
-    const color = far
-      ? ["#234e43", "#285945", "#30594b", "#3b6659"]
-      : ["#25502e", "#2d6135", "#487637", "#366435"];
-    const tint = color[Math.floor(rand() * 4)];
-    // Consume the usual tint draw before pruning so other trees stay put.
-    if (far && x < 0 && (nearRiver(x, z, WEST_RIVER_BANK_WIDTH + h * 0.34 + 2) || nearTrail(x,z,h*.34+4))) return;
-    if (!far) pole.push([x, y + h * 0.22, z, 0.21, h * 0.44, 0.21, "#65432d"]);
-    if (!far && rand() < 0.37) {
-      round.push(
-        [x, y + h * 0.65, z, h * 0.38, h * 0.37, h * 0.35, tint],
-        [x + 0.5, y + h * 0.82, z, h * 0.3, h * 0.28, h * 0.31, "#58913c"],
-      );
-    } else {
-      pine.push(
-        [
-          x,
-          y + h * (far ? 0.35 : 0.47),
-          z,
-          h * 0.34,
-          h * (far ? 0.86 : 0.62),
-          h * 0.34,
-          tint,
-        ],
-        [x, y + h * 0.72, z, h * 0.25, h * 0.66, h * 0.25, tint],
-      );
-    }
+    const tint=rand();
+    // Preserve the seeded placement of the existing golf-course props.
+    if(far && x<76 && z<-200)return;
+    const broad=!far && rand()<.37;
+    trees.push({x,y,z,height:h,radius:h*(far?.24:broad?.31:.25),kind:broad?"oak":"fir",far,variant:tint*1000});
   }
   // The outer rows sit beyond the walk limit so the skyline stays wooded.
   for (let row = 0; row < 3; row++) {
@@ -425,35 +401,8 @@ function landscape() {
       }
     }
   }
-  // Frame the bend beyond the walking limit without closing the channel.
-  for (let z = -392; z >= -475; z -= 8) {
-    for (let x = -246; x < 12; x += 7) {
-      tree(x + rand() * 4, z - rand() * 4, 6 + rand() * 10, true);
-    }
-  }
-  // Distant evergreen silhouettes hide the far shore and the end of the bend.
-  for (let x = -575; x <= 20; x += 7)
-    tree(x, -541 - 18 * Math.sin(x * .043) - rand() * 6, 12 + rand() * 15, true);
-  for (let z = -542; z <= 192; z += 7)
-    tree(-375 - rand() * 19, z, 8 + rand() * 13, true);
-  // Southern woodland starts behind the existing landing park. Reuse the
-  // distant casino/golf pine batch, so hundreds of trees cost only one draw.
-  for (let z=56; z<=192; z+=8) {
-    for (let x=-76; x<=225; x+=7) {
-      const px=x+rand()*3, pz=z+rand()*4, h=6+rand()*8;
-      if (nearRiver(px,pz,WEST_RIVER_BANK_WIDTH+3+h*.34) || nearTrail(px,pz,3+h*.34)) continue;
-      tree(px,pz,h,true);
-    }
-  }
-  // More varied bankside woodland between town and the south river trail.
-  for (let z=-189;z<56;z+=8) {
-    for (let x=-72;x<-42;x+=8) {
-      const px=x+rand()*3,pz=z+rand()*3,h=4+rand()*5;
-      if(Math.abs(pz+51)<9 || nearTrail(px,pz,3+h*.34) || nearRiver(px,pz,WEST_RIVER_BANK_WIDTH+2+h*.34))continue;
-      tree(px,pz,h,true);
-    }
-  }
-  return { cube, pine, round, pole, wheel };
+  // River valley and southern woodland are now handled by ForestLandscape.
+  return { solids:{cube,round,pole,wheel},trees };
 }
 
 type Place = [number, number, number];
@@ -611,9 +560,10 @@ export default function GolfCourse() {
         <planeGeometry args={[52.5, 5]} />
         <meshStandardMaterial color="#5a4030" roughness={0.95} />
       </mesh>
-      {(Object.keys(parts) as (keyof typeof parts)[]).map((k) => (
-        <Batch key={k} kind={k} list={parts[k]} />
+      {(Object.keys(parts.solids) as (keyof typeof parts.solids)[]).map((k) => (
+        <Batch key={k} kind={k} list={parts.solids[k]} />
       ))}
+      <TreeScenery trees={parts.trees}/>
       <Pins />
       {warnings.map(([x, z, yaw, title, line], i) => (
         <group

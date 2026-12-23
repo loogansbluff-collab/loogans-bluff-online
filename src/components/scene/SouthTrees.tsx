@@ -1,18 +1,8 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
-import { useRef } from "react";
-import type { Group } from "three";
-import { treeDimensions, treeLots, benchPositions } from "@/lib/townDecor";
-
-function LeafClump({ position, scale, color }: { position: [number, number, number]; scale: [number, number, number]; color: string }) {
-  return (
-    <mesh position={position} scale={scale}>
-      <sphereGeometry args={[0.72, 8, 6]} />
-      <meshStandardMaterial color={color} />
-    </mesh>
-  );
-}
+import { useMemo } from "react";
+import { treeLots, benchPositions } from "@/lib/townDecor";
+import TreeScenery, {type TreePlacement} from "./TreeScenery";
 
 function ParkBench({ position }: { position: [number, number, number] }) {
   return (
@@ -37,60 +27,13 @@ function ParkBench({ position }: { position: [number, number, number] }) {
   );
 }
 
-function SouthTree({ index, position }: { index: number; position: [number, number, number] }) {
-  const swayRef = useRef<Group>(null);
-  const height = 2.45 + (index % 4) * 0.28;
-  const crownScale = 0.92 + (index % 5) * 0.045;
-  const lean = ((index % 5) - 2) * 0.018;
-  const phase = index * 0.83;
-  const swayAmount = 0.018 + (index % 3) * 0.006;
-  const foliageColor = ["#2f6b3b", "#3f7b46", "#285d34", "#477f49"][index % 4];
-  const isBroadleaf = index === 2 || index === 6;
-
-  useFrame(({ clock }) => {
-    if (!swayRef.current) return;
-    const t = clock.elapsedTime;
-    swayRef.current.rotation.z = lean + Math.sin(t * 0.72 + phase) * swayAmount;
-    swayRef.current.rotation.x = Math.cos(t * 0.57 + phase * 0.7) * swayAmount * 0.45;
-  });
-
-  const { crownY, trunkHeight } = treeDimensions(height, isBroadleaf);
-
-  return (
-    <group position={position}>
-      <group ref={swayRef}>
-        <mesh position={[0, trunkHeight / 2, 0]}>
-          <cylinderGeometry args={[0.18, 0.27, trunkHeight, 8]} />
-          <meshStandardMaterial color={index % 2 === 0 ? "#5b3a24" : "#6a4428"} />
-        </mesh>
-
-        {isBroadleaf ? (
-          <group position={[0, crownY + 0.15, 0]}>
-            <LeafClump position={[-0.55, 0.05, 0]} scale={[1.15, 1.0, 1.05]} color={foliageColor} />
-            <LeafClump position={[0.52, 0.12, 0.05]} scale={[1.05, 1.12, 1.0]} color="#4d884d" />
-            <LeafClump position={[0, 0.65, -0.05]} scale={[1.12, 1.18, 1.08]} color="#39743f" />
-            <LeafClump position={[0.05, -0.42, 0.08]} scale={[1.25, 0.9, 1.08]} color="#326b3a" />
-          </group>
-        ) : (
-          <group position={[0, crownY, 0]} scale={[crownScale, 1, crownScale]}>
-            <mesh>
-              <coneGeometry args={[1.08, height, 8]} />
-              <meshStandardMaterial color={foliageColor} />
-            </mesh>
-          </group>
-        )}
-      </group>
-    </group>
-  );
-}
-
 export default function SouthTrees() {
+  const trees=useMemo<TreePlacement[]>(()=>treeLots.map(({position:[x,y,z]},i)=>({
+    x,y,z,kind:i%3===0?"birch":"linden",height:4.8+(i%4)*.28,radius:1.5+(i%3)*.14,variant:i,
+  })),[]);
   return (
     <group>
-      {treeLots.map((lot, index) => {
-        const [x, , z] = lot.position;
-        return <SouthTree key={lot.id} index={index} position={[x, 0, z]} />;
-      })}
+      <TreeScenery trees={trees} groundShade/>
 
       {benchPositions.map((position) => (
         <ParkBench key={`bench-${position[0]}`} position={position} />

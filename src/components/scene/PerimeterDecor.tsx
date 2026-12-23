@@ -1,64 +1,9 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
-import { useRef } from "react";
-import type { Group } from "three";
-import { treeDimensions, TREES, BENCHES, type TreeSpec, type BenchSpec } from "@/lib/townDecor";
-
-function LeafClump({ position, scale, color }: { position: [number, number, number]; scale: [number, number, number]; color: string }) {
-  return (
-    <mesh position={position} scale={scale}>
-      <sphereGeometry args={[0.7, 8, 6]} />
-      <meshStandardMaterial color={color} />
-    </mesh>
-  );
-}
-
-function PerimeterTree({ spec }: { spec: TreeSpec }) {
-  const swayRef = useRef<Group>(null);
-  const index = spec.variant;
-  const height = 2.35 + (index % 4) * 0.22;
-  const crownScale = 0.9 + (index % 5) * 0.04;
-  const phase = index * 0.71;
-  const lean = ((index % 5) - 2) * 0.014;
-  const swayAmount = 0.014 + (index % 3) * 0.004;
-  const isBroadleaf = index % 6 === 2;
-  const foliageColor = ["#2f6b3b", "#356f3d", "#285d34", "#3f7844"][index % 4];
-  const { crownY, trunkHeight } = treeDimensions(height, isBroadleaf);
-
-  useFrame(({ clock }) => {
-    if (!swayRef.current) return;
-    const t = clock.elapsedTime;
-    swayRef.current.rotation.z = lean + Math.sin(t * 0.66 + phase) * swayAmount;
-    swayRef.current.rotation.x = Math.cos(t * 0.52 + phase * 0.8) * swayAmount * 0.4;
-  });
-
-  return (
-    <group position={spec.position}>
-      <group ref={swayRef}>
-        <mesh position={[0, trunkHeight / 2, 0]}>
-          <cylinderGeometry args={[0.17, 0.25, trunkHeight, 8]} />
-          <meshStandardMaterial color={index % 2 === 0 ? "#5b3a24" : "#654128"} />
-        </mesh>
-
-        {isBroadleaf ? (
-          <group position={[0, crownY + 0.12, 0]}>
-            <LeafClump position={[-0.45, 0, 0]} scale={[1.05, 0.95, 1]} color={foliageColor} />
-            <LeafClump position={[0.45, 0.08, 0.04]} scale={[1, 1.05, 0.95]} color="#3f7b46" />
-            <LeafClump position={[0, 0.55, -0.04]} scale={[1.08, 1.08, 1]} color="#39743f" />
-          </group>
-        ) : (
-          <group position={[0, crownY, 0]} scale={[crownScale, 1, crownScale]}>
-            <mesh>
-              <coneGeometry args={[1.02, height, 8]} />
-              <meshStandardMaterial color={foliageColor} />
-            </mesh>
-          </group>
-        )}
-      </group>
-    </group>
-  );
-}
+import { useEffect,useMemo } from "react";
+import { BufferGeometry,Color,Float32BufferAttribute } from "three";
+import { TREES, BENCHES, type BenchSpec } from "@/lib/townDecor";
+import TreeScenery, { type TreePlacement } from "./TreeScenery";
 
 function ParkBench({ spec }: { spec: BenchSpec }) {
   return (
@@ -83,12 +28,39 @@ function ParkBench({ spec }: { spec: BenchSpec }) {
   );
 }
 
+// Maintained grass verge outside the west sidewalk. Taper into the
+// surrounding grass before intersections and trail entrances.
+function westVerge(){
+  const positions:number[]=[],colors:number[]=[],indices:number[]=[];
+  const base=new Color("#314a35"),grass=new Color("#557849"),tint=new Color();
+  for(const [start,end] of [[-187,-57.5],[-44.5,34.0]]){
+    const rows=Math.ceil((end-start)/1.0),offset=positions.length/3;
+    for(let i=0;i<=rows;i++){
+      const z=start+(end-start)*i/rows,fade=Math.min(1,i/2,(rows-i)/2);
+      for(let j=0;j<=6;j++){
+        const x=-41.0+j*.49,edge=Math.min(1,j/1.3,(6-j)/1.3);
+        tint.copy(base).lerp(grass,fade*edge*(.83+.1*Math.sin(z*.87+j*1.5)));
+        positions.push(x,.012,z);colors.push(tint.r,tint.g,tint.b);
+        if(i&&j){const d=offset+i*7+j,c=d-1,b=d-7,a=b-1;indices.push(a,c,b,b,c,d);}
+      }
+    }
+  }
+  const geometry=new BufferGeometry();
+  geometry.setAttribute("position",new Float32BufferAttribute(positions,3));
+  geometry.setAttribute("color",new Float32BufferAttribute(colors,3));
+  geometry.setIndex(indices);geometry.computeVertexNormals();return geometry;
+}
+
 export default function PerimeterDecor() {
+  const trees=useMemo<TreePlacement[]>(()=>TREES.map(({position:[x,y,z],variant})=>({
+    x,y,z,kind:"linden",height:4.65+(variant%4)*.19,radius:1.26+(variant%3)*.13,variant,
+  })),[]);
+  const verge=useMemo(westVerge,[]);
+  useEffect(()=>()=>verge.dispose(),[verge]);
   return (
     <group>
-      {TREES.map((spec) => (
-        <PerimeterTree key={spec.key} spec={spec} />
-      ))}
+      <mesh geometry={verge} raycast={()=>null}><meshStandardMaterial vertexColors roughness={1}/></mesh>
+      <TreeScenery trees={trees} groundShade/>
       {BENCHES.map((spec) => (
         <ParkBench key={spec.key} spec={spec} />
       ))}

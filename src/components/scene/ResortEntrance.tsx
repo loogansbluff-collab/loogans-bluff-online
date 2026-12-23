@@ -1,11 +1,11 @@
 "use client";
 import { useMemo, useEffect } from "react";
+import TreeScenery, {type TreePlacement} from "./TreeScenery";
 import {
   CanvasTexture,
   SRGBColorSpace,
   Color,
   DodecahedronGeometry,
-  CylinderGeometry,
   Float32BufferAttribute,
   BufferGeometry,
 } from "three";
@@ -118,7 +118,6 @@ function planting() {
   const pos: number[] = [],
     colors: number[] = [];
   const stone = new DodecahedronGeometry(1);
-  const trunk = new CylinderGeometry(0.12, 0.21, 2.6, 8).toNonIndexed();
   function part(
     x: number,
     y: number,
@@ -136,12 +135,7 @@ function planting() {
       colors.push(color.r, color.g, color.b);
     }
   }
-  trees.forEach((z, i) => {
-    part(islandX, 1.3, z, 1, 1, 1, "#73472f", trunk);
-    part(islandX, 3.4, z, 1.8, 1.75, 1.8, i % 2 ? "#367942" : "#538b39");
-    part(islandX - 0.45, 4.45, z + 0.37, 1.22, 1.28, 1.3, "#70a647");
-    part(islandX, 0.25, z, 0.88, 0.46, 0.82, "#427331");
-  });
+  trees.forEach(z => part(islandX, 0.15, z, 0.82, 0.15, 0.78, "#427331"));
   for (let i = 0; i < 46; i++) {
     const t = (i * Math.PI) / 23,
       x = islandX + 1.64 * Math.cos(t),
@@ -167,7 +161,6 @@ function planting() {
   g.setAttribute("color", new Float32BufferAttribute(colors, 3));
   g.computeVertexNormals();
   stone.dispose();
-  trunk.dispose();
   return g;
 }
 
@@ -176,6 +169,7 @@ export default function ResortEntrance() {
     sign = useMemo(() => directions(), []),
     back = useMemo(() => directions(true), []),
     garden = useMemo(planting, []);
+  const resortTrees=useMemo<TreePlacement[]>(()=>trees.map((z,i)=>({x:islandX,z,kind:"linden",height:4.8+i%2*.22,radius:1.35,variant:i+80})),[]);
   useEffect(
     () => () => {
       surface.dispose();
@@ -194,6 +188,7 @@ export default function ResortEntrance() {
         <planeGeometry args={[roadWidth, length]} />
         <meshStandardMaterial map={surface} alphaTest={0.5} roughness={0.95} />
       </mesh>
+      <TreeScenery trees={resortTrees}/>
       <mesh geometry={garden}>
         <meshStandardMaterial vertexColors flatShading />
       </mesh>
