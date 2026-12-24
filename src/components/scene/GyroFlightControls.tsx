@@ -53,7 +53,7 @@ function drawPanel(ctx:CanvasRenderingContext2D,t:Telemetry,time:number){
   ctx.fillStyle="#101719";ctx.fillRect(50,302,1100,60);
   ctx.fillStyle=Math.sin(time*5)>-.25?"#93e9ac":"#34664a";ctx.beginPath();ctx.arc(83,332,10,0,Math.PI*2);ctx.fill();
   ctx.font="bold 22px Arial";ctx.fillStyle="#a9d9b1";ctx.textAlign="left";ctx.fillText(status,106,340,420);
-  ctx.textAlign="right";ctx.fillStyle="#f2d68c";ctx.font="bold 21px Arial";ctx.fillText("W FLY   S SLOW / LAND OVER PAD   MOUSE AIM",1120,340,570);
+  ctx.textAlign="right";ctx.fillStyle="#f2d68c";ctx.font="bold 21px Arial";ctx.fillText("HOLD W TO FLY   RELEASE TO HOVER   S LAND ON PAD",1120,340,570);
 }
 export default function GyroFlightControls(){
   const {camera,gl}=useThree();
@@ -119,10 +119,10 @@ export default function GyroFlightControls(){
       // Arcade vertical lift on the large apron, ensuring nearby static
       // rotorcraft cannot clip through the cockpit during departure.
       p.y=Math.min(takeoffAltitude,p.y+11*dt);speed.current=0;
-      if(p.y>=takeoffAltitude-.02){stage.current="airborne";pitch.current=.07;speed.current=13;}
+      if(p.y>=takeoffAltitude-.02){stage.current="airborne";pitch.current=.07;speed.current=command.has("KeyW")?13:0;}
     }else if(stage.current==="airborne"){
       if(command.has("KeyW"))speed.current=Math.min(52,speed.current+18*dt);
-      if(command.has("KeyS"))speed.current=Math.max(0,speed.current-25*dt);
+      else speed.current=Math.max(0,speed.current-30*dt);
       if(command.has("KeyA")){heading.current+=.85*dt;roll.current=.18;}
       if(command.has("KeyD")){heading.current-=.85*dt;roll.current=-.18;}
       const vx=-Math.sin(heading.current)*Math.cos(pitch.current),vz=-Math.cos(heading.current)*Math.cos(pitch.current);
