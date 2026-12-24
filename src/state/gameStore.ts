@@ -9,6 +9,7 @@ type GameState = {
   setTestCharacter: (character: "larry" | "barry" | "garry") => void;
   mode: GameMode;
   flightId: string | null;
+  fuelOutNotice: boolean;
   setMode: (mode: GameMode) => void;
   interiorId: string | null;
   interiorUnit?: number;
@@ -33,6 +34,7 @@ export const useGameStore = create<GameState>((set) => ({
   setTestCharacter: (testCharacter) => set({ testCharacter }),
   mode: "aerial",
   flightId: null,
+  fuelOutNotice: false,
   setMode: (mode) => set({ mode }),
   interiorId: null,
   setInteriorId: (id, unit) => set({ interiorId: id, interiorUnit: unit }),
