@@ -181,10 +181,6 @@ function apronTexture(){
   for(let x=a.minX+12;x<a.maxX;x+=12){ctx.moveTo(X(x),0);ctx.lineTo(X(x),h);}
   for(let z=a.minZ+12;z<a.maxZ;z+=12){ctx.moveTo(0,Z(z));ctx.lineTo(w,Z(z));}ctx.stroke();
   ctx.strokeStyle="#e9e9db";ctx.lineWidth=5;ctx.strokeRect(16,16,w-32,h-32);
-  // Central clear taxi path from the access road and lateral apron guide.
-  ctx.strokeStyle="#eac449";ctx.lineWidth=4;ctx.setLineDash([25,18]);ctx.beginPath();
-  ctx.moveTo(X(a.junctionX),h);ctx.lineTo(X(a.junctionX),Z(-106));ctx.lineTo(X(-595),Z(-106));
-  ctx.moveTo(X(a.junctionX),Z(-106));ctx.lineTo(X(-466),Z(-106));ctx.stroke();ctx.setLineDash([]);
   for(const craft of westAirportAircraft){
     const x=X(craft.x),z=Z(craft.z),r=craft.kind==="helicopter"?11:8;
     ctx.strokeStyle=craft.kind==="helicopter"?"#f4f2e7":"#eac449";ctx.lineWidth=5;
