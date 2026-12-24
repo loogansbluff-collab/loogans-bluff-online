@@ -122,6 +122,20 @@ function Sign({at,title,subtitle,yaw=Math.PI,width=5.6}:{at:Vec;title:string;sub
     <Text position={[0,1.59,.084]} fontSize={.235} color="#f6f2e7" anchorX="center" anchorY="middle" maxWidth={width-.3}>{subtitle}</Text>
   </group>;
 }
+// A taller dedicated board retains the same dock-side posts and their
+// collision positions. Its readable face is toward the arriving pedestrian.
+function BoatRentalSign(){
+  const width=5.4;
+  return <group position={[344,.60,239.6]} rotation={[0,Math.PI,0]}>
+    {[-1,1].map(side=><Block key={side} at={[side*width*.39,1.40,0]} size={[.15,2.80,.15]} color="#675740"/>)}
+    <Block at={[0,1.91,0]} size={[width,2.06,.15]} color="#173d4b"/>
+    <Text position={[0,2.65,.088]} fontSize={.39} color="#f5d982" anchorX="center" anchorY="middle">BOAT RENTALS</Text>
+    <Text position={[0,2.24,.088]} fontSize={.27} color="#f5d982" anchorX="center" anchorY="middle">FREE FOR NOW</Text>
+    <Text position={[0,1.86,.088]} fontSize={.215} color="#f6f2e7" anchorX="center" anchorY="middle" maxWidth={5.1}>You must return the boat in order to exit.</Text>
+    <Text position={[0,1.49,.088]} fontSize={.215} color="#f6f2e7" anchorX="center" anchorY="middle" maxWidth={5.1}>Follow the buoys wherever you go,</Text>
+    <Text position={[0,1.18,.088]} fontSize={.215} color="#f6f2e7" anchorX="center" anchorY="middle" maxWidth={5.1}>or you might get lost and never make it back.</Text>
+  </group>;
+}
 const berths=marinaBerths;
 function BoatModels(){
   const refs=useRef<(Group|null)[]>([]);
@@ -212,13 +226,14 @@ export default memo(function BluffMarina(){
     <Batch parts={parts.boxes}/><Batch parts={parts.wheels} cylinder/><Batch parts={parts.posts} cylinder/>
     <Sign at={[320,0,-72]} title="BLUFF MARINA  →" subtitle="Boat launch • Parking • Docks" width={5.1}/>
     <Sign at={[326,0,179]} title="BLUFF MARINA" subtitle="Boat launch  ←   •   Pier  →" width={6.3}/>
-    <Sign at={[344,.60,239.6]} title="SPEEDBOAT RENTALS" subtitle="Face a speedboat. Walk aboard." yaw={Math.PI} width={5.4}/>
+    <BoatRentalSign/>
     <BoatModels/>
-    {berths.filter(b=>!b.sail).map(b=><group key={b.id} position={[marinaPier.x+b.side*1.35,.625,b.z]} rotation={[-Math.PI/2,0,b.side*Math.PI/2]}>
+    {berths.filter(b=>!b.sail).map(b=><group key={b.id} position={[marinaPier.x+b.side*1.35,.625,b.z]} rotation={[-Math.PI/2,0,-b.side*Math.PI/2]}>
       <mesh><planeGeometry args={[2.1,.84]}/><meshBasicMaterial color="#25444e" toneMapped={false}/></mesh>
       <Text position={[0,0,.015]} fontSize={.235} color="#fff1c8" anchorX="center" anchorY="middle">{b.id}</Text>
     </group>)}
     <TreeScenery trees={trees}/>
   </group>;
 });
+
 

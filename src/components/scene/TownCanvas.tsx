@@ -35,6 +35,7 @@ import GyroFlightControls from "./GyroFlightControls";
 import RentalCarLot from "./RentalCarLot";
 import RentalDrivingControls from "./RentalDrivingControls";
 import BoatDrivingControls from "./BoatDrivingControls";
+import OceanNavigationBuoys from "./OceanNavigationBuoys";
 
 function AerialMode() {
   const { camera } = useThree();
@@ -65,6 +66,7 @@ const StaticTown = memo(function StaticTown() {
       <RiverTrail />
       <ForestLandscape />
       <SouthAdventure />
+      <OceanNavigationBuoys />
       <EastLake />
       <EastLakeBridge />
       <ResortEntrance />
@@ -127,4 +129,5 @@ const TownCanvas = memo(function TownCanvas() {
 });
 
 export default TownCanvas;
+
 
