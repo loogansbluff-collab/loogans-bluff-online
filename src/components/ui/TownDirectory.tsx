@@ -75,7 +75,7 @@ export default function TownDirectory() {
     <aside
       className={
         expanded
-          ? "fixed bottom-6 right-4 z-20 w-[min(19rem,calc(100vw-2rem))] rounded-xl border border-white/10 bg-slate-950/90 text-white shadow-2xl backdrop-blur-sm"
+          ? "fixed bottom-6 right-4 z-[60] w-[min(19rem,calc(100vw-2rem))] rounded-xl border border-white/10 bg-slate-950 text-white shadow-2xl backdrop-blur-sm"
           : `fixed ${mobileTouchOnly ? "bottom-4 right-3" : "bottom-6 right-4"} z-20 w-auto`
       }
     >
@@ -103,7 +103,7 @@ export default function TownDirectory() {
             className="mb-3 w-full rounded border border-white/10 bg-black/30 px-3 py-2 text-xs text-white outline-none placeholder:text-slate-500 focus:border-white/30"
           />
 
-          <div className="max-h-[56vh] space-y-4 overflow-y-auto pr-1">
+          <div className="max-h-[min(56dvh,calc(100dvh-10rem))] space-y-4 overflow-y-auto overscroll-contain pr-1">
             <section>
               <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Buildings</div>
               <div className="space-y-1">

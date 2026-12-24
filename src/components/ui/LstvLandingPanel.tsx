@@ -40,19 +40,18 @@ export default function LstvLandingPanel() {
     <section
       hidden={mode !== "aerial"}
       aria-label="$LSTV trading"
-      className="fixed inset-x-3 top-24 z-30 sm:inset-x-auto sm:right-4 sm:top-4 sm:w-[23rem]"
+      className="fixed bottom-40 left-1/2 z-30 w-[min(20rem,calc(100vw-1.5rem))] -translate-x-1/2 sm:bottom-32"
     >
       <details
         open
         className="rounded-xl border border-white/20 bg-slate-950/95 text-white shadow-2xl backdrop-blur-sm"
       >
-        <summary className="cursor-pointer select-none rounded-t-xl px-4 py-3 text-sm font-bold text-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300">
+        <summary className="cursor-pointer select-none rounded-t-xl px-3 py-2 text-xs font-bold sm:text-sm text-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300">
           Powered by $LSTV
         </summary>
-        <div className="max-h-[max(5rem,calc(100dvh-16rem))] space-y-3 overflow-auto overscroll-contain border-t border-white/10 px-3 pb-3 pt-3 sm:max-h-[max(5rem,calc(100dvh-8rem))] sm:px-4">
-          <p className="text-sm leading-relaxed text-slate-200">
-            $LSTV is the token behind Loogans Bluff Online&apos;s planned reward system.
-            Explore the public beta for free; no purchase is required.
+        <div className="max-h-[max(4rem,min(19rem,calc(100dvh-13rem)))] space-y-2 overflow-auto overscroll-contain border-t border-white/10 px-2.5 py-2 sm:max-h-[max(4rem,min(19rem,calc(100dvh-11rem)))]">
+          <p className="text-xs leading-snug text-slate-200">
+            The token behind our planned rewards. No purchase required to play.
           </p>
           <div id="mwz-swap" className="min-w-0" />
           {status === "loading" && <p role="status" className="text-xs text-slate-300">Loading Meme War Zone…</p>}
