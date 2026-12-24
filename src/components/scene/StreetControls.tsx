@@ -28,6 +28,7 @@ import {
   EAST_WALK_MAX_X,
   SOUTH_WALK_MAX_Z,
   WEST_WALK_MIN_X,
+  countryWestLaneAssist,
   isInWestBridgeRailZone,
   isOnWestBridgeDeck,
   westBridgeRise,
@@ -398,6 +399,13 @@ export default function StreetControls() {
           0,
           directionZ * speed * step,
         );
+
+        // The highway gently favours the right lane in either direction.
+        // Looking around, strafing and turning back still work normally.
+        if (camera.position.x < -116) {
+          const assist = countryWestLaneAssist(camera.position.x,camera.position.z,movement.current.x,movement.current.z,step);
+          if (assist) { movement.current.x += assist.x; movement.current.z += assist.z; }
+        }
 
         // Trigger at the centered barber door before the solid wall.
         if (

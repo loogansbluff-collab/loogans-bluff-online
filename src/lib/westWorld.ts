@@ -182,16 +182,61 @@ export function countryWestRoadPose(distance:number) {
   const t=Math.max(0,Math.min(1,distance/countryWestRoadLength));
   return {point:countryCurve.getPointAt(t),tangent:countryCurve.getTangentAt(t)};
 }
-export function nearCountryWestRoad(x:number,z:number,padding=0) {
-  const radius=COUNTRY_WEST_ROAD_WIDTH/2+padding;
-  if(x > -116+radius || x < -540-radius || z < -60-radius || z > 45+radius) return false;
-  for(let i=1;i<countryWestRoadSamples.length;i++){
-    const a=countryWestRoadSamples[i-1],b=countryWestRoadSamples[i];
-    if(x<Math.min(a.x,b.x)-radius || x>Math.max(a.x,b.x)+radius ||
-       z<Math.min(a.z,b.z)-radius || z>Math.max(a.z,b.z)+radius)continue;
-    if(distanceToSegment(x,z,a.x,a.z,b.x,b.z)<=radius)return true;
+// The same cached centreline supports collision, mountain clearance and
+// gentle right-hand lane guidance. The x-index keeps repeated queries cheap.
+const roadBucketSize=16;
+const roadBuckets=new Map<number,number[]>();
+for(let i=1;i<countryWestRoadSamples.length;i++){
+  const a=countryWestRoadSamples[i-1],b=countryWestRoadSamples[i];
+  for(let key=Math.floor(Math.min(a.x,b.x)/roadBucketSize);key<=Math.floor(Math.max(a.x,b.x)/roadBucketSize);key++){
+    const bucket=roadBuckets.get(key)??[];bucket.push(i);roadBuckets.set(key,bucket);
   }
-  return false;
+}
+export type CountryRoadHit={distance:number;cross:number;tx:number;tz:number;along:number};
+export function nearestCountryWestRoad(x:number,z:number,search=8):CountryRoadHit|null {
+  if(x > -116+search || x < -540-search || z < -60-search || z > 45+search) return null;
+  let best:CountryRoadHit|null=null,bestSq=search*search;
+  for(let key=Math.floor((x-search)/roadBucketSize);key<=Math.floor((x+search)/roadBucketSize);key++){
+    for(const i of roadBuckets.get(key)??[]){
+      const a=countryWestRoadSamples[i-1],b=countryWestRoadSamples[i];
+      if(z<Math.min(a.z,b.z)-search||z>Math.max(a.z,b.z)+search)continue;
+      const dx=b.x-a.x,dz=b.z-a.z,lenSq=dx*dx+dz*dz;
+      if(lenSq<1e-9)continue;
+      const t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/lenSq));
+      const ox=x-(a.x+dx*t),oz=z-(a.z+dz*t),sq=ox*ox+oz*oz;
+      if(sq>bestSq)continue;
+      const len=Math.sqrt(lenSq),tx=dx/len,tz=dz/len;
+      bestSq=sq;best={distance:Math.sqrt(sq),cross:-tz*ox+tx*oz,tx,tz,
+        along:(i-1+t)*countryWestRoadLength/COUNTRY_WEST_ROAD_SAMPLE_COUNT};
+    }
+  }
+  return best;
+}
+export function nearCountryWestRoad(x:number,z:number,padding=0) {
+  return nearestCountryWestRoad(x,z,COUNTRY_WEST_ROAD_WIDTH/2+padding)!==null;
+}
+// The terrain uses a six-unit grid. Flatten well beyond both road shoulders
+// so none of the surrounding triangles can interpolate above the asphalt.
+export function countryWestMountainClearance(x:number,z:number){
+  const hit=nearestCountryWestRoad(x,z,44);
+  if(!hit)return 1;
+  const t=Math.max(0,Math.min(1,(hit.distance-12)/32));
+  return t*t*(3-2*t);
+}
+// Assist only forward/back travel. Sideways walking, stops and U-turns remain
+// under player control, and the right lane changes naturally with heading.
+export function countryWestLaneAssist(x:number,z:number,dx:number,dz:number,dt:number) {
+  const hit=nearestCountryWestRoad(x,z,COUNTRY_WEST_ROAD_WIDTH/2+.55);
+  if(!hit||hit.along<5||hit.along>countryWestRoadLength-8)return null;
+  const speed=Math.hypot(dx,dz);
+  if(speed<1e-7)return null;
+  const heading=(dx*hit.tx+dz*hit.tz)/speed;
+  if(Math.abs(heading)<.55)return null;
+  const desired=Math.sign(heading)*.97;
+  const error=desired-hit.cross;
+  if(Math.abs(error)<.12)return null;
+  const correction=Math.max(-2.6*dt,Math.min(2.6*dt,error*2.0*dt));
+  return {x:-hit.tz*correction,z:hit.tx*correction};
 }
 export function isOutsideWestRuralTravelCorridor(x: number, z: number) {
   if (x > WEST_BRIDGE_WEST_X - 0.35) return false;

@@ -4,7 +4,7 @@ import { useMemo, useEffect } from "react";
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute } from "three";
 import TreeScenery, {type TreeKind,type TreePlacement} from "./TreeScenery";
 import { benches, entranceSigns, warning, nearTrail, trailPaths } from "@/lib/riverTrail";
-import { nearCountryWestRoad, nearRiver, riverSamples, WEST_EXIT_Z, WEST_RIVER_BANK_WIDTH } from "@/lib/westWorld";
+import { countryWestMountainClearance, nearCountryWestRoad, nearRiver, riverSamples, WEST_EXIT_Z, WEST_RIVER_BANK_WIDTH } from "@/lib/westWorld";
 import { RING_EDGE_X } from "@/lib/streetDimensions";
 import { nearSkywalk } from "@/lib/southAdventure";
 import { TREES } from "@/lib/townDecor";
@@ -158,7 +158,7 @@ function mountain(range:Range){
       y=Math.max(y,h*Math.pow(fall,1.38));
     }
     const border=clamp(Math.min(x-xmin,xmax-x,z-zmin,zmax-z)/20);
-    return y*border*(.94+.045*Math.sin(x*.093+z*.061)+.035*Math.sin(x*.20-z*.13)+.022*Math.cos(x*.43+z*.29));
+    return y*border*countryWestMountainClearance(x,z)*(.94+.045*Math.sin(x*.093+z*.061)+.035*Math.sin(x*.20-z*.13)+.022*Math.cos(x*.43+z*.29));
   }
   const pos:number[]=[],colors:number[]=[],idx:number[]=[];
   const low=new Color(range.south?"#38513d":"#345447"),high=new Color(range.south?"#627467":"#71868b"),rock=new Color("#8a8e8a"),col=new Color();

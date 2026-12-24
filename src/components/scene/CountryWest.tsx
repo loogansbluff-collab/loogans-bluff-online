@@ -222,9 +222,9 @@ function signMap(kind:"airport"|"fine"|"left"|"right"){
       ctx.font="bold 112px Arial, sans-serif";ctx.fillText("AIRPORT",600,154,650);
       ctx.font="bold 110px Arial, sans-serif";ctx.fillText("2.5 km",600,310,650);
     }else{
-      ctx.font="bold 97px Arial, sans-serif";ctx.fillText("NO PASSING",320,87,582);
-      ctx.font="bold 52px Arial, sans-serif";ctx.fillText("MAXIMUM FINE:",320,192,580);
-      ctx.font="bold 60px Arial, sans-serif";ctx.fillText("YOUR FIRSTBORN.",320,267,580);
+      ctx.font="bold 92px Arial, sans-serif";ctx.fillText("KEEP RIGHT",320,78,582);
+      ctx.font="bold 72px Arial, sans-serif";ctx.fillText("NO PASSING",320,161,580);
+      ctx.font="bold 49px Arial, sans-serif";ctx.fillText("FINE: ONE FIRSTBORN.",320,263,580);
     }
   }
   const texture=new CanvasTexture(canvas);texture.colorSpace=SRGBColorSpace;texture.anisotropy=4;return texture;
