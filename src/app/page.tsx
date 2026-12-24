@@ -91,6 +91,11 @@ export default function HomePage() {
       {mode === "aerial" ? <TownDirectory /> : null}
       {mode === "aerial" ? <ControlsLegend /> : null}
       <MobileControls />
+      {mode === "drive" && (
+        <div className="pointer-events-none fixed bottom-3 left-1/2 z-[65] hidden w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 rounded-md bg-slate-950/80 px-3 py-1.5 text-center text-xs font-medium text-white shadow-md [@media(pointer:fine)]:block">
+          Mouse: steer · Hold W: accelerate · Release W: slow · S: brake/reverse · Space: hard brake · E: exit stopped
+        </div>
+      )}
       <ProximityPrompt />
       <EconomyFooter />
       {mode === "aerial" ? <LegalLinks /> : null}

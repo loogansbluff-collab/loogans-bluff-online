@@ -15,33 +15,32 @@ const commands=new Set(["KeyW","KeyA","KeyS","KeyD","Space","KeyE"]);
 const tankDistance=2400; // demo distance budget, not a charge or real-world unit
 type Telemetry={speed:number;fuel:number;steering:number;message:string};
 function makeDashboard(){
-  const canvas=document.createElement("canvas");canvas.width=1000;canvas.height=360;
+  const canvas=document.createElement("canvas");canvas.width=1200;canvas.height=200;
   const ctx=canvas.getContext("2d")!,texture=new CanvasTexture(canvas);texture.colorSpace=SRGBColorSpace;texture.anisotropy=4;
   return {ctx,texture};
 }
 function paintDashboard(ctx:CanvasRenderingContext2D,car:RentalCar,t:Telemetry){
-  const grad=ctx.createLinearGradient(0,0,0,360);grad.addColorStop(0,"#35404a");grad.addColorStop(1,"#10151b");ctx.fillStyle=grad;ctx.fillRect(0,0,1000,360);
-  ctx.strokeStyle="#737e82";ctx.lineWidth=5;ctx.strokeRect(10,10,980,340);ctx.textAlign="center";
-  ctx.font="bold 26px Arial";ctx.fillStyle="#e8e8dd";ctx.fillText(`BLUFF CAR RENTALS  •  ${car.name.toUpperCase()}`,500,31);
-  ctx.fillStyle="#10171c";ctx.fillRect(24,46,952,59);ctx.font="bold 21px Arial";ctx.fillStyle="#e8d8a5";
-  ctx.fillText("MOUSE STEER  •  HOLD W TO ACCELERATE  •  RELEASE W TO SLOW",500,69,925);
-  ctx.fillText("S BRAKE / REVERSE  •  SPACE HARD BRAKE  •  E EXIT STOPPED",500,94,925);
-  function gauge(x:number,y:number,label:string,value:number,max:number,display:string){
-    const r=104;
-    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle="#111820";ctx.fill();ctx.lineWidth=6;ctx.strokeStyle="#a2adb0";ctx.stroke();
-    for(let i=0;i<=12;i++){const a=Math.PI*.75+Math.PI*1.5*i/12;ctx.beginPath();ctx.moveTo(x+Math.cos(a)*(r-18),y+Math.sin(a)*(r-18));ctx.lineTo(x+Math.cos(a)*(r-7),y+Math.sin(a)*(r-7));ctx.strokeStyle="#e0e5dc";ctx.lineWidth=i%3===0?4:2;ctx.stroke();}
-    const a=Math.PI*.75+Math.PI*1.5*clamp(value/max,0,1);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a)*75,y+Math.sin(a)*75);ctx.strokeStyle="#f8ac48";ctx.lineWidth=5;ctx.stroke();
-    ctx.beginPath();ctx.arc(x,y,8,0,Math.PI*2);ctx.fillStyle="#bbc5cb";ctx.fill();
-    ctx.font="bold 22px Arial";ctx.fillStyle="#e7ecdf";ctx.fillText(label,x,y-48);
-    ctx.font="bold 27px monospace";ctx.fillStyle="#9ee0b0";ctx.fillText(display,x,y+58);
-  }
-  gauge(194,222,"SPEED",Math.abs(t.speed)*3.6,car.maxSpeed*3.6,`${Math.round(Math.abs(t.speed)*3.6)} km/h`);
-  gauge(806,222,"FUEL",t.fuel,1,`${Math.ceil(t.fuel*100)}%`);
-  ctx.fillStyle="#0c1319";ctx.fillRect(341,146,318,145);
-  ctx.font="bold 22px Arial";ctx.fillStyle="#c8d4ce";ctx.fillText("DEMO RENTAL",500,179);
-  ctx.font="bold 46px monospace";ctx.fillStyle="#f3cc7c";ctx.fillText(t.speed<-.15?"R":Math.abs(t.speed)<.15?"P":"D",500,235);
-  ctx.font="bold 19px Arial";ctx.fillStyle="#c5d5d9";ctx.fillText(t.message,500,270,294);
-
+  const grad=ctx.createLinearGradient(0,0,0,200);
+  grad.addColorStop(0,"#303b42");grad.addColorStop(1,"#0a1117");
+  ctx.fillStyle=grad;ctx.fillRect(0,0,1200,200);
+  ctx.strokeStyle="#71838a";ctx.lineWidth=5;ctx.strokeRect(6,6,1188,188);
+  ctx.fillStyle="#101820";ctx.fillRect(18,18,315,164);ctx.fillRect(867,18,315,164);
+  ctx.fillStyle="#bdcbd0";ctx.font="bold 24px Arial";ctx.textAlign="center";
+  ctx.fillText("SPEED",175,48);ctx.fillText("FUEL",1025,48);
+  ctx.fillStyle="#b0efc2";ctx.font="bold 54px monospace";
+  ctx.fillText(String(Math.round(Math.abs(t.speed)*3.6)),132,109);
+  ctx.font="bold 22px Arial";ctx.fillText("km/h",238,106);
+  ctx.font="bold 48px monospace";ctx.fillText(`${Math.ceil(t.fuel*100)}%`,1025,105);
+  const fuel=clamp(t.fuel,0,1);
+  ctx.fillStyle="#334147";ctx.fillRect(901,131,248,20);
+  ctx.fillStyle=fuel<.15?"#ef6960":fuel<.3?"#f3c567":"#77cf9b";
+  ctx.fillRect(901,131,248*fuel,20);
+  ctx.fillStyle="#334147";ctx.fillRect(50,131,250,20);
+  ctx.fillStyle="#77cf9b";ctx.fillRect(50,131,250*clamp(Math.abs(t.speed)/car.maxSpeed,0,1),20);
+  ctx.textAlign="center";ctx.font="bold 23px Arial";ctx.fillStyle="#c8d4ce";ctx.fillText(car.name.toUpperCase(),600,49,500);
+  ctx.font="bold 48px monospace";ctx.fillStyle="#f3cc7c";
+  ctx.fillText(t.speed<-.15?"R":Math.abs(t.speed)<.15?"P":"D",600,111);
+  ctx.font="bold 23px Arial";ctx.fillStyle="#c8d4ce";ctx.fillText(t.message,600,157,500);
 }
 function canDrive(car:RentalCar,pose:CarPose){
   if(!onDriveSurface(pose.x,pose.z)||isStreetBlocked(pose.x,pose.z,car.id))return false;
@@ -156,16 +155,16 @@ export default function RentalDrivingControls(){
   },-1);
   if(!car)return null;
   return <group ref={cockpit}>
-    <mesh position={[0,-.37,-1.1]}><boxGeometry args={[1.83,.62,.30]}/><meshStandardMaterial color="#20262c" roughness={.8}/></mesh>
-    <mesh position={[0,-.32,-.935]} rotation={[-.08,0,0]}><planeGeometry args={[1.74,.626]}/><meshBasicMaterial map={panel.texture} toneMapped={false}/></mesh>
-    <mesh position={[0,-.71,-1.83]}><boxGeometry args={[1.77,.19,1.31]}/><meshStandardMaterial color={car.color} metalness={.38} roughness={.32}/></mesh>
+    <mesh position={[0,-.62,-1.25]}><boxGeometry args={[1.9,.30,.25]}/><meshStandardMaterial color="#20262c" roughness={.8}/></mesh>
+    <mesh position={[0,-.61,-1.115]}><planeGeometry args={[1.84,.30]}/><meshBasicMaterial map={panel.texture} toneMapped={false}/></mesh>
+    <mesh position={[0,-.84,-1.92]}><boxGeometry args={[1.77,.13,1.31]}/><meshStandardMaterial color={car.color} metalness={.38} roughness={.32}/></mesh>
     <mesh position={[0,.66,-1.14]}><boxGeometry args={[1.84,.055,.10]}/><meshStandardMaterial color="#272e32"/></mesh>
     {[-1,1].map(s=><group key={s}>
       <mesh position={[s*.87,.04,-1.12]} rotation={[0,0,s*.14]}><boxGeometry args={[.064,1.22,.085]}/><meshStandardMaterial color="#282e32"/></mesh>
       <mesh position={[s*.97,-.18,-1.06]}><boxGeometry args={[.27,.13,.16]}/><meshStandardMaterial color={car.color}/></mesh>
       <mesh position={[s*.97,-.18,-.965]}><planeGeometry args={[.23,.095]}/><meshStandardMaterial color="#8799a0" metalness={.8} roughness={.16}/></mesh>
     </group>)}
-    <group ref={wheel} position={[-.35,-.67,-.73]} scale={.82}>
+    <group ref={wheel} position={[-.41,-.75,-.88]} scale={.60}>
       <mesh><torusGeometry args={[.23,.035,8,28]}/><meshStandardMaterial color="#171b20" roughness={.9}/></mesh>
       <mesh><boxGeometry args={[.39,.045,.035]}/><meshStandardMaterial color="#333b42"/></mesh>
       <mesh><boxGeometry args={[.13,.13,.05]}/><meshStandardMaterial color="#222a31"/></mesh>
