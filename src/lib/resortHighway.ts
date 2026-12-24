@@ -28,15 +28,29 @@ function sample(knots:number[][],main=false){
  });
 }
 export const resortMain=sample(mainKnots,true);
-// Through-road opens the old T. Keep the north and south legs and add the
-// straight access lane east of the casino, well clear of its wall.
+// Keep the golf access and the separate casino parking lane. The casino
+// front entrance is a pedestrian connection, never a vehicle spur.
 export const resortSpurs=[
  sample([[junctionX,golfEnd],[junctionX,-70.0]]),
- sample([[junctionX,-64.0],[junctionX,casinoEnd]]),
  sample([[218,-64.0],[218,-7.6]]),
 ];
 export const resortRoads=[resortMain,...resortSpurs];
 const inRect=(x:number,z:number,a:{minX:number;maxX:number;minZ:number;maxZ:number},pad=0)=>x>=a.minX-pad&&x<=a.maxX+pad&&z>=a.minZ-pad&&z<=a.maxZ+pad;
+// Match the visible walkway rectangles with the pedestrian-only corridor.
+export const casinoCrosswalk={x:junctionX,z:EAST_BRIDGE_Z,halfWidth:1.8,roadHalfWidth:3.1};
+const walkA={minX:junctionX-1.8,maxX:junctionX+1.8,minZ:EAST_BRIDGE_Z+3.1,maxZ:casinoEnd+6};
+const walkB={minX:walkA.maxX,maxX:193,minZ:casinoEnd+2.4,maxZ:casinoEnd+6};
+export const casinoFrontWalkway=[walkA,walkB] as const;
+export const casinoWalkwayBollards=[-1.5,0,1.5].map(offset=>({x:junctionX+offset,z:walkA.minZ+.9}));
+export function nearCasinoFrontWalkway(x:number,z:number){
+ // Overlap the internal elbow and the paved road/forecourt seams by a small
+ // amount so the collision corridor cannot leave invisible gaps.
+ return inRect(x,z,{...walkA,minZ:walkA.minZ-.6,maxZ:walkA.maxZ+.40},-.18)
+  ||inRect(x,z,{...walkB,minX:walkB.minX-.45,maxZ:walkB.maxZ+.4},-.18);
+}
+export function casinoWalkwayObstacle(x:number,z:number){
+ return casinoWalkwayBollards.some(p=>Math.hypot(x-p.x,z-p.z)<.47);
+}
 export function nearResortRoad(x:number,z:number,pad=0){
  if(x<144-pad||x>301+pad||z<-107-pad||z>154+pad)return false;
  for(const road of resortRoads)for(let i=1;i<road.length;i++){
@@ -52,7 +66,7 @@ export function onResortDriveSurface(x:number,z:number){
  return (x>=EAST_BRIDGE_EAST_X&&nearResortRoad(x,z,-.55))||inRect(x,z,casinoParking,-.45)||inRect(x,z,marinaLot,-.45);
 }
 export function onResortRoadWalk(x:number,z:number){
- return (x>=EAST_BRIDGE_EAST_X&&nearResortRoad(x,z,-.24))||inRect(x,z,casinoParking,-.34)
+ return (x>=EAST_BRIDGE_EAST_X&&nearResortRoad(x,z,-.24))||inRect(x,z,casinoParking,-.34)||nearCasinoFrontWalkway(x,z)
   // Pedestrian connection to the existing front forecourt and around its side.
   ||inRect(x,z,{minX:196,maxX:215,minZ:-37,maxZ:-33},-.22)
   ||inRect(x,z,{minX:207,maxX:211,minZ:-35,maxZ:-7},-.22)
@@ -64,5 +78,5 @@ export function resortParkingObstacle(x:number,z:number,margin=0){
   ||[217.02,220.98].some(sx=>Math.hypot(x-sx,z-28.8)<.48+margin);
 }
 export function resortRoadSceneryClear(x:number,z:number,pad=0){
- return nearResortRoad(x,z,pad+.7)||inRect(x,z,casinoParking,pad+1.0)||Math.hypot(x-213,z+73.6)<4+pad||Math.hypot(x-187,z+60.2)<3.7+pad;
+ return nearResortRoad(x,z,pad+.7)||casinoFrontWalkway.some(a=>inRect(x,z,a,pad+1.0))||inRect(x,z,casinoParking,pad+1.0)||Math.hypot(x-213,z+73.6)<4+pad||Math.hypot(x-187,z+60.2)<3.7+pad;
 }
