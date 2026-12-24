@@ -113,7 +113,7 @@ export function outsidePermittedTrail(x:number,z:number) {
     if (x >= WEST_BRIDGE_WEST_X-.35 && x <= -RING_EDGE_X &&
         Math.abs(z-WEST_EXIT_Z)<= (x<=WEST_APPROACH_END_X+.35?1.55:STREET_WIDTH/2-.27)) return false;
     // Preserve the established rural highway restrictions handled separately.
-    if (x < WEST_BRIDGE_WEST_X-.35 && z>=-55 && z<=40) return false;
+    if (x < WEST_BRIDGE_WEST_X-.35) return false;
     return true;
   }
   // Keep east-side resort and golf access exactly as before.

@@ -28,8 +28,6 @@ import {
   EAST_WALK_MAX_X,
   SOUTH_WALK_MAX_Z,
   WEST_WALK_MIN_X,
-  isInCountryWestHouse,
-  isInCountryWestRoadblock,
   isInWestBridgeRailZone,
   isOnWestBridgeDeck,
   westBridgeRise,
@@ -62,8 +60,6 @@ function isBlocked(x: number, z: number) {
   if (inResortPlanting(x,z) || golfBlocked(x,z)) return true;
   if (isInEastBridgeRailZone(x, z)) return true;
   if (isInEastLake(x, z)) return true;
-  if (isInCountryWestRoadblock(x, z)) return true;
-  if (isInCountryWestHouse(x, z)) return true;
   if (isInWestRiverChannel(x, z)) return true;
   // A surveyed bank trail is outside the old bridge rail and rural travel
   // envelopes; actual river water, buildings and fixtures were checked above.

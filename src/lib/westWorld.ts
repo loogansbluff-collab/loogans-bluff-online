@@ -3,9 +3,9 @@ import { CatmullRomCurve3, Vector3 } from "three";
 
 export const WEST_GROUND_MIN_X = -260;
 export const WEST_GROUND_MAX_X = -198;
-export const WEST_AERIAL_MIN_X = -112;
+export const WEST_AERIAL_MIN_X = -550;
 export const EAST_AERIAL_MAX_X = 394;
-export const WEST_WALK_MIN_X = -259;
+export const WEST_WALK_MIN_X = -550;
 export const EAST_WALK_MAX_X = 399;
 export const NORTH_WALK_MIN_Z = -355;
 export const SOUTH_WALK_MAX_Z = 197;
@@ -39,15 +39,17 @@ export const WEST_FAR_TRAIL_END_X = -116;
 export const WEST_FAR_TRAIL_WIDTH = STREET_WIDTH;
 
 export const COUNTRY_WEST_ROAD_POINTS = [
-  [-116, -51],
-  [-126, -50],
-  [-138, -46],
-  [-149, -39],
-  [-159, -29],
-  [-168, -18],
+  [-116, -51], [-126, -51], [-138, -46], [-149, -39],
+  [-159, -29], [-168, -18], [-179, -2], [-191, 7],
+  [-207, 5], [-220, -14], [-230, -43], [-245, -56],
+  [-263, -53], [-281, -31], [-287, -1], [-302, 20],
+  [-322, 21], [-338, 6], [-348, -24], [-365, -43],
+  [-383, -39], [-397, -17], [-401, 10], [-413, 34],
+  [-436, 39], [-454, 23], [-465, -9], [-481, -31],
+  [-502, -32], [-523, -15], [-540, -15],
 ] as const;
 export const COUNTRY_WEST_ROAD_WIDTH = STREET_WIDTH;
-export const COUNTRY_WEST_ROAD_SAMPLE_COUNT = 48;
+export const COUNTRY_WEST_ROAD_SAMPLE_COUNT = 720;
 export const COUNTRY_WEST_CLEARING_CENTER: [number, number] = [-182, 8];
 export const COUNTRY_WEST_CLEARING_RADIUS = 11;
 
@@ -114,8 +116,7 @@ export function getCountryWestRoadCurve() {
   return new CatmullRomCurve3(
     COUNTRY_WEST_ROAD_POINTS.map(([x, z]) => new Vector3(x, 0, z)),
     false,
-    "catmullrom",
-    0.5,
+    "centripetal",
   );
 }
 
@@ -171,29 +172,34 @@ export function isInCountryWestRoadblock(x: number, z: number) {
   );
 }
 
+// Cache a single arc-length survey for geometry, collision and tree clearance.
+const countryCurve = getCountryWestRoadCurve();
+countryCurve.arcLengthDivisions = 2600;
+export const countryWestRoadLength = countryCurve.getLength();
+export const countryWestRoadSamples = Array.from({length: COUNTRY_WEST_ROAD_SAMPLE_COUNT+1},
+  (_,i)=>countryCurve.getPointAt(i/COUNTRY_WEST_ROAD_SAMPLE_COUNT));
+export function countryWestRoadPose(distance:number) {
+  const t=Math.max(0,Math.min(1,distance/countryWestRoadLength));
+  return {point:countryCurve.getPointAt(t),tangent:countryCurve.getTangentAt(t)};
+}
+export function nearCountryWestRoad(x:number,z:number,padding=0) {
+  const radius=COUNTRY_WEST_ROAD_WIDTH/2+padding;
+  if(x > -116+radius || x < -540-radius || z < -60-radius || z > 45+radius) return false;
+  for(let i=1;i<countryWestRoadSamples.length;i++){
+    const a=countryWestRoadSamples[i-1],b=countryWestRoadSamples[i];
+    if(x<Math.min(a.x,b.x)-radius || x>Math.max(a.x,b.x)+radius ||
+       z<Math.min(a.z,b.z)-radius || z>Math.max(a.z,b.z)+radius)continue;
+    if(distanceToSegment(x,z,a.x,a.z,b.x,b.z)<=radius)return true;
+  }
+  return false;
+}
 export function isOutsideWestRuralTravelCorridor(x: number, z: number) {
   if (x > WEST_BRIDGE_WEST_X - 0.35) return false;
-
   const onFarTrail =
     x <= WEST_FAR_TRAIL_START_X + WEST_RURAL_CORRIDOR_PADDING &&
     x >= WEST_FAR_TRAIL_END_X - WEST_RURAL_CORRIDOR_PADDING &&
     Math.abs(z - WEST_EXIT_Z) <= WEST_FAR_TRAIL_WIDTH / 2 + WEST_RURAL_CORRIDOR_PADDING;
-  if (onFarTrail) return false;
-
-  const roadCurve = getCountryWestRoadCurve();
-  let roadDistance = Number.POSITIVE_INFINITY;
-  for (let i = 0; i <= COUNTRY_WEST_ROAD_SAMPLE_COUNT; i += 1) {
-    const point = roadCurve.getPoint(i / COUNTRY_WEST_ROAD_SAMPLE_COUNT);
-    roadDistance = Math.min(roadDistance, Math.hypot(x - point.x, z - point.z));
-  }
-  if (roadDistance <= COUNTRY_WEST_ROAD_WIDTH / 2 + WEST_RURAL_CORRIDOR_PADDING) return false;
-
-  const [driveStartX, driveStartZ] = COUNTRY_WEST_DRIVEWAY_START;
-  const [driveEndX, driveEndZ] = COUNTRY_WEST_DRIVEWAY_END;
-  const drivewayDistance = distanceToSegment(x, z, driveStartX, driveStartZ, driveEndX, driveEndZ);
-  if (drivewayDistance <= COUNTRY_WEST_DRIVEWAY_WIDTH / 2 + WEST_RURAL_CORRIDOR_PADDING) return false;
-
-  return true;
+  return !onFarTrail && !nearCountryWestRoad(x,z,WEST_RURAL_CORRIDOR_PADDING);
 }
 
 export function isOnWestBridgeDeck(x: number, z: number) {
