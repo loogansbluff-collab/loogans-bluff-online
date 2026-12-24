@@ -8,18 +8,33 @@ import { offResortPath } from "./resortPaths";
 import { casinoBlocked } from "./casino";
 import { golfBlocked } from "./golf";
 import { inResortPlanting } from "./resort";
-import { isInEastBridgeRailZone, isInEastLake } from "./eastLake";
+import { EAST_BRIDGE_EAST_X, EAST_BRIDGE_Z, EAST_BRIDGE_WALK_HALF_WIDTH, isInEastBridgeRailZone, isInEastLake } from "./eastLake";
 import { SOUTH_WALK_MAX_Z, westAirportAircraftBlocked, westHighwayEndBlocked, isInWestBridgeRailZone, isInWestRiverChannel, isOutsideWestRuralTravelCorridor } from "./westWorld";
-import { rentalSolidsBlocked } from "./carRentals";
+import { rentalLot, rentalSolidsBlocked } from "./carRentals";
 import { onMarinaSurface,marinaObstacle } from "./marina";
 import { onResortRoadWalk,resortParkingObstacle } from "./resortHighway";
 
 const PLAYER_RADIUS=.4;
+// Include the east boulevard and the west-facing Bluff Tunes doorway,
+// but never allow a pedestrian to shortcut across the eastern countryside.
+const EAST_TOWN_WALK_EDGE=RING_EDGE_X+4.5;
+// The only pedestrian opening in the existing curbs is the west driveway.
+function onRentalPedestrianSurface(x:number,z:number) {
+  const a=rentalLot, inset=.25;
+  return (x>=a.minX+inset&&x<=a.maxX-inset&&z>=a.minZ+inset&&z<=a.maxZ-inset) ||
+    (x>=37.55&&x<=a.minX+.5&&Math.abs(z-a.entranceZ)<=2.1-inset);
+}
+function offEastTownFootpath(x:number,z:number) {
+  if(x<=EAST_TOWN_WALK_EDGE||x>=EAST_BRIDGE_EAST_X)return false;
+  if(onRentalPedestrianSurface(x,z))return false;
+  return Math.abs(z-EAST_BRIDGE_Z)>EAST_BRIDGE_WALK_HALF_WIDTH;
+}
 export function isStreetBlocked(x: number, z: number, ignoreRentalId?: string) {
   if (rentalSolidsBlocked(x,z,PLAYER_RADIUS,ignoreRentalId)) return true;
   if (onMarinaSurface(x,z)) return marinaObstacle(x,z)||resortParkingObstacle(x,z,.05);
   if (onResortRoadWalk(x,z)) return casinoBlocked(x,z)||resortParkingObstacle(x,z,.05);
   if (onSouthAdventure(x,z)) return skywalkBenchBlocked(x,z);
+  if (ignoreRentalId===undefined && offEastTownFootpath(x,z)) return true;
   // Extending the global walk bounds must never unlock the lake or mountains.
   if (z > SOUTH_WALK_MAX_Z) return true;
   if (trailBlocked(x,z)) return true;
