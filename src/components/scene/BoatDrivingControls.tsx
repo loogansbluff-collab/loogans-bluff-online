@@ -45,7 +45,7 @@ function paintPanel(ctx:CanvasRenderingContext2D,b:Motorboat,t:Telemetry){
     ctx.font="bold 27px monospace";ctx.fillStyle="#f4e6c3";ctx.fillText(Math.round(value).toString(),0,54);
     ctx.font="bold 15px Arial";ctx.fillStyle="#a5c3c6";ctx.fillText(unit,0,77);ctx.restore();
   };
-  gauge(148,155,"SPEED",Math.abs(t.speed)*knotsPerMetreSecond,50,"KNOTS");
+  gauge(148,155,"SPEED",Math.abs(t.speed)*knotsPerMetreSecond,b.rentalTier==="premium"?65:50,"KNOTS");
   gauge(1292,155,"ENGINE",t.rpm,7000,"RPM");
   const heading=normalizeHeading(-t.yaw*180/Math.PI);
   ctx.fillStyle="#0b202b";ctx.fillRect(287,25,329,260);ctx.strokeStyle="#66848c";ctx.lineWidth=2;ctx.strokeRect(287,25,329,260);
@@ -99,7 +99,7 @@ export default function BoatDrivingControls(){
     camera.rotation.order="YXZ";camera.position.set(boat.x,1.87,boat.z);camera.rotation.set(-.035,boat.yaw,0);
     if(camera instanceof PerspectiveCamera){camera.fov=75;camera.near=.20;camera.far=2200;camera.updateProjectionMatrix();}
     paintPanel(panel.ctx,boat,{speed:0,rpm:780,yaw:boat.yaw,distance:0,homeHeading:normalizeHeading(-boat.yaw*180/Math.PI),status:message.current});panel.texture.needsUpdate=true;
-    const sound=createBoatEngineAudio();engine.current=sound;sound?.resume();
+    const sound=createBoatEngineAudio(boat.rentalTier==="premium");engine.current=sound;sound?.resume();
     const down=(e:KeyboardEvent)=>{
       if(!commands.has(e.code)||e.target instanceof HTMLElement&&e.target.closest("input,textarea,select,[contenteditable=true]"))return;
       e.preventDefault();sound?.resume();
@@ -144,7 +144,7 @@ export default function BoatDrivingControls(){
     }
     const throttle=k.has("KeyW")&&!k.has("KeyS"),reverse=k.has("KeyS")&&!k.has("KeyW"),stop=k.has("Space");
     const target=stop?0:throttle?boat.maxSpeed:reverse?(speed.current>.3?0:-5):0;
-    const rate=stop?19:throttle?6.8:reverse?10:3.2;
+    const rate=stop?19:throttle?boat.acceleration:reverse?10:(boat.rentalTier==="premium"?4.4:3.2);
     speed.current+=clamp(target-speed.current,-rate*dt,rate*dt);
     const steps=Math.max(1,Math.ceil(Math.abs(speed.current)*dt/.22));
     let collision=false;
@@ -173,7 +173,7 @@ export default function BoatDrivingControls(){
   },-1);
   if(!boat)return null;
   return <>
-    <BoatBowSpray pose={pose} speed={speed} maxSpeed={boat.maxSpeed} key={boat.id}/>
+    <BoatBowSpray pose={pose} speed={speed} maxSpeed={boat.maxSpeed} intensity={boat.sprayIntensity} key={boat.id}/>
     <group ref={wake}>
       <mesh rotation={[-Math.PI/2,0,0]} position={[0,0,9]} raycast={()=>null}><planeGeometry args={[7.5,13]}/><meshBasicMaterial ref={wakeMaterial} map={wakeTexture} transparent depthWrite={false} toneMapped={false} opacity={0}/></mesh>
     </group>

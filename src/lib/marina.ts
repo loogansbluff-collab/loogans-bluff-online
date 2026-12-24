@@ -14,8 +14,8 @@ export const marinaCars=[
 // heads into clear water rather than toward a pier or the other boats.
 export const marinaBerths=[
   {id:"SAIL-01",x:327.5,z:211,side:-1,sail:true,color:"#254c67",yaw:0},
-  {id:"BOAT-01",x:340.5,z:211,side:1,sail:false,color:"#c34f39",yaw:-Math.PI/2,name:"Red Runabout",maxSpeed:18,maxRpm:5600},
-  {id:"BOAT-02",x:327.5,z:226,side:-1,sail:false,color:"#2e7788",yaw:Math.PI/2,name:"Teal Sport Cruiser",maxSpeed:23,maxRpm:6200},
+  {id:"BOAT-01",x:340.5,z:211,side:1,sail:false,color:"#c34f39",yaw:-Math.PI/2,name:"Red Runabout",rentalTier:"standard",maxSpeed:18,maxRpm:5600,acceleration:6.8,sprayIntensity:1},
+  {id:"BOAT-02",x:327.5,z:226,side:-1,sail:false,color:"#2e7788",yaw:Math.PI/2,name:"Teal Sport Cruiser",rentalTier:"premium",maxSpeed:29,maxRpm:6900,acceleration:9.4,sprayIntensity:1.55},
   {id:"SAIL-02",x:340.5,z:226,side:1,sail:true,color:"#744b38",yaw:0},
 ] as const;
 export const motorboats=marinaBerths.filter((b): b is Extract<typeof marinaBerths[number],{sail:false}>=>!b.sail);
