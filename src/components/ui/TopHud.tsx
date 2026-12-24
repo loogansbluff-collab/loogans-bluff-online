@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { townData } from "@/data/town";
+import { westAirport } from "@/lib/westWorld";
 import { captureEntryMouse } from "@/lib/gameMouseLock";
 import { useGameStore } from "@/state/gameStore";
 
@@ -55,11 +57,12 @@ export default function TopHud() {
           onClick={(event) => {
             event.currentTarget.blur();
             captureEntryMouse(event.nativeEvent);
-            setMode("street");
+            // Dedicated QA build only: enter straight onto the airport apron.
+            useGameStore.setState({streetEntry:[westAirport.junctionX,townData.streetSpawn[1],westAirport.maxZ-10],streetEntryYaw:0,selectedId:null,mode:"street"});
           }}
           className="pointer-events-auto rounded bg-slate-900/90 px-3 py-2 text-xs font-semibold text-white shadow-lg sm:px-4 sm:text-sm"
         >
-          WALK AROUND
+          WALK AROUND AT AIRPORT
         </button>
       ) : (
         <div className="space-y-2">
