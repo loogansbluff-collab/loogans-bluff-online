@@ -4,7 +4,7 @@ import { useMemo, useEffect } from "react";
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute } from "three";
 import TreeScenery, {type TreeKind,type TreePlacement} from "./TreeScenery";
 import { benches, entranceSigns, warning, nearTrail, trailPaths } from "@/lib/riverTrail";
-import { countryWestMountainClearance, nearCountryWestRoad, nearRiver, riverSamples, WEST_EXIT_Z, WEST_RIVER_BANK_WIDTH } from "@/lib/westWorld";
+import { countryWestMountainClearance, nearCountryWestRoad, nearWestAirport, nearRiver, riverSamples, WEST_EXIT_Z, WEST_RIVER_BANK_WIDTH } from "@/lib/westWorld";
 import { RING_EDGE_X } from "@/lib/streetDimensions";
 import { nearSkywalk } from "@/lib/southAdventure";
 import { TREES } from "@/lib/townDecor";
@@ -28,7 +28,7 @@ export function landscape(){
   const cell=6;
   const key=(x:number,z:number)=>Math.floor(x/cell)+","+Math.floor(z/cell);
   function put(x:number,z:number,kind:TreeKind,height:number,radius:number,far=false){
-    if(nearRiver(x,z,WEST_RIVER_BANK_WIDTH+radius+.65)||nearSkywalk(x,z,radius+.8)||nearCountryWestRoad(x,z,radius+1.65))return;
+    if(nearRiver(x,z,WEST_RIVER_BANK_WIDTH+radius+.65)||nearSkywalk(x,z,radius+.8)||nearCountryWestRoad(x,z,radius+1.65)||nearWestAirport(x,z,radius+2.25))return;
     if(Math.abs(z-WEST_EXIT_Z)<7 && x<-RING_EDGE_X && x>-118)return;
     // Broadleaf canopy can arch over the pathway; low conifer branches cannot.
     const trailGap=kind==="fir"||height<6.5?radius*1.1+1.55:2.45;

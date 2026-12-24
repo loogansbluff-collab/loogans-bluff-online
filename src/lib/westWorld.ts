@@ -3,9 +3,9 @@ import { CatmullRomCurve3, Vector3 } from "three";
 
 export const WEST_GROUND_MIN_X = -260;
 export const WEST_GROUND_MAX_X = -198;
-export const WEST_AERIAL_MIN_X = -550;
+export const WEST_AERIAL_MIN_X = -610;
 export const EAST_AERIAL_MAX_X = 394;
-export const WEST_WALK_MIN_X = -550;
+export const WEST_WALK_MIN_X = -610;
 export const EAST_WALK_MAX_X = 399;
 export const NORTH_WALK_MIN_Z = -355;
 export const SOUTH_WALK_MAX_Z = 197;
@@ -182,6 +182,44 @@ export function countryWestRoadPose(distance:number) {
   const t=Math.max(0,Math.min(1,distance/countryWestRoadLength));
   return {point:countryCurve.getPointAt(t),tangent:countryCurve.getTangentAt(t)};
 }
+// Airport layout is shared by the apron, navigation, collision and future
+// rotorcraft boarding. The highway stays intact beyond the T-junction.
+export const WEST_AIRPORT_JUNCTION_DISTANCE=countryWestRoadLength-13.5;
+const airportJunctionPoint=countryWestRoadPose(WEST_AIRPORT_JUNCTION_DISTANCE).point;
+export const westAirport={
+  junctionX:airportJunctionPoint.x,junctionZ:airportJunctionPoint.z,
+  minX:-607,maxX:-453,minZ:-172,maxZ:-52,
+  roadWidth:COUNTRY_WEST_ROAD_WIDTH,
+};
+export const westAirportAircraft=[
+  {id:"GYRO-01",kind:"gyro",x:-582,z:-82,yaw:.12,color:"#e7b337"},
+  {id:"GYRO-02",kind:"gyro",x:-530,z:-82,yaw:-.14,color:"#dce0df"},
+  {id:"GYRO-03",kind:"gyro",x:-480,z:-82,yaw:.25,color:"#ce513b"},
+  {id:"GYRO-04",kind:"gyro",x:-582,z:-139,yaw:-.2,color:"#598d9e"},
+  {id:"HELI-01",kind:"helicopter",x:-530,z:-139,yaw:.10,color:"#e1e4de"},
+  {id:"HELI-02",kind:"helicopter",x:-480,z:-139,yaw:-.18,color:"#385d78"},
+] as const;
+export function westAirportDistance(x:number,z:number){
+  const a=westAirport;
+  const apron=Math.hypot(Math.max(a.minX-x,0,x-a.maxX),Math.max(a.minZ-z,0,z-a.maxZ));
+  const approach=Math.max(0,distanceToSegment(x,z,a.junctionX,a.junctionZ,a.junctionX,a.maxZ)-a.roadWidth/2);
+  return Math.min(apron,approach);
+}
+export function nearWestAirport(x:number,z:number,padding=0) {
+  return westAirportDistance(x,z)<=padding;
+}
+export function westAirportAircraftBlocked(x:number,z:number) {
+  for(const a of westAirportAircraft){
+    const dx=x-a.x,dz=z-a.z;
+    const c=Math.cos(a.yaw),s=Math.sin(a.yaw);
+    const localX=c*dx-s*dz,localZ=s*dx+c*dz;
+    const halfW=a.kind==="gyro"?1.02:1.34,halfL=a.kind==="gyro"?2.12:3.13;
+    if(Math.abs(localX)<halfW+.34&&Math.abs(localZ)<halfL+.34)return true;
+    if(a.kind==="helicopter"&&Math.abs(localX)<.55&&localZ>-7.0&&localZ<-3)return true;
+    if(a.kind==="gyro"&&Math.abs(localX)<.6&&localZ>-4.0&&localZ<-2.0)return true;
+  }
+  return false;
+}
 // The same cached centreline supports collision, mountain clearance and
 // gentle right-hand lane guidance. The x-index keeps repeated queries cheap.
 const roadBucketSize=16;
@@ -219,15 +257,15 @@ export function nearCountryWestRoad(x:number,z:number,padding=0) {
 // so none of the surrounding triangles can interpolate above the asphalt.
 export function countryWestMountainClearance(x:number,z:number){
   const hit=nearestCountryWestRoad(x,z,44);
-  if(!hit)return 1;
-  const t=Math.max(0,Math.min(1,(hit.distance-12)/32));
+  const d=Math.min(hit?.distance??Infinity,westAirportDistance(x,z));
+  const t=Math.max(0,Math.min(1,(d-12)/32));
   return t*t*(3-2*t);
 }
 // Assist only forward/back travel. Sideways walking, stops and U-turns remain
 // under player control, and the right lane changes naturally with heading.
 export function countryWestLaneAssist(x:number,z:number,dx:number,dz:number,dt:number) {
   const hit=nearestCountryWestRoad(x,z,COUNTRY_WEST_ROAD_WIDTH/2+.55);
-  if(!hit||hit.along<5||hit.along>countryWestRoadLength-8)return null;
+  if(!hit||hit.along<5||hit.along>countryWestRoadLength-8||Math.abs(hit.along-WEST_AIRPORT_JUNCTION_DISTANCE)<8)return null;
   const speed=Math.hypot(dx,dz);
   if(speed<1e-7)return null;
   const heading=(dx*hit.tx+dz*hit.tz)/speed;
@@ -244,7 +282,7 @@ export function isOutsideWestRuralTravelCorridor(x: number, z: number) {
     x <= WEST_FAR_TRAIL_START_X + WEST_RURAL_CORRIDOR_PADDING &&
     x >= WEST_FAR_TRAIL_END_X - WEST_RURAL_CORRIDOR_PADDING &&
     Math.abs(z - WEST_EXIT_Z) <= WEST_FAR_TRAIL_WIDTH / 2 + WEST_RURAL_CORRIDOR_PADDING;
-  return !onFarTrail && !nearCountryWestRoad(x,z,WEST_RURAL_CORRIDOR_PADDING);
+  return !onFarTrail && !nearCountryWestRoad(x,z,WEST_RURAL_CORRIDOR_PADDING) && !nearWestAirport(x,z,.40);
 }
 
 export function isOnWestBridgeDeck(x: number, z: number) {

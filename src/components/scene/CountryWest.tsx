@@ -4,6 +4,7 @@ import { EDGE_INSET } from "@/lib/streetDimensions";
 import RoadsideBillboard, { clearOfBillboard } from "./RoadsideBillboard";
 import { useEffect, useMemo } from "react";
 import TreeScenery, {type TreePlacement} from "./TreeScenery";
+import WestAirport from "./WestAirport";
 import {
   BufferGeometry,
   CanvasTexture,
@@ -17,6 +18,8 @@ import {
   countryWestRoadLength,
   countryWestRoadPose,
   nearCountryWestRoad,
+  nearWestAirport,
+  WEST_AIRPORT_JUNCTION_DISTANCE,
   riverSamples,
   WEST_EXIT_Z,
   WEST_FAR_TRAIL_END_X,
@@ -84,7 +87,7 @@ function makeTreeSpecs() {
 
       if (!isSafelyWestOfRiver(x, z)) continue;
       if (distanceToFarTrail(x, z) < FAR_TRAIL_CLEARANCE) continue;
-      if (nearCountryWestRoad(x,z,ROAD_CLEARANCE-COUNTRY_WEST_ROAD_WIDTH/2)) continue;
+      if (nearCountryWestRoad(x,z,ROAD_CLEARANCE-COUNTRY_WEST_ROAD_WIDTH/2)||nearWestAirport(x,z,4.3)) continue;
       // Preserve dense original woodland, with a thinner background beyond
       // the old boundary. Keep the new highway corridor richly forested.
       if(x<WEST_GROUND_MIN_X && !nearCountryWestRoad(x,z,31) && random()<.84)continue;
@@ -121,7 +124,7 @@ function makeRoadGeometry(width: number, y: number, offset = 0) {
 
     positions.push(left.x, y, left.z, right.x, y, right.z);
 
-    if (i < COUNTRY_WEST_ROAD_SAMPLE_COUNT) {
+    if (i < COUNTRY_WEST_ROAD_SAMPLE_COUNT && !(offset>0 && Math.abs(t*countryWestRoadLength-WEST_AIRPORT_JUNCTION_DISTANCE)<3.35)) {
       const a = i * 2;
       const b = a + 1;
       const c = a + 2;
@@ -155,8 +158,10 @@ function makeHighwayMarkings() {
   }
   const noPassingStart=91;
   for(let d=1;d<noPassingStart-2;d+=3.5)stripe(d,Math.min(d+1.95,noPassingStart),0);
-  stripe(noPassingStart,countryWestRoadLength,.115);
-  stripe(noPassingStart,countryWestRoadLength,-.115);
+  for(const offset of [-.115,.115]){
+    stripe(noPassingStart,WEST_AIRPORT_JUNCTION_DISTANCE-3.15,offset);
+    stripe(WEST_AIRPORT_JUNCTION_DISTANCE+3.15,countryWestRoadLength,offset);
+  }
   const geometry=new BufferGeometry();
   geometry.setAttribute("position",new Float32BufferAttribute(positions,3));
   geometry.setIndex(indices);geometry.computeVertexNormals();return geometry;
@@ -273,6 +278,7 @@ export default function CountryWest() {
 
       <RoadsideBillboard />
       <HighwaySigns />
+      <WestAirport />
     </group>
   );
 }
