@@ -100,11 +100,10 @@ function mountainWarningTexture(){
   }
   line("WARNING",121,94,"#fff2d5",true);
   line("You are now entering",248,57,"#fff0d3");
-  line("Dead Players Mountain",329,78,"#ffd784",true);
+  line("MOUNT EVERSTORM",329,94,"#ffd784",true);
   ctx.fillStyle="#c99450";ctx.fillRect(90,387,920,6);
-  line("Seriously, we have never heard",447,54,"#fff0d3");
-  line("survivor stories because",509,54,"#fff0d3");
-  line("there's never been one!",571,54,"#fff0d3");
+  line("The storm never ends.",461,68,"#fff0d3",true);
+  line("Your adventure might.",547,68,"#fff0d3",true);
   line("Enter at own risk.",665,63,"#ffc77d",true);
   const texture=new CanvasTexture(canvas);
   texture.colorSpace=SRGBColorSpace;texture.anisotropy=4;
