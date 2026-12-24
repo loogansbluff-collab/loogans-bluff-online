@@ -76,7 +76,7 @@ export default function TownDirectory() {
       className={
         expanded
           ? "fixed bottom-6 right-4 z-[60] w-[min(19rem,calc(100vw-2rem))] rounded-xl border border-white/10 bg-slate-950 text-white shadow-2xl backdrop-blur-sm"
-          : `fixed ${mobileTouchOnly ? "bottom-4 right-3" : "bottom-6 right-4"} z-20 w-auto`
+          : `fixed bottom-4 right-3 z-20 w-auto ${mobileTouchOnly ? "" : "lg:bottom-6 lg:right-4"}`
       }
     >
       <button

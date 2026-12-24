@@ -3,7 +3,7 @@ import Link from "next/link";
 export default function LegalLinks() {
   return (
     <>
-      <div className="pointer-events-none fixed bottom-24 left-1/2 z-40 w-max max-w-[95vw] -translate-x-1/2 text-center drop-shadow-md sm:bottom-16">
+      <div className="pointer-events-none fixed bottom-[104px] left-1/2 z-40 w-max max-w-[95vw] -translate-x-1/2 text-center drop-shadow-md lg:bottom-16">
         <div className="text-sm font-semibold text-white sm:text-base">Public exploration beta</div>
         <p className="text-xs text-white">Explore free. Rewards are coming later.</p>
         <a

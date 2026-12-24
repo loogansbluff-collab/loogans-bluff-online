@@ -44,23 +44,35 @@ export default function TopHud() {
   return (
     <div
       className={
-        mode === "aerial" && mobileTouchOnly
-          ? "pointer-events-none fixed bottom-4 left-3 z-50 text-center"
+        mode === "aerial"
+          ? "pointer-events-none fixed bottom-[54px] left-1/2 z-50 w-[min(27rem,calc(100vw-1.5rem))] -translate-x-1/2 text-center lg:bottom-4"
           : "pointer-events-none fixed bottom-4 left-1/2 z-50 -translate-x-1/2 text-center"
       }
     >
       {mode === "aerial" ? (
-        <button
-          type="button"
-          onClick={(event) => {
-            event.currentTarget.blur();
-            captureEntryMouse(event.nativeEvent);
-            setMode("street");
-          }}
-          className="pointer-events-auto rounded-lg border border-emerald-300/60 bg-emerald-700 px-5 py-2.5 text-sm font-extrabold tracking-wide text-white shadow-xl hover:bg-emerald-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-200 sm:px-8 sm:py-3 sm:text-base"
-        >
-          PLAY NOW
-        </button>
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={(event) => {
+              event.currentTarget.blur();
+              captureEntryMouse(event.nativeEvent);
+              setMode("street");
+            }}
+            className="pointer-events-auto flex h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-emerald-300/60 bg-emerald-700 px-1 text-white shadow-xl hover:bg-emerald-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-200"
+          >
+            <span className="text-xs font-extrabold leading-tight sm:text-sm">PLAY THE DEMO</span>
+            <span className="text-[10px] font-medium leading-tight sm:text-xs">No login required</span>
+          </button>
+          <button
+            type="button"
+            disabled
+            aria-label="Log in with your wallet to access the full game (coming soon)"
+            className="pointer-events-auto flex h-12 min-w-0 cursor-not-allowed flex-col items-center justify-center gap-0.5 rounded-lg border border-amber-300/50 bg-slate-950/95 px-1 text-white shadow-xl"
+          >
+            <span className="text-xs font-extrabold leading-tight sm:text-sm">LOG IN WITH WALLET</span>
+            <span className="text-[10px] font-semibold leading-tight text-amber-300 sm:text-xs">(Coming Soon)</span>
+          </button>
+        </div>
       ) : (
         <div className="space-y-2">
           <button

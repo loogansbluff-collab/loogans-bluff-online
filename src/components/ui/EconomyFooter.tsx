@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useGameStore } from "@/state/gameStore";
 
 type PublicEconomyStats = {
   ownedCount: number;
@@ -14,6 +15,7 @@ function formatLoogans(value: string) {
 }
 
 export default function EconomyFooter() {
+  const mode = useGameStore((state) => state.mode);
   const [stats, setStats] = useState<PublicEconomyStats | null>(null);
 
   useEffect(() => {
@@ -41,7 +43,9 @@ export default function EconomyFooter() {
   }, []);
 
   return (
-    <div className="pointer-events-none fixed bottom-6 left-1/2 z-40 flex -translate-x-1/2 flex-col items-center gap-0.5 whitespace-nowrap text-[10px] font-semibold text-slate-300 sm:bottom-0 sm:left-3 sm:translate-x-0 sm:flex-row sm:gap-4">
+    <div className={mode === "aerial"
+      ? "pointer-events-none fixed right-3 top-3 z-20 flex flex-col items-end gap-0.5 whitespace-nowrap text-[10px] font-semibold text-slate-300 drop-shadow-md lg:bottom-0 lg:left-3 lg:right-auto lg:top-auto lg:flex-row lg:items-center lg:gap-4"
+      : "pointer-events-none fixed bottom-6 left-1/2 z-40 flex -translate-x-1/2 flex-col items-center gap-0.5 whitespace-nowrap text-[10px] font-semibold text-slate-300 sm:bottom-0 sm:left-3 sm:translate-x-0 sm:flex-row sm:gap-4"}>
       <span>PLAYER-OWNED ASSETS: {stats?.ownedCount ?? "—"}</span>
       <span>
         TREASURY: {stats ? (stats.treasuryLoogansUi ? `${formatLoogans(stats.treasuryLoogansUi)} $LOOGANS` : "UNAVAILABLE") : "—"}

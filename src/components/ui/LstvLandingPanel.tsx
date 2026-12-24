@@ -40,7 +40,7 @@ export default function LstvLandingPanel() {
     <section
       hidden={mode !== "aerial"}
       aria-label="$LSTV trading"
-      className="fixed bottom-40 left-1/2 z-30 w-[min(20rem,calc(100vw-1.5rem))] -translate-x-1/2 sm:bottom-32"
+      className="fixed bottom-40 left-1/2 z-30 w-[min(20rem,calc(100vw-1.5rem))] -translate-x-1/2 lg:bottom-32"
     >
       <details
         open
@@ -50,7 +50,7 @@ export default function LstvLandingPanel() {
           Powered by $LSTV
           <span className="float-right text-[10px] font-normal text-slate-400">Trading involves risk</span>
         </summary>
-        <div className="max-h-[max(2rem,calc(100dvh-12.25rem))] space-y-2 overflow-auto overscroll-contain border-t border-white/10 p-2 sm:max-h-[max(2rem,calc(100dvh-10.5rem))]">
+        <div className="max-h-[max(2rem,calc(100dvh-12.25rem))] space-y-2 overflow-auto overscroll-contain border-t border-white/10 p-2 lg:max-h-[max(2rem,calc(100dvh-10.5rem))]">
           <div id="mwz-swap" className="min-w-0" />
           {status === "loading" && <p role="status" className="text-xs text-slate-300">Loading Meme War Zone…</p>}
           {status === "error" && <p role="status" className="text-xs text-amber-200">The trading widget is unavailable. You can visit Meme War Zone directly.</p>}
