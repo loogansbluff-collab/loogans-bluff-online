@@ -7,8 +7,8 @@ import { getEastBridgeDeckHeight, EAST_BRIDGE_Z, EAST_BRIDGE_EAST_X } from "./ea
 export const rentalLot = { minX:43, maxX:69, minZ:20, maxZ:44.5, entranceZ:39, officeX:56, officeZ:22.6 };
 export const rentalCars = [
   { id:"CAR-01", name:"Economy Sedan", color:"#e9bd35", width:1.65, length:3.65, height:1.43, maxSpeed:13, accel:7.5, x:46.2, z:28, yaw:Math.PI },
-  { id:"CAR-02", name:"Luxury Limousine", color:"#252734", width:1.77, length:5.2, height:1.52, maxSpeed:15, accel:7, x:51.0, z:28, yaw:Math.PI },
-  { id:"CAR-03", name:"Luxury SUV", color:"#225b72", width:1.83, length:4.22, height:1.83, maxSpeed:17, accel:9, x:55.8, z:28, yaw:Math.PI },
+  { id:"CAR-02", name:"Luxury Limousine", color:"#36b96a", width:1.77, length:5.2, height:1.52, maxSpeed:15, accel:7, x:51.0, z:28, yaw:Math.PI },
+  { id:"CAR-03", name:"Luxury SUV", color:"#82cefa", width:1.83, length:4.22, height:1.83, maxSpeed:17, accel:9, x:55.8, z:28, yaw:Math.PI },
   { id:"CAR-04", name:"Sports Car", color:"#bd2637", width:1.73, length:3.76, height:1.14, maxSpeed:21, accel:12, x:60.6, z:28, yaw:Math.PI },
   { id:"CAR-05", name:"Supercar", color:"#fa7624", width:1.82, length:3.92, height:1.08, maxSpeed:26, accel:15, x:65.4, z:28, yaw:Math.PI },
 ] as const;

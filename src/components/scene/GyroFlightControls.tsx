@@ -4,6 +4,7 @@ import { useFrame,useThree } from "@react-three/fiber";
 import { useEffect,useMemo,useRef } from "react";
 import { CanvasTexture,Group,MathUtils,PerspectiveCamera,SRGBColorSpace,Vector3 } from "three";
 import { useGameStore } from "@/state/gameStore";
+import { COMPASS_LABELS, compassPoint, headingDegreesText, headingLabel, normalizeHeading } from "@/lib/compass";
 import { gyroExitPoint,gyros } from "@/lib/gyroBoarding";
 import { getWestAirportAircraftPose,setWestAirportAircraftPose,overWestAirportApron } from "@/lib/westWorld";
 import { createGyroEngineAudio,type GyroEngineAudio } from "@/lib/gyroEngineAudio";
@@ -18,7 +19,7 @@ const flightFuelSeconds=2*60+50;
 const clamp=MathUtils.clamp;
 const flightKeys=new Set(["KeyW","KeyS","KeyA","KeyD"]);
 type Stage="parked"|"takeoff"|"airborne"|"recovery"|"landing";
-type Telemetry={speed:number;alt:number;heading:number;pitch:number;stage:Stage;overApron:boolean;fuelSeconds:number};
+type Telemetry={speed:number;heading:number;pitch:number;stage:Stage;overApron:boolean;fuelSeconds:number};
 const floorAt=(x:number,z:number)=>Math.max(0,forestMountainHeight(x,z),southLandHeight(x,z))+22;
 function limitFlight(x:number,z:number,y:number){
   return {x:clamp(x,bounds.west,bounds.east),z:clamp(z,bounds.north,bounds.south),y:clamp(y,0,bounds.ceiling)};
@@ -47,14 +48,43 @@ function drawPanel(ctx:CanvasRenderingContext2D,t:Telemetry,time:number){
     ctx.font="bold 28px Arial";ctx.fillStyle="#eef3e5";ctx.fillText(label,x,y-52);
     ctx.font="bold 30px monospace";ctx.fillStyle="#a4e1b4";ctx.fillText(Math.round(value)+" "+unit,x,y+66);
   }
-  gauge(152,182,"SPEED",t.speed*3.6,180,"km/h");
-  gauge(447,182,"ALTITUDE",t.alt,340,"m");
-  gauge(752,182,"HEADING",t.heading,360,"°");
+  // Replace the altimeter and old sweep-style heading gauge with one readable compass.
+  // The compass card rotates under a fixed aircraft and red heading index.
+  gauge(215,182,"SPEED",t.speed*3.6,180,"km/h");
+  const cx=600,cy=180,r=119;
+  ctx.save();
+  ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fillStyle="#172026";ctx.fill();
+  ctx.lineWidth=8;ctx.strokeStyle="#7a858a";ctx.stroke();
+  ctx.beginPath();ctx.arc(cx,cy,r-6,0,Math.PI*2);ctx.lineWidth=2;ctx.strokeStyle="#313c43";ctx.stroke();
+  for(let degree=0;degree<360;degree+=5){
+    const angle=degree-t.heading,major=degree%30===0;
+    const inner=compassPoint(cx,cy,r-(major?23:13),angle),outer=compassPoint(cx,cy,r-7,angle);
+    ctx.beginPath();ctx.moveTo(inner.x,inner.y);ctx.lineTo(outer.x,outer.y);
+    ctx.strokeStyle="#dce5e7";ctx.lineWidth=major?3:1.5;ctx.stroke();
+  }
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  COMPASS_LABELS.forEach((label,i)=>{
+    const point=compassPoint(cx,cy,r-43,i*45-t.heading);
+    ctx.fillStyle=i===0?"#ff7770":"#edf2f4";
+    ctx.font=i%2===0?"bold 27px Arial":"bold 19px Arial";
+    ctx.fillText(label,point.x,point.y);
+  });
+  ctx.fillStyle="#ef4444";ctx.beginPath();ctx.moveTo(cx-9,cy-r+5);ctx.lineTo(cx+9,cy-r+5);ctx.lineTo(cx,cy-r+25);ctx.closePath();ctx.fill();
+  // Fixed miniature aircraft, so straight ahead is always at the top.
+  ctx.fillStyle="#f4cd72";ctx.beginPath();
+  ctx.moveTo(cx,cy-31);ctx.lineTo(cx+5,cy-8);ctx.lineTo(cx+33,cy+6);ctx.lineTo(cx+33,cy+12);
+  ctx.lineTo(cx+5,cy+3);ctx.lineTo(cx+4,cy+19);ctx.lineTo(cx+12,cy+25);ctx.lineTo(cx+12,cy+29);
+  ctx.lineTo(cx,cy+25);ctx.lineTo(cx-12,cy+29);ctx.lineTo(cx-12,cy+25);ctx.lineTo(cx-4,cy+19);
+  ctx.lineTo(cx-5,cy+3);ctx.lineTo(cx-33,cy+12);ctx.lineTo(cx-33,cy+6);ctx.lineTo(cx-5,cy-8);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#0b1115";ctx.fillRect(cx-57,cy+36,114,28);
+  ctx.font="bold 23px monospace";ctx.fillStyle="#a4e1b4";
+  ctx.fillText(headingDegreesText(t.heading)+" "+headingLabel(t.heading),cx,cy+50);
+  ctx.restore();
   const fuelPercent=100*clamp(t.fuelSeconds/flightFuelSeconds,0,1);
-  gauge(1048,182,"FUEL",fuelPercent,100,"%");
+  gauge(985,182,"FUEL",fuelPercent,100,"%");
   const remaining=Math.ceil(Math.max(0,t.fuelSeconds)),minutes=Math.floor(remaining/60),seconds=remaining%60;
   ctx.font="bold 20px monospace";ctx.fillStyle=t.fuelSeconds<=flightFuelSeconds*.1?"#ff8474":t.fuelSeconds<=flightFuelSeconds*.25?"#f2d68c":"#dbe6de";
-  ctx.fillText(String(minutes).padStart(2,"0")+":"+String(seconds).padStart(2,"0"),1048,216);
+  ctx.fillText(String(minutes).padStart(2,"0")+":"+String(seconds).padStart(2,"0"),985,216);
   const status=t.stage==="recovery"?"FUEL EMPTY • AUTO RETURN":t.stage==="landing"?(t.fuelSeconds<=0?"FUEL EMPTY • AUTO LANDING":"LANDING • W TO ABORT"):t.stage==="parked"?"READY FOR TAKEOFF":t.stage==="takeoff"?"LIFTING OFF":t.overApron?"AIRPORT • HOLD S TO LAND":t.fuelSeconds<=0?"FUEL EMPTY • RETURN TO AIRPORT":t.fuelSeconds<=flightFuelSeconds*.1?"CRITICAL FUEL • RETURN NOW":t.fuelSeconds<=flightFuelSeconds*.25?"LOW FUEL • RETURN TO AIRPORT":"FLIGHT MODE";
   ctx.fillStyle="#101719";ctx.fillRect(50,302,1100,60);
   ctx.fillStyle=Math.sin(time*5)>-.25?"#93e9ac":"#34664a";ctx.beginPath();ctx.arc(83,332,10,0,Math.PI*2);ctx.fill();
@@ -202,8 +232,8 @@ export default function GyroFlightControls(){
     if(stick.current){stick.current.rotation.x=-pitch.current*.35;stick.current.rotation.z=roll.current;}
     panelTimer.current+=dt;
     if(panelTimer.current>.095||clock.elapsedTime<.2){
-      panelTimer.current=0;const headingDegrees=(((-heading.current*180/Math.PI)%360)+360)%360;
-      drawPanel(panel.ctx,{speed:speed.current,alt:Math.max(0,p.y-parkedY),heading:headingDegrees,pitch:pitch.current,stage:stage.current,overApron:overWestAirportApron(p.x,p.z),fuelSeconds:fuelSeconds.current},clock.elapsedTime);panel.texture.needsUpdate=true;
+      panelTimer.current=0;const headingDegrees=normalizeHeading(-heading.current*180/Math.PI);
+      drawPanel(panel.ctx,{speed:speed.current,heading:headingDegrees,pitch:pitch.current,stage:stage.current,overApron:overWestAirportApron(p.x,p.z),fuelSeconds:fuelSeconds.current},clock.elapsedTime);panel.texture.needsUpdate=true;
     }
     useGameStore.getState().setPlayerPosition([p.x,p.y,p.z]);
   },-1);

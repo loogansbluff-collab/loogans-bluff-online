@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { normalizeHeading } from "@/lib/compass";
 
 type GameMode = "aerial" | "street" | "interior" | "flight" | "drive";
 type PlayerPosition = [number, number, number];
@@ -26,6 +27,8 @@ type GameState = {
   focusNonce: number;
   focusPosition: FocusPosition | null;
   requestFocus: (position: FocusPosition) => void;
+  aerialHeading: number;
+  setAerialHeading: (heading: number) => void;
   resetNonce: number;
   requestAerialReset: () => void;
 };
@@ -65,11 +68,15 @@ export const useGameStore = create<GameState>((set) => ({
     set((state) => ({
       focusPosition: position,
       focusNonce: state.focusNonce + 1,
+      aerialHeading: 0,
     })),
+  aerialHeading: 0,
+  setAerialHeading: (heading) => set({ aerialHeading: normalizeHeading(heading) }),
   resetNonce: 0,
   requestAerialReset: () =>
     set((state) => ({
       focusPosition: null,
       resetNonce: state.resetNonce + 1,
+      aerialHeading: 0,
     })),
 }));

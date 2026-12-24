@@ -1,11 +1,8 @@
 "use client";
 
 import { trailLimit } from "@/lib/riverTrail";
-import { MapControls } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
-import type { ElementRef } from "react";
-import { townData } from "@/data/town";
 import { EAST_AERIAL_MAX_X, WEST_AERIAL_MIN_X } from "@/lib/westWorld";
 import { useGameStore } from "@/state/gameStore";
 
@@ -14,8 +11,7 @@ const NORTH_TARGET_Z = trailLimit;
 const SOUTH_TARGET_Z = 32;
 const CAMERA_HEIGHT = 14;
 const CAMERA_SOUTH_OFFSET = 38;
-const LOOK_AT_Y = 0;
-const LOOK_POINT_SOUTH_OFFSET = 12;
+const LOOK_DISTANCE = CAMERA_SOUTH_OFFSET - 12;
 const WHEEL_STEP = 8;
 
 function clamp(value: number, min: number, max: number) {
@@ -24,129 +20,101 @@ function clamp(value: number, min: number, max: number) {
 
 export default function AerialControls() {
   const { camera, gl } = useThree();
-  const controlsRef = useRef<ElementRef<typeof MapControls>>(null);
-  const returnFramePending = useRef(true);
-  const lockedTargetZ = useRef(LANDING_TARGET[2]);
-  const mode = useGameStore((state) => state.mode);
-  const playerPosition = useGameStore((state) => state.playerPosition);
   const focusNonce = useGameStore((state) => state.focusNonce);
   const focusPosition = useGameStore((state) => state.focusPosition);
   const resetNonce = useGameStore((state) => state.resetNonce);
-  const requestedTarget = mode === "aerial" && focusPosition ? focusPosition : LANDING_TARGET;
-  const target: [number, number, number] = [
-    clamp(requestedTarget[0], WEST_AERIAL_MIN_X, EAST_AERIAL_MAX_X),
-    0,
-    clamp(requestedTarget[2], NORTH_TARGET_Z, SOUTH_TARGET_Z),
-  ];
-
-  const returningAbovePlayer =
-    focusPosition !== null &&
-    Math.abs(focusPosition[0] - playerPosition[0]) < 0.01 &&
-    Math.abs(focusPosition[2] - playerPosition[2]) < 0.01 &&
-    Math.abs(playerPosition[1] - townData.streetSpawn[1]) < 0.01;
-
-  const applyObliqueLook = (targetX: number, targetZ: number) => {
-    camera.lookAt(targetX, LOOK_AT_Y, targetZ + LOOK_POINT_SOUTH_OFFSET);
-  };
-
-  const setAerialPose = (targetX: number, targetZ: number) => {
-    const controls = controlsRef.current;
-    if (!controls) return;
-
-    const clampedX = clamp(targetX, WEST_AERIAL_MIN_X, EAST_AERIAL_MAX_X);
-    const clampedZ = clamp(targetZ, NORTH_TARGET_Z, SOUTH_TARGET_Z);
-    lockedTargetZ.current = clampedZ;
-    controls.target.set(clampedX, 0, clampedZ);
-    camera.position.set(clampedX, CAMERA_HEIGHT, clampedZ + CAMERA_SOUTH_OFFSET);
-    applyObliqueLook(clampedX, clampedZ);
-    controls.update();
-  };
+  const pan = useRef({ x: LANDING_TARGET[0], z: LANDING_TARGET[2] });
 
   useEffect(() => {
-    lockedTargetZ.current = target[2];
-  }, [focusNonce, resetNonce, target[2]]);
-
-  useEffect(() => {
-    if (resetNonce === 0) return;
-    returnFramePending.current = false;
-    lockedTargetZ.current = LANDING_TARGET[2];
-    camera.position.set(0, CAMERA_HEIGHT, LANDING_TARGET[2] + CAMERA_SOUTH_OFFSET);
-    applyObliqueLook(LANDING_TARGET[0], LANDING_TARGET[2]);
-  }, [camera, resetNonce]);
-
-  useEffect(() => {
-    if (mode !== "aerial") return;
-
-    const onWheel = (event: WheelEvent) => {
-      if (event.deltaY === 0) return;
-      const controls = controlsRef.current;
-      if (!controls) return;
-
-      event.preventDefault();
-      const direction = event.deltaY < 0 ? -1 : 1;
-      const nextZ = clamp(
-        lockedTargetZ.current + direction * WHEEL_STEP,
-        NORTH_TARGET_Z,
-        SOUTH_TARGET_Z,
-      );
-
-      setAerialPose(controls.target.x, nextZ);
+    const target = focusPosition ?? LANDING_TARGET;
+    pan.current = {
+      x: clamp(target[0], WEST_AERIAL_MIN_X, EAST_AERIAL_MAX_X),
+      z: clamp(target[2], NORTH_TARGET_Z, SOUTH_TARGET_Z),
     };
+  }, [focusNonce, resetNonce, focusPosition]);
 
-    const onKeyDown = (event: KeyboardEvent) => {
+  useEffect(() => {
+    const canvas = gl.domElement;
+    const oldTouchAction = canvas.style.touchAction;
+    canvas.style.touchAction = "none";
+    let drag: { id: number; x: number; y: number } | null = null;
+
+    // Translate relative to the current viewing direction without changing heading.
+    const translate = (right: number, forward: number) => {
+      const angle = useGameStore.getState().aerialHeading * Math.PI / 180;
+      const cos = Math.cos(angle), sin = Math.sin(angle);
+      pan.current.x = clamp(pan.current.x + right * cos + forward * sin, WEST_AERIAL_MIN_X, EAST_AERIAL_MAX_X);
+      pan.current.z = clamp(pan.current.z + right * sin - forward * cos, NORTH_TARGET_Z, SOUTH_TARGET_Z);
+    };
+    const down = (event: PointerEvent) => {
+      if (event.button !== 0 || drag !== null) return;
+      event.preventDefault();
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      canvas.setPointerCapture(event.pointerId);
+    };
+    const move = (event: PointerEvent) => {
+      if (!drag || event.pointerId !== drag.id) return;
+      event.preventDefault();
+      const unitsPerPixel = 2 * Math.hypot(CAMERA_HEIGHT, CAMERA_SOUTH_OFFSET) *
+        Math.tan(25 * Math.PI / 180) / Math.max(1, canvas.clientHeight);
+      translate(-(event.clientX - drag.x) * unitsPerPixel, (event.clientY - drag.y) * unitsPerPixel);
+      drag.x = event.clientX;
+      drag.y = event.clientY;
+    };
+    const end = (event: PointerEvent) => {
+      if (drag?.id !== event.pointerId) return;
+      drag = null;
+      if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
+    };
+    const wheel = (event: WheelEvent) => {
+      if (!event.deltaY) return;
+      event.preventDefault();
+      translate(0, event.deltaY < 0 ? WHEEL_STEP : -WHEEL_STEP);
+    };
+    const cancel = () => {
+      const id = drag?.id;
+      drag = null;
+      if (id !== undefined && canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
+    };
+    const keyDown = (event: KeyboardEvent) => {
       if (event.code !== "Escape") return;
       if (document.pointerLockElement) document.exitPointerLock();
-
-      const controls = controlsRef.current;
-      if (!controls) return;
-
-      controls.enabled = false;
-      window.requestAnimationFrame(() => {
-        if (controlsRef.current === controls) controls.enabled = true;
-      });
+      cancel();
     };
-
-    // Only scroll the 3D town when the pointer is over its canvas, not the trading panel or directory.
-    const canvas = gl.domElement;
-    canvas.addEventListener("wheel", onWheel, { passive: false });
-    window.addEventListener("keydown", onKeyDown);
-
+    canvas.addEventListener("pointerdown", down);
+    canvas.addEventListener("pointermove", move);
+    canvas.addEventListener("pointerup", end);
+    canvas.addEventListener("pointercancel", end);
+    canvas.addEventListener("lostpointercapture", end);
+    canvas.addEventListener("wheel", wheel, { passive: false });
+    window.addEventListener("keydown", keyDown);
+    window.addEventListener("blur", cancel);
     return () => {
-      canvas.removeEventListener("wheel", onWheel);
-      window.removeEventListener("keydown", onKeyDown);
+      cancel();
+      canvas.style.touchAction = oldTouchAction;
+      canvas.removeEventListener("pointerdown", down);
+      canvas.removeEventListener("pointermove", move);
+      canvas.removeEventListener("pointerup", end);
+      canvas.removeEventListener("pointercancel", end);
+      canvas.removeEventListener("lostpointercapture", end);
+      canvas.removeEventListener("wheel", wheel);
+      window.removeEventListener("keydown", keyDown);
+      window.removeEventListener("blur", cancel);
     };
-  }, [mode, gl]);
+  }, [gl]);
 
   useFrame(() => {
-    if (!returnFramePending.current || !returningAbovePlayer) return;
+    const { x, z } = pan.current;
+    const heading = useGameStore.getState().aerialHeading * Math.PI / 180;
+    // Rotating the dial changes only yaw: it never moves the eye position.
+    const eyeZ = z + CAMERA_SOUTH_OFFSET;
+    camera.position.set(x, CAMERA_HEIGHT, eyeZ);
+    camera.lookAt(
+      x + Math.sin(heading) * LOOK_DISTANCE,
+      0,
+      eyeZ - Math.cos(heading) * LOOK_DISTANCE,
+    );
+  }, -1);
 
-    const targetX = clamp(playerPosition[0], WEST_AERIAL_MIN_X, EAST_AERIAL_MAX_X);
-    const targetZ = clamp(playerPosition[2], NORTH_TARGET_Z, SOUTH_TARGET_Z);
-    setAerialPose(targetX, targetZ);
-    returnFramePending.current = false;
-  });
-
-  const clampAerialPan = () => {
-    const controls = controlsRef.current;
-    if (!controls) return;
-
-    const targetX = clamp(controls.target.x, WEST_AERIAL_MIN_X, EAST_AERIAL_MAX_X);
-    const targetZ = clamp(controls.target.z, NORTH_TARGET_Z, SOUTH_TARGET_Z);
-    lockedTargetZ.current = targetZ;
-    controls.target.set(targetX, 0, targetZ);
-    camera.position.set(targetX, CAMERA_HEIGHT, targetZ + CAMERA_SOUTH_OFFSET);
-    applyObliqueLook(targetX, targetZ);
-  };
-
-  return (
-    <MapControls
-      ref={controlsRef}
-      key={`${focusNonce}-${resetNonce}`}
-      enableRotate={false}
-      enableZoom={false}
-      target={target}
-      screenSpacePanning={false}
-      onChange={clampAerialPan}
-    />
-  );
+  return null;
 }
