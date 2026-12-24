@@ -6,7 +6,7 @@ import { BufferGeometry,CanvasTexture,Color,DoubleSide,ExtrudeGeometry,Float32Bu
 import { Text } from "@react-three/drei";
 import TreeScenery,{type TreePlacement, type TreeKind} from "./TreeScenery";
 import { clipRaisedTriangles } from "@/lib/coastalMesh";
-import { OCEAN_LEVEL,oceanRects,cargoShips,cargoDrift,distantSailboat,cruisingSailboats,cruisingPose } from "@/lib/ocean";
+import { OCEAN_LEVEL,oceanRects,scenicSailboats,scenicMotorboats } from "@/lib/ocean";
 import { ADVENTURE_END_Z,LAKE_NORTH_Z,SKY_START_Z,SKY_END_Z,nearSkywalk,nearestSouthRoute,routeAtZ,shoreZ,skywalkBenches,southLandHeight,southRoute,type RoutePoint } from "@/lib/southAdventure";
 
 function geometry(pos:number[],indices:number[],colors?:number[]){
@@ -304,34 +304,45 @@ function mountainTrees(){
   }
   return trees;
 }
-function DistantShips(){
-  const ref=useRef<Group>(null);
+// Non-rental pleasure craft anchored in the lake. They have the same small
+// scale as the marina's boats, not large cargo-ship geometry.
+function LakeSpeedboats(){
+  const refs=useRef<(Group|null)[]>([]);
   const hull=useMemo(()=>{
-    const shape=new Shape();shape.moveTo(-21,-3);shape.lineTo(13,-3);shape.lineTo(22,0);shape.lineTo(13,3);shape.lineTo(-21,3);shape.lineTo(-22,0);shape.closePath();
-    const g=new ExtrudeGeometry(shape,{depth:1.6,bevelEnabled:true,bevelThickness:.14,bevelSize:.14,bevelSegments:1,steps:1});g.rotateX(-Math.PI/2);return g;
+    const shape=new Shape();
+    shape.moveTo(-3.35,-1.05);shape.lineTo(-3.35,1.05);
+    shape.quadraticCurveTo(-1.2,1.27,1.3,1.05);
+    shape.quadraticCurveTo(3.0,.63,3.65,0);
+    shape.quadraticCurveTo(3.0,-.63,1.3,-1.05);
+    shape.quadraticCurveTo(-1.2,-1.27,-3.35,-1.05);shape.closePath();
+    const g=new ExtrudeGeometry(shape,{depth:.71,bevelEnabled:true,bevelThickness:.08,bevelSize:.08,bevelSegments:1,curveSegments:9});
+    g.rotateX(-Math.PI/2);return g;
   },[]);
-  const sail=useMemo(()=>{const g=new BufferGeometry();g.setAttribute("position",new Float32BufferAttribute([0,0,0,3.2,0,0,0,6.2,0],3));g.computeVertexNormals();return g;},[]);
-  useEffect(()=>()=>{hull.dispose();sail.dispose();},[hull,sail]);
-  useFrame(({clock})=>{if(ref.current)ref.current.position.z=cargoDrift(clock.elapsedTime);});
-  return <group ref={ref}>
-    {cargoShips.map(({x,z,yaw,scale},i)=><group key={i} position={[x,.35,z]} rotation={[0,yaw,0]} scale={scale}>
-      <mesh geometry={hull}><meshStandardMaterial color={i?"#263942":"#854d42"}/></mesh>
-      <mesh position={[0,1.78,0]}><boxGeometry args={[32,.42,5.8]}/><meshStandardMaterial color="#626b69"/></mesh>
-      <mesh position={[-15,3.4,0]}><boxGeometry args={[6,3.8,5.2]}/><meshStandardMaterial color="#d5dad3"/></mesh>
-      <mesh position={[-15,5.37,0]}><boxGeometry args={[6.2,.36,5.3]}/><meshStandardMaterial color="#31464d"/></mesh>
-      <mesh position={[-18,6.7,0]}><cylinderGeometry args={[.38,.5,2.6,8]}/><meshStandardMaterial color="#6c5750"/></mesh>
-      {[-6,3,12].map(x=><mesh key={x} position={[x,2.3,0]}><boxGeometry args={[7,.8,4.1]}/><meshStandardMaterial color="#8c9390"/></mesh>)}
+  useEffect(()=>()=>hull.dispose(),[hull]);
+  useFrame(({clock})=>{
+    const t=clock.elapsedTime;
+    scenicMotorboats.forEach((boat,i)=>{
+      const g=refs.current[i];if(!g)return;
+      // No horizontal movement into a passing player's boat.
+      g.position.y=LAKE_LEVEL+Math.sin(t*.79+i)*.075;
+      g.rotation.set(Math.sin(t*.63+i)*.018,boat.yaw,Math.cos(t*.55+i)*.018);
+    });
+  });
+  return <group>{scenicMotorboats.map((boat,i)=><group key={i} ref={g=>{refs.current[i]=g;}} position={[boat.x,LAKE_LEVEL,boat.z]} rotation={[0,boat.yaw,0]} scale={boat.scale}>
+    <mesh geometry={hull} position={[0,-.37,0]}><meshStandardMaterial attach="material-0" color="#eee7d8" roughness={.48}/><meshStandardMaterial attach="material-1" color={boat.hull} roughness={.38} metalness={.13}/></mesh>
+    <mesh position={[1.57,.46,0]}><boxGeometry args={[1.88,.15,1.46]}/><meshStandardMaterial color="#f5f0e7" roughness={.48}/></mesh>
+    <mesh position={[.49,.77,0]} rotation={[0,0,-.27]}><boxGeometry args={[.085,.53,1.79]}/><meshStandardMaterial color="#466a7b" roughness={.22} metalness={.16}/></mesh>
+    <mesh position={[.42,1.02,0]} rotation={[0,0,-.27]}><boxGeometry args={[.11,.06,1.88]}/><meshStandardMaterial color="#c0c9c7" metalness={.55} roughness={.35}/></mesh>
+    {[-.53,.53].map(z=><group key={z}>
+      <mesh position={[-.42,.55,z]}><boxGeometry args={[.72,.22,.71]}/><meshStandardMaterial color="#c4b49c"/></mesh>
+      <mesh position={[-.81,.76,z]}><boxGeometry args={[.16,.57,.70]}/><meshStandardMaterial color="#c4b49c"/></mesh>
     </group>)}
-    <group position={[distantSailboat.x,.15,distantSailboat.z]} rotation={[0,distantSailboat.yaw,0]}>
-      <mesh position={[0,.4,0]}><boxGeometry args={[7,.7,2.2]}/><meshStandardMaterial color="#f2e7d0"/></mesh>
-      <mesh position={[0,4.2,0]}><cylinderGeometry args={[.055,.08,7.5,6]}/><meshStandardMaterial color="#5a6568"/></mesh>
-      <mesh position={[.07,1.2,0]} geometry={sail}><meshStandardMaterial color="#f3f2e9" side={DoubleSide}/></mesh>
-    </group>
-  </group>;
+    <mesh position={[-2.18,.56,0]}><boxGeometry args={[.68,.26,1.74]}/><meshStandardMaterial color="#c6b59c"/></mesh>
+    <mesh position={[-3.53,.31,0]}><boxGeometry args={[.51,.88,.64]}/><meshStandardMaterial color="#303a40" roughness={.4}/></mesh>
+  </group>)}</group>;
 }
-// Small cruising sailboats, spaced safely away from the Skywalk and the
-// mountain shoreline. Two are visible on each side of the crossing.
-const sailboats=cruisingSailboats;
+// Anchored sailboats remain on both sides of the Skywalk.
+const sailboats=scenicSailboats;
 function LakeSailboats(){
   const refs=useRef<(Group|null)[]>([]);
   const models=useMemo(()=>{
@@ -353,9 +364,8 @@ function LakeSailboats(){
     const t=clock.elapsedTime;
     sailboats.forEach((boat,i)=>{
       const group=refs.current[i];if(!group)return;
-      const pose=cruisingPose(boat,i,t);
-      group.position.set(pose.x,LAKE_LEVEL+Math.sin(t*.65+i)*.085,pose.z);
-      group.rotation.set(Math.sin(t*.61+i)*.025,pose.yaw,Math.cos(t*.56+i)*.025);
+      group.position.y=LAKE_LEVEL+Math.sin(t*.65+i)*.085;
+      group.rotation.set(Math.sin(t*.61+i)*.018,boat.yaw,Math.cos(t*.56+i)*.018);
     });
   });
   return <group>
@@ -393,7 +403,7 @@ export default function SouthAdventure(){
     <Wayfinding z={SKY_START_Z+5} title="SOUTH LAKE SKYWALK" sub="Five scenic lookouts"/>
     <MountainWarning/>
     <TreeScenery trees={trees}/>
-    <DistantShips/>
+    <LakeSpeedboats/>
     <LakeSailboats/>
     {/* A fallen trunk closes the unfinished mountain route without a sharp
         floating trail end. Further exploration can open this later. */}

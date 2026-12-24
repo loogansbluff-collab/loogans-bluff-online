@@ -1,5 +1,5 @@
 import { marinaBerths,marinaPier,motorboats,type Motorboat } from "./marina";
-import { BOAT_BOUNDS,OCEAN_LEVEL,cargoDrift,cargoShips,cruisingPose,cruisingSailboats,distantSailboat,isOceanWater } from "./ocean";
+import { OCEAN_LEVEL,insideBoatBounds,isOceanWater,scenicVesselFootprints } from "./ocean";
 import { routeAtZ,SKY_END_Z,southLandHeight } from "./southAdventure";
 import { forestMountainHeight } from "./forestTerrain";
 
@@ -11,37 +11,54 @@ const inBox=(x:number,z:number,cx:number,cz:number,hx:number,hz:number,yaw=0)=>{
   return Math.abs(dx*c-dz*s)<hx&&Math.abs(dx*s+dz*c)<hz;
 };
 function clearWater(x:number,z:number){
-  if(x<BOAT_BOUNDS.west||x>BOAT_BOUNDS.east||z<BOAT_BOUNDS.north||z>BOAT_BOUNDS.south||!isOceanWater(x,z))return false;
+  if(!insideBoatBounds(x,z)||!isOceanWater(x,z))return false;
   // Restrict boats to the actual wet side of both mountain meshes. A small
   // buffer also compensates for the renderer's triangulated shoreline.
   if(z>221&&z<855&&x>-650&&x<185&&southLandHeight(x,z)>OCEAN_LEVEL-.05)return false;
   if(forestMountainHeight(x,z)>.07)return false;
   return true;
 }
-function solid(x:number,z:number,id:string,time:number){
+function fixedSolid(x:number,z:number){
   const p=marinaPier;
   // The dock is too low to pass beneath; the elevated Skywalk is not.
   if(inBox(x,z,p.x,(198+234)/2,p.halfWidth+.20,(234-198)/2+.15)
      ||inBox(x,z,334,237,16.2,3.2))return true;
-  if(pierSupports.some(q=>Math.hypot(x-q.x,z-q.z)<1.08))return true;
-  if(marinaBerths.some(b=>b.id!==id&&inBox(x,z,b.x,b.z,b.sail?1.55:1.28,b.sail?4.3:3.5,b.yaw)))return true;
-  const drift=cargoDrift(time);
-  if(cargoShips.some(b=>inBox(x,z,b.x,b.z+drift,22.3*b.scale,3.4*b.scale,b.yaw)))return true;
-  if(inBox(x,z,distantSailboat.x,distantSailboat.z+drift,4.0,1.5,distantSailboat.yaw))return true;
-  return cruisingSailboats.some((b,i)=>{
-    const q=cruisingPose(b,i,time);
-    return inBox(x,z,q.x,q.z,4.35*b.scale,1.3*b.scale,q.yaw);
-  });
+  return pierSupports.some(q=>Math.hypot(x-q.x,z-q.z)<1.08);
 }
-// Sample the actual oriented hull, including bow and stern. Small integration
-// steps in BoatDrivingControls prevent crossing posts or another vessel.
-export function canNavigateBoat(p:BoatPose,id:string,time:number){
-  const c=Math.cos(p.yaw),s=Math.sin(p.yaw);
-  for(const [lx,lz] of [[0,0],[0,-3.18],[0,2.85],[-1.03,-1.6],[1.03,-1.6],[-1.14,1.5],[1.14,1.5],[-.83,2.75],[.83,2.75]]){
-    const x=p.x+c*lx+s*lz,z=p.z-s*lx+c*lz;
-    if(!clearWater(x,z)||solid(x,z,id,time))return false;
+type Footprint={x:number;z:number;yaw:number;hx:number;hz:number};
+const berthFootprints=marinaBerths.map(b=>({id:b.id,x:b.x,z:b.z,yaw:b.yaw,hx:b.sail?1.55:1.36,hz:b.sail?4.48:3.62}));
+
+// Separating-axis overlap for oriented rectangles. Unlike a handful of
+// point probes, this also catches side-to-side and corner intersections.
+function footprintsOverlap(a:Footprint,b:Footprint){
+  const dx=b.x-a.x,dz=b.z-a.z;
+  if(Math.abs(dx)>a.hx+a.hz+b.hx+b.hz||Math.abs(dz)>a.hx+a.hz+b.hx+b.hz)return false;
+  const ac=Math.cos(a.yaw),as=Math.sin(a.yaw),bc=Math.cos(b.yaw),bs=Math.sin(b.yaw);
+  const axes=[[ac,-as],[as,ac],[bc,-bs],[bs,bc]];
+  for(const [x,z] of axes){
+    const ra=a.hx*Math.abs(x*ac-z*as)+a.hz*Math.abs(x*as+z*ac);
+    const rb=b.hx*Math.abs(x*bc-z*bs)+b.hz*Math.abs(x*bs+z*bc);
+    if(Math.abs(dx*x+dz*z)>=ra+rb)return false;
   }
   return true;
+}
+
+// Sample the full cockpit bow, beam and stern. Test the four corners of
+// its safety envelope against the exact outside buoy boundary, too.
+// All other vessels have fixed collision envelopes; their cosmetic motion
+// cannot cross into the player's hull between physics updates.
+export function canNavigateBoat(p:BoatPose,id:string,_time:number){
+  const c=Math.cos(p.yaw),s=Math.sin(p.yaw);
+  const hull={x:p.x-s*.60,z:p.z-c*.60,yaw:p.yaw,hx:1.40,hz:3.65};
+  for(const lx of [-hull.hx,hull.hx])for(const lz of [-hull.hz,hull.hz]){
+    if(!insideBoatBounds(hull.x+c*lx+s*lz,hull.z-s*lx+c*lz))return false;
+  }
+  for(const [lx,lz] of [[0,0],[0,-4.25],[0,3.05],[-.85,-3.2],[.85,-3.2],[-1.4,-1.4],[1.4,-1.4],[-1.4,1.5],[1.4,1.5],[-1.15,2.9],[1.15,2.9]]){
+    const x=p.x+c*lx+s*lz,z=p.z-s*lx+c*lz;
+    if(!clearWater(x,z)||fixedSolid(x,z))return false;
+  }
+  if(berthFootprints.some(b=>b.id!==id&&footprintsOverlap(hull,b)))return false;
+  return !scenicVesselFootprints.some(b=>footprintsOverlap(hull,b));
 }
 export function boatDockDistance(boat:Motorboat,p:BoatPose){
   return Math.hypot(p.x-boat.x,p.z-boat.z);

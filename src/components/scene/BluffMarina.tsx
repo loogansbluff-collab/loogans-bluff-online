@@ -132,7 +132,7 @@ function BoatRentalSign(){
     <Text position={[0,2.65,.088]} fontSize={.39} color="#f5d982" anchorX="center" anchorY="middle">BOAT RENTALS</Text>
     <Text position={[0,2.24,.088]} fontSize={.27} color="#f5d982" anchorX="center" anchorY="middle">FREE FOR NOW</Text>
     <Text position={[0,1.86,.088]} fontSize={.215} color="#f6f2e7" anchorX="center" anchorY="middle" maxWidth={5.1}>You must return the boat in order to exit.</Text>
-    <Text position={[0,1.49,.088]} fontSize={.215} color="#f6f2e7" anchorX="center" anchorY="middle" maxWidth={5.1}>Follow the buoys wherever you go,</Text>
+    <Text position={[0,1.49,.088]} fontSize={.215} color="#f6f2e7" anchorX="center" anchorY="middle" maxWidth={5.1}>Stay inside the perimeter buoys,</Text>
     <Text position={[0,1.18,.088]} fontSize={.215} color="#f6f2e7" anchorX="center" anchorY="middle" maxWidth={5.1}>or you might get lost and never make it back.</Text>
   </group>;
 }
