@@ -10,6 +10,8 @@ import { headingDegreesText,headingLabel,normalizeHeading } from "@/lib/compass"
 import { OCEAN_LEVEL } from "@/lib/ocean";
 import { townData } from "@/data/town";
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
+import BoatBowSpray from "./BoatBowSpray";
+import { createBoatEngineAudio,type BoatEngineAudio } from "@/lib/boatEngineAudio";
 
 const clamp=MathUtils.clamp;
 const commands=new Set(["KeyW","KeyS","KeyA","KeyD","Space","KeyE"]);
@@ -88,6 +90,7 @@ export default function BoatDrivingControls(){
   const {camera,gl}=useThree(),id=useGameStore(s=>s.boatId),boat=motorboats.find(b=>b.id===id);
   const panel=useMemo(makePanel,[]),bow=useMemo(makeBow,[]),wakeTexture=useMemo(makeWake,[]);
   const cockpit=useRef<Group>(null),wake=useRef<Group>(null),wakeMaterial=useRef<MeshBasicMaterial>(null),wheel=useRef<Group>(null);
+  const engine=useRef<BoatEngineAudio|null>(null);
   const keys=useRef(new Set<string>()),pose=useRef<BoatPose>({x:0,z:0,yaw:0}),speed=useRef(0),rpm=useRef(0),mouseDelta=useRef(0),exitRequested=useRef(false),touch=useRef<{id:number;x:number}|null>(null),initialized=useRef(false),panelTime=useRef(0),message=useRef("READY • HOLD W");
   useEffect(()=>()=>{panel.texture.dispose();bow.dispose();wakeTexture.dispose();},[panel,bow,wakeTexture]);
   useEffect(()=>{
@@ -96,24 +99,25 @@ export default function BoatDrivingControls(){
     camera.rotation.order="YXZ";camera.position.set(boat.x,1.87,boat.z);camera.rotation.set(-.035,boat.yaw,0);
     if(camera instanceof PerspectiveCamera){camera.fov=75;camera.near=.20;camera.far=2200;camera.updateProjectionMatrix();}
     paintPanel(panel.ctx,boat,{speed:0,rpm:780,yaw:boat.yaw,distance:0,homeHeading:normalizeHeading(-boat.yaw*180/Math.PI),status:message.current});panel.texture.needsUpdate=true;
+    const sound=createBoatEngineAudio();engine.current=sound;sound?.resume();
     const down=(e:KeyboardEvent)=>{
       if(!commands.has(e.code)||e.target instanceof HTMLElement&&e.target.closest("input,textarea,select,[contenteditable=true]"))return;
-      e.preventDefault();
+      e.preventDefault();sound?.resume();
       if(e.code==="KeyE"){if(!e.repeat)exitRequested.current=true;return;}
       keys.current.add(e.code);
       if(e.isTrusted&&!document.pointerLockElement&&window.matchMedia("(any-pointer: fine)").matches)requestGameMouseLock();
     };
     const up=(e:KeyboardEvent)=>keys.current.delete(e.code);
     const mouse=(e:MouseEvent)=>{if(document.pointerLockElement&&Number.isFinite(e.movementX))mouseDelta.current+=e.movementX;};
-    const start=(e:TouchEvent)=>{if(e.touches.length===1)touch.current={id:e.touches[0].identifier,x:e.touches[0].clientX};};
+    const start=(e:TouchEvent)=>{sound?.resume();if(e.touches.length===1)touch.current={id:e.touches[0].identifier,x:e.touches[0].clientX};};
     const move=(e:TouchEvent)=>{const a=touch.current;if(!a)return;const t=Array.from(e.touches).find(v=>v.identifier===a.id);if(!t)return;e.preventDefault();mouseDelta.current+=(t.clientX-a.x)*1.65;a.x=t.clientX;};
     const end=()=>{touch.current=null;};
     const reset=()=>{keys.current.clear();speed.current=0;mouseDelta.current=0;touch.current=null;};
     const lock=()=>{if(!document.pointerLockElement)reset();};
-    const click=()=>{if(!document.pointerLockElement&&window.matchMedia("(any-pointer: fine)").matches)requestGameMouseLock();};
+    const click=()=>{sound?.resume();if(!document.pointerLockElement&&window.matchMedia("(any-pointer: fine)").matches)requestGameMouseLock();};
     window.addEventListener("keydown",down);window.addEventListener("keyup",up);window.addEventListener("mousemove",mouse);window.addEventListener("blur",reset);document.addEventListener("pointerlockchange",lock);
     gl.domElement.addEventListener("click",click);gl.domElement.addEventListener("touchstart",start,{passive:true});gl.domElement.addEventListener("touchmove",move,{passive:false});gl.domElement.addEventListener("touchend",end);gl.domElement.addEventListener("touchcancel",end);
-    return ()=>{initialized.current=false;keys.current.clear();window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);window.removeEventListener("mousemove",mouse);window.removeEventListener("blur",reset);document.removeEventListener("pointerlockchange",lock);gl.domElement.removeEventListener("click",click);gl.domElement.removeEventListener("touchstart",start);gl.domElement.removeEventListener("touchmove",move);gl.domElement.removeEventListener("touchend",end);gl.domElement.removeEventListener("touchcancel",end);};
+    return ()=>{sound?.stop();if(engine.current===sound)engine.current=null;initialized.current=false;keys.current.clear();window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);window.removeEventListener("mousemove",mouse);window.removeEventListener("blur",reset);document.removeEventListener("pointerlockchange",lock);gl.domElement.removeEventListener("click",click);gl.domElement.removeEventListener("touchstart",start);gl.domElement.removeEventListener("touchmove",move);gl.domElement.removeEventListener("touchend",end);gl.domElement.removeEventListener("touchcancel",end);};
   },[boat,camera,gl,panel]);
   useFrame(({clock},delta)=>{
     if(!boat||!initialized.current)return;
@@ -152,6 +156,7 @@ export default function BoatDrivingControls(){
     }
     if(!collision&&(Math.abs(speed.current)>.25||throttle||reverse))message.current=boatDockDistance(boat,p)<12?"BERTH • STOP & E":"OCEAN EXPLORATION";
     rpm.current=MathUtils.damp(rpm.current,780+(boat.maxRpm-780)*clamp(Math.abs(speed.current)/boat.maxSpeed,0,1),4,dt);
+    engine.current?.update(rpm.current,boat.maxRpm);
     const chop=Math.sin(time*1.9)*.045+Math.sin(time*2.7+.8)*.025;
     camera.position.set(p.x,1.87+chop,p.z);
     camera.rotation.set(-.035+Math.sin(time*1.6)*.012,p.yaw,Math.sin(time*1.35)*.015+clamp(yawChange*3,-.06,.06),"YXZ");camera.updateMatrixWorld();
@@ -168,6 +173,7 @@ export default function BoatDrivingControls(){
   },-1);
   if(!boat)return null;
   return <>
+    <BoatBowSpray pose={pose} speed={speed} maxSpeed={boat.maxSpeed} key={boat.id}/>
     <group ref={wake}>
       <mesh rotation={[-Math.PI/2,0,0]} position={[0,0,9]} raycast={()=>null}><planeGeometry args={[7.5,13]}/><meshBasicMaterial ref={wakeMaterial} map={wakeTexture} transparent depthWrite={false} toneMapped={false} opacity={0}/></mesh>
     </group>
