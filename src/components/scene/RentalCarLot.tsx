@@ -2,7 +2,7 @@
 
 import { useFrame } from "@react-three/fiber";
 import { memo, useEffect, useMemo, useRef } from "react";
-import { CanvasTexture, DoubleSide, Group, MathUtils, SRGBColorSpace } from "three";
+import { CanvasTexture, FrontSide, Group, MathUtils, SRGBColorSpace } from "three";
 import { carGroundHeight, carLocal, getCarPose, rentalCars, rentalLot, setRentalDoor, type RentalCar } from "@/lib/carRentals";
 import { useGameStore } from "@/state/gameStore";
 
@@ -26,7 +26,7 @@ function Board({lines,position,width,height,rotation=[0,0,0],light=false}:{lines
     const texture=new CanvasTexture(canvas);texture.colorSpace=SRGBColorSpace;texture.anisotropy=4;return texture;
   },[lines.join("|"),light]);
   useEffect(()=>()=>map.dispose(),[map]);
-  return <mesh position={position} rotation={rotation}><planeGeometry args={[width,height]}/><meshBasicMaterial map={map} side={DoubleSide} toneMapped={false}/></mesh>;
+  return <mesh position={position} rotation={rotation}><planeGeometry args={[width,height]}/><meshBasicMaterial map={map} side={FrontSide} toneMapped={false}/></mesh>;
 }
 function RentalVehicle({car}:{car:RentalCar}){
   const root=useRef<Group>(null),door=useRef<Group>(null),doorAmount=useRef(0);
@@ -94,8 +94,9 @@ export default memo(function RentalCarLot(){
     <Board lines={["BLUFF CAR RENTALS","Drive it like you stole it."]} position={[a.officeX,2.7,a.officeZ+2.08]} width={10.8} height={.72}/>
     <Block size={[.16,2.3,.16]} position={[45.4,1.15,43.7]} color="#777e7d"/>
     <Block size={[.16,2.3,.16]} position={[51.4,1.15,43.7]} color="#777e7d"/>
-    <Board lines={["BLUFF CAR RENTALS","FREE DEMO RENTALS","We know where you live."]} position={[48.4,2.32,43.65]} width={6.3} height={1.58}/>
-    <Board lines={["BLUFF CAR RENTALS","FREE DEMO RENTALS","We know where you live."]} position={[48.4,2.32,43.75]} rotation={[0,Math.PI,0]} width={6.3} height={1.58}/>
+    <Block size={[6.3,1.58,.08]} position={[48.4,2.32,43.7]} color="#0c2533"/>
+    <Board lines={["BLUFF CAR RENTALS","FREE DEMO RENTALS","We know where you live."]} position={[48.4,2.32,43.75]} width={6.3} height={1.58}/>
+    <Board lines={["BLUFF CAR RENTALS","FREE DEMO RENTALS","We know where you live."]} position={[48.4,2.32,43.65]} rotation={[0,Math.PI,0]} width={6.3} height={1.58}/>
     {rentalCars.map((car,i)=><group key={car.id}>
       {[-1,1].map(side=><Block key={side} size={[.085,.012,6.0]} position={[car.x+side*2.08,.07,car.z]} color="#d6d7cb"/>)}
       <Block size={[4.2,.012,.085]} position={[car.x,.07,car.z-3]} color="#d6d7cb"/>
