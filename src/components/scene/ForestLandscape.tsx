@@ -147,9 +147,8 @@ const ranges:Range[]=[
 ];
 // Height-field silhouettes with broad slopes, broken ridges and natural rock
 // colours. All ranges stand outside the current walking bounds and river.
-function mountain(range:Range){
-  const [xmin,xmax,zmin,zmax]=range.bounds, nx=Math.ceil((xmax-xmin)/6),nz=Math.ceil((zmax-zmin)/6);
-  function height(x:number,z:number){
+function rangeHeight(range:Range,x:number,z:number){
+    const [xmin,xmax,zmin,zmax]=range.bounds;
     let y=0;
     for(const [px,pz,h,rx,rz] of range.peaks){
       const dx=(x-px)/rx,dz=(z-pz)/rz;
@@ -159,7 +158,14 @@ function mountain(range:Range){
     }
     const border=clamp(Math.min(x-xmin,xmax-x,z-zmin,zmax-z)/20);
     return y*border*countryWestMountainClearance(x,z)*(.94+.045*Math.sin(x*.093+z*.061)+.035*Math.sin(x*.20-z*.13)+.022*Math.cos(x*.43+z*.29));
-  }
+}
+// Shared flight clearance samples exactly the same mountain height function.
+export function forestMountainHeight(x:number,z:number){
+  return Math.max(0,...ranges.map(range=>rangeHeight(range,x,z)));
+}
+function mountain(range:Range){
+  const [xmin,xmax,zmin,zmax]=range.bounds,nx=Math.ceil((xmax-xmin)/6),nz=Math.ceil((zmax-zmin)/6);
+  const height=(x:number,z:number)=>rangeHeight(range,x,z);
   const pos:number[]=[],colors:number[]=[],idx:number[]=[];
   const low=new Color(range.south?"#38513d":"#345447"),high=new Color(range.south?"#627467":"#71868b"),rock=new Color("#8a8e8a"),col=new Color();
   for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){

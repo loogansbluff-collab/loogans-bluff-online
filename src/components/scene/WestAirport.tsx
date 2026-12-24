@@ -1,8 +1,11 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import { useGameStore } from "@/state/gameStore";
+import { gyroDoorWanted, setGyroDoorProgress, type GyroCraft } from "@/lib/gyroBoarding";
 import { BoxGeometry, BufferGeometry, CanvasTexture, CylinderGeometry, Float32BufferAttribute,
-  Object3D, Quaternion, SphereGeometry, SRGBColorSpace, Vector3 } from "three";
+  Group, Mesh, Object3D, Quaternion, SphereGeometry, SRGBColorSpace, Vector3 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { westAirport as a, westAirportAircraft } from "@/lib/westWorld";
 
@@ -113,15 +116,52 @@ function makeRotorcraft(kind:"gyro"|"helicopter"){
   });
 }
 
+function gyroDoorSign(){
+  const canvas=document.createElement("canvas");canvas.width=640;canvas.height=300;
+  const ctx=canvas.getContext("2d")!;
+  ctx.fillStyle="#2d2925";ctx.fillRect(0,0,640,300);ctx.strokeStyle="#f0bd56";ctx.lineWidth=13;ctx.strokeRect(12,12,616,276);
+  ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#f0bd56";ctx.font="bold 73px Arial, sans-serif";ctx.fillText("ENTER AT",320,78,570);
+  ctx.fillStyle="#fff2d6";ctx.font="bold 65px Arial, sans-serif";ctx.fillText("YOUR OWN",320,156,570);ctx.fillText("PERIL",320,235,570);
+  const map=new CanvasTexture(canvas);map.colorSpace=SRGBColorSpace;map.anisotropy=4;return map;
+}
+function GyroDoor({craft}:{craft:GyroCraft}){
+  const hinge=useRef<Group>(null),opening=useRef<Mesh>(null),warning=useRef<Mesh>(null);
+  const progress=useRef(0),map=useMemo(gyroDoorSign,[]);
+  useEffect(()=>()=>{map.dispose();setGyroDoorProgress(craft.id,0);},[map,craft.id]);
+  useFrame(({camera},delta)=>{
+    const mode=useGameStore.getState().mode;
+    const wanted=mode==="street"&&gyroDoorWanted(craft,camera.position.x,camera.position.z)?1:0;
+    progress.current+=(wanted-progress.current)*Math.min(1,delta*6);
+    setGyroDoorProgress(craft.id,progress.current);
+    if(hinge.current)hinge.current.rotation.y=progress.current*1.48;
+    if(opening.current)opening.current.visible=progress.current>.14;
+    if(warning.current)warning.current.visible=progress.current>.32;
+  });
+  return <>
+    <mesh ref={opening} visible={false} position={[-.765,1.53,.52]} rotation={[0,-Math.PI/2,0]} scale={[.64,.47,1]}>
+      <circleGeometry args={[1,32]}/><meshBasicMaterial color="#182127"/>
+      {/* The dark inset reads as an open cabin, while the hinged door
+          preserves the original streamlined outer appearance. */}
+    </mesh>
+    <group ref={hinge} position={[-.72,1.47,1.16]}>
+      <mesh position={[-.025,.02,-.65]} scale={[.103,.48,.65]}><sphereGeometry args={[1,24,16]}/><meshStandardMaterial color="#254554" roughness={.16} metalness={.15}/></mesh>
+      <mesh position={[-.037,-.36,-.65]} scale={[.09,.17,.60]}><sphereGeometry args={[1,24,12]}/><meshStandardMaterial color={craft.color} roughness={.38} metalness={.22}/></mesh>
+      <mesh position={[-.12,-.13,-1.02]}><boxGeometry args={[.045,.045,.14]}/><meshStandardMaterial color="#a4adb0" metalness={.55}/></mesh>
+      <mesh ref={warning} visible={false} position={[-.135,-.02,-.63]} rotation={[0,-Math.PI/2,0]}><planeGeometry args={[.88,.415]}/><meshBasicMaterial map={map} toneMapped={false}/></mesh>
+    </group>
+  </>;
+}
 function Rotorcraft({craft}:{craft:typeof westAirportAircraft[number]}){
+  const occupied=useGameStore(state=>state.flightId===craft.id&&state.mode==="flight");
   const model=useMemo(()=>makeRotorcraft(craft.kind),[craft.kind]);
   useEffect(()=>()=>model.forEach(m=>m.geometry.dispose()),[model]);
   const palette:Record<Paint,string>={body:craft.color,glass:"#254554",dark:"#282e33",metal:"#89999e",white:"#e7e8df",accent:"#d9ae3d",rubber:"#202327",red:"#d3322d",green:"#20b65c"};
-  return <group name={craft.id} position={[craft.x,.052,craft.z]} rotation={[0,craft.yaw,0]}>
+  return <group name={craft.id} visible={!occupied} position={[craft.x,.052,craft.z]} rotation={[0,craft.yaw,0]}>
     {model.map(({paint,geometry})=><mesh key={paint} geometry={geometry}>
       <meshStandardMaterial color={palette[paint]} roughness={paint==="glass"?.16:paint==="body"?.38:paint==="metal"?.35:.73}
         metalness={paint==="metal"?.55:paint==="body"?.22:paint==="glass"?.15:0}/>
     </mesh>)}
+    {craft.kind==="gyro"&&<GyroDoor craft={craft}/>}
   </group>;
 }
 function apronTexture(){

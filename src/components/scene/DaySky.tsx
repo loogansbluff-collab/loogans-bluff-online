@@ -158,7 +158,8 @@ export default function DaySky() {
     sky.current.position.copy(camera.position);
     // R3F copies uniform objects into ShaderMaterial. Always update the
     // actual material uniforms, not the initial React prop objects.
-    const weather=useGameStore.getState().mode==="street"
+    const gameMode=useGameStore.getState().mode;
+    const weather=(gameMode==="street"||gameMode==="flight")
       ? forestWeather(camera.position.x,camera.position.z) : 0;
     // Let the overcast settle ahead of the heaviest rainfall.
     const wanted=Math.min(1,weather*2);

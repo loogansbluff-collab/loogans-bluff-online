@@ -29,6 +29,7 @@ import SpawnMarker from "@/components/scene/SpawnMarker";
 import AerialControls from "@/components/scene/AerialControls";
 import StreetControls from "@/components/scene/StreetControls";
 import FirstPersonHands from "@/components/scene/FirstPersonHands";
+import GyroFlightControls from "./GyroFlightControls";
 
 const AERIAL_START: [number, number, number] = [0, 42, 55];
 const AERIAL_TARGET: [number, number, number] = [0, 0, 20];
@@ -89,6 +90,8 @@ function ModeControls() {
     <>
       {mode === "aerial" ? (
         <AerialMode />
+      ) : mode === "flight" ? (
+        <GyroFlightControls />
       ) : (
         <>
           <StreetControls />

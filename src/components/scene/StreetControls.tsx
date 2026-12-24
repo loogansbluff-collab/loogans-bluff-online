@@ -12,6 +12,7 @@ import { inResortPlanting } from "@/lib/resort";
 import { StreetJump, binAt } from "@/lib/streetJump";
 import { enterInterior } from "@/lib/enterInterior";
 import { tryAutomaticEntry } from "@/lib/automaticDoors";
+import { tryBoardGyro } from "@/lib/gyroBoarding";
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
 import GameMouseLook from "@/components/scene/GameMouseLook";
 import { DumpsterSearch } from "./BluffDisposal";
@@ -408,6 +409,8 @@ export default function StreetControls() {
           const assist = countryWestLaneAssist(camera.position.x,camera.position.z,movement.current.x,movement.current.z,step);
           if (assist) { movement.current.x += assist.x; movement.current.z += assist.z; }
         }
+
+        if (!jump.airborne && !jump.locked && tryBoardGyro(camera.position.x,camera.position.z,movement.current.x,movement.current.z)) return;
 
         // Trigger at the centered barber door before the solid wall.
         if (

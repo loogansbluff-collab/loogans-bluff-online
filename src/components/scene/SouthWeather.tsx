@@ -42,7 +42,7 @@ export default function SouthWeather(){
   useEffect(()=>{
     const old=scene.fog;scene.fog=fog;
     const start=()=>{
-      if(useGameStore.getState().mode!=="street")return;
+      if(!["street","flight"].includes(useGameStore.getState().mode))return;
       if(audio.current){if(audio.current.context.state==="suspended")void audio.current.context.resume().catch(()=>{});return;}
       try{audio.current=weatherAudio();}catch{/* Unsupported audio devices remain silent. */}
     };
@@ -55,7 +55,7 @@ export default function SouthWeather(){
     };
   },[scene,fog,streaks]);
   useFrame(({camera,clock},delta)=>{
-    const dt=Math.min(.08,delta),active=useGameStore.getState().mode==="street";
+    const dt=Math.min(.08,delta),mode=useGameStore.getState().mode,active=mode==="street"||mode==="flight";
     const wanted=active?forestWeather(camera.position.x,camera.position.z):0;
     weather.current+=(wanted-weather.current)*Math.min(1,dt*3);
     const w=weather.current,time=clock.elapsedTime,cycle=time%23;
@@ -64,7 +64,7 @@ export default function SouthWeather(){
     if(sun.current)sun.current.intensity=1*(1-w)+.10*w+lightning*w*.45;
     fog.density=w*.032;
     if(lamp.current){
-      lamp.current.visible=w>.025;
+      lamp.current.visible=w>.025&&mode==="street";
       lamp.current.intensity=88*w;
       lamp.current.position.copy(camera.position);lamp.current.position.y-=.16;
       camera.getWorldDirection(direction.current);

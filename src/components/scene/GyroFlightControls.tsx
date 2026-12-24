@@ -1,0 +1,183 @@
+"use client";
+
+import { useFrame,useThree } from "@react-three/fiber";
+import { useEffect,useMemo,useRef } from "react";
+import { CanvasTexture,Group,MathUtils,PerspectiveCamera,SRGBColorSpace,Vector3 } from "three";
+import { useGameStore } from "@/state/gameStore";
+import { gyroExitPoint,gyros } from "@/lib/gyroBoarding";
+import { requestGameMouseLock } from "@/lib/gameMouseLock";
+import { southLandHeight } from "@/lib/southAdventure";
+import { forestMountainHeight } from "./ForestLandscape";
+import { townData } from "@/data/town";
+
+const bounds={west:-635,east:638,north:-700,south:850,ceiling:340};
+const takeoffAltitude=22,returnAltitude=290,parkedY=1.78;
+const clamp=MathUtils.clamp;
+const flightKeys=new Set(["KeyW","KeyS","KeyA","KeyD","KeyR"]);
+type Stage="parked"|"takeoff"|"airborne"|"return-climb"|"return-cruise"|"return-descent";
+type Telemetry={speed:number;alt:number;heading:number;pitch:number;stage:Stage};
+const floorAt=(x:number,z:number)=>Math.max(0,forestMountainHeight(x,z),southLandHeight(x,z))+22;
+function limitFlight(x:number,z:number,y:number){
+  return {x:clamp(x,bounds.west,bounds.east),z:clamp(z,bounds.north,bounds.south),y:clamp(y,0,bounds.ceiling)};
+}
+
+function makePanel(){
+  const canvas=document.createElement("canvas");canvas.width=1200;canvas.height=390;
+  const ctx=canvas.getContext("2d")!;
+  const texture=new CanvasTexture(canvas);texture.colorSpace=SRGBColorSpace;texture.anisotropy=4;
+  return {canvas,ctx,texture};
+}
+function drawPanel(ctx:CanvasRenderingContext2D,t:Telemetry,time:number){
+  const w=1200,h=390;
+  ctx.fillStyle="#20282c";ctx.fillRect(0,0,w,h);
+  const gradient=ctx.createLinearGradient(0,0,0,h);gradient.addColorStop(0,"#485359");gradient.addColorStop(.13,"#22292d");gradient.addColorStop(1,"#12181b");ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle="#798185";ctx.lineWidth=7;ctx.strokeRect(12,12,w-24,h-24);
+  ctx.font="bold 30px Arial";ctx.textAlign="center";ctx.fillStyle="#c5d2d6";ctx.fillText("BLUFF AVIATION  •  GYROCOPTER",w/2,46);
+  function gauge(x:number,y:number,label:string,value:number,max:number,unit:string){
+    const r=111;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle="#101619";ctx.fill();ctx.lineWidth=8;ctx.strokeStyle="#7a858a";ctx.stroke();
+    for(let i=0;i<=12;i++){
+      const a=Math.PI*.75+Math.PI*1.5*i/12;
+      const inner=i%3===0?r-21:r-13;ctx.beginPath();ctx.moveTo(x+Math.cos(a)*inner,y+Math.sin(a)*inner);ctx.lineTo(x+Math.cos(a)*(r-8),y+Math.sin(a)*(r-8));ctx.strokeStyle="#e4e8dc";ctx.lineWidth=i%3===0?4:2;ctx.stroke();
+    }
+    const angle=Math.PI*.75+Math.PI*1.5*clamp(value/max,0,1);ctx.lineWidth=5;ctx.strokeStyle="#ffb94b";ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(angle)*81,y+Math.sin(angle)*81);ctx.stroke();
+    ctx.fillStyle="#afb7b8";ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.fill();
+    ctx.font="bold 28px Arial";ctx.fillStyle="#eef3e5";ctx.fillText(label,x,y-52);
+    ctx.font="bold 30px monospace";ctx.fillStyle="#a4e1b4";ctx.fillText(Math.round(value)+" "+unit,x,y+66);
+  }
+  gauge(152,182,"SPEED",t.speed*3.6,180,"km/h");
+  gauge(447,182,"ALTITUDE",t.alt,340,"m");
+  gauge(752,182,"HEADING",t.heading,360,"°");
+  gauge(1048,182,"FUEL",100,100,"%");
+  const returning=t.stage.startsWith("return");
+  const status=returning?"AUTOMATIC RETURN":t.stage==="parked"?"READY FOR TAKEOFF":t.stage==="takeoff"?"LIFTING OFF":"FLIGHT MODE";
+  ctx.fillStyle="#101719";ctx.fillRect(50,302,1100,60);
+  ctx.fillStyle=Math.sin(time*5)>-.25?"#93e9ac":"#34664a";ctx.beginPath();ctx.arc(83,332,10,0,Math.PI*2);ctx.fill();
+  ctx.font="bold 22px Arial";ctx.fillStyle="#a9d9b1";ctx.textAlign="left";ctx.fillText(status,106,340);
+  ctx.textAlign="right";ctx.fillStyle="#f2d68c";ctx.font="bold 21px Arial";ctx.fillText("W THROTTLE   S SLOW   MOUSE AIM   R RETURN",1120,340);
+}
+export default function GyroFlightControls(){
+  const {camera,gl}=useThree();
+  const id=useGameStore(state=>state.flightId);
+  const craft=gyros.find(c=>c.id===id);
+  const cockpit=useRef<Group>(null),rotor=useRef<Group>(null),stick=useRef<Group>(null);
+  const panel=useMemo(makePanel,[]);
+  useEffect(()=>()=>panel.texture.dispose(),[panel]);
+  const keys=useRef(new Set<string>()),heading=useRef(0),pitch=useRef(0),roll=useRef(0),speed=useRef(0),stage=useRef<Stage>("parked"),initialized=useRef(false),panelTimer=useRef(0);
+  const position=useRef(new Vector3()),target=useRef(new Vector3());
+  const touch=useRef<{x:number;y:number}|null>(null);
+  useEffect(()=>{
+    if(!craft){useGameStore.setState({mode:"street",flightId:null});return;}
+    position.current.set(craft.x,parkedY,craft.z);
+    heading.current=craft.yaw+Math.PI;pitch.current=0;roll.current=0;speed.current=0;stage.current="parked";panelTimer.current=0;
+    camera.rotation.order="YXZ";camera.position.copy(position.current);camera.rotation.set(0,heading.current,0,"YXZ");
+    if(camera instanceof PerspectiveCamera){camera.fov=76;camera.near=.08;camera.far=2200;camera.updateProjectionMatrix();}
+    initialized.current=true;
+    const leave=()=>{
+      const exit=gyroExitPoint(craft);
+      useGameStore.setState({mode:"street",flightId:null,streetEntry:[exit.x,townData.streetSpawn[1],exit.z],streetEntryYaw:exit.yaw});
+    };
+    const down=(e:KeyboardEvent)=>{
+      if(!flightKeys.has(e.code))return;
+      e.preventDefault();
+      if(e.code==="KeyR"&&!e.repeat){
+        if(stage.current==="parked")leave();
+        else if(!stage.current.startsWith("return")){stage.current="return-climb";keys.current.clear();}
+        return;
+      }
+      if(!stage.current.startsWith("return"))keys.current.add(e.code);
+      if(!document.pointerLockElement&&e.isTrusted&&window.matchMedia("(any-pointer: fine)").matches)requestGameMouseLock();
+    };
+    const up=(e:KeyboardEvent)=>keys.current.delete(e.code);
+    const aim=(dx:number,dy:number)=>{
+      if(stage.current.startsWith("return"))return;
+      heading.current-=dx*.0026;
+      pitch.current=clamp(pitch.current-dy*.0026,-.72,.72);
+      roll.current=clamp(roll.current-dx*.0018,-.30,.30);
+    };
+    const mouse=(e:MouseEvent)=>{if(document.pointerLockElement)aim(e.movementX,e.movementY);};
+    const click=()=>{if(!document.pointerLockElement&&window.matchMedia("(any-pointer: fine)").matches)requestGameMouseLock();};
+    const reset=()=>{keys.current.clear();if(stage.current==="airborne")speed.current=0;};
+    const lock=()=>{if(!document.pointerLockElement)reset();};
+    const ts=(e:TouchEvent)=>{if(e.touches.length===1)touch.current={x:e.touches[0].clientX,y:e.touches[0].clientY};};
+    const tm=(e:TouchEvent)=>{const p=touch.current;if(!p||e.touches.length!==1)return;e.preventDefault();const q=e.touches[0];aim(q.clientX-p.x,q.clientY-p.y);touch.current={x:q.clientX,y:q.clientY};};
+    const te=()=>{touch.current=null;};
+    window.addEventListener("keydown",down);window.addEventListener("keyup",up);window.addEventListener("mousemove",mouse);window.addEventListener("blur",reset);
+    document.addEventListener("pointerlockchange",lock);gl.domElement.addEventListener("click",click);gl.domElement.addEventListener("touchstart",ts,{passive:true});gl.domElement.addEventListener("touchmove",tm,{passive:false});gl.domElement.addEventListener("touchend",te);gl.domElement.addEventListener("touchcancel",te);
+    return ()=>{initialized.current=false;keys.current.clear();window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);window.removeEventListener("mousemove",mouse);window.removeEventListener("blur",reset);document.removeEventListener("pointerlockchange",lock);gl.domElement.removeEventListener("click",click);gl.domElement.removeEventListener("touchstart",ts);gl.domElement.removeEventListener("touchmove",tm);gl.domElement.removeEventListener("touchend",te);gl.domElement.removeEventListener("touchcancel",te);};
+  },[craft,camera,gl]);
+  useFrame(({clock},delta)=>{
+    if(!initialized.current||!craft)return;
+    const dt=Math.min(delta,.05),p=position.current,command=keys.current,active=stage.current;
+    if(active==="parked"&&command.has("KeyW")){stage.current="takeoff";pitch.current=.1;}
+    if(stage.current==="takeoff"){
+      // Arcade vertical lift on the large apron, ensuring nearby static
+      // rotorcraft cannot clip through the cockpit during departure.
+      p.y=Math.min(takeoffAltitude,p.y+11*dt);speed.current=0;
+      if(p.y>=takeoffAltitude-.02){stage.current="airborne";pitch.current=.07;speed.current=13;}
+    }else if(stage.current==="airborne"){
+      if(command.has("KeyW"))speed.current=Math.min(52,speed.current+18*dt);
+      if(command.has("KeyS"))speed.current=Math.max(0,speed.current-25*dt);
+      if(command.has("KeyA")){heading.current+=.85*dt;roll.current=.18;}
+      if(command.has("KeyD")){heading.current-=.85*dt;roll.current=-.18;}
+      const vx=-Math.sin(heading.current)*Math.cos(pitch.current),vz=-Math.cos(heading.current)*Math.cos(pitch.current);
+      const next=limitFlight(p.x+vx*speed.current*dt,p.z+vz*speed.current*dt,p.y+Math.sin(pitch.current)*speed.current*dt);
+      // Terrain-following clearance is the only internal flight safeguard.
+      // No walking/corridor checks are consulted at any point.
+      const floor=Math.max(floorAt(next.x,next.z),floorAt(next.x+vx*22,next.z+vz*22)-10,floorAt(next.x+vx*44,next.z+vz*44)-23);
+      p.set(next.x,Math.min(bounds.ceiling,Math.max(next.y,floor)),next.z);
+    }else if(stage.current==="return-climb"){
+      speed.current=0;pitch.current=MathUtils.damp(pitch.current,.03,3,dt);
+      p.y=Math.min(returnAltitude,p.y+45*dt);
+      if(p.y>=returnAltitude-.1)stage.current="return-cruise";
+    }else if(stage.current==="return-cruise"){
+      target.current.set(craft.x-p.x,0,craft.z-p.z);const distance=target.current.length();
+      if(distance<1){p.x=craft.x;p.z=craft.z;stage.current="return-descent";speed.current=0;}
+      else{
+        target.current.normalize();const desired=Math.atan2(-target.current.x,-target.current.z);
+        const diff=Math.atan2(Math.sin(desired-heading.current),Math.cos(desired-heading.current));
+        heading.current+=diff*Math.min(1,dt*3);pitch.current=MathUtils.damp(pitch.current,0,3,dt);
+        const step=Math.min(distance,78*dt);p.x+=target.current.x*step;p.z+=target.current.z*step;speed.current=78;
+      }
+    }else if(stage.current==="return-descent"){
+      speed.current=0;const desired=craft.yaw+Math.PI,diff=Math.atan2(Math.sin(desired-heading.current),Math.cos(desired-heading.current));
+      heading.current+=diff*Math.min(1,dt*3);pitch.current=MathUtils.damp(pitch.current,0,4,dt);p.y=Math.max(parkedY,p.y-45*dt);
+      if(p.y<=parkedY+.01){
+        const exit=gyroExitPoint(craft);
+        useGameStore.setState({mode:"street",flightId:null,streetEntry:[exit.x,townData.streetSpawn[1],exit.z],streetEntryYaw:exit.yaw});return;
+      }
+    }
+    roll.current=MathUtils.damp(roll.current,0,2.8,dt);
+    camera.position.copy(p);camera.rotation.set(pitch.current,heading.current,roll.current,"YXZ");camera.updateMatrixWorld();
+    if(cockpit.current){cockpit.current.position.copy(camera.position);cockpit.current.quaternion.copy(camera.quaternion);}
+    if(rotor.current)rotor.current.rotation.y+=(stage.current==="parked"?9:28)*dt;
+    if(stick.current){stick.current.rotation.x=-pitch.current*.35;stick.current.rotation.z=roll.current;}
+    panelTimer.current+=dt;
+    if(panelTimer.current>.095||clock.elapsedTime<.2){
+      panelTimer.current=0;const headingDegrees=(((-heading.current*180/Math.PI)%360)+360)%360;
+      drawPanel(panel.ctx,{speed:speed.current,alt:Math.max(0,p.y-parkedY),heading:headingDegrees,pitch:pitch.current,stage:stage.current},clock.elapsedTime);panel.texture.needsUpdate=true;
+    }
+    useGameStore.getState().setPlayerPosition([p.x,p.y,p.z]);
+  },-1);
+  return <group ref={cockpit}>
+    {/* The windshield remains transparent; structural framing and dashboard
+        are in actual 3D, with live instrument needles and status lighting. */}
+    <mesh position={[0,-.465,-1.02]} rotation={[-.11,0,0]}><boxGeometry args={[1.75,.59,.19]}/><meshStandardMaterial color="#222a2d" roughness={.8}/></mesh>
+    <mesh position={[0,-.445,-.91]} rotation={[-.11,0,0]}><planeGeometry args={[1.67,.543]}/><meshBasicMaterial map={panel.texture} toneMapped={false}/></mesh>
+    {[-1,1].map(side=><group key={side}>
+      <mesh position={[side*.86,-.22,-.85]} rotation={[0,0,side*.17]}><boxGeometry args={[.055,1.30,.065]}/><meshStandardMaterial color="#374247" metalness={.35} roughness={.46}/></mesh>
+      <mesh position={[side*.54,.48,-1.04]} rotation={[0,0,side*-.59]}><boxGeometry args={[.71,.055,.065]}/><meshStandardMaterial color="#374247" metalness={.35}/></mesh>
+      <mesh position={[side*.75,-.45,-.34]} rotation={[0,side*.15,0]}><boxGeometry args={[.19,.34,1.04]}/><meshStandardMaterial color="#30393e" roughness={.85}/></mesh>
+    </group>)}
+    <mesh position={[0,.61,-1.04]}><boxGeometry args={[.58,.056,.065]}/><meshStandardMaterial color="#374247" metalness={.3}/></mesh>
+    <mesh position={[0,.04,-1.24]}><planeGeometry args={[1.62,.93]}/><meshBasicMaterial color="#b0d7e4" transparent opacity={.035} depthWrite={false}/></mesh>
+    <group ref={stick} position={[0,-.78,-.57]}>
+      <mesh position={[0,.17,0]}><cylinderGeometry args={[.027,.044,.36,12]}/><meshStandardMaterial color="#9aa4a7" metalness={.5}/></mesh>
+      <mesh position={[0,.36,0]}><capsuleGeometry args={[.057,.13,4,12]}/><meshStandardMaterial color="#22272a" roughness={.94}/></mesh>
+      <mesh position={[0,.43,.018]}><sphereGeometry args={[.021,12,8]}/><meshBasicMaterial color="#c83d3d"/></mesh>
+    </group>
+    <group ref={rotor} position={[0,.89,-1.22]}>
+      <mesh><cylinderGeometry args={[.11,.11,.07,12]}/><meshStandardMaterial color="#58676e" metalness={.5}/></mesh>
+      <mesh><boxGeometry args={[3.1,.018,.12]}/><meshBasicMaterial color="#293237" transparent opacity={.45} depthWrite={false}/></mesh>
+    </group>
+  </group>;
+}
