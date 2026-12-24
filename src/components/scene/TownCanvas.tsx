@@ -30,6 +30,8 @@ import AerialControls from "@/components/scene/AerialControls";
 import StreetControls from "@/components/scene/StreetControls";
 import FirstPersonHands from "@/components/scene/FirstPersonHands";
 import GyroFlightControls from "./GyroFlightControls";
+import RentalCarLot from "./RentalCarLot";
+import RentalDrivingControls from "./RentalDrivingControls";
 
 const AERIAL_START: [number, number, number] = [0, 42, 55];
 const AERIAL_TARGET: [number, number, number] = [0, 0, 20];
@@ -73,6 +75,7 @@ const StaticTown = memo(function StaticTown() {
       <BluffDisposal />
       <SouthTrees />
       <PerimeterDecor />
+      <RentalCarLot />
       <SpawnMarker />
       {townData.buildings.map((building) => (
         <Building key={building.id} building={building} />
@@ -92,6 +95,8 @@ function ModeControls() {
         <AerialMode />
       ) : mode === "flight" ? (
         <GyroFlightControls />
+      ) : mode === "drive" ? (
+        <RentalDrivingControls />
       ) : (
         <>
           <StreetControls />

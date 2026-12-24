@@ -365,3 +365,15 @@ export function nearRiver(x: number, z: number, padding: number) {
 export function isInWestRiverChannel(x: number, z: number) {
   return !isOnWestBridgeDeck(x, z) && nearRiver(x, z, RIVER_COLLISION_PADDING);
 }
+
+/** Gentle heading guidance on the winding road; manual steering overrides it.
+ * Stop guiding before the airport turn so the player chooses the T-junction. */
+export function rentalHighwayHeading(x:number,z:number,yaw:number,speed:number){
+  const hit=nearestCountryWestRoad(x,z,3.1);
+  if(!hit||hit.along<1||Math.abs(hit.along-WEST_AIRPORT_JUNCTION_DISTANCE)<14||hit.along>countryWestRoadLength-3)return null;
+  const dot=-Math.sin(yaw)*hit.tx-Math.cos(yaw)*hit.tz;
+  if(Math.abs(dot)<.45)return null;
+  const direction=Math.sign(dot);
+  const ahead=countryWestRoadPose(hit.along+direction*Math.max(2.5,Math.min(8,speed*.32))).point;
+  return Math.atan2(-(ahead.x-x),-(ahead.z-z));
+}

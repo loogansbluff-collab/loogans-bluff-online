@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-type GameMode = "aerial" | "street" | "interior" | "flight";
+type GameMode = "aerial" | "street" | "interior" | "flight" | "drive";
 type PlayerPosition = [number, number, number];
 type FocusPosition = [number, number, number];
 
@@ -9,6 +9,7 @@ type GameState = {
   setTestCharacter: (character: "larry" | "barry" | "garry") => void;
   mode: GameMode;
   flightId: string | null;
+  rentalCarId: string | null;
   fuelOutNotice: boolean;
   setMode: (mode: GameMode) => void;
   interiorId: string | null;
@@ -34,6 +35,7 @@ export const useGameStore = create<GameState>((set) => ({
   setTestCharacter: (testCharacter) => set({ testCharacter }),
   mode: "aerial",
   flightId: null,
+  rentalCarId: null,
   fuelOutNotice: false,
   setMode: (mode) => set({ mode }),
   interiorId: null,

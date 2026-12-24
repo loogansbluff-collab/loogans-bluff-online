@@ -1,18 +1,15 @@
 "use client";
 
-import { benches, onRiverTrail, outsidePermittedTrail, trailBlocked, trailLimit } from "@/lib/riverTrail";
-import { ADVENTURE_END_Z, onSouthAdventure, skywalkBenchBlocked, skywalkBenches, southAdventureHeight, SKY_START_Z } from "@/lib/southAdventure";
-import { RING_EDGE_X } from "@/lib/streetDimensions";
-import { stopPostBlocked } from "@/lib/streetLayout";
-import { townDecorBlocked } from "@/lib/townDecor";
-import {offResortPath} from "@/lib/resortPaths";
-import {casinoBlocked,atCasinoDoor,front} from "@/lib/casino";
-import { golfHeight, golfBlocked } from "@/lib/golf";
-import { inResortPlanting } from "@/lib/resort";
+import { benches, outsidePermittedTrail, trailLimit } from "@/lib/riverTrail";
+import { ADVENTURE_END_Z, onSouthAdventure, skywalkBenches, southAdventureHeight, SKY_START_Z } from "@/lib/southAdventure";
+import {atCasinoDoor,front} from "@/lib/casino";
+import { golfHeight } from "@/lib/golf";
 import { StreetJump, binAt } from "@/lib/streetJump";
 import { enterInterior } from "@/lib/enterInterior";
 import { tryAutomaticEntry } from "@/lib/automaticDoors";
 import { tryBoardGyro } from "@/lib/gyroBoarding";
+import { tryBoardRental } from "@/lib/carRentals";
+import { isStreetBlocked as isBlocked } from "@/lib/streetCollision";
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
 import GameMouseLook from "@/components/scene/GameMouseLook";
 import { DumpsterSearch } from "./BluffDisposal";
@@ -22,22 +19,14 @@ import { MathUtils, PerspectiveCamera, Vector3 } from "three";
 import { townData } from "@/data/town";
 import {
   getEastBridgeDeckHeight,
-  isInEastBridgeRailZone,
-  isInEastLake,
 } from "@/lib/eastLake";
 import {
   EAST_WALK_MAX_X,
-  SOUTH_WALK_MAX_Z,
   WEST_WALK_MIN_X,
   countryWestLaneAssist,
-  westAirportAircraftBlocked,
-  westHighwayEndBlocked,
-  isInWestBridgeRailZone,
   isOnWestBridgeDeck,
   westBridgeRise,
   westBridgePitch,
-  isInWestRiverChannel,
-  isOutsideWestRuralTravelCorridor,
 } from "@/lib/westWorld";
 import { useGameStore } from "@/state/gameStore";
 
@@ -45,7 +34,6 @@ const BARBER = townData.buildings.find(
   (building) => building.id === "LB-BARBER-001",
 );
 const SPEED = 8;
-const PLAYER_RADIUS = 0.4;
 const TOUCH_LOOK_SPEED = 0.004;
 const MAX_LOOK_UP = MathUtils.degToRad(80);
 const MOVE_KEYS = new Set(["KeyW", "KeyA", "KeyS", "KeyD"]);
@@ -54,35 +42,7 @@ function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value));
 }
 
-function isBlocked(x: number, z: number) {
-  if (onSouthAdventure(x,z)) return skywalkBenchBlocked(x,z);
-  // Extending the global walk bounds must never unlock the lake or mountains.
-  if (z > SOUTH_WALK_MAX_Z) return true;
-  if (trailBlocked(x,z)) return true;
-  if (townDecorBlocked(x, z, PLAYER_RADIUS) || stopPostBlocked(x, z, PLAYER_RADIUS)) return true;
-  if (offResortPath(x,z) || casinoBlocked(x,z)) return true;
-  if (inResortPlanting(x,z) || golfBlocked(x,z)) return true;
-  if (isInEastBridgeRailZone(x, z)) return true;
-  if (isInEastLake(x, z)) return true;
-  if (isInWestRiverChannel(x, z)||westAirportAircraftBlocked(x,z)||westHighwayEndBlocked(x,z)) return true;
-  // A surveyed bank trail is outside the old bridge rail and rural travel
-  // envelopes; actual river water, buildings and fixtures were checked above.
-  if (x < -RING_EDGE_X && onRiverTrail(x,z)) return false;
-  if (isInWestBridgeRailZone(x, z)) return true;
-  if (isOutsideWestRuralTravelCorridor(x, z)) return true;
 
-  return townData.buildings.some((building) => {
-    const [buildingX, , buildingZ] = building.position;
-    // The redesigned motel is wider than its original residential lot data.
-    // Match its rendered solid body without changing property or doorway logic.
-    const [width, , depth] =
-      building.id === "LB-HOME-004" ? [12, 3.9, 4.8] : building.size;
-    return (
-      Math.abs(x - buildingX) < width / 2 + PLAYER_RADIUS &&
-      Math.abs(z - buildingZ) < depth / 2 + PLAYER_RADIUS
-    );
-  });
-}
 
 export default function StreetControls() {
   const { camera, gl } = useThree();
@@ -410,6 +370,7 @@ export default function StreetControls() {
           if (assist) { movement.current.x += assist.x; movement.current.z += assist.z; }
         }
 
+        if (!jump.airborne && !jump.locked && tryBoardRental(camera.position.x,camera.position.z,movement.current.x,movement.current.z)) return;
         if (!jump.airborne && !jump.locked && tryBoardGyro(camera.position.x,camera.position.z,movement.current.x,movement.current.z)) return;
 
         // Trigger at the centered barber door before the solid wall.

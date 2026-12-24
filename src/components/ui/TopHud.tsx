@@ -39,7 +39,7 @@ export default function TopHud() {
   const mobileTouchOnly = touchCapable && !keyboardActive;
 
   // Touch-only players have no Escape key or mouse wheel; retain their exit control.
-  if (mode === "flight" || (mode !== "aerial" && !mobileTouchOnly)) return null;
+  if (mode === "flight" || mode === "drive" || (mode !== "aerial" && !mobileTouchOnly)) return null;
 
   return (
     <div
