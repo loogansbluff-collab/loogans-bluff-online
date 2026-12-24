@@ -20,6 +20,7 @@ import {
   nearCountryWestRoad,
   nearWestAirport,
   WEST_AIRPORT_JUNCTION_DISTANCE,
+  westHighwayClosurePose,
   riverSamples,
   WEST_EXIT_Z,
   WEST_FAR_TRAIL_END_X,
@@ -251,6 +252,38 @@ function HighwaySigns(){
   </group>)}</group>;
 }
 
+function closureSignTexture(){
+  const canvas=document.createElement("canvas");canvas.width=1320;canvas.height=550;
+  const ctx=canvas.getContext("2d")!;
+  ctx.fillStyle="#e9a33b";ctx.fillRect(0,0,1320,550);
+  ctx.fillStyle="#242321";ctx.fillRect(22,22,1276,506);
+  ctx.fillStyle="#e9a33b";
+  for(let x=-80;x<1320;x+=160){
+    ctx.beginPath();ctx.moveTo(x,22);ctx.lineTo(x+92,22);ctx.lineTo(x+133,69);ctx.lineTo(x+41,69);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(x,481);ctx.lineTo(x+92,481);ctx.lineTo(x+133,528);ctx.lineTo(x+41,528);ctx.closePath();ctx.fill();
+  }
+  ctx.fillStyle="#a63129";ctx.fillRect(44,83,1232,104);
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillStyle="#fff";ctx.font="bold 76px Arial, sans-serif";ctx.fillText("ROAD CLOSED",660,136,1190);
+  ctx.fillStyle="#fff1d2";ctx.font="bold 64px Arial, sans-serif";ctx.fillText("WE RAN OUT OF MONEY",660,245,1190);
+  ctx.font="bold 61px Arial, sans-serif";ctx.fillText("BUILDING THE AIRPORT.",660,324,1190);
+  ctx.fillStyle="#ffd16c";ctx.font="bold 70px Arial, sans-serif";ctx.fillText("CHECK BACK TOMORROW.",660,423,1190);
+  const map=new CanvasTexture(canvas);map.colorSpace=SRGBColorSpace;map.anisotropy=4;return map;
+}
+function HighwayEndRoadblock(){
+  const map=useMemo(closureSignTexture,[]);
+  useEffect(()=>()=>map.dispose(),[map]);
+  const {point,tangent}=westHighwayClosurePose;
+  return <group position={[point.x,0,point.z]} rotation={[0,Math.atan2(-tangent.x,-tangent.z),0]}>
+    {[-2.20,2.20].map(x=><group key={x}>
+      <mesh position={[x,.78,0]}><boxGeometry args={[.16,1.56,.16]}/><meshStandardMaterial color="#805c36" roughness={.96}/></mesh>
+      <mesh position={[x,.1,0]}><boxGeometry args={[.58,.18,.83]}/><meshStandardMaterial color="#51463b" roughness={.96}/></mesh>
+    </group>)}
+    <mesh position={[0,1.49,0]}><boxGeometry args={[5.50,2.29,.15]}/><meshStandardMaterial color="#c98b36" roughness={.94}/></mesh>
+    <mesh position={[0,1.49,.100]}><planeGeometry args={[5.50,2.29]}/><meshBasicMaterial map={map} toneMapped={false} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-2}/></mesh>
+  </group>;
+}
+
 export default function CountryWest() {
   const roadGeometry = useMemo(() => makeRoadGeometry(COUNTRY_WEST_ROAD_WIDTH, 0.0465), []);
   const centreLine = useMemo(makeHighwayMarkings, []);
@@ -279,6 +312,7 @@ export default function CountryWest() {
       <RoadsideBillboard />
       <HighwaySigns />
       <WestAirport />
+      <HighwayEndRoadblock />
     </group>
   );
 }

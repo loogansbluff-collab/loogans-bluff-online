@@ -184,6 +184,14 @@ export function countryWestRoadPose(distance:number) {
 }
 // Airport layout is shared by the apron, navigation, collision and future
 // rotorcraft boarding. The highway stays intact beyond the T-junction.
+// Removable closure on the unfinished stub, beyond the airport turnoff.
+export const westHighwayClosurePose=countryWestRoadPose(countryWestRoadLength-1.0);
+export function westHighwayEndBlocked(x:number,z:number){
+  const {point,tangent}=westHighwayClosurePose;
+  const dx=x-point.x,dz=z-point.z;
+  return Math.abs(dx*tangent.x+dz*tangent.z)<.63 &&
+    Math.abs(-dx*tangent.z+dz*tangent.x)<2.99;
+}
 export const WEST_AIRPORT_JUNCTION_DISTANCE=countryWestRoadLength-13.5;
 const airportJunctionPoint=countryWestRoadPose(WEST_AIRPORT_JUNCTION_DISTANCE).point;
 export const westAirport={
