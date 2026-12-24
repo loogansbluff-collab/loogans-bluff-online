@@ -174,23 +174,42 @@ function turnTexture(){
   ctx.beginPath();ctx.moveTo(574,112);ctx.lineTo(626,112);ctx.lineTo(626,77);ctx.lineTo(694,155);ctx.lineTo(626,233);ctx.lineTo(626,198);ctx.lineTo(574,198);ctx.closePath();ctx.fill();
   const t=new CanvasTexture(canvas);t.colorSpace=SRGBColorSpace;t.anisotropy=4;return t;
 }
+function airportAccessTexture(){
+  const canvas=document.createElement("canvas");canvas.width=512;canvas.height=2048;
+  const ctx=canvas.getContext("2d")!,w=canvas.width,h=canvas.height;
+  const minZ=a.maxZ-.2,maxZ=a.junctionZ+.2;
+  const X=(x:number)=>(x+3.3)/6.6*w;
+  const Z=(z:number)=>(z-minZ)/(maxZ-minZ)*h;
+  ctx.fillStyle="#53575a";ctx.fillRect(0,0,w,h);
+  // Paint is part of the asphalt texture, not another 3D surface competing
+  // for the same depth pixels at long viewing distances.
+  ctx.strokeStyle="#fff3d5";ctx.lineWidth=4.8;ctx.lineJoin="round";
+  const edges=[[a.junctionZ-2.7,2.72],[a.junctionZ-5.1,2.10],[a.maxZ+6,2.10],[a.maxZ+.05,3.30]];
+  for(const side of [-1,1]){
+    ctx.beginPath();edges.forEach(([z,half],i)=>{const x=X(side*(half-.12)),y=Z(z);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.stroke();
+  }
+  const z0=a.junctionZ-5.1,z1=a.maxZ+4;
+  ctx.fillStyle="#ffc548";
+  for(let z=z0-1.2;z- .9>=z1;z-=3.4)ctx.fillRect(X(-.045),Z(z-.9),X(.045)-X(-.045),Z(z+.9)-Z(z-.9));
+  ctx.fillStyle="#fff3d5";
+  ctx.fillRect(X(-1.84),Z(a.junctionZ-3.05),X(1.84)-X(-1.84),Z(a.junctionZ-2.95)-Z(a.junctionZ-3.05));
+  const map=new CanvasTexture(canvas);map.colorSpace=SRGBColorSpace;map.anisotropy=8;return map;
+}
 function AirportAccess(){
   const geometry=useMemo(()=>{
-    const p:number[]=[],indices:number[]=[];
-    // Flared corners at T and apron entrance; the original highway starts
-    // under the throat, with a slight depth bias instead of a visible seam.
+    const p:number[]=[],uv:number[]=[],indices:number[]=[];
+    const minZ=a.maxZ-.2,maxZ=a.junctionZ+.2;
     const sections=[[a.junctionZ+.2,3.15],[a.junctionZ-2.5,2.75],[a.junctionZ-5.1,2.1],[a.maxZ+6,2.1],[a.maxZ+.05,3.3],[a.maxZ-.2,3.3]];
-    for(let i=0;i<sections.length;i++){const [z,w]=sections[i];p.push(a.junctionX-w,.049,z,a.junctionX+w,.049,z);if(i){const k=(i-1)*2;indices.push(k,k+1,k+2,k+1,k+3,k+2);}}
-    const g=new BufferGeometry();g.setAttribute("position",new Float32BufferAttribute(p,3));g.setIndex(indices);g.computeVertexNormals();return g;
+    for(let i=0;i<sections.length;i++){
+      const [z,half]=sections[i];p.push(a.junctionX-half,.057,z,a.junctionX+half,.057,z);
+      const v=1-(z-minZ)/(maxZ-minZ);uv.push((3.3-half)/6.6,v,(3.3+half)/6.6,v);
+      if(i){const k=(i-1)*2;indices.push(k,k+1,k+2,k+1,k+3,k+2);}
+    }
+    const g=new BufferGeometry();g.setAttribute("position",new Float32BufferAttribute(p,3));g.setAttribute("uv",new Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();return g;
   },[]);
-  useEffect(()=>()=>geometry.dispose(),[geometry]);
-  const z0=a.junctionZ-5.1,z1=a.maxZ+4,len=z0-z1;
-  return <group>
-    <mesh geometry={geometry}><meshStandardMaterial color="#53575a" roughness={.95} polygonOffset polygonOffsetFactor={-1}/></mesh>
-    {[-1,1].map(side=><mesh key={side} position={[a.junctionX+side*1.98,.061,(z0+z1)/2]}><boxGeometry args={[.055,.008,len]}/><meshBasicMaterial color="#fff3d5"/></mesh>)}
-    {Array.from({length:Math.floor(len/3.4)},(_,i)=><mesh key={i} position={[a.junctionX,.061,z0-1.2-i*3.4]}><boxGeometry args={[.09,.008,1.8]}/><meshBasicMaterial color="#ffc548"/></mesh>)}
-    <mesh position={[a.junctionX,.063,a.junctionZ-3.0]}><boxGeometry args={[3.68,.008,.10]}/><meshBasicMaterial color="#fff3d5"/></mesh>
-  </group>;
+  const map=useMemo(airportAccessTexture,[]);
+  useEffect(()=>()=>{geometry.dispose();map.dispose();},[geometry,map]);
+  return <mesh geometry={geometry}><meshStandardMaterial map={map} roughness={.95} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-2}/></mesh>;
 }
 export default function WestAirport(){
   const maps=useMemo(()=>({apron:apronTexture(),rules:rulesTexture(),turn:turnTexture()}),[]);
@@ -198,8 +217,7 @@ export default function WestAirport(){
   const cx=(a.minX+a.maxX)/2,cz=(a.minZ+a.maxZ)/2;
   return <group>
     <AirportAccess/>
-    <mesh position={[cx,.027,cz]}><boxGeometry args={[a.maxX-a.minX,.045,a.maxZ-a.minZ]}/><meshStandardMaterial color="#6b7072" roughness={.96}/></mesh>
-    <mesh position={[cx,.052,cz]} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[a.maxX-a.minX,a.maxZ-a.minZ]}/><meshStandardMaterial map={maps.apron} roughness={.96} polygonOffset polygonOffsetFactor={-1}/></mesh>
+    <mesh position={[cx,.064,cz]} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[a.maxX-a.minX,a.maxZ-a.minZ]}/><meshStandardMaterial map={maps.apron} roughness={.96} polygonOffset polygonOffsetFactor={-1}/></mesh>
     <group position={[a.junctionX+8,0,a.maxZ+2.5]}>
       {[-2,2].map(x=><mesh key={x} position={[x,1.8,0]}><boxGeometry args={[.14,3.6,.14]}/><meshStandardMaterial color="#777e80"/></mesh>)}
       <mesh position={[0,2.5,0]}><boxGeometry args={[5.2,2.77,.13]}/><meshStandardMaterial color="#536067"/></mesh>

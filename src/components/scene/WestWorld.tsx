@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { BufferGeometry, Float32BufferAttribute, ShaderMaterial, Vector3 } from "three";
 import Bridge from "@/components/scene/Bridge";
@@ -16,8 +16,6 @@ import {
   WEST_FAR_TRAIL_END_X,
   WEST_FAR_TRAIL_START_X,
   WEST_FAR_TRAIL_WIDTH,
-  WEST_GROUND_MAX_X,
-  WEST_GROUND_MIN_X,
   WEST_RIVER_BANK_WIDTH,
   WEST_RIVER_SAMPLE_COUNT,
 } from "@/lib/westWorld";
@@ -96,8 +94,19 @@ const WATER_FRAGMENT_SHADER = `
 
 export default function WestWorld() {
   const waterMaterialRef = useRef<ShaderMaterial>(null);
-  const extensionWidth = WEST_GROUND_MAX_X - WEST_GROUND_MIN_X;
-  const extensionCenterX = (WEST_GROUND_MIN_X + WEST_GROUND_MAX_X) / 2;
+  // One continuous L-shaped terrain mesh, with shared vertices at the
+  // former western tile boundaries. Matches the existing town ground at y=0.
+  const westGround = useMemo(() => {
+    const g=new BufferGeometry();
+    g.setAttribute("position",new Float32BufferAttribute([
+      -648,0,-680, -198,0,-680, 198,0,-680,
+      -648,0,-386, -198,0,-386, 198,0,-386,
+      -648,0,198, -198,0,198,
+    ],3));
+    g.setIndex([0,3,1,1,3,4,1,4,2,2,4,5,3,6,4,4,6,7]);
+    g.computeVertexNormals();return g;
+  },[]);
+  useEffect(()=>()=>westGround.dispose(),[westGround]);
   const approachLength = WEST_APPROACH_START_X - WEST_APPROACH_END_X;
   const approachCenterX = (WEST_APPROACH_START_X + WEST_APPROACH_END_X) / 2;
   // Start the yellow line beyond the ring-road pedestrian crossing.
@@ -162,22 +171,7 @@ export default function WestWorld() {
 
   return (
     <group>
-      <mesh position={[extensionCenterX, -0.012, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[extensionWidth, 396]} />
-        <meshStandardMaterial color="#314a35" />
-      </mesh>
-
-      {/* Extend the terrain past the northern treeline and the western horizon. */}
-      <mesh position={[-454, 0, -94]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[388, 584]} />
-        <meshStandardMaterial color="#314a35" />
-      </mesh>
-      <mesh position={[-229, 0, -292]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[62, 188]} />
-        <meshStandardMaterial color="#314a35" />
-      </mesh>
-      <mesh position={[-225, 0, -533]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[846, 294]} />
+      <mesh geometry={westGround}>
         <meshStandardMaterial color="#314a35" />
       </mesh>
 

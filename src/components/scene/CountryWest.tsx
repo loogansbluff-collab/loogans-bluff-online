@@ -150,8 +150,8 @@ function makeHighwayMarkings() {
     for(let i=0;i<=count;i++){
       const {point,tangent}=countryWestRoadPose(start+(end-start)*i/count);
       const nx=-tangent.z,nz=tangent.x,base=positions.length/3;
-      positions.push(point.x+nx*(offset+.045),.0585,point.z+nz*(offset+.045),
-        point.x+nx*(offset-.045),.0585,point.z+nz*(offset-.045));
+      positions.push(point.x+nx*(offset+.045),.073,point.z+nz*(offset+.045),
+        point.x+nx*(offset-.045),.073,point.z+nz*(offset-.045));
       if(last>=0)indices.push(last,base,last+1,last+1,base,base+1);
       last=base;
     }
@@ -255,7 +255,7 @@ export default function CountryWest() {
   const roadGeometry = useMemo(() => makeRoadGeometry(COUNTRY_WEST_ROAD_WIDTH, 0.0465), []);
   const centreLine = useMemo(makeHighwayMarkings, []);
   const edges = useMemo(() => [-1, 1].map(side =>
-    makeRoadGeometry(0.055, 0.0565, side * (COUNTRY_WEST_ROAD_WIDTH / 2 - EDGE_INSET))
+    makeRoadGeometry(0.055, 0.074, side * (COUNTRY_WEST_ROAD_WIDTH / 2 - EDGE_INSET))
   ), []);
   const treeSpecs = useMemo<TreePlacement[]>(() => makeTreeSpecs().map(t=>({x:t.x,z:t.z,height:5.0*t.scaleY,radius:1.45*t.scaleX,kind:"fir",yaw:t.rotation,far:true})), []);
 
@@ -266,12 +266,12 @@ export default function CountryWest() {
         <meshStandardMaterial color="#53575a" roughness={0.95} />
       </mesh>
       <mesh geometry={centreLine}>
-        <meshStandardMaterial color="#ffc548" />
+        <meshStandardMaterial color="#ffc548" polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
       </mesh>
 
       {edges.map((edge, i) => (
         <mesh key={i} geometry={edge}>
-          <meshBasicMaterial color="#fff3d5" polygonOffset polygonOffsetFactor={-1} />
+          <meshBasicMaterial color="#fff3d5" polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
         </mesh>
       ))}
       <TreeScenery trees={treeSpecs}/>
