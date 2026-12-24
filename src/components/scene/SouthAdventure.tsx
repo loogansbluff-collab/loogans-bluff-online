@@ -2,10 +2,9 @@
 
 import { useEffect,useMemo,useRef,useLayoutEffect } from "react";
 import { useFrame } from "@react-three/fiber";
-import { BufferGeometry,CanvasTexture,Color,DoubleSide,ExtrudeGeometry,Float32BufferAttribute,Group,InstancedMesh,Object3D,ShaderMaterial,Shape,SRGBColorSpace,Vector2 } from "three";
+import { BufferGeometry,CanvasTexture,Color,DoubleSide,ExtrudeGeometry,Float32BufferAttribute,Group,InstancedMesh,Object3D,DataTexture,LinearFilter,LinearMipmapLinearFilter,RepeatWrapping,Shape,SRGBColorSpace } from "three";
 import { Text } from "@react-three/drei";
 import TreeScenery,{type TreePlacement, type TreeKind} from "./TreeScenery";
-import { getWestRiverCurve,WEST_RIVER_SAMPLE_COUNT } from "@/lib/westWorld";
 import { ADVENTURE_END_Z,LAKE_NORTH_Z,SKY_START_Z,SKY_END_Z,nearSkywalk,nearestSouthRoute,routeAtZ,shoreZ,skywalkBenches,southLandHeight,southRoute,type RoutePoint } from "@/lib/southAdventure";
 
 function geometry(pos:number[],indices:number[],colors?:number[]){
@@ -168,94 +167,55 @@ function WashoutRoadblock(){
   </group>;
 }
 
-const WATER_VERTEX=`
-varying vec3 world;
-void main(){
-  world=(modelMatrix*vec4(position,1.)).xyz;
-  gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
-}`;
-const WATER_FRAGMENT=`
-uniform float uTime;
-uniform vec2 uRiverMouth;
-uniform float uRiverEndDistance;
-varying vec3 world;
-float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
-void main(){
-  vec2 p=world.xz;float t=uTime;
-  vec2 fromMouth=p-uRiverMouth;
-  float south=max(0.,fromMouth.y);
-  // Positive-Z phase + time moves toward negative Z (north). The broad
-  // currents curve gently inward and merge with the unchanged river.
-  float inward=(sqrt(fromMouth.x*fromMouth.x+64.)-8.)*.23*smoothstep(0.,55.,south);
-  float currentDistance=uRiverEndDistance+fromMouth.y+inward;
-  float flow=currentDistance*.23+t*1.25;
-  float rippleA=sin(flow+p.x*.55);
-  float rippleB=sin(flow*1.7-p.x*.34+t*.32);
-  float riverRipple=smoothstep(1.15,1.82,rippleA+rippleB);
-
-  float a=dot(p,vec2(.19,.54))+t*1.6;
-  float b=dot(p,vec2(-.33,.41))+t*1.1;
-  float c=dot(p,vec2(.87,.14))+t*2.1;
-  float crest=sin(a)+.62*sin(b)+.30*sin(c);
-  vec2 slope=vec2(.19,.54)*cos(a)*.18+vec2(-.33,.41)*cos(b)*.12+vec2(.87,.14)*cos(c)*.055;
-  vec3 N=normalize(vec3(-slope.x,1.,-slope.y)),V=normalize(cameraPosition-world);
-  float fresnel=pow(1.-max(0.,dot(N,V)),3.);
-  float ripple=noise(p*.19+vec2(t*.045,t*.07));
-  vec3 deep=mix(vec3(.045,.17,.21),vec3(.105,.30,.34),ripple*.7+.15);
-  vec3 sky=mix(vec3(.34,.47,.54),vec3(.20,.28,.35),smoothstep(-60.,450.,p.y));
-  vec3 color=mix(deep,sky,fresnel*.70);
-  vec3 light=normalize(vec3(-.74,.31,-.28));
-  float shine=pow(max(0.,dot(reflect(-light,N),V)),42.);
-  color+=vec3(.39,.34,.25)*shine*.45;
-  float distToEye=length(cameraPosition.xz-p);
-  float detail=1.-smoothstep(240.,1250.,distToEye);
-  float patch=noise(p*vec2(.43,.28)+vec2(t*.15,t*.09));
-  float foam=smoothstep(1.23,1.65,crest+patch*.25)*smoothstep(.28,.73,patch);
-  // Repeat the river's moving flecks across the ocean, with softer whitecaps.
-  color=mix(color,vec3(.34,.58,.62),riverRipple*.24*(.24+.76*detail));
-  color=mix(color,vec3(.80,.88,.89),foam*(.28+.54*detail));
-  float haze=smoothstep(250.,1850.,distToEye);
-  color=mix(color,vec3(.40,.51,.58),haze*.65);
-
-  // The existing river uses this exact palette and phase in display space.
-  // Fade to it near the inlet, not over the river or its banks.
-  float broad=.5+.5*sin(p.y*.045+t*.12);
-  vec3 riverColor=mix(vec3(.075,.22,.29),vec3(.11,.34,.41),.42+broad*.12);
-  riverColor=mix(riverColor,vec3(.34,.58,.62),riverRipple*.26);
-  vec2 viewDir=normalize(cameraPosition.xz-p+vec2(.00001));
-  float alignment=max(0.,dot(viewDir,vec2(.92388,.38268)));
-  float facets=sin(p.y*9.+p.x*3.+t*2.);
-  float sparkle=smoothstep(.4,1.6,facets+rippleA*.7+rippleB*.45);
-  riverColor=mix(riverColor,vec3(.88,.37,.16),.32*pow(alignment,5.));
-  riverColor=mix(riverColor,vec3(1.,.81,.39),pow(alignment,43.)*(.18+.82*sparkle));
-  float mouthWeight=(1.-smoothstep(10.,90.,abs(fromMouth.x)))*(1.-smoothstep(5.,140.,south));
-
-  gl_FragColor=vec4(color,1.);
-  #include <colorspace_fragment>
-  gl_FragColor.rgb=mix(gl_FragColor.rgb,riverColor,mouthWeight);
-}`;
-function Lake(){
-  const ref=useRef<ShaderMaterial>(null);
-  const uniforms=useMemo(()=>{
-    // Calculate the same sampled distance as WestWorld's river, without
-    // modifying its material, channel geometry, banks or collision.
-    const river=getWestRiverCurve();
-    let previous=river.getPoint(0),distanceAlong=0;
-    for(let i=1;i<=WEST_RIVER_SAMPLE_COUNT;i++){
-      const point=river.getPoint(i/WEST_RIVER_SAMPLE_COUNT);
-      distanceAlong+=previous.distanceTo(point);
-      previous=point;
+// A solid, ordinary Three.js water surface, not dependent on a custom GLSL
+// program. The seamless texture echoes the west river's two-sine ripple
+// pattern and drifts continuously toward the north bank.
+const LAKE_LEVEL=.012;
+const LAKE_SOUTH=2800;
+const LAKE_WIDTH=5600;
+const WATER_TILE=140;
+function waterTexture(){
+  const size=512,data=new Uint8Array(size*size*4),tau=Math.PI*2;
+  const smooth=(a:number,b:number,v:number)=>{
+    const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t);
+  };
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+    const u=tau*x/size,v=tau*y/size;
+    const broad=.5+.5*Math.sin(2*v+u)*Math.cos(3*u-v);
+    const rippleA=Math.sin(-5*v+12*u);
+    const rippleB=Math.sin(-9*v-8*u+.8);
+    const ripple=smooth(1.15,1.82,rippleA+rippleB)*.28;
+    const crest=Math.sin(-12*v+4*u)+.62*Math.sin(-9*v-7*u)+.30*Math.sin(-3*v+19*u);
+    const patch=.5+.5*Math.sin(3*u+4*v)*Math.cos(5*u-2*v);
+    const foam=smooth(1.23,1.84,crest)*smooth(.26,.68,patch)*.76;
+    const base=[22+10*broad,65+16*broad,83+21*broad];
+    const highlights=[87,148,158],white=[211,230,232],i=(y*size+x)*4;
+    for(let c=0;c<3;c++){
+      const color=base[c]+(highlights[c]-base[c])*ripple;
+      data[i+c]=Math.round(color+(white[c]-color)*foam);
     }
-    return {uTime:{value:0},uRiverMouth:{value:new Vector2(previous.x,previous.z)},uRiverEndDistance:{value:distanceAlong}};
-  },[]);
-  useFrame(({clock})=>{if(ref.current)ref.current.uniforms.uTime.value=clock.elapsedTime;});
-  // Starts exactly at the southern edge of the town. Keep it below the
-  // existing river (y=.02) and above the exposed lakebed (y=-.16).
-  const lakeSouth=2800;
-  return <mesh position={[0,.008,(LAKE_NORTH_Z+lakeSouth)/2]} rotation={[-Math.PI/2,0,0]} raycast={()=>null}>
-    <planeGeometry args={[5600,lakeSouth-LAKE_NORTH_Z]}/>
-    <shaderMaterial ref={ref} uniforms={uniforms} vertexShader={WATER_VERTEX} fragmentShader={WATER_FRAGMENT}/>
+    data[i+3]=255;
+  }
+  const texture=new DataTexture(data,size,size);
+  texture.colorSpace=SRGBColorSpace;
+  texture.wrapS=texture.wrapT=RepeatWrapping;
+  texture.magFilter=LinearFilter;texture.minFilter=LinearMipmapLinearFilter;
+  texture.generateMipmaps=true;texture.anisotropy=8;
+  texture.repeat.set(LAKE_WIDTH/WATER_TILE,(LAKE_SOUTH-LAKE_NORTH_Z)/WATER_TILE);
+  texture.needsUpdate=true;
+  return texture;
+}
+function Lake(){
+  const texture=useMemo(waterTexture,[]);
+  useEffect(()=>()=>texture.dispose(),[texture]);
+  useFrame(({clock})=>{
+    // Local plane V increases toward north (-Z). Decreasing its offset
+    // moves the visible flecks north, into the existing river mouth.
+    texture.offset.y=-(clock.elapsedTime*2.8/WATER_TILE)%1;
+  });
+  return <mesh position={[0,LAKE_LEVEL,(LAKE_NORTH_Z+LAKE_SOUTH)/2]} rotation={[-Math.PI/2,0,0]} frustumCulled={false} raycast={()=>null}>
+    <planeGeometry args={[LAKE_WIDTH,LAKE_SOUTH-LAKE_NORTH_Z]}/>
+    <meshBasicMaterial color="#ffffff" map={texture} toneMapped={false} side={DoubleSide}/>
   </mesh>;
 }
 
@@ -289,7 +249,13 @@ function mountainTerrain(){
     col.lerp(snow,Math.max(0,Math.min(1,(y-snowline)/26))*(1-Math.min(.45,slope*.08)));
     col.multiplyScalar(.90+.10*Math.sin(x*.12+z*.19)*Math.cos(z*.11));
     pos.push(x,y,z);colors.push(col.r,col.g,col.b);
-    if(i&&j){const d=j*xx.length+i,c=d-1,b=d-xx.length,a=b-1;ids.push(a,c,b,b,c,d);}
+    if(i&&j){
+      const d=j*xx.length+i,c=d-1,b=d-xx.length,a=b-1;
+      // Do not draw flat submerged triangles: this prevents the exposed
+      // brown lakebed from competing with the water at distant viewpoints.
+      if(Math.max(pos[a*3+1],pos[c*3+1],pos[b*3+1])>LAKE_LEVEL)ids.push(a,c,b);
+      if(Math.max(pos[b*3+1],pos[c*3+1],pos[d*3+1])>LAKE_LEVEL)ids.push(b,c,d);
+    }
   }
   return geometry(pos,ids,colors);
 }
@@ -345,6 +311,54 @@ function DistantShips(){
     </group>
   </group>;
 }
+// Small cruising sailboats, spaced safely away from the Skywalk and the
+// mountain shoreline. Two are visible on each side of the crossing.
+const sailboats=[
+  {x:6,z:253,yaw:.34,scale:1.15,hull:"#37586f",sail:"#faf2cf"},
+  {x:83,z:342,yaw:-.65,scale:1.28,hull:"#743b33",sail:"#f1f6fa"},
+  {x:-148,z:263,yaw:2.65,scale:1.20,hull:"#29444f",sail:"#f4f4e9"},
+  {x:-174,z:360,yaw:2.28,scale:1.34,hull:"#694139",sail:"#e6eef6"},
+];
+function LakeSailboats(){
+  const refs=useRef<(Group|null)[]>([]);
+  const models=useMemo(()=>{
+    const hullShape=new Shape();
+    hullShape.moveTo(-3.9,-.72);hullShape.lineTo(-3.9,.72);
+    hullShape.quadraticCurveTo(-1.8,1.08,1.35,.83);
+    hullShape.quadraticCurveTo(3.2,.45,4.2,0);
+    hullShape.quadraticCurveTo(3.2,-.45,1.35,-.83);
+    hullShape.quadraticCurveTo(-1.8,-1.08,-3.9,-.72);hullShape.closePath();
+    const hull=new ExtrudeGeometry(hullShape,{depth:.78,bevelEnabled:true,bevelThickness:.10,bevelSize:.10,bevelSegments:1,steps:1,curveSegments:8});
+    hull.rotateX(-Math.PI/2);
+    const deck=new ExtrudeGeometry(hullShape,{depth:.06,bevelEnabled:false,steps:1,curveSegments:8});
+    deck.rotateX(-Math.PI/2);
+    // A curved, full mainsail and smaller triangular jib on the bow.
+    const main=geometry([-.4,.95,0,-.4,6.55,0,-3.35,1.15,0,-1.6,2.85,.36],[0,2,3,0,3,1,1,3,2]);
+    const jib=geometry([-.1,5.72,0,.05,1.18,0,3.25,.7,0,1.22,2.05,.21],[0,1,3,1,2,3,2,0,3]);
+    return {hull,deck,main,jib};
+  },[]);
+  useEffect(()=>()=>Object.values(models).forEach(g=>g.dispose()),[models]);
+  useFrame(({clock})=>{
+    const t=clock.elapsedTime;
+    sailboats.forEach((boat,i)=>{
+      const group=refs.current[i];if(!group)return;
+      const phase=t*.12+i*1.8;
+      group.position.set(boat.x+Math.sin(phase)*4,LAKE_LEVEL+Math.sin(t*.65+i)*.085,boat.z+Math.cos(phase)*3);
+      group.rotation.set(Math.sin(t*.61+i)*.025,boat.yaw+Math.sin(phase)*.12,Math.cos(t*.56+i)*.025);
+    });
+  });
+  return <group>
+    {sailboats.map((boat,i)=><group key={i} ref={g=>{refs.current[i]=g;}} position={[boat.x,LAKE_LEVEL,boat.z]} rotation={[0,boat.yaw,0]} scale={boat.scale}>
+      <mesh geometry={models.hull} position={[0,-.43,0]}><meshStandardMaterial color={boat.hull} roughness={.47}/></mesh>
+      <mesh geometry={models.deck} position={[0,.37,0]} scale={[.96,1,.94]}><meshStandardMaterial color="#e7e0ce" roughness={.8}/></mesh>
+      <mesh position={[-1.52,.58,0]}><boxGeometry args={[1.46,.32,1.20]}/><meshStandardMaterial color="#ad9a7a"/></mesh>
+      <mesh position={[-.40,3.6,0]}><cylinderGeometry args={[.055,.078,6.45,8]}/><meshStandardMaterial color="#727a80" metalness={.25}/></mesh>
+      <mesh position={[-1.85,1.03,0]}><boxGeometry args={[3.15,.075,.075]}/><meshStandardMaterial color="#656f74"/></mesh>
+      <mesh geometry={models.main}><meshStandardMaterial color={boat.sail} side={DoubleSide} roughness={.9}/></mesh>
+      <mesh geometry={models.jib}><meshStandardMaterial color="#f7f4e9" side={DoubleSide} roughness={.9}/></mesh>
+    </group>)}
+  </group>;
+}
 export default function SouthAdventure(){
   const geometries=useMemo(()=>({
     deck:surface(deck,true),underside:surface(deck.map(p=>({...p,y:p.y-.26})),true),path:surface(footpath,false),terrain:mountainTerrain(),
@@ -370,6 +384,7 @@ export default function SouthAdventure(){
     <MountainWarning/>
     <TreeScenery trees={trees}/>
     <DistantShips/>
+    <LakeSailboats/>
     {/* A fallen trunk closes the unfinished mountain route without a sharp
         floating trail end. Further exploration can open this later. */}
     <group position={[end.x,end.y+.33,end.z]} rotation={[0,Math.atan2(end.nx,end.nz),Math.PI/2]}>
