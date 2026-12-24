@@ -199,15 +199,15 @@ export const westAirport={
   minX:-607,maxX:-453,minZ:-172,maxZ:-52,
   roadWidth:COUNTRY_WEST_ROAD_WIDTH,
 };
-export const westAirportAircraft=[
+type AirportCraft={id:string;x:number;z:number;yaw:number;color:string}&({kind:"gyro"}|{kind:"helicopter"});
+export const westAirportAircraft:readonly AirportCraft[]=[
   {id:"GYRO-01",kind:"gyro",x:-582,z:-82,yaw:.12,color:"#e7b337"},
   {id:"GYRO-02",kind:"gyro",x:-530,z:-82,yaw:-.14,color:"#dce0df"},
   {id:"GYRO-03",kind:"gyro",x:-480,z:-82,yaw:.25,color:"#ce513b"},
   {id:"GYRO-04",kind:"gyro",x:-582,z:-139,yaw:-.2,color:"#598d9e"},
-  {id:"HELI-01",kind:"helicopter",x:-530,z:-139,yaw:.10,color:"#e1e4de"},
-  {id:"HELI-02",kind:"helicopter",x:-480,z:-139,yaw:-.18,color:"#385d78"},
+  {id:"GYRO-05",kind:"gyro",x:-530,z:-139,yaw:.10,color:"#e1e4de"},
+  {id:"GYRO-06",kind:"gyro",x:-480,z:-139,yaw:-.18,color:"#385d78"},
 ] as const;
-type AirportCraft=typeof westAirportAircraft[number];
 type AircraftPose={x:number;z:number;yaw:number};
 const parkingOverrides=new Map<string,AircraftPose>();
 export function getWestAirportAircraftPose<T extends AirportCraft>(craft:T):Omit<T,"x"|"z"|"yaw">&AircraftPose {

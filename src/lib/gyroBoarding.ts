@@ -11,9 +11,10 @@ export function gyroLocal(craft:GyroCraft,x:number,z:number){
   const dx=x-craft.x,dz=z-craft.z,c=Math.cos(craft.yaw),s=Math.sin(craft.yaw);
   return {x:c*dx-s*dz,z:s*dx+c*dz};
 }
-export function gyroDoorWanted(craft:GyroCraft,x:number,z:number,side:GyroDoorSide=-1){
-  const p=gyroLocal(craft,x,z),distance=p.x*side;
-  return distance>.80&&distance<5.0&&Math.abs(p.z-.47)<2.5;
+export function gyroDoorWanted(craft:GyroCraft,x:number,z:number,_side:GyroDoorSide=-1){
+  // Both doors open as a player approaches the aircraft, regardless of
+  // whether they first arrive from the nose, tail, or either side.
+  return Math.hypot(x-craft.x,z-craft.z)<6.3;
 }
 export function setGyroDoorProgress(id:string,value:number,side:GyroDoorSide=-1){doors.set(doorKey(id,side),value);}
 export function tryBoardGyro(x:number,z:number,dx:number,dz:number){
