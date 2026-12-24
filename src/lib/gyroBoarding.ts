@@ -4,22 +4,26 @@ import { useGameStore } from "@/state/gameStore";
 type OriginalGyro=Extract<typeof westAirportAircraft[number],{kind:"gyro"}>;
 export type GyroCraft=Omit<OriginalGyro,"x"|"z"|"yaw">&{x:number;z:number;yaw:number};
 export const gyros=westAirportAircraft.filter((craft):craft is OriginalGyro=>craft.kind==="gyro");
+export type GyroDoorSide=-1|1;
 const doors=new Map<string,number>();
+const doorKey=(id:string,side:GyroDoorSide)=>`${id}:${side}`;
 export function gyroLocal(craft:GyroCraft,x:number,z:number){
   const dx=x-craft.x,dz=z-craft.z,c=Math.cos(craft.yaw),s=Math.sin(craft.yaw);
   return {x:c*dx-s*dz,z:s*dx+c*dz};
 }
-export function gyroDoorWanted(craft:GyroCraft,x:number,z:number){
-  const p=gyroLocal(craft,x,z);
-  return p.x<-.88&&p.x>-4.2&&Math.abs(p.z-.47)<1.8;
+export function gyroDoorWanted(craft:GyroCraft,x:number,z:number,side:GyroDoorSide=-1){
+  const p=gyroLocal(craft,x,z),distance=p.x*side;
+  return distance>.80&&distance<5.0&&Math.abs(p.z-.47)<2.5;
 }
-export function setGyroDoorProgress(id:string,value:number){doors.set(id,value);}
+export function setGyroDoorProgress(id:string,value:number,side:GyroDoorSide=-1){doors.set(doorKey(id,side),value);}
 export function tryBoardGyro(x:number,z:number,dx:number,dz:number){
   if(useGameStore.getState().mode!=="street"||x>-450||x<-610||z>-50||z<-175)return false;
   for(const original of gyros){
     const craft=getWestAirportAircraftPose(original);
-    const p=gyroLocal(craft,x,z),inward=Math.cos(craft.yaw)*dx-Math.sin(craft.yaw)*dz;
-    if(p.x>=-2.10&&p.x<=-1.23&&Math.abs(p.z-.47)<.86&&inward>.006&&(doors.get(craft.id)??0)>.62){
+    const p=gyroLocal(craft,x,z),side:GyroDoorSide=p.x<0?-1:1;
+    const distance=p.x*side,inward=-side*(Math.cos(craft.yaw)*dx-Math.sin(craft.yaw)*dz);
+    // Board before the solid fuselage collision, but only on the open door side.
+    if(distance>=1.20&&distance<=2.30&&Math.abs(p.z-.47)<1.25&&inward>.003&&(doors.get(doorKey(craft.id,side))??0)>.62){
       useGameStore.setState({flightId:craft.id,mode:"flight",selectedId:null,streetEntry:null,streetEntryYaw:null});return true;
     }
   }

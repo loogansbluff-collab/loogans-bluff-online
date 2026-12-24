@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { useGameStore } from "@/state/gameStore";
-import { gyroDoorWanted, setGyroDoorProgress, type GyroCraft } from "@/lib/gyroBoarding";
+import { gyroDoorWanted, setGyroDoorProgress, type GyroCraft, type GyroDoorSide } from "@/lib/gyroBoarding";
 import { BoxGeometry, BufferGeometry, CanvasTexture, CylinderGeometry, Float32BufferAttribute,
   Group, Mesh, Object3D, Quaternion, SphereGeometry, SRGBColorSpace, Vector3 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -124,20 +124,20 @@ function gyroDoorSign(){
   ctx.fillStyle="#fff2d6";ctx.font="bold 65px Arial, sans-serif";ctx.fillText("YOUR OWN",320,156,570);ctx.fillText("PERIL",320,235,570);
   const map=new CanvasTexture(canvas);map.colorSpace=SRGBColorSpace;map.anisotropy=4;return map;
 }
-function GyroDoor({craft}:{craft:GyroCraft}){
+function GyroDoor({craft,side}:{craft:GyroCraft;side:GyroDoorSide}){
   const hinge=useRef<Group>(null),opening=useRef<Mesh>(null),warning=useRef<Mesh>(null);
-  const progress=useRef(0),map=useMemo(gyroDoorSign,[]);
-  useEffect(()=>()=>{map.dispose();setGyroDoorProgress(craft.id,0);},[map,craft.id]);
+  const progress=useRef(0),map=useMemo(()=>{const texture=gyroDoorSign();if(side===1){texture.repeat.x=-1;texture.offset.x=1;}return texture;},[side]);
+  useEffect(()=>()=>{map.dispose();setGyroDoorProgress(craft.id,0,side);},[map,craft.id,side]);
   useFrame(({camera},delta)=>{
     const mode=useGameStore.getState().mode;
-    const wanted=mode==="street"&&gyroDoorWanted(craft,camera.position.x,camera.position.z)?1:0;
+    const wanted=mode==="street"&&gyroDoorWanted(craft,camera.position.x,camera.position.z,side)?1:0;
     progress.current+=(wanted-progress.current)*Math.min(1,delta*6);
-    setGyroDoorProgress(craft.id,progress.current);
+    setGyroDoorProgress(craft.id,progress.current,side);
     if(hinge.current)hinge.current.rotation.y=progress.current*1.48;
     if(opening.current)opening.current.visible=progress.current>.14;
     if(warning.current)warning.current.visible=progress.current>.32;
   });
-  return <>
+  return <group scale={[-side,1,1]}>
     <mesh ref={opening} visible={false} position={[-.765,1.53,.52]} rotation={[0,-Math.PI/2,0]} scale={[.64,.47,1]}>
       <circleGeometry args={[1,32]}/><meshBasicMaterial color="#182127"/>
       {/* The dark inset reads as an open cabin, while the hinged door
@@ -149,7 +149,7 @@ function GyroDoor({craft}:{craft:GyroCraft}){
       <mesh position={[-.12,-.13,-1.02]}><boxGeometry args={[.045,.045,.14]}/><meshStandardMaterial color="#a4adb0" metalness={.55}/></mesh>
       <mesh ref={warning} visible={false} position={[-.135,-.02,-.63]} rotation={[0,-Math.PI/2,0]}><planeGeometry args={[.88,.415]}/><meshBasicMaterial map={map} toneMapped={false}/></mesh>
     </group>
-  </>;
+  </group>;
 }
 function Rotorcraft({craft}:{craft:typeof westAirportAircraft[number]}){
   const occupied=useGameStore(state=>state.flightId===craft.id&&state.mode==="flight");
@@ -162,7 +162,7 @@ function Rotorcraft({craft}:{craft:typeof westAirportAircraft[number]}){
       <meshStandardMaterial color={palette[paint]} roughness={paint==="glass"?.16:paint==="body"?.38:paint==="metal"?.35:.73}
         metalness={paint==="metal"?.55:paint==="body"?.22:paint==="glass"?.15:0}/>
     </mesh>)}
-    {craft.kind==="gyro"&&<GyroDoor craft={getWestAirportAircraftPose(craft)}/>}
+    {craft.kind==="gyro"&&<><GyroDoor craft={getWestAirportAircraftPose(craft)} side={-1}/><GyroDoor craft={getWestAirportAircraftPose(craft)} side={1}/></>}
   </group>;
 }
 function apronTexture(){
