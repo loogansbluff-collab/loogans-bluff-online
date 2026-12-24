@@ -48,18 +48,17 @@ export default function LstvLandingPanel() {
       >
         <summary className="cursor-pointer select-none rounded-t-xl px-3 py-2 text-xs font-bold sm:text-sm text-amber-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300">
           Powered by $LSTV
+          <span className="float-right text-[10px] font-normal text-slate-400">Trading involves risk</span>
         </summary>
-        <div className="max-h-[max(4rem,min(19rem,calc(100dvh-13rem)))] space-y-2 overflow-auto overscroll-contain border-t border-white/10 px-2.5 py-2 sm:max-h-[max(4rem,min(19rem,calc(100dvh-11rem)))]">
-          <p className="text-xs leading-snug text-slate-200">
-            The token behind our planned rewards. No purchase required to play.
-          </p>
+        <div className="max-h-[max(2rem,calc(100dvh-12.25rem))] space-y-2 overflow-auto overscroll-contain border-t border-white/10 p-2 sm:max-h-[max(2rem,calc(100dvh-10.5rem))]">
           <div id="mwz-swap" className="min-w-0" />
           {status === "loading" && <p role="status" className="text-xs text-slate-300">Loading Meme War Zone…</p>}
           {status === "error" && <p role="status" className="text-xs text-amber-200">The trading widget is unavailable. You can visit Meme War Zone directly.</p>}
-          <a href={TOKEN_URL} target="_blank" rel="noopener noreferrer" className="inline-block text-xs font-semibold text-amber-300 underline underline-offset-2 hover:text-amber-100">
-            Open $LSTV on Meme War Zone
-          </a>
-          <p className="text-[11px] leading-snug text-slate-400">Trading is optional and involves risk.</p>
+          {status !== "ready" && (
+            <a href={TOKEN_URL} target="_blank" rel="noopener noreferrer" className="inline-block text-xs font-semibold text-amber-300 underline underline-offset-2 hover:text-amber-100">
+              Open $LSTV on Meme War Zone
+            </a>
+          )}
         </div>
       </details>
       <Script
