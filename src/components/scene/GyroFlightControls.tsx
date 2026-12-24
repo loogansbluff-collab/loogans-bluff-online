@@ -14,10 +14,11 @@ import { townData } from "@/data/town";
 
 const bounds={west:-635,east:638,north:-700,south:850,ceiling:340};
 const takeoffAltitude=22,parkedY=1.78,landingRate=60;
+const flightFuelSeconds=4*60;
 const clamp=MathUtils.clamp;
 const flightKeys=new Set(["KeyW","KeyS","KeyA","KeyD"]);
 type Stage="parked"|"takeoff"|"airborne"|"landing";
-type Telemetry={speed:number;alt:number;heading:number;pitch:number;stage:Stage;overApron:boolean};
+type Telemetry={speed:number;alt:number;heading:number;pitch:number;stage:Stage;overApron:boolean;fuelSeconds:number};
 const floorAt=(x:number,z:number)=>Math.max(0,forestMountainHeight(x,z),southLandHeight(x,z))+22;
 function limitFlight(x:number,z:number,y:number){
   return {x:clamp(x,bounds.west,bounds.east),z:clamp(z,bounds.north,bounds.south),y:clamp(y,0,bounds.ceiling)};
@@ -49,8 +50,12 @@ function drawPanel(ctx:CanvasRenderingContext2D,t:Telemetry,time:number){
   gauge(152,182,"SPEED",t.speed*3.6,180,"km/h");
   gauge(447,182,"ALTITUDE",t.alt,340,"m");
   gauge(752,182,"HEADING",t.heading,360,"°");
-  gauge(1048,182,"FUEL",100,100,"%");
-  const status=t.stage==="landing"?"LANDING • W TO ABORT":t.stage==="parked"?"READY FOR TAKEOFF":t.stage==="takeoff"?"LIFTING OFF":t.overApron?"AIRPORT • HOLD S TO LAND":"FLIGHT MODE";
+  const fuelPercent=100*clamp(t.fuelSeconds/flightFuelSeconds,0,1);
+  gauge(1048,182,"FUEL",fuelPercent,100,"%");
+  const remaining=Math.ceil(Math.max(0,t.fuelSeconds)),minutes=Math.floor(remaining/60),seconds=remaining%60;
+  ctx.font="bold 20px monospace";ctx.fillStyle=remaining<=30?"#ff8474":"#dbe6de";
+  ctx.fillText(String(minutes).padStart(2,"0")+":"+String(seconds).padStart(2,"0"),1048,216);
+  const status=t.stage==="landing"?"LANDING • W TO ABORT":t.stage==="parked"?"READY FOR TAKEOFF":t.stage==="takeoff"?"LIFTING OFF":t.overApron?"AIRPORT • HOLD S TO LAND":t.fuelSeconds<=0?"FUEL EMPTY • RETURN TO AIRPORT":t.fuelSeconds<=30?"LOW FUEL • RETURN TO AIRPORT":"FLIGHT MODE";
   ctx.fillStyle="#101719";ctx.fillRect(50,302,1100,60);
   ctx.fillStyle=Math.sin(time*5)>-.25?"#93e9ac":"#34664a";ctx.beginPath();ctx.arc(83,332,10,0,Math.PI*2);ctx.fill();
   ctx.font="bold 22px Arial";ctx.fillStyle="#a9d9b1";ctx.textAlign="left";ctx.fillText(status,106,340,420);
@@ -65,12 +70,13 @@ export default function GyroFlightControls(){
   useEffect(()=>()=>panel.texture.dispose(),[panel]);
   const keys=useRef(new Set<string>()),heading=useRef(0),pitch=useRef(0),roll=useRef(0),speed=useRef(0),stage=useRef<Stage>("parked"),initialized=useRef(false),panelTimer=useRef(0);
   const position=useRef(new Vector3()),target=useRef(new Vector3());
+  const fuelSeconds=useRef(flightFuelSeconds);
   const engineAudio=useRef<GyroEngineAudio|null>(null);
   const touch=useRef<{x:number;y:number}|null>(null);
   useEffect(()=>{
     if(!craft){useGameStore.setState({mode:"street",flightId:null});return;}
     position.current.set(craft.x,parkedY,craft.z);
-    heading.current=craft.yaw+Math.PI;pitch.current=0;roll.current=0;speed.current=0;stage.current="parked";panelTimer.current=0;
+    heading.current=craft.yaw+Math.PI;pitch.current=0;roll.current=0;speed.current=0;stage.current="parked";panelTimer.current=0;fuelSeconds.current=flightFuelSeconds;
     camera.rotation.order="YXZ";camera.position.copy(position.current);camera.rotation.set(0,heading.current,0,"YXZ");
     if(camera instanceof PerspectiveCamera){camera.fov=76;camera.near=.08;camera.far=2200;camera.updateProjectionMatrix();}
     initialized.current=true;
@@ -147,6 +153,12 @@ export default function GyroFlightControls(){
       p.y=Math.max(floor,p.y-landingRate*dt);
       if(distance<=.15&&p.y<=parkedY+.01){p.x=target.current.x;p.z=target.current.z;finishLanding();return;}
     }
+    // Four minutes of engine-on flight time; use uncapped elapsed time so FPS does not affect fuel.
+    // For the exploration beta an empty gauge is a warning only, not a crash or token charge.
+    if(stage.current!=="parked"){
+      const left=fuelSeconds.current-Math.max(0,delta);
+      fuelSeconds.current=left<.001?0:left;
+    }
     engineAudio.current?.update(stage.current,speed.current,command.has("KeyW"));
     roll.current=MathUtils.damp(roll.current,0,2.8,dt);
     camera.position.copy(p);camera.rotation.set(pitch.current,heading.current,roll.current,"YXZ");camera.updateMatrixWorld();
@@ -156,7 +168,7 @@ export default function GyroFlightControls(){
     panelTimer.current+=dt;
     if(panelTimer.current>.095||clock.elapsedTime<.2){
       panelTimer.current=0;const headingDegrees=(((-heading.current*180/Math.PI)%360)+360)%360;
-      drawPanel(panel.ctx,{speed:speed.current,alt:Math.max(0,p.y-parkedY),heading:headingDegrees,pitch:pitch.current,stage:stage.current,overApron:overWestAirportApron(p.x,p.z)},clock.elapsedTime);panel.texture.needsUpdate=true;
+      drawPanel(panel.ctx,{speed:speed.current,alt:Math.max(0,p.y-parkedY),heading:headingDegrees,pitch:pitch.current,stage:stage.current,overApron:overWestAirportApron(p.x,p.z),fuelSeconds:fuelSeconds.current},clock.elapsedTime);panel.texture.needsUpdate=true;
     }
     useGameStore.getState().setPlayerPosition([p.x,p.y,p.z]);
   },-1);
@@ -168,7 +180,6 @@ export default function GyroFlightControls(){
     {[-1,1].map(side=><group key={side}>
       <mesh position={[side*.86,-.22,-.85]} rotation={[0,0,side*.17]}><boxGeometry args={[.055,1.30,.065]}/><meshStandardMaterial color="#374247" metalness={.35} roughness={.46}/></mesh>
       <mesh position={[side*.54,.48,-1.04]} rotation={[0,0,side*-.59]}><boxGeometry args={[.71,.055,.065]}/><meshStandardMaterial color="#374247" metalness={.35}/></mesh>
-      <mesh position={[side*.75,-.45,-.34]} rotation={[0,side*.15,0]}><boxGeometry args={[.19,.34,1.04]}/><meshStandardMaterial color="#30393e" roughness={.85}/></mesh>
     </group>)}
     <mesh position={[0,.61,-1.04]}><boxGeometry args={[.58,.056,.065]}/><meshStandardMaterial color="#374247" metalness={.3}/></mesh>
     <mesh position={[0,.04,-1.24]}><planeGeometry args={[1.62,.93]}/><meshBasicMaterial color="#b0d7e4" transparent opacity={.035} depthWrite={false}/></mesh>
