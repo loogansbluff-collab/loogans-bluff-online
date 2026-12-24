@@ -53,9 +53,9 @@ function bridgeApproach(x: number, z: number) {
 
 export function offResortPath(x: number, z: number) {
   if (x < start) return false;
-  if (x <= mid + 3 && x >= mid - 3 && z >= golfEnd && z <= casinoEnd + 6)
+  if (x <= mid + 3 && x >= mid - 3 && z >= golfEnd && z <= center)
     return false;
-  if (x < mid - 3 && bridgeApproach(x, z)) return false;
+  if (x < mid - 3 && z <= center && bridgeApproach(x, z)) return false;
   // Only the clubhouse drive crosses the strip between the road and open grounds.
   if (x >= mid + 3 && x <= 179 && z >= -94 && z <= -89) return false;
   if (
@@ -69,8 +69,8 @@ export function offResortPath(x: number, z: number) {
       ([sx, sz]) => Math.abs(sx - x) < 0.4 && Math.abs(sz - z) < 0.4,
     );
   }
-  if (x >= mid && x <= casinoX + 3 && z >= casinoEnd && z <= casinoEnd + 6)
-    return false;
+  // The new front footpath is handled by onResortRoadWalk. Do not preserve
+  // the former wide asphalt corridor as a hidden off-road shortcut.
   return !(
     Math.abs(x - casinoX) <= forecourtWidth / 2 &&
     z >= casinoEnd + 6 &&
