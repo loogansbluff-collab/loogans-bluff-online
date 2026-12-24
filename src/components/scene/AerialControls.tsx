@@ -23,7 +23,7 @@ function clamp(value: number, min: number, max: number) {
 }
 
 export default function AerialControls() {
-  const { camera } = useThree();
+  const { camera, gl } = useThree();
   const controlsRef = useRef<ElementRef<typeof MapControls>>(null);
   const returnFramePending = useRef(true);
   const lockedTargetZ = useRef(LANDING_TARGET[2]);
@@ -106,14 +106,16 @@ export default function AerialControls() {
       });
     };
 
-    window.addEventListener("wheel", onWheel, { passive: false });
+    // Only scroll the 3D town when the pointer is over its canvas, not the trading panel or directory.
+    const canvas = gl.domElement;
+    canvas.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("keydown", onKeyDown);
 
     return () => {
-      window.removeEventListener("wheel", onWheel);
+      canvas.removeEventListener("wheel", onWheel);
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [mode]);
+  }, [mode, gl]);
 
   useFrame(() => {
     if (!returnFramePending.current || !returningAbovePlayer) return;

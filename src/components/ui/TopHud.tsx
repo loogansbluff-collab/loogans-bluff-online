@@ -46,7 +46,7 @@ export default function TopHud() {
       className={
         mode === "aerial" && mobileTouchOnly
           ? "pointer-events-none fixed bottom-4 left-3 z-50 text-center"
-          : "pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 text-center"
+          : "pointer-events-none fixed bottom-4 left-1/2 z-50 -translate-x-1/2 text-center"
       }
     >
       {mode === "aerial" ? (
@@ -57,9 +57,9 @@ export default function TopHud() {
             captureEntryMouse(event.nativeEvent);
             setMode("street");
           }}
-          className="pointer-events-auto rounded bg-slate-900/90 px-3 py-2 text-xs font-semibold text-white shadow-lg sm:px-4 sm:text-sm"
+          className="pointer-events-auto rounded-lg border border-emerald-300/60 bg-emerald-700 px-5 py-2.5 text-sm font-extrabold tracking-wide text-white shadow-xl hover:bg-emerald-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-200 sm:px-8 sm:py-3 sm:text-base"
         >
-          WALK AROUND
+          PLAY NOW
         </button>
       ) : (
         <div className="space-y-2">
