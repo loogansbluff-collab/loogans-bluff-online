@@ -106,7 +106,7 @@ export default function GyroFlightControls(){
       const yaw=heading.current-Math.PI;
       setWestAirportAircraftPose(craft.id,p.x,p.z,yaw);
       const exit=gyroExitPoint({...craft,x:p.x,z:p.z,yaw});
-      useGameStore.setState({mode:"street",flightId:null,streetEntry:[exit.x,townData.streetSpawn[1],exit.z],streetEntryYaw:exit.yaw});
+      useGameStore.setState({mode:"street",flightId:null,streetEntry:[exit.x,townData.streetSpawn[1],exit.z],streetEntryYaw:exit.yaw+Math.PI});
     };
     if(active==="parked"&&command.has("KeyS")&&!command.has("KeyW")){finishLanding();return;}
     if(active==="parked"&&command.has("KeyW")){stage.current="takeoff";pitch.current=.1;}
