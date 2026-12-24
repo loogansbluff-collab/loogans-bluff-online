@@ -64,15 +64,15 @@ export default function MobileControls() {
     ? findNearestProperty(state.playerPosition, PROPERTIES, PROXIMITY_RANGE)?.id ?? null
     : null);
 
-  if (mode === "drive" && touchCapable && !mouseLocked) {
+  if ((mode === "drive" || mode === "boat") && touchCapable && !mouseLocked) {
     const cls="min-h-12 min-w-12 rounded-lg border border-white/20 bg-slate-950/90 px-3 py-2 text-xs font-bold text-white shadow-lg active:bg-slate-700 touch-none";
-    return <div className="pointer-events-none fixed bottom-3 inset-x-2 z-[75] flex items-end justify-between gap-2" aria-label="Driving controls">
+    return <div className="pointer-events-none fixed bottom-3 inset-x-2 z-[75] flex items-end justify-between gap-2" aria-label={mode==="boat"?"Boat controls":"Driving controls"}>
       <div className="pointer-events-auto flex gap-2">
         <button type="button" aria-label="Steer left" className={cls} {...holdHandlers("KeyA")}>◀</button>
         <button type="button" aria-label="Steer right" className={cls} {...holdHandlers("KeyD")}>▶</button>
       </div>
       <div className="pointer-events-auto flex flex-col items-end gap-2">
-        <button type="button" className={cls} onClick={()=>{fireKey("KeyE","keydown");fireKey("KeyE","keyup");}}>EXIT</button>
+        <button type="button" className={cls} onClick={()=>{fireKey("KeyE","keydown");fireKey("KeyE","keyup");}}>{mode==="boat"?"DOCK":"EXIT"}</button>
         <div className="flex gap-1"><button type="button" className={cls} {...holdHandlers("KeyS")}>REV</button><button type="button" className={cls} {...holdHandlers("Space")}>BRAKE</button><button type="button" className={cls} {...holdHandlers("KeyW")}>GO</button></div>
       </div>
     </div>;
@@ -184,3 +184,4 @@ export default function MobileControls() {
     </>
   );
 }
+

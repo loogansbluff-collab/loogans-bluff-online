@@ -54,7 +54,7 @@ const DESTINATIONS: DirectoryEntry[] = [
   {
     kind: "directions", id: "marina", name: "Bluff Marina & Boat Launch",
     displayId: "Directions only", search: "marina resort boat launch docks sailboats speedboats waterfront parking golf fishing",
-    directions: "Drive across the east bridge and follow the marina highway to the waterfront parking lot, or walk from the south edge of the golf course along the Bluff Marina trail. The dock is open to pedestrians; boating is coming later.",
+    directions: "Drive across the east bridge and follow the marina highway to the waterfront parking lot, or walk from the south edge of the golf course along the Bluff Marina trail. Drive down the concrete launch to the water’s edge, or walk onto the pier. Face a red or teal speedboat and walk forward to board. Explore the ocean for free in the demo; return to your berth, stop and press E to dock.",
   },
   {
     kind: "directions",
@@ -234,3 +234,4 @@ export default function TownDirectory() {
     </aside>
   );
 }
+

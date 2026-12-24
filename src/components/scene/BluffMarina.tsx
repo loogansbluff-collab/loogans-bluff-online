@@ -5,7 +5,8 @@ import { useFrame } from "@react-three/fiber";
 import { Text } from "@react-three/drei";
 import { BufferGeometry,Color,DoubleSide,ExtrudeGeometry,Float32BufferAttribute,Group,InstancedMesh,Object3D,Quaternion,Shape,Vector3 } from "three";
 import TreeScenery,{type TreePlacement} from "./TreeScenery";
-import { marinaCars,marinaLaunch,marinaLot,marinaPier,marinaSceneryClear,marinaTrail,marinaTrailHalfWidth } from "@/lib/marina";
+import { marinaBerths,marinaCars,marinaLaunch,marinaLot,marinaPier,marinaSceneryClear,marinaTrail,marinaTrailHalfWidth } from "@/lib/marina";
+import { useGameStore } from "@/state/gameStore";
 import { golfHeight } from "@/lib/golf";
 import { casinoParkedCars,resortRoadSceneryClear } from "@/lib/resortHighway";
 
@@ -121,14 +122,10 @@ function Sign({at,title,subtitle,yaw=Math.PI,width=5.6}:{at:Vec;title:string;sub
     <Text position={[0,1.59,.084]} fontSize={.235} color="#f6f2e7" anchorX="center" anchorY="middle" maxWidth={width-.3}>{subtitle}</Text>
   </group>;
 }
-const berths=[
-  {x:327.5,z:211,side:-1,sail:true,color:"#254c67"},
-  {x:340.5,z:211,side:1,sail:false,color:"#c34f39"},
-  {x:327.5,z:226,side:-1,sail:false,color:"#2e7788"},
-  {x:340.5,z:226,side:1,sail:true,color:"#744b38"},
-] as const;
+const berths=marinaBerths;
 function BoatModels(){
   const refs=useRef<(Group|null)[]>([]);
+  const active=useGameStore(s=>s.mode==="boat"?s.boatId:null);
   const models=useMemo(()=>{
     const shape=new Shape();
     shape.moveTo(-1.12,-3.6);shape.lineTo(1.12,-3.6);
@@ -145,8 +142,8 @@ function BoatModels(){
     const g=refs.current[i];if(g){g.position.y=.012+.035*Math.sin(clock.elapsedTime*.8+i);g.rotation.z=.018*Math.sin(clock.elapsedTime*.6+i);}
   }));
   return <group>
-    {berths.map((b,i)=><group key={i}>
-      <group ref={g=>{refs.current[i]=g;}} position={[b.x,.012,b.z]}>
+    {berths.map((b,i)=><group key={b.id} visible={active!==b.id}>
+      <group ref={g=>{refs.current[i]=g;}} position={[b.x,.012,b.z]} rotation={[0,b.yaw,0]}>
         <group scale={b.sail?[1,1,1]:[.91,.89,.78]}>
           <mesh geometry={models.hull} position={[0,-.40,0]}><meshStandardMaterial attach="material-0" color="#eee6d4" roughness={.78}/><meshStandardMaterial attach="material-1" color={b.color} roughness={.38} metalness={.13}/></mesh>
           {b.sail?<group>
@@ -168,7 +165,7 @@ function BoatModels(){
           {[-2.4,2.4].map(z=><Block key={z} at={[b.side===1?-1.03:1.03,.53,z]} size={[.17,.10,.35]} color="#33464d"/>)}
         </group>
       </group>
-      {[-2.4,2.4].map((dz,j)=><MooringLine key={j} a={[b.x-b.side*1.05,.53,b.z+dz]} b={[marinaPier.x+b.side*(marinaPier.halfWidth-.18),.75,b.z+dz+(j===0?-1.1:1.1)]}/>)}
+      {(b.sail?[-2.4,2.4]:[-.85,.85]).map((dz,j)=><MooringLine key={j} a={[b.x-b.side*(b.sail?1.05:2.68),.53,b.z+dz]} b={[marinaPier.x+b.side*(marinaPier.halfWidth-.18),.75,b.z+dz+(j===0?-.65:.65)]}/>)}
     </group>)}
   </group>;
 }
@@ -215,8 +212,13 @@ export default memo(function BluffMarina(){
     <Batch parts={parts.boxes}/><Batch parts={parts.wheels} cylinder/><Batch parts={parts.posts} cylinder/>
     <Sign at={[320,0,-72]} title="BLUFF MARINA  →" subtitle="Boat launch • Parking • Docks" width={5.1}/>
     <Sign at={[326,0,179]} title="BLUFF MARINA" subtitle="Boat launch  ←   •   Pier  →" width={6.3}/>
-    <Sign at={[344,.60,239.6]} title="BOATS COMING SOON" subtitle="For now, enjoy the view." yaw={Math.PI} width={5.4}/>
+    <Sign at={[344,.60,239.6]} title="SPEEDBOAT RENTALS" subtitle="Face a speedboat. Walk aboard." yaw={Math.PI} width={5.4}/>
     <BoatModels/>
+    {berths.filter(b=>!b.sail).map(b=><group key={b.id} position={[marinaPier.x+b.side*1.35,.625,b.z]} rotation={[-Math.PI/2,0,b.side*Math.PI/2]}>
+      <mesh><planeGeometry args={[2.1,.84]}/><meshBasicMaterial color="#25444e" toneMapped={false}/></mesh>
+      <Text position={[0,0,.015]} fontSize={.235} color="#fff1c8" anchorX="center" anchorY="middle">{b.id}</Text>
+    </group>)}
     <TreeScenery trees={trees}/>
   </group>;
 });
+

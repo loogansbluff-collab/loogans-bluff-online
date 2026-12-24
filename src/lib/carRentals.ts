@@ -3,6 +3,7 @@ import { useGameStore } from "@/state/gameStore";
 import { STREET_WIDTH, RING_EDGE_X } from "./streetDimensions";
 import { WEST_EXIT_Z, WEST_BRIDGE_EAST_X, WEST_BRIDGE_WEST_X, WEST_FAR_TRAIL_END_X, nearCountryWestRoad, nearWestAirport, westBridgeRise, isOnWestBridgeDeck } from "./westWorld";
 import { getEastBridgeDeckHeight, EAST_BRIDGE_Z, EAST_BRIDGE_EAST_X } from "./eastLake";
+import { onMarinaDriveRamp,marinaRampSurfaceY } from "./marina";
 import { onResortDriveSurface } from "./resortHighway";
 
 export const rentalLot = { minX:43, maxX:69, minZ:20, maxZ:44.5, entranceZ:39, officeX:56, officeZ:22.6 };
@@ -63,7 +64,7 @@ const roads = townData.roads.filter(r=>r.id.startsWith("LB-ROAD-")).map(r=>{
   return {minX:r.id==="LB-ROAD-EW-001"?-34:x-width/2,maxX:x+width/2,minZ:z-depth/2,maxZ:z+depth/2};
 });
 export function onDriveSurface(x:number,z:number){
-  if(onRentalLot(x,z,.15)||onResortDriveSurface(x,z))return true;
+  if(onRentalLot(x,z,.15)||onResortDriveSurface(x,z)||onMarinaDriveRamp(x,z))return true;
   if(roads.some(r=>x>=r.minX-.13&&x<=r.maxX+.13&&z>=r.minZ-.13&&z<=r.maxZ+.13))return true;
   if(x<=-34&&x>=WEST_FAR_TRAIL_END_X-.3&&Math.abs(z-WEST_EXIT_Z)<=((x<=WEST_BRIDGE_EAST_X+.35&&x>=WEST_BRIDGE_WEST_X-.35)?1.10:1.70))return true;
   if(nearCountryWestRoad(x,z,-.42)||nearWestAirport(x,z,.12))return true;
@@ -71,6 +72,7 @@ export function onDriveSurface(x:number,z:number){
   return false;
 }
 export function carGroundHeight(x:number,z:number){
+  const ramp=marinaRampSurfaceY(x,z);if(ramp!==null)return ramp;
   return (isOnWestBridgeDeck(x,z)?westBridgeRise(x):0)+getEastBridgeDeckHeight(x,z)+.065;
 }
 export function exitCandidates(car:RentalCar,pose:CarPose) {
@@ -80,3 +82,4 @@ export function exitCandidates(car:RentalCar,pose:CarPose) {
     [0,car.length/2+1.3],[0,-car.length/2-1.3],
   ].map(([x,z])=>carWorld(pose,x,z));
 }
+

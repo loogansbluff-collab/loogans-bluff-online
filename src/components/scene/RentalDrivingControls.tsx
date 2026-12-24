@@ -7,6 +7,7 @@ import { townData } from "@/data/town";
 import { useGameStore } from "@/state/gameStore";
 import { carGroundHeight, carWorld, exitCandidates, getCarPose, onDriveSurface, onRentalLot, rentalCars, rentalSolidsBlocked, setCarPose, type CarPose, type RentalCar } from "@/lib/carRentals";
 import { isStreetBlocked } from "@/lib/streetCollision";
+import { marinaLaunch,marinaLot } from "@/lib/marina";
 import { resortParkingObstacle } from "@/lib/resortHighway";
 import { rentalHighwayHeading, nearWestAirport, westBridgePitch, isOnWestBridgeDeck, westAirportAircraftBlocked } from "@/lib/westWorld";
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
@@ -50,6 +51,10 @@ function canDrive(car:RentalCar,pose:CarPose){
   for(const localZ of [-car.length*.42,car.length*.42]){
     for(const localX of [-car.width*.38,car.width*.38]){
       const p=carWorld(pose,localX,localZ);
+      // Keep the entire bumper/tyres on the concrete launch at the
+      // water's edge, and prevent crossing other marina curbs onto the pier.
+      if(pose.z>marinaLot.maxZ-car.length&&pose.x>=marinaLot.minX&&pose.x<=marinaLot.maxX&&p.z>marinaLaunch.north&&
+        (Math.abs(p.x-marinaLaunch.x)>marinaLaunch.halfWidth-.18||p.z>197.92))return false;
       if(rentalSolidsBlocked(p.x,p.z,.12,car.id)||resortParkingObstacle(p.x,p.z,.12)|| (nearWestAirport(p.x,p.z,2)&&westAirportAircraftBlocked(p.x,p.z)))return false;
     }
   }
@@ -173,3 +178,4 @@ export default function RentalDrivingControls(){
     </group>
   </group>;
 }
+

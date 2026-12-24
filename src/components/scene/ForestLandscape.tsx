@@ -4,9 +4,13 @@ import { useMemo, useEffect } from "react";
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute } from "three";
 import TreeScenery, {type TreeKind,type TreePlacement} from "./TreeScenery";
 import { benches, entranceSigns, warning, nearTrail, trailPaths } from "@/lib/riverTrail";
-import { countryWestMountainClearance, nearCountryWestRoad, nearWestAirport, nearRiver, riverSamples, WEST_EXIT_Z, WEST_RIVER_BANK_WIDTH } from "@/lib/westWorld";
+import { nearCountryWestRoad, nearWestAirport, nearRiver, riverSamples, WEST_EXIT_Z, WEST_RIVER_BANK_WIDTH } from "@/lib/westWorld";
 import { RING_EDGE_X } from "@/lib/streetDimensions";
 import { nearSkywalk } from "@/lib/southAdventure";
+import { ranges,rangeHeight,type Range } from "@/lib/forestTerrain";
+import { clipRaisedTriangles } from "@/lib/coastalMesh";
+import { OCEAN_LEVEL } from "@/lib/ocean";
+export { forestMountainHeight } from "@/lib/forestTerrain";
 import { TREES } from "@/lib/townDecor";
 
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
@@ -137,32 +141,6 @@ function groundPlants(plants:Plant[]){
   const g=new BufferGeometry();g.setAttribute("position",new Float32BufferAttribute(pos,3));g.setAttribute("color",new Float32BufferAttribute(colors,3));g.computeVertexNormals();return g;
 }
 
-type Peak=[number,number,number,number,number];
-type Range={bounds:[number,number,number,number];peaks:Peak[];south?:boolean};
-const ranges:Range[]=[
-  {bounds:[-625,-280,-488,-185],peaks:[[-478,-382,145,135,118],[-402,-330,108,100,92],[-543,-278,115,89,70],[-380,-240,78,65,60]]},
-  {bounds:[-605,-270,-35,245],peaks:[[-492,90,132,105,97],[-408,157,90,72,73],[-535,175,64,65,62],[-374,36,51,64,63]]},
-  {bounds:[-151,235,-735,-470],peaks:[[-65,-603,145,84,103],[12,-640,172,112,90],[105,-584,116,88,101],[181,-648,123,69,80]]},
-
-];
-// Height-field silhouettes with broad slopes, broken ridges and natural rock
-// colours. All ranges stand outside the current walking bounds and river.
-function rangeHeight(range:Range,x:number,z:number){
-    const [xmin,xmax,zmin,zmax]=range.bounds;
-    let y=0;
-    for(const [px,pz,h,rx,rz] of range.peaks){
-      const dx=(x-px)/rx,dz=(z-pz)/rz;
-      const angle=Math.atan2(dz,dx),noise=1+.11*Math.sin(angle*5+px)+.065*Math.sin(angle*9+pz);
-      const fall=Math.max(0,1-(dx*dx+dz*dz)*noise);
-      y=Math.max(y,h*Math.pow(fall,1.38));
-    }
-    const border=clamp(Math.min(x-xmin,xmax-x,z-zmin,zmax-z)/20);
-    return y*border*countryWestMountainClearance(x,z)*(.94+.045*Math.sin(x*.093+z*.061)+.035*Math.sin(x*.20-z*.13)+.022*Math.cos(x*.43+z*.29));
-}
-// Shared flight clearance samples exactly the same mountain height function.
-export function forestMountainHeight(x:number,z:number){
-  return Math.max(0,...ranges.map(range=>rangeHeight(range,x,z)));
-}
 function mountain(range:Range){
   const [xmin,xmax,zmin,zmax]=range.bounds,nx=Math.ceil((xmax-xmin)/6),nz=Math.ceil((zmax-zmin)/6);
   const height=(x:number,z:number)=>rangeHeight(range,x,z);
@@ -174,9 +152,15 @@ function mountain(range:Range){
     col.copy(low).lerp(high,clamp(y/(range.south?90:150))).lerp(rock,clamp((slope-.67)*.32)*clamp(y/70));
     col.multiplyScalar(.93+.07*Math.sin(x*.19+z*.13)*Math.cos(z*.24));
     pos.push(x,y-.035,z);colors.push(col.r,col.g,col.b);
-    if(i&&j){const d=j*(nx+1)+i,b=d-(nx+1),a=b-1,c=d-1;idx.push(a,c,b,b,c,d);}
+    if(i&&j){
+      const d=j*(nx+1)+i,b=d-(nx+1),a=b-1,c=d-1;
+      // Flat range skirts duplicated the ground and projected over open ocean.
+      // Do not submit flat triangles, especially the ones on the south coast.
+      if(Math.max(pos[a*3+1],pos[c*3+1],pos[b*3+1])>OCEAN_LEVEL+.06)idx.push(a,c,b);
+      if(Math.max(pos[b*3+1],pos[c*3+1],pos[d*3+1])>OCEAN_LEVEL+.06)idx.push(b,c,d);
+    }
   }
-  const g=new BufferGeometry();g.setAttribute("position",new Float32BufferAttribute(pos,3));g.setAttribute("color",new Float32BufferAttribute(colors,3));g.setIndex(idx);g.computeVertexNormals();return g;
+  const g=new BufferGeometry();g.setAttribute("position",new Float32BufferAttribute(pos,3));g.setAttribute("color",new Float32BufferAttribute(colors,3));g.setIndex(clipRaisedTriangles(pos,colors,idx,OCEAN_LEVEL+.06));g.setAttribute("position",new Float32BufferAttribute(pos,3));g.setAttribute("color",new Float32BufferAttribute(colors,3));g.computeVertexNormals();return g;
 }
 export default function ForestLandscape(){
   const scene=useMemo(landscape,[]), undergrowth=useMemo(()=>groundPlants(scene.plants),[scene]), mountains=useMemo(()=>ranges.map(mountain),[]);
@@ -187,3 +171,4 @@ export default function ForestLandscape(){
     <mesh geometry={undergrowth} raycast={()=>null}><meshStandardMaterial vertexColors side={DoubleSide} roughness={1}/></mesh>
   </group>;
 }
+

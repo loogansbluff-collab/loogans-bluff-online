@@ -5,6 +5,7 @@ import { ADVENTURE_END_Z, onSouthAdventure, skywalkBenches, southAdventureHeight
 import {atCasinoDoor,front} from "@/lib/casino";
 import { golfHeight } from "@/lib/golf";
 import { marinaHeight } from "@/lib/marina";
+import { boardingBoat } from "@/lib/boatNavigation";
 import { StreetJump, binAt } from "@/lib/streetJump";
 import { enterInterior } from "@/lib/enterInterior";
 import { tryAutomaticEntry } from "@/lib/automaticDoors";
@@ -371,6 +372,12 @@ export default function StreetControls() {
           if (assist) { movement.current.x += assist.x; movement.current.z += assist.z; }
         }
 
+        if (!jump.airborne && !jump.locked && pressedKeys.current.has("KeyW")) {
+          const boat=boardingBoat(camera.position.x,camera.position.z,movement.current.x,movement.current.z);
+          if(boat&&useGameStore.getState().mode==="street"){
+            useGameStore.setState({mode:"boat",boatId:boat.id,selectedId:null,streetEntry:null,streetEntryYaw:null});return;
+          }
+        }
         if (!jump.airborne && !jump.locked && tryBoardRental(camera.position.x,camera.position.z,movement.current.x,movement.current.z)) return;
         if (!jump.airborne && !jump.locked && tryBoardGyro(camera.position.x,camera.position.z,movement.current.x,movement.current.z)) return;
 
@@ -486,4 +493,5 @@ export default function StreetControls() {
     </>
   );
 }
+
 

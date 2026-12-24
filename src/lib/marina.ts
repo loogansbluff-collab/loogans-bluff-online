@@ -10,6 +10,23 @@ export const marinaCars=[
   {x:298,z:165,color:"#4c5f4c",yaw:Math.PI},{x:319,z:165,color:"#c7a758",yaw:Math.PI},
   {x:347,z:165,color:"#39414a",yaw:Math.PI},
 ] as const;
+// The two motorboats face out from their slips so the first throttle input
+// heads into clear water rather than toward a pier or the other boats.
+export const marinaBerths=[
+  {id:"SAIL-01",x:327.5,z:211,side:-1,sail:true,color:"#254c67",yaw:0},
+  {id:"BOAT-01",x:340.5,z:211,side:1,sail:false,color:"#c34f39",yaw:-Math.PI/2,name:"Red Runabout",maxSpeed:18,maxRpm:5600},
+  {id:"BOAT-02",x:327.5,z:226,side:-1,sail:false,color:"#2e7788",yaw:Math.PI/2,name:"Teal Sport Cruiser",maxSpeed:23,maxRpm:6200},
+  {id:"SAIL-02",x:340.5,z:226,side:1,sail:true,color:"#744b38",yaw:0},
+] as const;
+export const motorboats=marinaBerths.filter((b): b is Extract<typeof marinaBerths[number],{sail:false}>=>!b.sail);
+export type Motorboat=typeof motorboats[number];
+export function onMarinaDriveRamp(x:number,z:number){
+  return Math.abs(x-marinaLaunch.x)<=marinaLaunch.halfWidth-.45&&z>=marinaLaunch.north-1&&z<=197.55;
+}
+export function marinaRampSurfaceY(x:number,z:number){
+  if(Math.abs(x-marinaLaunch.x)>marinaLaunch.halfWidth||z<174||z>198)return null;
+  return .065+(.018-.065)*(z-174)/24;
+}
 export const marinaTrailHalfWidth=1.85;
 const knots=[[315,-76],[315,-62],[303,-22],[307,27],[320,83],[324,115],[324,130]];
 const curve=new CatmullRomCurve3(knots.map(([x,z])=>new Vector3(x,0,z)),false,"centripetal");
@@ -40,7 +57,7 @@ export function onMarinaSurface(x:number,z:number){
     ||inRect(x,z,p.x-3.5,p.x+3.5,a.maxZ-.4,p.rampStart)
     ||inRect(x,z,p.x-p.halfWidth+.40,p.x+p.halfWidth-.40,p.rampStart-.35,p.end-.40)
     ||inRect(x,z,318+.4,350-.4,234+.4,p.end-.40)
-    ||inRect(x,z,l.x-l.halfWidth+.4,l.x+l.halfWidth-.4,a.maxZ-.4,197.5);
+    ||onMarinaDriveRamp(x,z);
 }
 export function marinaHeight(x:number,z:number){
   const p=marinaPier;
@@ -60,3 +77,4 @@ export function marinaSceneryClear(x:number,z:number,pad=0){
     ||inRect(x,z,l.x-l.halfWidth,l.x+l.halfWidth,l.north,198,pad+2)
     ||inRect(x,z,p.x-4,p.x+4,a.maxZ,198,pad+2);
 }
+

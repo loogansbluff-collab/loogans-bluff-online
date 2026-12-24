@@ -5,6 +5,8 @@ import { useFrame } from "@react-three/fiber";
 import { BufferGeometry,CanvasTexture,Color,DoubleSide,ExtrudeGeometry,Float32BufferAttribute,Group,InstancedMesh,Object3D,DataTexture,LinearFilter,LinearMipmapLinearFilter,RepeatWrapping,Shape,SRGBColorSpace } from "three";
 import { Text } from "@react-three/drei";
 import TreeScenery,{type TreePlacement, type TreeKind} from "./TreeScenery";
+import { clipRaisedTriangles } from "@/lib/coastalMesh";
+import { OCEAN_LEVEL,oceanRects,cargoShips,cargoDrift,distantSailboat,cruisingSailboats,cruisingPose } from "@/lib/ocean";
 import { ADVENTURE_END_Z,LAKE_NORTH_Z,SKY_START_Z,SKY_END_Z,nearSkywalk,nearestSouthRoute,routeAtZ,shoreZ,skywalkBenches,southLandHeight,southRoute,type RoutePoint } from "@/lib/southAdventure";
 
 function geometry(pos:number[],indices:number[],colors?:number[]){
@@ -170,7 +172,7 @@ function WashoutRoadblock(){
 // A solid, ordinary Three.js water surface, not dependent on a custom GLSL
 // program. The seamless texture echoes the west river's two-sine ripple
 // pattern and drifts continuously toward the north bank.
-const LAKE_LEVEL=.012;
+const LAKE_LEVEL=OCEAN_LEVEL;
 const LAKE_SOUTH=2800;
 const LAKE_WIDTH=5600;
 const WATER_TILE=140;
@@ -209,7 +211,7 @@ function oceanGeometry(){
   // Extend the approved southern lake continuously around the outer edges
   // of the map. Keep all existing inland land and water surfaces untouched.
   // Rectangles share boundaries and world-space UVs; no diagonal ocean edge.
-  const edge=6200,positions:number[]=[],uv:number[]=[],indices:number[]=[];
+  const positions:number[]=[],uv:number[]=[],indices:number[]=[];
   const rect=(x0:number,x1:number,z0:number,z1:number)=>{
     const n=positions.length/3;
     for(const [x,z] of [[x0,z0],[x1,z0],[x0,z1],[x1,z1]]){
@@ -218,11 +220,7 @@ function oceanGeometry(){
     }
     indices.push(n,n+2,n+1,n+1,n+2,n+3);
   };
-  rect(-edge,edge,LAKE_NORTH_Z,edge); // Entire south ocean and mountain coast.
-  rect(432,edge,-edge,LAKE_NORTH_Z); // Beyond the resort's east tree line.
-  rect(198,432,-edge,-386); // North of the golf course.
-  rect(-648,198,-edge,-680); // North of the original river forest.
-  rect(-edge,-648,-edge,LAKE_NORTH_Z); // Western coastline.
+  oceanRects.forEach(([x0,x1,z0,z1])=>rect(x0,x1,z0,z1));
   const g=new BufferGeometry();
   g.setAttribute("position",new Float32BufferAttribute(positions,3));
   g.setAttribute("uv",new Float32BufferAttribute(uv,2));
@@ -273,11 +271,11 @@ function mountainTerrain(){
       const d=j*xx.length+i,c=d-1,b=d-xx.length,a=b-1;
       // Do not draw flat submerged triangles: this prevents the exposed
       // brown lakebed from competing with the water at distant viewpoints.
-      if(Math.max(pos[a*3+1],pos[c*3+1],pos[b*3+1])>LAKE_LEVEL)ids.push(a,c,b);
-      if(Math.max(pos[b*3+1],pos[c*3+1],pos[d*3+1])>LAKE_LEVEL)ids.push(b,c,d);
+      if(Math.max(pos[a*3+1],pos[c*3+1],pos[b*3+1])>LAKE_LEVEL+.04)ids.push(a,c,b);
+      if(Math.max(pos[b*3+1],pos[c*3+1],pos[d*3+1])>LAKE_LEVEL+.04)ids.push(b,c,d);
     }
   }
-  return geometry(pos,ids,colors);
+  return geometry(pos,clipRaisedTriangles(pos,colors,ids,LAKE_LEVEL+.04),colors);
 }
 function mountainTrees(){
   let seed=82917;const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
@@ -314,9 +312,9 @@ function DistantShips(){
   },[]);
   const sail=useMemo(()=>{const g=new BufferGeometry();g.setAttribute("position",new Float32BufferAttribute([0,0,0,3.2,0,0,0,6.2,0],3));g.computeVertexNormals();return g;},[]);
   useEffect(()=>()=>{hull.dispose();sail.dispose();},[hull,sail]);
-  useFrame(({clock})=>{if(ref.current)ref.current.position.z=Math.sin(clock.elapsedTime*.035)*5;});
+  useFrame(({clock})=>{if(ref.current)ref.current.position.z=cargoDrift(clock.elapsedTime);});
   return <group ref={ref}>
-    {[{x:337,z:382,yaw:.6,scale:1},{x:610,z:590,yaw:-.4,scale:1.28}].map(({x,z,yaw,scale},i)=><group key={i} position={[x,.35,z]} rotation={[0,yaw,0]} scale={scale}>
+    {cargoShips.map(({x,z,yaw,scale},i)=><group key={i} position={[x,.35,z]} rotation={[0,yaw,0]} scale={scale}>
       <mesh geometry={hull}><meshStandardMaterial color={i?"#263942":"#854d42"}/></mesh>
       <mesh position={[0,1.78,0]}><boxGeometry args={[32,.42,5.8]}/><meshStandardMaterial color="#626b69"/></mesh>
       <mesh position={[-15,3.4,0]}><boxGeometry args={[6,3.8,5.2]}/><meshStandardMaterial color="#d5dad3"/></mesh>
@@ -324,7 +322,7 @@ function DistantShips(){
       <mesh position={[-18,6.7,0]}><cylinderGeometry args={[.38,.5,2.6,8]}/><meshStandardMaterial color="#6c5750"/></mesh>
       {[-6,3,12].map(x=><mesh key={x} position={[x,2.3,0]}><boxGeometry args={[7,.8,4.1]}/><meshStandardMaterial color="#8c9390"/></mesh>)}
     </group>)}
-    <group position={[250,.15,560]} rotation={[0,.8,0]}>
+    <group position={[distantSailboat.x,.15,distantSailboat.z]} rotation={[0,distantSailboat.yaw,0]}>
       <mesh position={[0,.4,0]}><boxGeometry args={[7,.7,2.2]}/><meshStandardMaterial color="#f2e7d0"/></mesh>
       <mesh position={[0,4.2,0]}><cylinderGeometry args={[.055,.08,7.5,6]}/><meshStandardMaterial color="#5a6568"/></mesh>
       <mesh position={[.07,1.2,0]} geometry={sail}><meshStandardMaterial color="#f3f2e9" side={DoubleSide}/></mesh>
@@ -333,12 +331,7 @@ function DistantShips(){
 }
 // Small cruising sailboats, spaced safely away from the Skywalk and the
 // mountain shoreline. Two are visible on each side of the crossing.
-const sailboats=[
-  {x:6,z:253,yaw:.34,scale:1.15,hull:"#37586f",sail:"#faf2cf"},
-  {x:83,z:342,yaw:-.65,scale:1.28,hull:"#743b33",sail:"#f1f6fa"},
-  {x:-148,z:263,yaw:2.65,scale:1.20,hull:"#29444f",sail:"#f4f4e9"},
-  {x:-174,z:360,yaw:2.28,scale:1.34,hull:"#694139",sail:"#e6eef6"},
-];
+const sailboats=cruisingSailboats;
 function LakeSailboats(){
   const refs=useRef<(Group|null)[]>([]);
   const models=useMemo(()=>{
@@ -360,9 +353,9 @@ function LakeSailboats(){
     const t=clock.elapsedTime;
     sailboats.forEach((boat,i)=>{
       const group=refs.current[i];if(!group)return;
-      const phase=t*.12+i*1.8;
-      group.position.set(boat.x+Math.sin(phase)*4,LAKE_LEVEL+Math.sin(t*.65+i)*.085,boat.z+Math.cos(phase)*3);
-      group.rotation.set(Math.sin(t*.61+i)*.025,boat.yaw+Math.sin(phase)*.12,Math.cos(t*.56+i)*.025);
+      const pose=cruisingPose(boat,i,t);
+      group.position.set(pose.x,LAKE_LEVEL+Math.sin(t*.65+i)*.085,pose.z);
+      group.rotation.set(Math.sin(t*.61+i)*.025,pose.yaw,Math.cos(t*.56+i)*.025);
     });
   });
   return <group>
@@ -410,3 +403,4 @@ export default function SouthAdventure(){
     <WashoutRoadblock/>
   </group>;
 }
+

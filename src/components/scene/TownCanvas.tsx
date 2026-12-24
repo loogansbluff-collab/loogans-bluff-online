@@ -34,6 +34,7 @@ import FirstPersonHands from "@/components/scene/FirstPersonHands";
 import GyroFlightControls from "./GyroFlightControls";
 import RentalCarLot from "./RentalCarLot";
 import RentalDrivingControls from "./RentalDrivingControls";
+import BoatDrivingControls from "./BoatDrivingControls";
 
 function AerialMode() {
   const { camera } = useThree();
@@ -44,7 +45,7 @@ function AerialMode() {
 
     if (camera instanceof PerspectiveCamera) {
       camera.fov = AERIAL_FOV;
-      camera.near = 0.1;
+      camera.near = 1;
       camera.far = AERIAL_FAR;
       camera.updateProjectionMatrix();
     }
@@ -98,6 +99,8 @@ function ModeControls() {
         <GyroFlightControls />
       ) : mode === "drive" ? (
         <RentalDrivingControls />
+      ) : mode === "boat" ? (
+        <BoatDrivingControls />
       ) : (
         <>
           <StreetControls />
@@ -115,7 +118,7 @@ function TownScene() {
 const TownCanvas = memo(function TownCanvas() {
   return (
     <Canvas
-      camera={{ position: AERIAL_START, fov: AERIAL_FOV, near: 0.1, far: AERIAL_FAR }}
+      camera={{ position: AERIAL_START, fov: AERIAL_FOV, near: 1, far: AERIAL_FAR }}
       style={{ width: "100%", height: "100%" }}
     >
       <TownScene />
@@ -124,3 +127,4 @@ const TownCanvas = memo(function TownCanvas() {
 });
 
 export default TownCanvas;
+
