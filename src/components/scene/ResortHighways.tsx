@@ -4,7 +4,7 @@ import { memo,useMemo,useEffect } from "react";
 import { BufferGeometry,Float32BufferAttribute,DoubleSide } from "three";
 import { Text } from "@react-three/drei";
 import { EAST_BRIDGE_EAST_X,EAST_BRIDGE_DECK_BASE_Y } from "@/lib/eastLake";
-import { casinoParking,resortRoads,type ResortRoadPoint } from "@/lib/resortHighway";
+import { casinoParking,resortRoads,casinoCrosswalk,casinoFrontWalkway,casinoWalkwayBollards,type ResortRoadPoint } from "@/lib/resortHighway";
 import { junctionX } from "@/lib/resort";
 
 const asphalt="#53575a";
@@ -45,7 +45,7 @@ function roadGeometry(kind:"road"|"edge"|"center"){
    // Clear junction mouths and the parking lot entry of road paint.
    if(roadIndex===0){
     if((Math.abs(x-junctionX)<4.1&&z<-62)||(Math.abs(x-218)<4.1&&z<-62)||x>289&&z>139)continue;
-   }else if((roadIndex===1&&z>-74)||(roadIndex===2&&z<-60)||(roadIndex===3&&(z<-60||z>-11)))continue;
+   }else if((roadIndex===1&&z>-74)||(roadIndex===2&&(z<-60||z>-11)))continue;
    if(kind==="edge"){strip(a,b,-1,.065,false);strip(a,b,1,.065,false);}
    else if(roadIndex===0&&x>258&&z>-64&&z<137){strip(a,b,-.085,.07,false);strip(a,b,.085,.07,false);}
    else if(d%9<4.6)strip(a,b,0,.085,false);
@@ -68,11 +68,20 @@ function Sign({at,yaw,heading,sub,width=5.8}:{at:Vec;yaw:number;heading:string;s
 export default memo(function ResortHighways(){
  const geometries=useMemo(()=>({road:roadGeometry("road"),edge:roadGeometry("edge"),center:roadGeometry("center")}),[]);
  useEffect(()=>()=>Object.values(geometries).forEach(g=>g.dispose()),[geometries]);
- const a=casinoParking;
+ const a=casinoParking,c=casinoCrosswalk;
  return <group>
   <mesh geometry={geometries.road} raycast={()=>null}><meshStandardMaterial color={asphalt} side={DoubleSide} roughness={.96}/></mesh>
   <mesh geometry={geometries.edge} raycast={()=>null}><meshBasicMaterial color="#fff3dc" side={DoubleSide} toneMapped={false}/></mesh>
   <mesh geometry={geometries.center} raycast={()=>null}><meshBasicMaterial color="#ffc548" side={DoubleSide} toneMapped={false}/></mesh>
+  {/* Zebra crossing links the golf-side junction to a concrete-only casino footpath. */}
+  {Array.from({length:8},(_,i)=><Box key={i} at={[c.x,.077,c.z-2.8+i*.8]} size={[c.halfWidth*2-.24,.012,.42]} color="#f5f3e6"/>)}
+  {casinoFrontWalkway.map((p,i)=><Box key={i} at={[(p.minX+p.maxX)/2,.035,(p.minZ+p.maxZ)/2]} size={[p.maxX-p.minX,.07,p.maxZ-p.minZ]} color="#adafa6"/>)}
+  {casinoWalkwayBollards.map((p,i)=><group key={i} position={[p.x,0,p.z]}>
+   <mesh position={[0,.41,0]} raycast={()=>null}><cylinderGeometry args={[.12,.14,.82,10]}/><meshStandardMaterial color="#535a5c" roughness={.8}/></mesh>
+   <mesh position={[0,.63,0]} raycast={()=>null}><cylinderGeometry args={[.125,.125,.15,10]}/><meshStandardMaterial color="#e5b948" roughness={.8}/></mesh>
+   <mesh position={[0,.84,0]} raycast={()=>null}><sphereGeometry args={[.12,10,6]}/><meshStandardMaterial color="#535a5c"/></mesh>
+  </group>)}
+  <Sign at={[171.5,0,-61.6]} yaw={-Math.PI/2} heading="CASINO WALKWAY" sub="Pedestrians only" width={3.5}/>
   <Box at={[(a.minX+a.maxX)/2,.031,(a.minZ+a.maxZ)/2]} size={[a.maxX-a.minX,.062,a.maxZ-a.minZ]} color={asphalt}/>
   {[0,24].map(z=><group key={z}>
     {Array.from({length:9},(_,i)=><Box key={i} at={[173+i*6,.078,z]} size={[.09,.015,6.9]} color="#e8e6db"/>)}
