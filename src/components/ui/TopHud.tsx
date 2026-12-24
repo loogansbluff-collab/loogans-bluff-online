@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { townData } from "@/data/town";
+import { gyros, gyroExitPoint } from "@/lib/gyroBoarding";
 import { captureEntryMouse } from "@/lib/gameMouseLock";
 import { useGameStore } from "@/state/gameStore";
 
@@ -55,11 +57,13 @@ export default function TopHud() {
           onClick={(event) => {
             event.currentTarget.blur();
             captureEntryMouse(event.nativeEvent);
-            setMode("street");
+            const craft=gyros[1]??gyros[0];
+            const entry=gyroExitPoint(craft);
+            useGameStore.setState({mode:"street",streetEntry:[entry.x,townData.streetSpawn[1],entry.z],streetEntryYaw:entry.yaw+Math.PI,selectedId:null});
           }}
           className="pointer-events-auto rounded bg-slate-900/90 px-3 py-2 text-xs font-semibold text-white shadow-lg sm:px-4 sm:text-sm"
         >
-          WALK AROUND
+          TEST GYROCOPTER
         </button>
       ) : (
         <div className="space-y-2">
