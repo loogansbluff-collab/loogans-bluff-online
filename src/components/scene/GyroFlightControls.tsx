@@ -14,7 +14,7 @@ import { townData } from "@/data/town";
 
 const bounds={west:-635,east:638,north:-700,south:850,ceiling:340};
 const takeoffAltitude=22,parkedY=1.78,landingRate=60;
-const flightFuelSeconds=4*60;
+const flightFuelSeconds=2*60+50;
 const clamp=MathUtils.clamp;
 const flightKeys=new Set(["KeyW","KeyS","KeyA","KeyD"]);
 type Stage="parked"|"takeoff"|"airborne"|"landing";
@@ -166,7 +166,7 @@ export default function GyroFlightControls(){
         finishLanding();return;
       }
     }
-    // Four minutes of engine-on flight time; use uncapped elapsed time so FPS does not affect fuel.
+    // Two minutes fifty seconds of engine-on flight time; use uncapped elapsed time so FPS does not affect fuel.
     // For the exploration beta an empty gauge is a warning only, not a crash or token charge.
     if(stage.current!=="parked"){
       const left=fuelSeconds.current-Math.max(0,delta);
