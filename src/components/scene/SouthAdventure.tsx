@@ -2,9 +2,10 @@
 
 import { useEffect,useMemo,useRef,useLayoutEffect } from "react";
 import { useFrame } from "@react-three/fiber";
-import { BufferGeometry,CanvasTexture,Color,DoubleSide,ExtrudeGeometry,Float32BufferAttribute,Group,InstancedMesh,Object3D,ShaderMaterial,Shape,SRGBColorSpace } from "three";
+import { BufferGeometry,CanvasTexture,Color,DoubleSide,ExtrudeGeometry,Float32BufferAttribute,Group,InstancedMesh,Object3D,ShaderMaterial,Shape,SRGBColorSpace,Vector2 } from "three";
 import { Text } from "@react-three/drei";
 import TreeScenery,{type TreePlacement, type TreeKind} from "./TreeScenery";
+import { getWestRiverCurve,WEST_RIVER_SAMPLE_COUNT } from "@/lib/westWorld";
 import { ADVENTURE_END_Z,LAKE_NORTH_Z,SKY_START_Z,SKY_END_Z,nearSkywalk,nearestSouthRoute,routeAtZ,shoreZ,skywalkBenches,southLandHeight,southRoute,type RoutePoint } from "@/lib/southAdventure";
 
 function geometry(pos:number[],indices:number[],colors?:number[]){
@@ -174,42 +175,86 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
 }`;
 const WATER_FRAGMENT=`
-uniform float uTime; varying vec3 world;
+uniform float uTime;
+uniform vec2 uRiverMouth;
+uniform float uRiverEndDistance;
+varying vec3 world;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
 void main(){
   vec2 p=world.xz;float t=uTime;
-  float a=dot(p,vec2(.19,.54))-t*1.6;
-  float b=dot(p,vec2(-.33,.41))-t*1.1;
-  float c=dot(p,vec2(.87,-.14))-t*2.1;
+  vec2 fromMouth=p-uRiverMouth;
+  float south=max(0.,fromMouth.y);
+  // Positive-Z phase + time moves toward negative Z (north). The broad
+  // currents curve gently inward and merge with the unchanged river.
+  float inward=(sqrt(fromMouth.x*fromMouth.x+64.)-8.)*.23*smoothstep(0.,55.,south);
+  float currentDistance=uRiverEndDistance+fromMouth.y+inward;
+  float flow=currentDistance*.23+t*1.25;
+  float rippleA=sin(flow+p.x*.55);
+  float rippleB=sin(flow*1.7-p.x*.34+t*.32);
+  float riverRipple=smoothstep(1.15,1.82,rippleA+rippleB);
+
+  float a=dot(p,vec2(.19,.54))+t*1.6;
+  float b=dot(p,vec2(-.33,.41))+t*1.1;
+  float c=dot(p,vec2(.87,.14))+t*2.1;
   float crest=sin(a)+.62*sin(b)+.30*sin(c);
-  vec2 slope=vec2(.19,.54)*cos(a)*.18+vec2(-.33,.41)*cos(b)*.12+vec2(.87,-.14)*cos(c)*.055;
+  vec2 slope=vec2(.19,.54)*cos(a)*.18+vec2(-.33,.41)*cos(b)*.12+vec2(.87,.14)*cos(c)*.055;
   vec3 N=normalize(vec3(-slope.x,1.,-slope.y)),V=normalize(cameraPosition-world);
   float fresnel=pow(1.-max(0.,dot(N,V)),3.);
-  float ripple=noise(p*.19+vec2(t*.045,-t*.07));
+  float ripple=noise(p*.19+vec2(t*.045,t*.07));
   vec3 deep=mix(vec3(.045,.17,.21),vec3(.105,.30,.34),ripple*.7+.15);
   vec3 sky=mix(vec3(.34,.47,.54),vec3(.20,.28,.35),smoothstep(-60.,450.,p.y));
   vec3 color=mix(deep,sky,fresnel*.70);
   vec3 light=normalize(vec3(-.74,.31,-.28));
   float shine=pow(max(0.,dot(reflect(-light,N),V)),42.);
   color+=vec3(.39,.34,.25)*shine*.45;
-  // Wind-driven broken white crests, rather than solid stripes. A distant
-  // attenuation keeps the animated waves readable without horizon aliasing.
-  float patch=noise(p*vec2(.43,.28)+vec2(t*.15,-t*.09));
-  float foam=smoothstep(1.23,1.65,crest+patch*.25)*smoothstep(.28,.73,patch);
   float distToEye=length(cameraPosition.xz-p);
   float detail=1.-smoothstep(240.,1250.,distToEye);
-  color=mix(color,vec3(.80,.88,.89),foam*(.35+.57*detail));
-  float haze=smoothstep(250.,1250.,distance);
+  float patch=noise(p*vec2(.43,.28)+vec2(t*.15,t*.09));
+  float foam=smoothstep(1.23,1.65,crest+patch*.25)*smoothstep(.28,.73,patch);
+  // Repeat the river's moving flecks across the ocean, with softer whitecaps.
+  color=mix(color,vec3(.34,.58,.62),riverRipple*.24*(.24+.76*detail));
+  color=mix(color,vec3(.80,.88,.89),foam*(.28+.54*detail));
+  float haze=smoothstep(250.,1850.,distToEye);
   color=mix(color,vec3(.40,.51,.58),haze*.65);
+
+  // The existing river uses this exact palette and phase in display space.
+  // Fade to it near the inlet, not over the river or its banks.
+  float broad=.5+.5*sin(p.y*.045+t*.12);
+  vec3 riverColor=mix(vec3(.075,.22,.29),vec3(.11,.34,.41),.42+broad*.12);
+  riverColor=mix(riverColor,vec3(.34,.58,.62),riverRipple*.26);
+  vec2 viewDir=normalize(cameraPosition.xz-p+vec2(.00001));
+  float alignment=max(0.,dot(viewDir,vec2(.92388,.38268)));
+  float facets=sin(p.y*9.+p.x*3.+t*2.);
+  float sparkle=smoothstep(.4,1.6,facets+rippleA*.7+rippleB*.45);
+  riverColor=mix(riverColor,vec3(.88,.37,.16),.32*pow(alignment,5.));
+  riverColor=mix(riverColor,vec3(1.,.81,.39),pow(alignment,43.)*(.18+.82*sparkle));
+  float mouthWeight=(1.-smoothstep(10.,90.,abs(fromMouth.x)))*(1.-smoothstep(5.,140.,south));
+
   gl_FragColor=vec4(color,1.);
   #include <colorspace_fragment>
+  gl_FragColor.rgb=mix(gl_FragColor.rgb,riverColor,mouthWeight);
 }`;
 function Lake(){
-  const ref=useRef<ShaderMaterial>(null),uniforms=useMemo(()=>({uTime:{value:0}}),[]);
+  const ref=useRef<ShaderMaterial>(null);
+  const uniforms=useMemo(()=>{
+    // Calculate the same sampled distance as WestWorld's river, without
+    // modifying its material, channel geometry, banks or collision.
+    const river=getWestRiverCurve();
+    let previous=river.getPoint(0),distanceAlong=0;
+    for(let i=1;i<=WEST_RIVER_SAMPLE_COUNT;i++){
+      const point=river.getPoint(i/WEST_RIVER_SAMPLE_COUNT);
+      distanceAlong+=previous.distanceTo(point);
+      previous=point;
+    }
+    return {uTime:{value:0},uRiverMouth:{value:new Vector2(previous.x,previous.z)},uRiverEndDistance:{value:distanceAlong}};
+  },[]);
   useFrame(({clock})=>{if(ref.current)ref.current.uniforms.uTime.value=clock.elapsedTime;});
-  return <mesh position={[0,-.11,(LAKE_NORTH_Z+1540)/2]} rotation={[-Math.PI/2,0,0]} raycast={()=>null}>
-    <planeGeometry args={[3000,1540-LAKE_NORTH_Z]}/>
+  // Starts exactly at the southern edge of the town. Keep it below the
+  // existing river (y=.02) and above the exposed lakebed (y=-.16).
+  const lakeSouth=2800;
+  return <mesh position={[0,.008,(LAKE_NORTH_Z+lakeSouth)/2]} rotation={[-Math.PI/2,0,0]} raycast={()=>null}>
+    <planeGeometry args={[5600,lakeSouth-LAKE_NORTH_Z]}/>
     <shaderMaterial ref={ref} uniforms={uniforms} vertexShader={WATER_VERTEX} fragmentShader={WATER_FRAGMENT}/>
   </mesh>;
 }
