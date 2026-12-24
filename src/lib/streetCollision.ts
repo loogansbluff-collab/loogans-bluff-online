@@ -11,10 +11,12 @@ import { inResortPlanting } from "./resort";
 import { isInEastBridgeRailZone, isInEastLake } from "./eastLake";
 import { SOUTH_WALK_MAX_Z, westAirportAircraftBlocked, westHighwayEndBlocked, isInWestBridgeRailZone, isInWestRiverChannel, isOutsideWestRuralTravelCorridor } from "./westWorld";
 import { rentalSolidsBlocked } from "./carRentals";
+import { onMarinaSurface,marinaObstacle } from "./marina";
 
 const PLAYER_RADIUS=.4;
 export function isStreetBlocked(x: number, z: number, ignoreRentalId?: string) {
   if (rentalSolidsBlocked(x,z,PLAYER_RADIUS,ignoreRentalId)) return true;
+  if (onMarinaSurface(x,z)) return marinaObstacle(x,z);
   if (onSouthAdventure(x,z)) return skywalkBenchBlocked(x,z);
   // Extending the global walk bounds must never unlock the lake or mountains.
   if (z > SOUTH_WALK_MAX_Z) return true;

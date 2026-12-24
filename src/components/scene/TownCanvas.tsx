@@ -16,6 +16,7 @@ import SouthWeather from "./SouthWeather";
 import WestWorld from "@/components/scene/WestWorld";
 import EastLake from "@/components/scene/EastLake";
 import GolfCourse from "./GolfCourse";
+import BluffMarina from "./BluffMarina";
 import ResortEntrance from "./ResortEntrance";
 import EastLakeBridge from "@/components/scene/EastLakeBridge";
 import Building from "@/components/scene/Building";
@@ -66,6 +67,7 @@ const StaticTown = memo(function StaticTown() {
       <EastLakeBridge />
       <ResortEntrance />
       <GolfCourse />
+      <BluffMarina />
       <Casino />
       <Roads />
       <MainStreetProps />

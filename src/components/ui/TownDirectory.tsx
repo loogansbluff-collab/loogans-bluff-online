@@ -52,6 +52,11 @@ type DirectoryEntry = {
 
 const DESTINATIONS: DirectoryEntry[] = [
   {
+    kind: "directions", id: "marina", name: "Bluff Marina & Boat Launch",
+    displayId: "Directions only", search: "marina resort boat launch docks sailboats speedboats waterfront parking golf fishing",
+    directions: "Cross the east bridge, follow the golf club signs, then follow the Bluff Marina walkway at the south edge of the golf course to the waterfront. The dock is open to pedestrians; boating is coming later.",
+  },
+  {
     kind: "directions",
     id: "airport",
     name: "Airport & Gyrocopter Rentals",

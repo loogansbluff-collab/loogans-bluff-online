@@ -205,16 +205,36 @@ function waterTexture(){
   texture.needsUpdate=true;
   return texture;
 }
+function oceanGeometry(){
+  // Extend the approved southern lake continuously around the outer edges
+  // of the map. Keep all existing inland land and water surfaces untouched.
+  // Rectangles share boundaries and world-space UVs; no diagonal ocean edge.
+  const edge=6200,positions:number[]=[],uv:number[]=[],indices:number[]=[];
+  const rect=(x0:number,x1:number,z0:number,z1:number)=>{
+    const n=positions.length/3;
+    for(const [x,z] of [[x0,z0],[x1,z0],[x0,z1],[x1,z1]]){
+      positions.push(x,LAKE_LEVEL,z);
+      uv.push((x+LAKE_WIDTH/2)/LAKE_WIDTH,(LAKE_SOUTH-z)/(LAKE_SOUTH-LAKE_NORTH_Z));
+    }
+    indices.push(n,n+2,n+1,n+1,n+2,n+3);
+  };
+  rect(-edge,edge,LAKE_NORTH_Z,edge); // Entire south ocean and mountain coast.
+  rect(432,edge,-edge,LAKE_NORTH_Z); // Beyond the resort's east tree line.
+  rect(198,432,-edge,-386); // North of the golf course.
+  rect(-648,198,-edge,-680); // North of the original river forest.
+  rect(-edge,-648,-edge,LAKE_NORTH_Z); // Western coastline.
+  const g=new BufferGeometry();
+  g.setAttribute("position",new Float32BufferAttribute(positions,3));
+  g.setAttribute("uv",new Float32BufferAttribute(uv,2));
+  g.setIndex(indices);g.computeVertexNormals();return g;
+}
 function Lake(){
-  const texture=useMemo(waterTexture,[]);
-  useEffect(()=>()=>texture.dispose(),[texture]);
+  const texture=useMemo(waterTexture,[]),ocean=useMemo(oceanGeometry,[]);
+  useEffect(()=>()=>{texture.dispose();ocean.dispose();},[texture,ocean]);
   useFrame(({clock})=>{
-    // Local plane V increases toward north (-Z). Decreasing its offset
-    // moves the visible flecks north, into the existing river mouth.
     texture.offset.y=-(clock.elapsedTime*2.8/WATER_TILE)%1;
   });
-  return <mesh position={[0,LAKE_LEVEL,(LAKE_NORTH_Z+LAKE_SOUTH)/2]} rotation={[-Math.PI/2,0,0]} frustumCulled={false} raycast={()=>null}>
-    <planeGeometry args={[LAKE_WIDTH,LAKE_SOUTH-LAKE_NORTH_Z]}/>
+  return <mesh geometry={ocean} frustumCulled={false} raycast={()=>null}>
     <meshBasicMaterial color="#ffffff" map={texture} toneMapped={false} side={DoubleSide}/>
   </mesh>;
 }
