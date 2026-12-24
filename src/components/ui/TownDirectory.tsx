@@ -7,10 +7,70 @@ import { isSouthTreeLotId } from "@/lib/southDecor";
 
 const AQUATICS_SOURCE_ID = "LB-COMMUNITY-001";
 const AQUATICS_DIRECTORY_ID = "LB-AQUATICS-001";
-const AQUATICS_DIRECTORY_NAME = "Bluff Aquatics Centre";
+
+// Directory labels only; the world data, property IDs and storefront artwork stay unchanged.
+const DIRECTORY_NAMES: Record<string, string> = {
+  "LB-COPSHOP-001": "Police Department",
+  "LB-JAIL-001": "Bail Bonds",
+  "LB-MEDICAL-001": "Medical Clinic",
+  "LB-TOWNHALL-001": "Town Hall",
+  "LB-HOME-001": "Bank",
+  "LB-HOME-002": "General Store",
+  "LB-DUMPHOUSE-001": "Real Estate Office",
+  "LB-BARN-001": "Auto Repair & Towing",
+  "LB-BARN-002": "Feed & Farm Supply",
+  "LB-HOME-003": "Diner",
+  "LB-HOME-004": "Motel",
+  "LB-GAS-001": "Gas Station",
+  "LB-TAVERN-001": "Sports Bar & Grill",
+  "LB-REPAIR-001": "Pawn Shop",
+  "LB-TUNES-001": "Music Hall",
+  "LB-THEATER-001": "Movie Theatre",
+  "LB-DONUTS-001": "Donut Shop",
+  "LB-COMMUNITY-001": "Aquatics Centre",
+};
+
+const DIRECTORY_ALIASES: Record<string, string> = {
+  "LB-THEATER-001": "movie theater cinema movies",
+  "LB-TUNES-001": "music venue songs artists playlists",
+  "LB-DONUTS-001": "donuts doughnuts doughnut shop",
+  "LB-COMMUNITY-001": "aquatic center aquatics center pool swimming community hall",
+  "LB-GAS-001": "fuel petrol gas station",
+  "LB-DUMPHOUSE-001": "realty property office",
+  "LB-REPAIR-001": "pawnshop pawn broker",
+};
+
+type DirectoryEntry = {
+  id: string;
+  name: string;
+  displayId: string;
+  search: string;
+} & (
+  | { kind: "building"; detail?: string }
+  | { kind: "directions"; directions: string }
+);
+
+const DESTINATIONS: DirectoryEntry[] = [
+  {
+    kind: "directions",
+    id: "airport",
+    name: "Airport & Gyrocopter Rentals",
+    displayId: "Directions only",
+    search: "bluff airport gyrocopter helicopter rentals flight flying",
+    directions: "Cross the west bridge and follow the winding highway. Follow the airport signs to the T-junction and take the airport access road. Gyrocopter flights are free in the current demo; rentals are planned for the full game.",
+  },
+  {
+    kind: "directions",
+    id: "casino",
+    name: "Casino",
+    displayId: "Directions only",
+    search: "bluff casino",
+    directions: "Cross the east lake bridge and follow the casino signs from the junction.",
+  },
+];
 
 function getDirectoryBuildingName(id: string, name: string) {
-  return id === AQUATICS_SOURCE_ID ? AQUATICS_DIRECTORY_NAME : name;
+  return DIRECTORY_NAMES[id] ?? name.replace(/^(?:Loogans(?: Bluff)?|Bluff)\s+/i, "");
 }
 
 function getDirectoryBuildingId(id: string) {
@@ -20,6 +80,7 @@ function getDirectoryBuildingId(id: string) {
 export default function TownDirectory() {
   const [expanded, setExpanded] = useState(false);
   const [filter, setFilter] = useState("");
+  const [openDirections, setOpenDirections] = useState<string | null>(null);
   const [touchCapable, setTouchCapable] = useState(false);
   const [keyboardActive, setKeyboardActive] = useState(false);
 
@@ -42,21 +103,20 @@ export default function TownDirectory() {
   }, []);
 
   const normalizedFilter = filter.trim().toLowerCase();
-  const buildings = useMemo(
-    () =>
-      townData.buildings
-        .filter((item) => {
-          const directoryName = getDirectoryBuildingName(item.id, item.name).toLowerCase();
-          const directoryId = getDirectoryBuildingId(item.id).toLowerCase();
-          return (item.id === "LB-THEATER-001" && "movie theater".includes(normalizedFilter)) || !normalizedFilter || directoryName.includes(normalizedFilter) || directoryId.includes(normalizedFilter);
-        })
-        .sort((a, b) =>
-          getDirectoryBuildingName(a.id, a.name).localeCompare(getDirectoryBuildingName(b.id, b.name), undefined, {
-            sensitivity: "base",
-          }),
-        ),
-    [normalizedFilter],
-  );
+  const entries = useMemo(() => {
+    const buildings: DirectoryEntry[] = townData.buildings.map((item) => ({
+      kind: "building",
+      id: item.id,
+      name: getDirectoryBuildingName(item.id, item.name),
+      displayId: getDirectoryBuildingId(item.id),
+      search: [item.name, item.id, DIRECTORY_ALIASES[item.id] ?? ""].join(" "),
+      detail: item.id === "LB-THEATER-001" ? "Shorts and full episodes" : item.id === "LB-TUNES-001" ? "Artist playlists" : undefined,
+    }));
+    return [...buildings, ...DESTINATIONS]
+      .filter((entry) => !normalizedFilter ||
+        [entry.name, entry.displayId, entry.search].some((value) => value.toLowerCase().includes(normalizedFilter)))
+      .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+  }, [normalizedFilter]);
   const lots = useMemo(
     () =>
       townData.lots.filter(
@@ -105,23 +165,42 @@ export default function TownDirectory() {
 
           <div className="max-h-[min(56dvh,calc(100dvh-10rem))] space-y-4 overflow-y-auto overscroll-contain pr-1">
             <section>
-              <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Buildings</div>
+              <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Businesses &amp; Destinations</div>
               <div className="space-y-1">
-                {buildings.map((building) => {
-                  const directoryName = getDirectoryBuildingName(building.id, building.name);
-                  const directoryId = getDirectoryBuildingId(building.id);
-                  return (
+                {entries.map((entry) =>
+                  entry.kind === "directions" ? (
+                    <div key={entry.id}>
+                      <button
+                        type="button"
+                        onClick={() => setOpenDirections((current) => current === entry.id ? null : entry.id)}
+                        aria-expanded={openDirections === entry.id}
+                        className="block w-full rounded px-2 py-2 text-left hover:bg-white/10"
+                      >
+                        <div className="flex items-center justify-between gap-2 text-xs font-medium">
+                          <span>{entry.name}</span>
+                          <span className="text-slate-400" aria-hidden="true">{openDirections === entry.id ? "−" : "+"}</span>
+                        </div>
+                        <div className="text-[10px] text-amber-300">{entry.displayId}</div>
+                      </button>
+                      {openDirections === entry.id && (
+                        <p className="mx-2 mb-2 rounded border border-white/10 bg-white/5 p-2 text-xs leading-relaxed text-slate-200">
+                          {entry.directions}
+                        </p>
+                      )}
+                    </div>
+                  ) : (
                     <button
-                      key={building.id}
+                      key={entry.id}
                       type="button"
-                      onClick={(event) => enterStreetInFront(building.id, "directory", event.nativeEvent)}
+                      onClick={(event) => enterStreetInFront(entry.id, "directory", event.nativeEvent)}
                       className="block w-full rounded px-2 py-2 text-left hover:bg-white/10"
                     >
-                      <div className="text-xs font-medium">{directoryName}</div>
-                      <div className="text-[10px] text-slate-500">{directoryId}{building.id === "LB-THEATER-001" ? " · Shorts and full episodes" : building.id === "LB-TUNES-001" ? " · Artist playlists" : ""}</div>
+                      <div className="text-xs font-medium">{entry.name}</div>
+                      <div className="text-[10px] text-slate-500">{entry.displayId}{entry.detail ? ` · ${entry.detail}` : ""}</div>
                     </button>
-                  );
-                })}
+                  )
+                )}
+                {!entries.length && <p className="px-2 py-2 text-xs text-slate-400">No matching businesses or destinations.</p>}
               </div>
             </section>
 
