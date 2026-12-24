@@ -10,7 +10,6 @@ import { findNearestProperty } from "@/lib/proximity";
 import { isSouthTreeLotId } from "@/lib/southDecor";
 import { useGameStore } from "@/state/gameStore";
 import TopHud from "@/components/ui/TopHud";
-import LstvLandingPanel from "@/components/ui/LstvLandingPanel";
 import ModeFade from "@/components/ui/ModeFade";
 import TitleChrome from "@/components/ui/TitleChrome";
 import ControlsLegend from "@/components/ui/ControlsLegend";
@@ -87,7 +86,6 @@ export default function HomePage() {
       {mode === "interior" ? <InteriorCanvas /> : <TownCanvas />}
       <TitleChrome />
       <TopHud />
-      <LstvLandingPanel />
       {mode === "aerial" ? <TownDirectory /> : null}
       {mode === "aerial" ? <ControlsLegend /> : null}
       <MobileControls />
