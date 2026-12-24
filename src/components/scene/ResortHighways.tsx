@@ -1,0 +1,94 @@
+"use client";
+
+import { memo,useMemo,useEffect } from "react";
+import { BufferGeometry,Float32BufferAttribute,DoubleSide } from "three";
+import { Text } from "@react-three/drei";
+import { EAST_BRIDGE_EAST_X,EAST_BRIDGE_DECK_BASE_Y } from "@/lib/eastLake";
+import { casinoParking,resortRoads,type ResortRoadPoint } from "@/lib/resortHighway";
+import { junctionX } from "@/lib/resort";
+
+const asphalt="#53575a";
+const roadY=(x:number)=>.06+(EAST_BRIDGE_DECK_BASE_Y-.06)*Math.max(0,1-Math.max(0,x-EAST_BRIDGE_EAST_X)/4);
+function meshGeometry(pos:number[],idx:number[]){
+ const g=new BufferGeometry();g.setAttribute("position",new Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g;
+}
+function roadGeometry(kind:"road"|"edge"|"center"){
+ const positions:number[]=[],idx:number[]=[];
+ const strip=(a:ResortRoadPoint,b:ResortRoadPoint,side:number,width:number,road:boolean)=>{
+  const offset=(p:ResortRoadPoint)=>road?0:kind==="edge"?side*(p.half-.12-.26*Math.max(0,1-Math.max(0,p.x-EAST_BRIDGE_EAST_X)/15)):side;
+  const half=(p:ResortRoadPoint)=>road?p.half:width/2;
+  const vertex=(p:ResortRoadPoint,sign:number)=>{
+   const u=offset(p)+half(p)*sign;
+   return [p.x+p.nx*u,roadY(p.x)+(road?0:.012),p.z+p.nz*u];
+  };
+  let polygon=[vertex(a,-1),vertex(a,1),vertex(b,1),vertex(b,-1)];
+  // Terminate asphalt exactly at the parking slab; no overlapping coplanar tops.
+  const clip=(axis:number,limit:number)=>{
+    const next:number[][]=[];
+    polygon.forEach((v,i)=>{
+      const w=polygon[(i+1)%polygon.length],inside=v[axis]<=limit,other=w[axis]<=limit;
+      if(inside)next.push(v);
+      if(inside!==other){const t=(limit-v[axis])/(w[axis]-v[axis]);next.push(v.map((value,j)=>value+(w[j]-value)*t));}
+    });
+    polygon=next;
+  };
+  if(a.z>135&&b.z>135&&Math.max(a.x,b.x)>285)clip(0,291);
+  if(Math.abs(a.x-218)<.1&&Math.abs(b.x-218)<.1&&a.z>-12&&b.z>-12)clip(2,-8);
+  const n=positions.length/3;
+  for(const v of polygon)positions.push(...v);
+  for(let i=1;i+1<polygon.length;i++)idx.push(n,n+i,n+i+1);
+ };
+ resortRoads.forEach((points,roadIndex)=>{
+  for(let i=1;i<points.length;i++){
+   const a=points[i-1],b=points[i],x=(a.x+b.x)/2,z=(a.z+b.z)/2,d=(a.distance+b.distance)/2;
+   if(kind==="road"){strip(a,b,0,0,true);continue;}
+   // Clear junction mouths and the parking lot entry of road paint.
+   if(roadIndex===0){
+    if((Math.abs(x-junctionX)<4.1&&z<-62)||(Math.abs(x-218)<4.1&&z<-62)||x>289&&z>139)continue;
+   }else if((roadIndex===1&&z>-74)||(roadIndex===2&&z<-60)||(roadIndex===3&&(z<-60||z>-11)))continue;
+   if(kind==="edge"){strip(a,b,-1,.065,false);strip(a,b,1,.065,false);}
+   else if(roadIndex===0&&x>258&&z>-64&&z<137){strip(a,b,-.085,.07,false);strip(a,b,.085,.07,false);}
+   else if(d%9<4.6)strip(a,b,0,.085,false);
+  }
+ });
+ return meshGeometry(positions,idx);
+}
+type Vec=[number,number,number];
+function Box({at,size,color}:{at:Vec;size:Vec;color:string}){
+ return <mesh position={at} raycast={()=>null}><boxGeometry args={size}/><meshStandardMaterial color={color} roughness={.94}/></mesh>;
+}
+function Sign({at,yaw,heading,sub,width=5.8}:{at:Vec;yaw:number;heading:string;sub:string;width?:number}){
+ return <group position={at} rotation={[0,yaw,0]}>
+  {[-1,1].map(s=><Box key={s} at={[s*width*.36,1,0]} size={[.12,2,.12]} color="#76817e"/>)}
+  <Box at={[0,1.90,0]} size={[width,1.24,.14]} color="#244538"/>
+  <Text position={[0,2.08,.08]} fontSize={.36} color="#f3f1e2" anchorX="center" anchorY="middle" maxWidth={width-.24}>{heading}</Text>
+  <Text position={[0,1.63,.08]} fontSize={.23} color="#f5d889" anchorX="center" anchorY="middle">{sub}</Text>
+ </group>;
+}
+export default memo(function ResortHighways(){
+ const geometries=useMemo(()=>({road:roadGeometry("road"),edge:roadGeometry("edge"),center:roadGeometry("center")}),[]);
+ useEffect(()=>()=>Object.values(geometries).forEach(g=>g.dispose()),[geometries]);
+ const a=casinoParking;
+ return <group>
+  <mesh geometry={geometries.road} raycast={()=>null}><meshStandardMaterial color={asphalt} side={DoubleSide} roughness={.96}/></mesh>
+  <mesh geometry={geometries.edge} raycast={()=>null}><meshBasicMaterial color="#fff3dc" side={DoubleSide} toneMapped={false}/></mesh>
+  <mesh geometry={geometries.center} raycast={()=>null}><meshBasicMaterial color="#ffc548" side={DoubleSide} toneMapped={false}/></mesh>
+  <Box at={[(a.minX+a.maxX)/2,.031,(a.minZ+a.maxZ)/2]} size={[a.maxX-a.minX,.062,a.maxZ-a.minZ]} color={asphalt}/>
+  {[0,24].map(z=><group key={z}>
+    {Array.from({length:9},(_,i)=><Box key={i} at={[173+i*6,.078,z]} size={[.09,.015,6.9]} color="#e8e6db"/>)}
+    <Box at={[197,.078,z+(z===0?-3.45:3.45)]} size={[48,.015,.10]} color="#e8e6db"/>
+  </group>)}
+  <Box at={[170,.095,11.5]} size={[.24,.19,39]} color="#a8aaa5"/>
+  <Box at={[225,.095,11.5]} size={[.24,.19,39]} color="#a8aaa5"/>
+  <Box at={[197.5,.095,31]} size={[55,.19,.24]} color="#a8aaa5"/>
+  <Box at={[188.5,.095,-8]} size={[37,.19,.24]} color="#a8aaa5"/>
+  <Box at={[213,.095,-8]} size={[4,.19,.24]} color="#a8aaa5"/>
+  <Box at={[223.5,.095,-8]} size={[3,.19,.24]} color="#a8aaa5"/>
+  {/* Separate pedestrian connection from casino forecourt to the rear lot. */}
+  <Box at={[205.5,.035,-35]} size={[19,.07,4]} color="#adafa6"/>
+  <Box at={[209,.036,-21]} size={[4,.072,28]} color="#adafa6"/>
+  <Sign at={[187,0,-60.2]} yaw={-Math.PI/2} heading="BLUFF MARINA  ↑" sub="Boat launch & parking ahead"/>
+  <Sign at={[213,0,-73.6]} yaw={-Math.PI/2} heading="CASINO PARKING  →" sub="Your wallet won't need a parking space." width={6.9}/>
+  <Sign at={[219,0,28.8]} yaw={Math.PI} heading="CASINO PARKING" sub="Good luck finding your car." width={5.5}/>
+ </group>;
+});

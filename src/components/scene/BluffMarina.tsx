@@ -7,6 +7,7 @@ import { BufferGeometry,Color,DoubleSide,ExtrudeGeometry,Float32BufferAttribute,
 import TreeScenery,{type TreePlacement} from "./TreeScenery";
 import { marinaCars,marinaLaunch,marinaLot,marinaPier,marinaSceneryClear,marinaTrail,marinaTrailHalfWidth } from "@/lib/marina";
 import { golfHeight } from "@/lib/golf";
+import { casinoParkedCars,resortRoadSceneryClear } from "@/lib/resortHighway";
 
 type Vec=[number,number,number];
 type Part={at:Vec;size:Vec;color:string;rotation?:Vec};
@@ -70,7 +71,7 @@ function staticParts(){
   const add=(at:Vec,size:Vec,color:string,rotation?:Vec)=>boxes.push({at,size,color,rotation});
   const a=marinaLot,p=marinaPier;
   // Parked vehicles, no rental or boarding handlers. Batch solids and wheels.
-  marinaCars.forEach((car,i)=>{
+  [...marinaCars,...casinoParkedCars].forEach((car,i)=>{
     const suv=i%3===1,w=suv?1.93:1.76,l=suv?4.65:4.18,h=suv?1.70:1.45;
     const s=Math.sin(car.yaw),c=Math.cos(car.yaw),at=(x:number,y:number,z:number):Vec=>[car.x+x*c+z*s,y+.064,car.z-x*s+z*c];
     const part=(x:number,y:number,z:number,w:number,h:number,d:number,color:string)=>add(at(x,y,z),[w,h,d],color,[0,car.yaw,0]);
@@ -96,7 +97,8 @@ function staticParts(){
     for(const x of [295,301,308,315,322,339,345,352])add([x,.082,z],[.095,.015,6.8],"#e2e4de");
     for(const x of [298,305,312,319,342,348.5])add([x,.081,z+(z===136?-3.4:3.4)],[5.7,.015,.10],"#e2e4de");
   }
-  for(const x of [a.minX,a.maxX])add([x,.095,(a.maxZ+a.minZ)/2],[.23,.18,a.maxZ-a.minZ],"#b0b0a5");
+  add([a.maxX,.095,(a.maxZ+a.minZ)/2],[.23,.18,a.maxZ-a.minZ],"#b0b0a5");
+  for(const [z0,z1] of [[a.minZ,144],[156,a.maxZ]])add([a.minX,.095,(z0+z1)/2],[.23,.18,z1-z0],"#b0b0a5");
   // Short side curbs only; pedestrian exit and both launch approaches stay open.
   for(const [x0,x1] of [[291,320],[328,355]])add([(x0+x1)/2,.095,127],[x1-x0,.18,.23],"#b0b0a5");
   for(const [x0,x1] of [[291,301],[313,330],[338,355]])add([(x0+x1)/2,.095,174],[x1-x0,.18,.23],"#b0b0a5");
@@ -133,10 +135,10 @@ function BoatModels(){
     shape.quadraticCurveTo(1.40,-1.3,1.17,1.25);shape.quadraticCurveTo(.82,3.16,0,4.32);
     shape.quadraticCurveTo(-.82,3.16,-1.17,1.25);shape.quadraticCurveTo(-1.40,-1.3,-1.12,-3.6);shape.closePath();
     const hull=new ExtrudeGeometry(shape,{depth:.81,bevelEnabled:true,bevelThickness:.10,bevelSize:.09,bevelSegments:1,curveSegments:9});hull.rotateX(-Math.PI/2);
-    const deck=new ExtrudeGeometry(shape,{depth:.07,bevelEnabled:false,curveSegments:9});deck.rotateX(-Math.PI/2);
+    
     const main=geo([0,1.08,.18,0,7.15,.18,0,1.20,3.27,.38,2.85,1.38],[0,2,3,0,3,1,1,3,2]);
     const jib=geo([0,6.12,-.18,0,1.42,-.18,0,.82,-3.6,.28,2.44,-1.42],[0,1,3,1,2,3,2,0,3]);
-    return {hull,deck,main,jib};
+    return {hull,main,jib};
   },[]);
   useEffect(()=>()=>Object.values(models).forEach(g=>g.dispose()),[models]);
   useFrame(({clock})=>berths.forEach((b,i)=>{
@@ -146,8 +148,7 @@ function BoatModels(){
     {berths.map((b,i)=><group key={i}>
       <group ref={g=>{refs.current[i]=g;}} position={[b.x,.012,b.z]}>
         <group scale={b.sail?[1,1,1]:[.91,.89,.78]}>
-          <mesh geometry={models.hull} position={[0,-.40,0]}><meshStandardMaterial color={b.color} roughness={.38} metalness={.13}/></mesh>
-          <mesh geometry={models.deck} position={[0,.44,0]} scale={[.95,1,.95]}><meshStandardMaterial color="#eee6d4" roughness={.78}/></mesh>
+          <mesh geometry={models.hull} position={[0,-.40,0]}><meshStandardMaterial attach="material-0" color="#eee6d4" roughness={.78}/><meshStandardMaterial attach="material-1" color={b.color} roughness={.38} metalness={.13}/></mesh>
           {b.sail?<group>
             <Block at={[0,.69,1.63]} size={[1.46,.39,1.36]} color="#d4cfbc"/>
             <mesh position={[0,3.91,.18]}><cylinderGeometry args={[.058,.075,6.85,8]}/><meshStandardMaterial color="#86939a" metalness={.35}/></mesh>
@@ -190,7 +191,7 @@ function coastTrees(){
     for(const side of [-1,1]){
       const closest=marinaTrail.reduce((a,b)=>Math.abs(b.z-z)<Math.abs(a.z-z)?b:a);
       const x=closest.x+side*(7+rand()*6),h=5.7+rand()*4.1,r=h*.27;
-      if(z>121||marinaSceneryClear(x,z,r))continue;
+      if(z>121||marinaSceneryClear(x,z,r)||resortRoadSceneryClear(x,z,r))continue;
       trees.push({x,z,kind:rand()<.60?"oak":"birch",height:h,radius:r,variant:rand()*1000});
     }
   }
@@ -203,7 +204,7 @@ export default memo(function BluffMarina(){
   const p=marinaPier,a=marinaLot;
   return <group>
     <mesh geometry={meshes.trail} raycast={()=>null}><meshStandardMaterial vertexColors side={DoubleSide} roughness={.98}/></mesh>
-    <Block at={[(a.minX+a.maxX)/2,.03,(a.minZ+a.maxZ)/2]} size={[a.maxX-a.minX,.06,a.maxZ-a.minZ]} color="#42494c"/>
+    <Block at={[(a.minX+a.maxX)/2,.03,(a.minZ+a.maxZ)/2]} size={[a.maxX-a.minX,.06,a.maxZ-a.minZ]} color="#53575a"/>
     <Block at={[p.x,.03,180]} size={[7,.06,12]} color="#b9b9ad"/>
     <mesh geometry={meshes.ramp} raycast={()=>null}><meshStandardMaterial color="#a8a69c" roughness={1} side={DoubleSide}/></mesh>
     {[-1,1].map(side=><Block key={side} at={[marinaLaunch.x+side*marinaLaunch.halfWidth,.09,185.5]} size={[.18,.14,23]} color="#bdb8a6"/>)}

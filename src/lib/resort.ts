@@ -22,17 +22,7 @@ export const trees = [
   casinoEnd - 4,
 ];
 
-export function inResortPlanting(x: number, z: number) {
-  if (x < junctionX + 3) return false;
-  const [rx, rz] = islandRadius;
-  if (
-    ((x - islandX) / (rx + 0.3)) ** 2 +
-      ((z - EAST_BRIDGE_Z) / (rz + 0.3)) ** 2 <=
-    1
-  )
-    return true;
-  return (
-    Math.abs(x - islandX) < 0.55 &&
-    trees.some((t) => (x - islandX) ** 2 + (z - t) ** 2 < 0.55 ** 2)
-  );
+export function inResortPlanting(x:number,z:number){
+  // Central island was replaced by the four-way highway junction.
+  return Math.abs(x-islandX)<.55 && trees.some(t=>(x-islandX)**2+(z-t)**2<.55**2);
 }

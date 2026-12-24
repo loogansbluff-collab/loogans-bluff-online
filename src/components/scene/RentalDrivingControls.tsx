@@ -7,6 +7,7 @@ import { townData } from "@/data/town";
 import { useGameStore } from "@/state/gameStore";
 import { carGroundHeight, carWorld, exitCandidates, getCarPose, onDriveSurface, onRentalLot, rentalCars, rentalSolidsBlocked, setCarPose, type CarPose, type RentalCar } from "@/lib/carRentals";
 import { isStreetBlocked } from "@/lib/streetCollision";
+import { resortParkingObstacle } from "@/lib/resortHighway";
 import { rentalHighwayHeading, nearWestAirport, westBridgePitch, isOnWestBridgeDeck, westAirportAircraftBlocked } from "@/lib/westWorld";
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
 
@@ -49,7 +50,7 @@ function canDrive(car:RentalCar,pose:CarPose){
   for(const localZ of [-car.length*.42,car.length*.42]){
     for(const localX of [-car.width*.38,car.width*.38]){
       const p=carWorld(pose,localX,localZ);
-      if(rentalSolidsBlocked(p.x,p.z,.12,car.id)|| (nearWestAirport(p.x,p.z,2)&&westAirportAircraftBlocked(p.x,p.z)))return false;
+      if(rentalSolidsBlocked(p.x,p.z,.12,car.id)||resortParkingObstacle(p.x,p.z,.12)|| (nearWestAirport(p.x,p.z,2)&&westAirportAircraftBlocked(p.x,p.z)))return false;
     }
   }
   return true;
@@ -141,7 +142,7 @@ export default function RentalDrivingControls(){
     }
     // Permit a slight steering correction at a standstill after contacting a road edge.
     if(steer&&Math.abs(v)<=.08&&k.has("KeyW")&&fuel.current>0)p.yaw+=steer*1.25*dt;
-    if(!collision&&Math.abs(speed.current)>.5)message.current=nearWestAirport(p.x,p.z,.1)?"AIRPORT • PARK & PRESS E":"DRIVING";
+    if(!collision&&Math.abs(speed.current)>.5)message.current=nearWestAirport(p.x,p.z,.1)?"AIRPORT • PARK & PRESS E":(p.x>291&&p.x<355&&p.z>127&&p.z<174)?"MARINA • PARK & PRESS E":(p.x>170&&p.x<225&&p.z>-8&&p.z<31)?"CASINO • PARK & PRESS E":"DRIVING";
     if(fuel.current<=0)message.current="FUEL EMPTY • STOP & EXIT";
     if(Math.abs(movingBefore)>0||Math.abs(speed.current)>0||steer||mouseTurn)setCarPose(car.id,p);
     const ground=carGroundHeight(p.x,p.z),tilt=isOnWestBridgeDeck(p.x,p.z)?westBridgePitch(p.x,-Math.sin(p.yaw))*.7:0;

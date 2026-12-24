@@ -59,13 +59,14 @@ export function isOnEastBridgeDeck(x: number, z: number) {
   );
 }
 
-export function getEastBridgeDeckHeight(x: number, z: number) {
-  if (!isOnEastBridgeDeck(x, z)) return 0;
-
-  const span = EAST_BRIDGE_EAST_X - EAST_BRIDGE_WEST_X;
-  const t = Math.max(0, Math.min(1, (x - EAST_BRIDGE_WEST_X) / span));
-  const arch = Math.sin(Math.PI * t);
-  return EAST_BRIDGE_DECK_BASE_Y + EAST_BRIDGE_ARCH_HEIGHT * arch * arch;
+export function getEastBridgeDeckHeight(x:number,z:number){
+  if(Math.abs(z-EAST_BRIDGE_Z)>EAST_BRIDGE_WALK_HALF_WIDTH)return 0;
+  // Four-metre smooth land approaches bridge the former raised deck lip.
+  if(x<EAST_BRIDGE_WEST_X)return EAST_BRIDGE_DECK_BASE_Y*Math.max(0,1-(EAST_BRIDGE_WEST_X-x)/4);
+  if(x>EAST_BRIDGE_EAST_X)return EAST_BRIDGE_DECK_BASE_Y*Math.max(0,1-(x-EAST_BRIDGE_EAST_X)/4);
+  const t=(x-EAST_BRIDGE_WEST_X)/(EAST_BRIDGE_EAST_X-EAST_BRIDGE_WEST_X);
+  const arch=Math.sin(Math.PI*t);
+  return EAST_BRIDGE_DECK_BASE_Y+EAST_BRIDGE_ARCH_HEIGHT*arch*arch;
 }
 
 export function isInEastBridgeRailZone(x: number, z: number) {

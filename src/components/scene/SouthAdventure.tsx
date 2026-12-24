@@ -350,12 +350,10 @@ function LakeSailboats(){
     hullShape.quadraticCurveTo(-1.8,-1.08,-3.9,-.72);hullShape.closePath();
     const hull=new ExtrudeGeometry(hullShape,{depth:.78,bevelEnabled:true,bevelThickness:.10,bevelSize:.10,bevelSegments:1,steps:1,curveSegments:8});
     hull.rotateX(-Math.PI/2);
-    const deck=new ExtrudeGeometry(hullShape,{depth:.06,bevelEnabled:false,steps:1,curveSegments:8});
-    deck.rotateX(-Math.PI/2);
     // A curved, full mainsail and smaller triangular jib on the bow.
     const main=geometry([-.4,.95,0,-.4,6.55,0,-3.35,1.15,0,-1.6,2.85,.36],[0,2,3,0,3,1,1,3,2]);
     const jib=geometry([-.1,5.72,0,.05,1.18,0,3.25,.7,0,1.22,2.05,.21],[0,1,3,1,2,3,2,0,3]);
-    return {hull,deck,main,jib};
+    return {hull,main,jib};
   },[]);
   useEffect(()=>()=>Object.values(models).forEach(g=>g.dispose()),[models]);
   useFrame(({clock})=>{
@@ -369,8 +367,7 @@ function LakeSailboats(){
   });
   return <group>
     {sailboats.map((boat,i)=><group key={i} ref={g=>{refs.current[i]=g;}} position={[boat.x,LAKE_LEVEL,boat.z]} rotation={[0,boat.yaw,0]} scale={boat.scale}>
-      <mesh geometry={models.hull} position={[0,-.43,0]}><meshStandardMaterial color={boat.hull} roughness={.47}/></mesh>
-      <mesh geometry={models.deck} position={[0,.37,0]} scale={[.96,1,.94]}><meshStandardMaterial color="#e7e0ce" roughness={.8}/></mesh>
+      <mesh geometry={models.hull} position={[0,-.43,0]}><meshStandardMaterial attach="material-0" color="#e7e0ce" roughness={.8}/><meshStandardMaterial attach="material-1" color={boat.hull} roughness={.47}/></mesh>
       <mesh position={[-1.52,.58,0]}><boxGeometry args={[1.46,.32,1.20]}/><meshStandardMaterial color="#ad9a7a"/></mesh>
       <mesh position={[-.40,3.6,0]}><cylinderGeometry args={[.055,.078,6.45,8]}/><meshStandardMaterial color="#727a80" metalness={.25}/></mesh>
       <mesh position={[-1.85,1.03,0]}><boxGeometry args={[3.15,.075,.075]}/><meshStandardMaterial color="#656f74"/></mesh>

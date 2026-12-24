@@ -2,6 +2,7 @@
 import TreeScenery, {type TreePlacement} from "./TreeScenery";
 import { warnings } from "@/lib/resortPaths";
 import { marinaSceneryClear } from "@/lib/marina";
+import { resortRoadSceneryClear } from "@/lib/resortHighway";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
@@ -250,7 +251,7 @@ function landscape() {
     // Preserve the seeded placement of the existing golf-course props.
     if(far && ((x<76 && z<-200)||z>197))return;
     const broad=!far && rand()<.37;
-    if(marinaSceneryClear(x,z,h*.32))return;
+    if(marinaSceneryClear(x,z,h*.32)||resortRoadSceneryClear(x,z,h*.30))return;
     trees.push({x,y,z,height:h,radius:h*(far?.24:broad?.31:.25),kind:broad?"oak":"fir",far,variant:tint*1000});
   }
   // The outer rows sit beyond the walk limit so the skyline stays wooded.

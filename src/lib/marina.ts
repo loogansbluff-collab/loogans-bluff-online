@@ -11,7 +11,7 @@ export const marinaCars=[
   {x:347,z:165,color:"#39414a",yaw:Math.PI},
 ] as const;
 export const marinaTrailHalfWidth=1.85;
-const knots=[[315,-83],[315,-62],[303,-22],[307,27],[320,83],[324,115],[324,130]];
+const knots=[[315,-76],[315,-62],[303,-22],[307,27],[320,83],[324,115],[324,130]];
 const curve=new CatmullRomCurve3(knots.map(([x,z])=>new Vector3(x,0,z)),false,"centripetal");
 const count=Math.ceil(curve.getLength()/1.1);
 export const marinaTrail=Array.from({length:count+1},(_,i)=>{
@@ -23,7 +23,7 @@ function inRect(x:number,z:number,minX:number,maxX:number,minZ:number,maxZ:numbe
 }
 export function nearMarinaTrail(x:number,z:number,pad=0){
   const r=marinaTrailHalfWidth+pad;
-  if(r<=0||!inRect(x,z,300,326,-83,130,r))return false;
+  if(r<=0||!inRect(x,z,300,326,-76,130,r))return false;
   for(let i=1;i<marinaTrail.length;i++){
     const a=marinaTrail[i-1],b=marinaTrail[i],dx=b.x-a.x,dz=b.z-a.z;
     if(z<Math.min(a.z,b.z)-r||z>Math.max(a.z,b.z)+r)continue;
@@ -34,7 +34,7 @@ export function nearMarinaTrail(x:number,z:number,pad=0){
 }
 export function onMarinaSurface(x:number,z:number){
   if(!inRect(x,z,285,361,-86,241))return false;
-  if(nearMarinaTrail(x,z,-.35))return true;
+  if(nearMarinaTrail(x,z,-.35)||inRect(x,z,313.5,316.5,-78.1,-76))return true;
   const a=marinaLot,p=marinaPier,l=marinaLaunch;
   return inRect(x,z,a.minX+.35,a.maxX-.35,a.minZ+.35,a.maxZ-.35)
     ||inRect(x,z,p.x-3.5,p.x+3.5,a.maxZ-.4,p.rampStart)

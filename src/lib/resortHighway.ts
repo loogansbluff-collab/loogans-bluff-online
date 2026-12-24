@@ -1,0 +1,68 @@
+import { CatmullRomCurve3, Vector3 } from "three";
+import { EAST_BRIDGE_EAST_X,EAST_BRIDGE_Z } from "./eastLake";
+import { junctionX,golfEnd,casinoEnd } from "./resort";
+import { marinaLot,marinaCars } from "./marina";
+
+// All road positions are shared by the meshes, drive corridor and walk corridor.
+// Existing golf access and front casino door are retained.
+export const casinoParking={minX:170,maxX:225,minZ:-8,maxZ:31};
+export const casinoParkedCars=[
+ {x:176,z:0,color:"#b4c4ce",yaw:0},
+ {x:182,z:0,color:"#5b6678",yaw:0},
+ {x:194,z:0,color:"#a63b36",yaw:0},
+ {x:212,z:0,color:"#e5e0d3",yaw:0},
+ {x:176,z:24,color:"#47685a",yaw:Math.PI},
+ {x:188,z:24,color:"#b4a676",yaw:Math.PI},
+ {x:200,z:24,color:"#555560",yaw:Math.PI},
+ {x:218,z:24,color:"#597d96",yaw:Math.PI},
+] as const;
+export type ResortRoadPoint={x:number;z:number;nx:number;nz:number;half:number;distance:number};
+const mainKnots=[[EAST_BRIDGE_EAST_X,EAST_BRIDGE_Z],[162,EAST_BRIDGE_Z],[181,EAST_BRIDGE_Z],[218,EAST_BRIDGE_Z],[260,EAST_BRIDGE_Z],[274,-61],[282,-44],[279,-12],[273,34],[275,74],[280,115],[282,136],[288,147],[294,150],[297,150]];
+function sample(knots:number[][],main=false){
+ const c=new CatmullRomCurve3(knots.map(([x,z])=>new Vector3(x,0,z)),false,"centripetal");
+ const len=c.getLength(),n=Math.ceil(len/.66);
+ return Array.from({length:n+1},(_,i):ResortRoadPoint=>{
+  const t=i/n,p=c.getPointAt(t),d=c.getTangentAt(t).normalize();
+  const half=main?2.1+1.0*Math.min(1,Math.max(0,(p.x-EAST_BRIDGE_EAST_X)/15)):3.1;
+  return {x:p.x,z:p.z,nx:-d.z,nz:d.x,half,distance:t*len};
+ });
+}
+export const resortMain=sample(mainKnots,true);
+// Through-road opens the old T. Keep the north and south legs and add the
+// straight access lane east of the casino, well clear of its wall.
+export const resortSpurs=[
+ sample([[junctionX,golfEnd],[junctionX,-70.0]]),
+ sample([[junctionX,-64.0],[junctionX,casinoEnd]]),
+ sample([[218,-64.0],[218,-7.6]]),
+];
+export const resortRoads=[resortMain,...resortSpurs];
+const inRect=(x:number,z:number,a:{minX:number;maxX:number;minZ:number;maxZ:number},pad=0)=>x>=a.minX-pad&&x<=a.maxX+pad&&z>=a.minZ-pad&&z<=a.maxZ+pad;
+export function nearResortRoad(x:number,z:number,pad=0){
+ if(x<144-pad||x>301+pad||z<-107-pad||z>154+pad)return false;
+ for(const road of resortRoads)for(let i=1;i<road.length;i++){
+  const a=road[i-1],b=road[i],r=Math.max(a.half,b.half)+pad;
+  if(Math.abs(x-a.x)>r+1.2||Math.abs(z-a.z)>r+1.2)continue;
+  const dx=b.x-a.x,dz=b.z-a.z,l=dx*dx+dz*dz;
+  const u=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/l));
+  if(Math.hypot(x-a.x-dx*u,z-a.z-dz*u)<=a.half+(b.half-a.half)*u+pad)return true;
+ }
+ return false;
+}
+export function onResortDriveSurface(x:number,z:number){
+ return (x>=EAST_BRIDGE_EAST_X&&nearResortRoad(x,z,-.55))||inRect(x,z,casinoParking,-.45)||inRect(x,z,marinaLot,-.45);
+}
+export function onResortRoadWalk(x:number,z:number){
+ return (x>=EAST_BRIDGE_EAST_X&&nearResortRoad(x,z,-.24))||inRect(x,z,casinoParking,-.34)
+  // Pedestrian connection to the existing front forecourt and around its side.
+  ||inRect(x,z,{minX:196,maxX:215,minZ:-37,maxZ:-33},-.22)
+  ||inRect(x,z,{minX:207,maxX:211,minZ:-35,maxZ:-7},-.22)
+  ||inRect(x,z,{minX:207,maxX:211,minZ:-9,maxZ:-5},-.22);
+}
+export function resortParkingObstacle(x:number,z:number,margin=0){
+ if(x<165||x>360||z<-11||z>178)return false;
+ return [...casinoParkedCars,...marinaCars].some(c=>Math.abs(x-c.x)<1.38+margin&&Math.abs(z-c.z)<2.80+margin)
+  ||[217.02,220.98].some(sx=>Math.hypot(x-sx,z-28.8)<.48+margin);
+}
+export function resortRoadSceneryClear(x:number,z:number,pad=0){
+ return nearResortRoad(x,z,pad+.7)||inRect(x,z,casinoParking,pad+1.0)||Math.hypot(x-213,z+73.6)<4+pad||Math.hypot(x-187,z+60.2)<3.7+pad;
+}

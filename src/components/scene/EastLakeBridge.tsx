@@ -5,13 +5,12 @@ import { useCursor } from "@react-three/drei";
 import { captureEntryMouse } from "@/lib/gameMouseLock";
 import { townData } from "@/data/town";
 import { useGameStore } from "@/state/gameStore";
-import { CanvasTexture, SRGBColorSpace } from "three";
+import { BufferGeometry,CanvasTexture,Float32BufferAttribute,SRGBColorSpace } from "three";
 import {
   EAST_BRIDGE_ARCH_HEIGHT,
   EAST_BRIDGE_DECK_BASE_Y,
   EAST_BRIDGE_EAST_X,
   EAST_BRIDGE_PATH_WEST_X,
-  EAST_BRIDGE_PATH_WIDTH,
   EAST_BRIDGE_WEST_X,
   EAST_BRIDGE_WIDTH,
   EAST_BRIDGE_Z,
@@ -71,49 +70,50 @@ function deckHeightAt(t: number) {
   return EAST_BRIDGE_DECK_BASE_Y + EAST_BRIDGE_ARCH_HEIGHT * arch * arch;
 }
 
-// Use the existing deck samples for continuous edge stripes on the arch.
-const edgePaint = new Float32Array([-1, 1].flatMap(side => {
-  const vertices: number[] = [];
-  const z = EAST_BRIDGE_Z + side * (EAST_BRIDGE_WIDTH / 2 - 0.38);
-  const a = z - 0.0275, b = z + 0.0275;
-  for (let i = 0; i < SEGMENTS; i++) {
-    const dx = (EAST_BRIDGE_EAST_X - EAST_BRIDGE_WEST_X) / SEGMENTS;
-    const x = EAST_BRIDGE_WEST_X + i * dx;
-    const y = deckHeightAt(i / SEGMENTS) + 0.016;
-    const next = deckHeightAt((i + 1) / SEGMENTS) + 0.016;
-    vertices.push(x,y,a, x,y,b, x+dx,next,b, x,y,a, x+dx,next,b, x+dx,next,a);
+// Single continuous asphalt deck and land approach with aligned paint.
+// Rail positions retain their approved arch and spacing.
+const bridgeXs=[EAST_BRIDGE_PATH_WEST_X,EAST_BRIDGE_WEST_X-4,...Array.from({length:113},(_,i)=>EAST_BRIDGE_WEST_X+(EAST_BRIDGE_EAST_X-EAST_BRIDGE_WEST_X)*i/112)];
+function topAt(x:number){
+  if(x<EAST_BRIDGE_WEST_X)return .06+(EAST_BRIDGE_DECK_BASE_Y-.06)*Math.max(0,1-(EAST_BRIDGE_WEST_X-x)/4);
+  return deckHeightAt((x-EAST_BRIDGE_WEST_X)/(EAST_BRIDGE_EAST_X-EAST_BRIDGE_WEST_X));
+}
+function topStrip(offset:number,width:number,lift=0,solid=false){
+  const vertices:number[]=[];
+  const quad=(a:number[],b:number[],c:number[],d:number[])=>vertices.push(...a,...b,...c,...a,...c,...d);
+  const lo=EAST_BRIDGE_Z+offset-width/2,hi=EAST_BRIDGE_Z+offset+width/2;
+  for(let i=1;i<bridgeXs.length;i++){
+    const x0=bridgeXs[i-1],x1=bridgeXs[i],y0=topAt(x0)+lift,y1=topAt(x1)+lift;
+    quad([x0,y0,lo],[x0,y0,hi],[x1,y1,hi],[x1,y1,lo]);
+    if(solid){
+      const b0=y0-DECK_THICKNESS,b1=y1-DECK_THICKNESS;
+      quad([x0,b0,lo],[x0,y0,lo],[x1,y1,lo],[x1,b1,lo]);
+      quad([x0,y0,hi],[x0,b0,hi],[x1,b1,hi],[x1,y1,hi]);
+      quad([x0,b0,hi],[x0,b0,lo],[x1,b1,lo],[x1,b1,hi]);
+    }
   }
-  return vertices;
-}));
-
+  const g=new BufferGeometry();g.setAttribute("position",new Float32BufferAttribute(vertices,3));g.computeVertexNormals();return g;
+}
 export default function EastLakeBridge() {
   const aerial = useGameStore((state) => state.mode === "aerial");
   const [hovered, setHovered] = useState(false);
   useCursor(aerial && hovered);
   const sign = useMemo(resortSign, []);
   const farewell = useMemo(() => resortSign(true), []);
+  const pavement=useMemo(()=>({deck:topStrip(0,EAST_BRIDGE_WIDTH,0,true),center:topStrip(0,.085,.013),edges:[-1,1].map(side=>topStrip(side*(EAST_BRIDGE_WIDTH/2-.38),.065,.013))}),[]);
+  useEffect(()=>()=>{pavement.deck.dispose();pavement.center.dispose();pavement.edges.forEach(g=>g.dispose());},[pavement]);
   useEffect(() => () => {
     sign.dispose();
     farewell.dispose();
   }, [sign, farewell]);
   const span = EAST_BRIDGE_EAST_X - EAST_BRIDGE_WEST_X;
   const segmentDx = span / SEGMENTS;
-  const pathLength = EAST_BRIDGE_WEST_X - EAST_BRIDGE_PATH_WEST_X;
-  const pathCenterX = (EAST_BRIDGE_WEST_X + EAST_BRIDGE_PATH_WEST_X) / 2;
   const railZ = EAST_BRIDGE_WIDTH / 2 - 0.12;
 
   return (
     <group>
-      <mesh>
-        <bufferGeometry>
-          <bufferAttribute attach="attributes-position" args={[edgePaint, 3]} />
-        </bufferGeometry>
-        <meshBasicMaterial color="#fff3d5" polygonOffset polygonOffsetFactor={-1} />
-      </mesh>
-      <mesh position={[pathCenterX, 0.03, EAST_BRIDGE_Z]}>
-        <boxGeometry args={[pathLength, 0.06, EAST_BRIDGE_PATH_WIDTH]} />
-        <meshStandardMaterial color="#53575a" roughness={0.96} />
-      </mesh>
+      <mesh geometry={pavement.deck}><meshStandardMaterial color="#53575a" roughness={.96}/></mesh>
+      <mesh geometry={pavement.center}><meshBasicMaterial color="#ffc548" toneMapped={false}/></mesh>
+      {pavement.edges.map((g,i)=><mesh key={i} geometry={g}><meshBasicMaterial color="#fff3d5" toneMapped={false}/></mesh>)}
 
       {Array.from({ length: SEGMENTS }, (_, index) => {
         const t0 = index / SEGMENTS;
@@ -129,11 +129,6 @@ export default function EastLakeBridge() {
 
         return (
           <group key={index}>
-            <mesh position={[centerX, centerY - DECK_THICKNESS / 2, EAST_BRIDGE_Z]} rotation={[0, 0, angle]}>
-              <boxGeometry args={[segmentLength + 0.08, DECK_THICKNESS, EAST_BRIDGE_WIDTH]} />
-              <meshStandardMaterial color="#665b4a" roughness={0.9} />
-            </mesh>
-
             {[-1, 1].map((side) => (
               <mesh
                 key={`${index}-${side}`}
