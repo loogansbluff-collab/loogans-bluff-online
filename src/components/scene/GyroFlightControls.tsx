@@ -6,6 +6,7 @@ import { CanvasTexture,Group,MathUtils,PerspectiveCamera,SRGBColorSpace,Vector3 
 import { useGameStore } from "@/state/gameStore";
 import { gyroExitPoint,gyros } from "@/lib/gyroBoarding";
 import { getWestAirportAircraftPose,setWestAirportAircraftPose,findGyroLandingSpot,overWestAirportApron } from "@/lib/westWorld";
+import { createGyroEngineAudio,type GyroEngineAudio } from "@/lib/gyroEngineAudio";
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
 import { southLandHeight } from "@/lib/southAdventure";
 import { forestMountainHeight } from "./ForestLandscape";
@@ -64,6 +65,7 @@ export default function GyroFlightControls(){
   useEffect(()=>()=>panel.texture.dispose(),[panel]);
   const keys=useRef(new Set<string>()),heading=useRef(0),pitch=useRef(0),roll=useRef(0),speed=useRef(0),stage=useRef<Stage>("parked"),initialized=useRef(false),panelTimer=useRef(0);
   const position=useRef(new Vector3()),target=useRef(new Vector3());
+  const engineAudio=useRef<GyroEngineAudio|null>(null);
   const touch=useRef<{x:number;y:number}|null>(null);
   useEffect(()=>{
     if(!craft){useGameStore.setState({mode:"street",flightId:null});return;}
@@ -72,10 +74,11 @@ export default function GyroFlightControls(){
     camera.rotation.order="YXZ";camera.position.copy(position.current);camera.rotation.set(0,heading.current,0,"YXZ");
     if(camera instanceof PerspectiveCamera){camera.fov=76;camera.near=.08;camera.far=2200;camera.updateProjectionMatrix();}
     initialized.current=true;
+    const engine=createGyroEngineAudio();engineAudio.current=engine;
     const down=(e:KeyboardEvent)=>{
       if(!flightKeys.has(e.code))return;
       e.preventDefault();
-      keys.current.add(e.code);
+      keys.current.add(e.code);engine?.resume();
       if(!document.pointerLockElement&&e.isTrusted&&window.matchMedia("(any-pointer: fine)").matches)requestGameMouseLock();
     };
     const up=(e:KeyboardEvent)=>keys.current.delete(e.code);
@@ -86,15 +89,15 @@ export default function GyroFlightControls(){
       roll.current=clamp(roll.current-dx*.0018,-.30,.30);
     };
     const mouse=(e:MouseEvent)=>{if(document.pointerLockElement)aim(e.movementX,e.movementY);};
-    const click=()=>{if(!document.pointerLockElement&&window.matchMedia("(any-pointer: fine)").matches)requestGameMouseLock();};
+    const click=()=>{engine?.resume();if(!document.pointerLockElement&&window.matchMedia("(any-pointer: fine)").matches)requestGameMouseLock();};
     const reset=()=>{keys.current.clear();if(stage.current==="airborne")speed.current=0;};
     const lock=()=>{if(!document.pointerLockElement)reset();};
-    const ts=(e:TouchEvent)=>{if(e.touches.length===1)touch.current={x:e.touches[0].clientX,y:e.touches[0].clientY};};
+    const ts=(e:TouchEvent)=>{engine?.resume();if(e.touches.length===1)touch.current={x:e.touches[0].clientX,y:e.touches[0].clientY};};
     const tm=(e:TouchEvent)=>{const p=touch.current;if(!p||e.touches.length!==1)return;e.preventDefault();const q=e.touches[0];aim(q.clientX-p.x,q.clientY-p.y);touch.current={x:q.clientX,y:q.clientY};};
     const te=()=>{touch.current=null;};
     window.addEventListener("keydown",down);window.addEventListener("keyup",up);window.addEventListener("mousemove",mouse);window.addEventListener("blur",reset);
     document.addEventListener("pointerlockchange",lock);gl.domElement.addEventListener("click",click);gl.domElement.addEventListener("touchstart",ts,{passive:true});gl.domElement.addEventListener("touchmove",tm,{passive:false});gl.domElement.addEventListener("touchend",te);gl.domElement.addEventListener("touchcancel",te);
-    return ()=>{initialized.current=false;keys.current.clear();window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);window.removeEventListener("mousemove",mouse);window.removeEventListener("blur",reset);document.removeEventListener("pointerlockchange",lock);gl.domElement.removeEventListener("click",click);gl.domElement.removeEventListener("touchstart",ts);gl.domElement.removeEventListener("touchmove",tm);gl.domElement.removeEventListener("touchend",te);gl.domElement.removeEventListener("touchcancel",te);};
+    return ()=>{engine?.stop();engineAudio.current=null;initialized.current=false;keys.current.clear();window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);window.removeEventListener("mousemove",mouse);window.removeEventListener("blur",reset);document.removeEventListener("pointerlockchange",lock);gl.domElement.removeEventListener("click",click);gl.domElement.removeEventListener("touchstart",ts);gl.domElement.removeEventListener("touchmove",tm);gl.domElement.removeEventListener("touchend",te);gl.domElement.removeEventListener("touchcancel",te);};
   },[craft,camera,gl]);
   useFrame(({clock},delta)=>{
     if(!initialized.current||!craft)return;
@@ -144,10 +147,11 @@ export default function GyroFlightControls(){
       p.y=Math.max(floor,p.y-landingRate*dt);
       if(distance<=.15&&p.y<=parkedY+.01){p.x=target.current.x;p.z=target.current.z;finishLanding();return;}
     }
+    engineAudio.current?.update(stage.current,speed.current,command.has("KeyW"));
     roll.current=MathUtils.damp(roll.current,0,2.8,dt);
     camera.position.copy(p);camera.rotation.set(pitch.current,heading.current,roll.current,"YXZ");camera.updateMatrixWorld();
     if(cockpit.current){cockpit.current.position.copy(camera.position);cockpit.current.quaternion.copy(camera.quaternion);}
-    if(rotor.current)rotor.current.rotation.y+=(stage.current==="parked"?9:28)*dt;
+    if(rotor.current)rotor.current.rotation.y+=(stage.current==="parked"?9:stage.current==="landing"?17:22+18*Math.max(command.has("KeyW")?.45:0,speed.current/52))*dt;
     if(stick.current){stick.current.rotation.x=-pitch.current*.35;stick.current.rotation.z=roll.current;}
     panelTimer.current+=dt;
     if(panelTimer.current>.095||clock.elapsedTime<.2){
