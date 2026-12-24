@@ -32,6 +32,13 @@ const PROPERTIES = [...townData.buildings, ...townData.lots.filter((lot) => !isS
 
 export default function HomePage() {
   const mode = useGameStore((state) => state.mode);
+  const fuelOutNotice = useGameStore((state) => state.fuelOutNotice);
+  useEffect(() => {
+    if (!fuelOutNotice) return;
+    if (mode !== "street") { useGameStore.setState({fuelOutNotice:false}); return; }
+    const timeout=window.setTimeout(()=>useGameStore.setState({fuelOutNotice:false}),18000);
+    return ()=>window.clearTimeout(timeout);
+  }, [fuelOutNotice,mode]);
 
   useEffect(() => {
     const preload = () => { void import("@/components/interior/InteriorCanvas").catch(() => {}); };
@@ -86,6 +93,15 @@ export default function HomePage() {
       <EconomyFooter />
       {mode === "aerial" ? <LegalLinks /> : null}
       <ModeFade />
+      {mode==="street" && fuelOutNotice && (
+        <div role="status" className="pointer-events-none fixed inset-x-0 top-16 z-[80] flex justify-center px-4">
+          <div className="w-full max-w-lg rounded-lg border-2 border-amber-400 bg-slate-950/95 px-5 py-4 text-center text-white shadow-xl">
+            <p className="text-xl font-bold text-amber-300">Congratulations, genius.</p>
+            <p className="mt-1 text-base font-semibold">You ran out of fuel. Your flying instructor is deeply disappointed.</p>
+            <p className="mt-2 text-sm text-amber-200">Hop back in, let&apos;s try again.</p>
+          </div>
+        </div>
+      )}
       {mode==="street" && <CasinoLobby />}
     </main>
   );

@@ -25,7 +25,7 @@ export function tryBoardGyro(x:number,z:number,dx:number,dz:number){
     const distance=p.x*side,inward=-side*(Math.cos(craft.yaw)*dx-Math.sin(craft.yaw)*dz);
     // Board before the solid fuselage collision, but only on the open door side.
     if(distance>=1.20&&distance<=2.30&&Math.abs(p.z-.47)<1.25&&inward>.003&&(doors.get(doorKey(craft.id,side))??0)>.62){
-      useGameStore.setState({flightId:craft.id,mode:"flight",selectedId:null,streetEntry:null,streetEntryYaw:null});return true;
+      useGameStore.setState({flightId:craft.id,mode:"flight",selectedId:null,streetEntry:null,streetEntryYaw:null,fuelOutNotice:false});return true;
     }
   }
   return false;

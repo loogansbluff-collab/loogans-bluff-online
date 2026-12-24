@@ -17,7 +17,7 @@ const takeoffAltitude=22,parkedY=1.78,landingRate=60;
 const flightFuelSeconds=2*60+50;
 const clamp=MathUtils.clamp;
 const flightKeys=new Set(["KeyW","KeyS","KeyA","KeyD"]);
-type Stage="parked"|"takeoff"|"airborne"|"landing";
+type Stage="parked"|"takeoff"|"airborne"|"recovery"|"landing";
 type Telemetry={speed:number;alt:number;heading:number;pitch:number;stage:Stage;overApron:boolean;fuelSeconds:number};
 const floorAt=(x:number,z:number)=>Math.max(0,forestMountainHeight(x,z),southLandHeight(x,z))+22;
 function limitFlight(x:number,z:number,y:number){
@@ -53,9 +53,9 @@ function drawPanel(ctx:CanvasRenderingContext2D,t:Telemetry,time:number){
   const fuelPercent=100*clamp(t.fuelSeconds/flightFuelSeconds,0,1);
   gauge(1048,182,"FUEL",fuelPercent,100,"%");
   const remaining=Math.ceil(Math.max(0,t.fuelSeconds)),minutes=Math.floor(remaining/60),seconds=remaining%60;
-  ctx.font="bold 20px monospace";ctx.fillStyle=remaining<=30?"#ff8474":"#dbe6de";
+  ctx.font="bold 20px monospace";ctx.fillStyle=t.fuelSeconds<=flightFuelSeconds*.1?"#ff8474":t.fuelSeconds<=flightFuelSeconds*.25?"#f2d68c":"#dbe6de";
   ctx.fillText(String(minutes).padStart(2,"0")+":"+String(seconds).padStart(2,"0"),1048,216);
-  const status=t.stage==="landing"?"LANDING • W TO ABORT":t.stage==="parked"?"READY FOR TAKEOFF":t.stage==="takeoff"?"LIFTING OFF":t.overApron?"AIRPORT • HOLD S TO LAND":t.fuelSeconds<=0?"FUEL EMPTY • RETURN TO AIRPORT":t.fuelSeconds<=30?"LOW FUEL • RETURN TO AIRPORT":"FLIGHT MODE";
+  const status=t.stage==="recovery"?"FUEL EMPTY • AUTO RETURN":t.stage==="landing"?(t.fuelSeconds<=0?"FUEL EMPTY • AUTO LANDING":"LANDING • W TO ABORT"):t.stage==="parked"?"READY FOR TAKEOFF":t.stage==="takeoff"?"LIFTING OFF":t.overApron?"AIRPORT • HOLD S TO LAND":t.fuelSeconds<=0?"FUEL EMPTY • RETURN TO AIRPORT":t.fuelSeconds<=flightFuelSeconds*.1?"CRITICAL FUEL • RETURN NOW":t.fuelSeconds<=flightFuelSeconds*.25?"LOW FUEL • RETURN TO AIRPORT":"FLIGHT MODE";
   ctx.fillStyle="#101719";ctx.fillRect(50,302,1100,60);
   ctx.fillStyle=Math.sin(time*5)>-.25?"#93e9ac":"#34664a";ctx.beginPath();ctx.arc(83,332,10,0,Math.PI*2);ctx.fill();
   ctx.font="bold 22px Arial";ctx.fillStyle="#a9d9b1";ctx.textAlign="left";ctx.fillText(status,106,340,420);
@@ -71,13 +71,13 @@ export default function GyroFlightControls(){
   useEffect(()=>()=>panel.texture.dispose(),[panel]);
   const keys=useRef(new Set<string>()),heading=useRef(0),pitch=useRef(0),roll=useRef(0),speed=useRef(0),stage=useRef<Stage>("parked"),initialized=useRef(false),panelTimer=useRef(0);
   const position=useRef(new Vector3()),target=useRef(new Vector3());
-  const fuelSeconds=useRef(flightFuelSeconds);
+  const fuelSeconds=useRef(flightFuelSeconds),fuelOut=useRef(false);
   const engineAudio=useRef<GyroEngineAudio|null>(null);
   const touch=useRef<{x:number;y:number}|null>(null);
   useEffect(()=>{
     if(!craft){useGameStore.setState({mode:"street",flightId:null});return;}
     position.current.set(craft.x,parkedY,craft.z);
-    heading.current=craft.yaw+Math.PI;pitch.current=0;roll.current=0;speed.current=0;stage.current="parked";panelTimer.current=0;fuelSeconds.current=flightFuelSeconds;
+    heading.current=craft.yaw+Math.PI;pitch.current=0;roll.current=0;speed.current=0;stage.current="parked";panelTimer.current=0;fuelSeconds.current=flightFuelSeconds;fuelOut.current=false;
     camera.rotation.order="YXZ";camera.position.copy(position.current);camera.rotation.set(0,heading.current,0,"YXZ");
     if(camera instanceof PerspectiveCamera){camera.fov=76;camera.near=.08;camera.far=2200;camera.updateProjectionMatrix();}
     initialized.current=true;
@@ -90,7 +90,7 @@ export default function GyroFlightControls(){
     };
     const up=(e:KeyboardEvent)=>keys.current.delete(e.code);
     const aim=(dx:number,dy:number)=>{
-      if(stage.current==="landing")return;
+      if(stage.current==="landing"||stage.current==="recovery")return;
       heading.current-=dx*.0026;
       pitch.current=clamp(pitch.current-dy*.0026,-.72,.72);
       roll.current=clamp(roll.current-dx*.0018,-.30,.30);
@@ -113,16 +113,26 @@ export default function GyroFlightControls(){
       const parkedPose=active==="parked"?craft:home;
       setWestAirportAircraftPose(craft.id,parkedPose.x,parkedPose.z,parkedPose.yaw);
       const exit=gyroExitPoint(parkedPose);
-      useGameStore.setState({mode:"street",flightId:null,streetEntry:[exit.x,townData.streetSpawn[1],exit.z],streetEntryYaw:exit.yaw+Math.PI});
+      useGameStore.setState({mode:"street",flightId:null,streetEntry:[exit.x,townData.streetSpawn[1],exit.z],streetEntryYaw:exit.yaw+Math.PI,fuelOutNotice:fuelOut.current});
     };
     if(active==="parked"&&command.has("KeyS")&&!command.has("KeyW")){finishLanding();return;}
     if(active==="parked"&&command.has("KeyW")){stage.current="takeoff";pitch.current=.1;}
-    if(active==="airborne"&&command.has("KeyS")&&!command.has("KeyW")){
+    // Fuel is consumed on every flight frame, including hovering and descent.
+    if(stage.current!=="parked"&&!fuelOut.current){
+      const left=fuelSeconds.current-Math.max(0,delta);
+      fuelSeconds.current=left<.001?0:left;
+      if(fuelSeconds.current===0){
+        fuelOut.current=true;command.clear();speed.current=0;
+        target.current.set(home.x,parkedY,home.z);
+        stage.current=overWestAirportApron(p.x,p.z)?"landing":"recovery";
+      }
+    }
+    if(stage.current==="airborne"&&command.has("KeyS")&&!command.has("KeyW")){
       if(overWestAirportApron(p.x,p.z)){
         target.current.set(home.x,parkedY,home.z);stage.current="landing";speed.current=0;
       }
     }
-    if(active==="landing"&&command.has("KeyW")){
+    if(active==="landing"&&!fuelOut.current&&command.has("KeyW")){
       stage.current=p.y<takeoffAltitude?"takeoff":"airborne";
       speed.current=stage.current==="takeoff"?0:13;pitch.current=.12;
     }
@@ -142,6 +152,24 @@ export default function GyroFlightControls(){
       // No walking/corridor checks are consulted at any point.
       const floor=Math.max(floorAt(next.x,next.z),floorAt(next.x+vx*22,next.z+vz*22)-10,floorAt(next.x+vx*44,next.z+vz*44)-23);
       p.set(next.x,Math.min(bounds.ceiling,Math.max(next.y,floor)),next.z);
+    }else if(stage.current==="recovery"){
+      // Arcade recovery, not simulated engine power: rise above the world and
+      // return directly to the original airport with manual inputs disabled.
+      speed.current=0;pitch.current=MathUtils.damp(pitch.current,0,5,dt);
+      if(p.y<bounds.ceiling-.01){
+        p.y=Math.min(bounds.ceiling,p.y+130*dt);
+      }else{
+        const dx=target.current.x-p.x,dz=target.current.z-p.z,distance=Math.hypot(dx,dz);
+        if(distance<=.01){p.x=target.current.x;p.z=target.current.z;stage.current="landing";}
+        else{
+          const desired=Math.atan2(-dx,-dz);
+          const turn=Math.atan2(Math.sin(desired-heading.current),Math.cos(desired-heading.current));
+          heading.current+=clamp(turn,-3.6*dt,3.6*dt);
+          const fraction=Math.min(1,110*dt/distance);
+          p.x+=dx*fraction;p.z+=dz*fraction;
+          speed.current=110;
+        }
+      }
     }else if(stage.current==="landing"){
       speed.current=0;
       pitch.current=MathUtils.damp(pitch.current,0,7,dt);
@@ -166,17 +194,11 @@ export default function GyroFlightControls(){
         finishLanding();return;
       }
     }
-    // Two minutes fifty seconds of engine-on flight time; use uncapped elapsed time so FPS does not affect fuel.
-    // For the exploration beta an empty gauge is a warning only, not a crash or token charge.
-    if(stage.current!=="parked"){
-      const left=fuelSeconds.current-Math.max(0,delta);
-      fuelSeconds.current=left<.001?0:left;
-    }
-    engineAudio.current?.update(stage.current,speed.current,command.has("KeyW"));
+    engineAudio.current?.update(stage.current==="recovery"?"landing":stage.current,speed.current,!fuelOut.current&&command.has("KeyW"));
     roll.current=MathUtils.damp(roll.current,0,2.8,dt);
     camera.position.copy(p);camera.rotation.set(pitch.current,heading.current,roll.current,"YXZ");camera.updateMatrixWorld();
     if(cockpit.current){cockpit.current.position.copy(camera.position);cockpit.current.quaternion.copy(camera.quaternion);}
-    if(rotor.current)rotor.current.rotation.y+=(stage.current==="parked"?9:stage.current==="landing"?17:22+18*Math.max(command.has("KeyW")?.45:0,speed.current/52))*dt;
+    if(rotor.current)rotor.current.rotation.y+=(stage.current==="parked"?9:stage.current==="landing"||stage.current==="recovery"?17:22+18*Math.max(command.has("KeyW")?.45:0,speed.current/52))*dt;
     if(stick.current){stick.current.rotation.x=-pitch.current*.35;stick.current.rotation.z=roll.current;}
     panelTimer.current+=dt;
     if(panelTimer.current>.095||clock.elapsedTime<.2){
