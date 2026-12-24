@@ -6,6 +6,7 @@ import { BufferGeometry,CanvasTexture,Color,DoubleSide,ExtrudeGeometry,Float32Bu
 import { Text } from "@react-three/drei";
 import TreeScenery,{type TreePlacement, type TreeKind} from "./TreeScenery";
 import { clipRaisedTriangles } from "@/lib/coastalMesh";
+import { riverLakeSections } from "@/lib/westWorld";
 import { OCEAN_LEVEL,oceanRects,scenicSailboats,scenicMotorboats } from "@/lib/ocean";
 import { ADVENTURE_END_Z,LAKE_NORTH_Z,SKY_START_Z,SKY_END_Z,nearSkywalk,nearestSouthRoute,routeAtZ,shoreZ,skywalkBenches,southLandHeight,southRoute,type RoutePoint } from "@/lib/southAdventure";
 
@@ -221,6 +222,17 @@ function oceanGeometry(){
     indices.push(n,n+2,n+1,n+1,n+2,n+3);
   };
   oceanRects.forEach(([x0,x1,z0,z1])=>rect(x0,x1,z0,z1));
+  // Add the gently flared river mouth using the lake's existing world UVs.
+  // Its last cross section joins the shoreline at exactly z=198.
+  const start=positions.length/3;
+  for(let i=0;i<riverLakeSections.length;i++){
+    const section=riverLakeSections[i];
+    for(const p of [section.left,section.right]){
+      positions.push(p.x,LAKE_LEVEL,p.z);
+      uv.push((p.x+LAKE_WIDTH/2)/LAKE_WIDTH,(LAKE_SOUTH-p.z)/(LAKE_SOUTH-LAKE_NORTH_Z));
+    }
+    if(i){const a=start+2*(i-1),b=a+1,c=a+2,d=a+3;indices.push(a,c,b,b,c,d);}
+  }
   const g=new BufferGeometry();
   g.setAttribute("position",new Float32BufferAttribute(positions,3));
   g.setAttribute("uv",new Float32BufferAttribute(uv,2));
@@ -233,7 +245,7 @@ function Lake(){
     texture.offset.y=-(clock.elapsedTime*2.8/WATER_TILE)%1;
   });
   return <mesh geometry={ocean} frustumCulled={false} raycast={()=>null}>
-    <meshBasicMaterial color="#ffffff" map={texture} toneMapped={false} side={DoubleSide}/>
+    <meshBasicMaterial color="#ffffff" map={texture} toneMapped={false} side={DoubleSide} polygonOffset polygonOffsetUnits={-1}/>
   </mesh>;
 }
 

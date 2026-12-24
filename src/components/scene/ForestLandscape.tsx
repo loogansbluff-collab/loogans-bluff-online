@@ -118,6 +118,22 @@ export function landscape(){
       }
     }
   }
+  // A few intentional shoreline trees on each rounded corner of the river
+  // mouth, after the ordinary forest is placed. Use the shared clearance
+  // tests so roots/canopies stay on land and the Skywalk remains clear.
+  const cornerCandidates=[
+    [[-108,188],[-113,193],[-115,184],[-107,181],[-119,190],[-121,185]],
+    [[-57,190],[-53,193],[-59,183],[-50,185],[-47,191],[-55,179],[-44,185],[-48,177]],
+  ];
+  for(let side=0;side<cornerCandidates.length;side++){
+    let added=0;
+    for(const [x,z] of cornerCandidates[side]){
+      const before=trees.length,kind:TreeKind=added===0?"birch":"oak";
+      put(x,z,kind,added===0?7.6:8.7,added===0?1.8:2.35);
+      if(trees.length>before)added++;
+      if(added===2)break;
+    }
+  }
   return {trees,plants};
 }
 

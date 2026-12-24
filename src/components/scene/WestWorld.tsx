@@ -7,8 +7,7 @@ import Bridge from "@/components/scene/Bridge";
 import CountryWest from "@/components/scene/CountryWest";
 import { bridgeJunction, trailWidth } from "@/lib/riverTrail";
 import {
-  getWestRiverCurve,
-  getWestRiverWidth,
+  riverSurfaceSections,
   WEST_APPROACH_END_X,
   WEST_APPROACH_START_X,
   WEST_APPROACH_WIDTH,
@@ -16,8 +15,6 @@ import {
   WEST_FAR_TRAIL_END_X,
   WEST_FAR_TRAIL_START_X,
   WEST_FAR_TRAIL_WIDTH,
-  WEST_RIVER_BANK_WIDTH,
-  WEST_RIVER_SAMPLE_COUNT,
 } from "@/lib/westWorld";
 
 type StripPoint = {
@@ -88,7 +85,12 @@ const WATER_FRAGMENT_SHADER = `
     float sparkle = smoothstep(.4, 1.6, facets + rippleA * .7 + rippleB * .45);
     color = mix(color, vec3(.88,.37,.16), .32 * pow(alignment, 5.));
     color = mix(color, vec3(1.,.81,.39), pow(alignment, 43.) * (.18 + .82 * sparkle));
-    gl_FragColor = vec4(color, 0.96);
+    // The lake's own animated water is drawn immediately below the final
+    // river reach. Ease into it naturally without changing the upstream flow.
+    float backedAlpha = mix(.96, 1., smoothstep(134., 142., vWorldPosition.z));
+    float alpha = backedAlpha * (1. - smoothstep(151., 192., vWorldPosition.z));
+    if (alpha < .001) discard;
+    gl_FragColor = vec4(color, alpha);
   }
 `;
 
@@ -126,36 +128,12 @@ export default function WestWorld() {
   const farTrailCenterX = (WEST_FAR_TRAIL_START_X + WEST_FAR_TRAIL_END_X) / 2;
 
   const { waterGeometry, westBankGeometry, eastBankGeometry } = useMemo(() => {
-    const curve = getWestRiverCurve();
-    const water: StripPoint[] = [];
-    const distances: number[] = [];
-    let distance = 0;
-    let previous = curve.getPoint(0);
-    const westBank: StripPoint[] = [];
-    const eastBank: StripPoint[] = [];
-
-    for (let i = 0; i <= WEST_RIVER_SAMPLE_COUNT; i += 1) {
-      const t = i / WEST_RIVER_SAMPLE_COUNT;
-      const point = curve.getPoint(t);
-      distance += previous.distanceTo(point);
-      distances.push(distance, distance);
-      previous = point;
-      const tangent = curve.getTangent(t).normalize();
-      const normal = new Vector3(-tangent.z, 0, tangent.x).normalize();
-      const halfWidth = getWestRiverWidth(t) / 2;
-
-      const waterLeft = point.clone().addScaledVector(normal, halfWidth);
-      const waterRight = point.clone().addScaledVector(normal, -halfWidth);
-      const westOuter = point.clone().addScaledVector(normal, halfWidth + WEST_RIVER_BANK_WIDTH);
-      const eastOuter = point.clone().addScaledVector(normal, -(halfWidth + WEST_RIVER_BANK_WIDTH));
-
-      water.push({ left: waterLeft, right: waterRight });
-      westBank.push({ left: westOuter, right: waterLeft });
-      eastBank.push({ left: waterRight, right: eastOuter });
-    }
-
-    const waterGeometry = makeStripGeometry(water, 0.02);
-    waterGeometry.setAttribute("distanceAlong", new Float32BufferAttribute(distances, 1));
+    const water:StripPoint[]=riverSurfaceSections.map(s=>({left:s.left,right:s.right}));
+    const westBank:StripPoint[]=riverSurfaceSections.map(s=>({left:s.westOuter,right:s.left}));
+    const eastBank:StripPoint[]=riverSurfaceSections.map(s=>({left:s.right,right:s.eastOuter}));
+    const distances=riverSurfaceSections.flatMap(s=>[s.distance,s.distance]);
+    const waterGeometry=makeStripGeometry(water,0.02);
+    waterGeometry.setAttribute("distanceAlong",new Float32BufferAttribute(distances,1));
     return {
       waterGeometry,
       westBankGeometry: makeStripGeometry(westBank, 0.035),
@@ -213,7 +191,7 @@ export default function WestWorld() {
           vertexShader={WATER_VERTEX_SHADER}
           fragmentShader={WATER_FRAGMENT_SHADER}
           uniforms={{ uTime: { value: 0 } }}
-          polygonOffset polygonOffsetUnits={-1}
+          polygonOffset polygonOffsetUnits={-2}
           transparent
           depthWrite={false}
         />

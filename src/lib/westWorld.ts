@@ -1,5 +1,6 @@
 import { RING_EDGE_X, STREET_WIDTH } from "./streetDimensions";
 import { CatmullRomCurve3, Vector3 } from "three";
+import { OCEAN_NORTH_SHORE } from "./ocean";
 
 export const WEST_GROUND_MIN_X = -260;
 export const WEST_GROUND_MAX_X = -198;
@@ -348,7 +349,71 @@ export const riverSamples = Array.from({ length: WEST_RIVER_SAMPLE_COUNT + 1 }, 
   return { x, z, radius: getWestRiverWidth(t) / 2 };
 });
 
+export type RiverSurfaceSection={left:Vector3;right:Vector3;westOuter:Vector3;eastOuter:Vector3;distance:number;centerZ:number};
+
+// Shared surveyed water edges. Preserve the original river and trail survey
+// north of the estuary; only the last few metres open into the south lake.
+const originalSections:RiverSurfaceSection[]=[];
+let surveyDistance=0,previousPoint=channel.getPoint(0);
+for(let i=0;i<=WEST_RIVER_SAMPLE_COUNT;i++){
+  const t=i/WEST_RIVER_SAMPLE_COUNT,point=channel.getPoint(t),tangent=channel.getTangent(t).normalize();
+  surveyDistance+=previousPoint.distanceTo(point);previousPoint=point;
+  const normal=new Vector3(-tangent.z,0,tangent.x).normalize(),half=getWestRiverWidth(t)/2;
+  originalSections.push({
+    left:point.clone().addScaledVector(normal,half),right:point.clone().addScaledVector(normal,-half),
+    westOuter:point.clone().addScaledVector(normal,half+WEST_RIVER_BANK_WIDTH),eastOuter:point.clone().addScaledVector(normal,-half-WEST_RIVER_BANK_WIDTH),
+    centerZ:point.z,distance:surveyDistance,
+  });
+}
+const estuaryStart=originalSections.findIndex(s=>s.centerZ>=175);
+const estuaryBase=originalSections[estuaryStart],estuaryPrevious=originalSections[estuaryStart-1];
+const shoreZ=OCEAN_NORTH_SHORE;
+function roundedMouthEdge(start:Vector3,before:Vector3,side:number){
+  const tangent=start.clone().sub(before).normalize();
+  const end=new Vector3(side<0?-105:-65,0,shoreZ);
+  // The final control point lies along the coast, giving both bank curves
+  // an uninterrupted horizontal tangent into the east-west shoreline.
+  const c1=start.clone().addScaledVector(tangent,9.0);
+  const c2=new Vector3(end.x-side*(side<0?11.6:10.1),0,shoreZ);
+  return (t:number)=>{
+    const v=1-t;
+    const point=start.clone().multiplyScalar(v*v*v).addScaledVector(c1,3*v*v*t).addScaledVector(c2,3*v*t*t).addScaledVector(end,t*t*t);
+    const direction=c1.clone().sub(start).multiplyScalar(3*v*v).addScaledVector(c2.clone().sub(c1),6*v*t).addScaledVector(end.clone().sub(c2),3*t*t).normalize();
+    const fade=Math.max(0,Math.min(1,(t-.62)/.38));
+    const width=WEST_RIVER_BANK_WIDTH*(1-fade*fade*(3-2*fade));
+    const outer=point.clone().add(new Vector3(side*direction.z,0,-side*direction.x).multiplyScalar(width));
+    return {point,outer};
+  };
+}
+const westMouth=roundedMouthEdge(estuaryBase.left,estuaryPrevious.left,-1);
+const eastMouth=roundedMouthEdge(estuaryBase.right,estuaryPrevious.right,1);
+const roundedSections:RiverSurfaceSection[]=[estuaryBase];
+let mouthDistance=estuaryBase.distance,lastCenter=estuaryBase.left.clone().lerp(estuaryBase.right,.5);
+for(let i=1;i<=36;i++){
+  const t=i/36,a=westMouth(t),b=eastMouth(t),center=a.point.clone().lerp(b.point,.5);
+  mouthDistance+=lastCenter.distanceTo(center);lastCenter=center;
+  roundedSections.push({left:a.point,right:b.point,westOuter:a.outer,eastOuter:b.outer,distance:mouthDistance,centerZ:center.z});
+}
+export const riverSurfaceSections:RiverSurfaceSection[]=[...originalSections.slice(0,estuaryStart),...roundedSections];
+// From this section onward the lake mesh is under the fading river shader.
+// Both layers use exactly the same surveyed banks, no visible rectangular gap.
+export const riverLakeSections=riverSurfaceSections.filter(s=>s.centerZ>=144);
+const mouthPolygon=[...roundedSections.map(s=>s.left),...roundedSections.map(s=>s.right).reverse()];
+const mouthMinZ=Math.min(...mouthPolygon.map(p=>p.z)),mouthMinX=Math.min(...mouthPolygon.map(p=>p.x)),mouthMaxX=Math.max(...mouthPolygon.map(p=>p.x));
+function nearRoundedRiverMouth(x:number,z:number,padding:number){
+  const p=Math.max(0,padding);
+  if(x<mouthMinX-p||x>mouthMaxX+p||z<mouthMinZ-p||z>shoreZ+p)return false;
+  let inside=false,minDistance=Infinity;
+  for(let i=0,j=mouthPolygon.length-1;i<mouthPolygon.length;j=i++){
+    const a=mouthPolygon[i],b=mouthPolygon[j];
+    if((a.z>z)!==(b.z>z)&&x<(b.x-a.x)*(z-a.z)/(b.z-a.z)+a.x)inside=!inside;
+    minDistance=Math.min(minDistance,distanceToSegment(x,z,a.x,a.z,b.x,b.z));
+  }
+  return padding>=0?(inside||minDistance<=padding):(inside&&minDistance>=-padding);
+}
+
 export function nearRiver(x: number, z: number, padding: number) {
+  if(nearRoundedRiverMouth(x,z,padding))return true;
   for (let i = 1; i < riverSamples.length; i++) {
     const a = riverSamples[i - 1], b = riverSamples[i];
     const max = Math.max(a.radius, b.radius) + padding;
