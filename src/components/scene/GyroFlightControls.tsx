@@ -5,7 +5,7 @@ import { useEffect,useMemo,useRef } from "react";
 import { CanvasTexture,Group,MathUtils,PerspectiveCamera,SRGBColorSpace,Vector3 } from "three";
 import { useGameStore } from "@/state/gameStore";
 import { gyroExitPoint,gyros } from "@/lib/gyroBoarding";
-import { getWestAirportAircraftPose,setWestAirportAircraftPose,findGyroLandingSpot,overWestAirportApron } from "@/lib/westWorld";
+import { getWestAirportAircraftPose,setWestAirportAircraftPose,overWestAirportApron } from "@/lib/westWorld";
 import { createGyroEngineAudio,type GyroEngineAudio } from "@/lib/gyroEngineAudio";
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
 import { southLandHeight } from "@/lib/southAdventure";
@@ -64,7 +64,8 @@ function drawPanel(ctx:CanvasRenderingContext2D,t:Telemetry,time:number){
 export default function GyroFlightControls(){
   const {camera,gl}=useThree();
   const id=useGameStore(state=>state.flightId);
-  const craft=useMemo(()=>{const original=gyros.find(c=>c.id===id);return original?getWestAirportAircraftPose(original):undefined;},[id]);
+  const home=useMemo(()=>gyros.find(c=>c.id===id),[id]);
+  const craft=useMemo(()=>home?getWestAirportAircraftPose(home):undefined,[home]);
   const cockpit=useRef<Group>(null),rotor=useRef<Group>(null),stick=useRef<Group>(null);
   const panel=useMemo(makePanel,[]);
   useEffect(()=>()=>panel.texture.dispose(),[panel]);
@@ -106,19 +107,20 @@ export default function GyroFlightControls(){
     return ()=>{engine?.stop();engineAudio.current=null;initialized.current=false;keys.current.clear();window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);window.removeEventListener("mousemove",mouse);window.removeEventListener("blur",reset);document.removeEventListener("pointerlockchange",lock);gl.domElement.removeEventListener("click",click);gl.domElement.removeEventListener("touchstart",ts);gl.domElement.removeEventListener("touchmove",tm);gl.domElement.removeEventListener("touchend",te);gl.domElement.removeEventListener("touchcancel",te);};
   },[craft,camera,gl]);
   useFrame(({clock},delta)=>{
-    if(!initialized.current||!craft)return;
+    if(!initialized.current||!craft||!home)return;
     const dt=Math.min(delta,.05),p=position.current,command=keys.current,active=stage.current;
     const finishLanding=()=>{
-      const yaw=heading.current-Math.PI;
-      setWestAirportAircraftPose(craft.id,p.x,p.z,yaw);
-      const exit=gyroExitPoint({...craft,x:p.x,z:p.z,yaw});
+      const parkedPose=active==="parked"?craft:home;
+      setWestAirportAircraftPose(craft.id,parkedPose.x,parkedPose.z,parkedPose.yaw);
+      const exit=gyroExitPoint(parkedPose);
       useGameStore.setState({mode:"street",flightId:null,streetEntry:[exit.x,townData.streetSpawn[1],exit.z],streetEntryYaw:exit.yaw+Math.PI});
     };
     if(active==="parked"&&command.has("KeyS")&&!command.has("KeyW")){finishLanding();return;}
     if(active==="parked"&&command.has("KeyW")){stage.current="takeoff";pitch.current=.1;}
     if(active==="airborne"&&command.has("KeyS")&&!command.has("KeyW")){
-      const spot=findGyroLandingSpot(p.x,p.z,craft.id);
-      if(spot){target.current.set(spot.x,parkedY,spot.z);stage.current="landing";speed.current=0;}
+      if(overWestAirportApron(p.x,p.z)){
+        target.current.set(home.x,parkedY,home.z);stage.current="landing";speed.current=0;
+      }
     }
     if(active==="landing"&&command.has("KeyW")){
       stage.current=p.y<takeoffAltitude?"takeoff":"airborne";
@@ -144,14 +146,25 @@ export default function GyroFlightControls(){
       speed.current=0;
       pitch.current=MathUtils.damp(pitch.current,0,7,dt);
       const dx=target.current.x-p.x,dz=target.current.z-p.z,distance=Math.hypot(dx,dz);
-      if(distance>0){
-        const fraction=Math.min(1,24*dt/distance);
+      // Cross the apron above the parked fleet, then align with the assigned
+      // numbered bay and settle directly down into the painted circle.
+      const bayHeading=home.yaw+Math.PI;
+      const desired=distance>12?Math.atan2(-dx,-dz):bayHeading;
+      const turn=Math.atan2(Math.sin(desired-heading.current),Math.cos(desired-heading.current));
+      heading.current+=clamp(turn,-3.6*dt,3.6*dt);
+      if(distance>.01){
+        const fraction=Math.min(1,42*dt/distance);
         p.x+=dx*fraction;p.z+=dz*fraction;
       }
-      // Level out and descend rapidly, but clear parked aircraft before touching down.
-      const floor=distance>.15?Math.min(p.y,10):parkedY;
+      const remaining=Math.hypot(target.current.x-p.x,target.current.z-p.z);
+      const angleError=Math.abs(Math.atan2(Math.sin(bayHeading-heading.current),Math.cos(bayHeading-heading.current)));
+      const aligned=remaining<=.01&&angleError<=.025;
+      const floor=aligned?parkedY:takeoffAltitude;
       p.y=Math.max(floor,p.y-landingRate*dt);
-      if(distance<=.15&&p.y<=parkedY+.01){p.x=target.current.x;p.z=target.current.z;finishLanding();return;}
+      if(aligned&&p.y<=parkedY+.01){
+        p.set(home.x,parkedY,home.z);heading.current=bayHeading;
+        finishLanding();return;
+      }
     }
     // Four minutes of engine-on flight time; use uncapped elapsed time so FPS does not affect fuel.
     // For the exploration beta an empty gauge is a warning only, not a crash or token charge.
