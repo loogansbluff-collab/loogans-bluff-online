@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 const desktop = [
-  ["Explore town view", "Drag the map with your mouse to pan. Scroll up to travel north and down to travel south."],
+  ["Explore town view", "Use the compass dial to rotate the fixed panoramic view through 360°. Enter the demo to explore the world."],
   ["Enter Walk Around", "Click WALK AROUND, click a building, or choose a property in the Town Directory to visit it."],
   ["Look around", "Move your mouse. If the mouse is not captured, click the game area first."],
   ["W / A / S / D", "Move forward / left / backward / right."],
@@ -13,7 +13,7 @@ const desktop = [
 ];
 
 const mobile = [
-  ["Explore town view", "Drag the map with your finger. Tap a building or select a property from the Town Directory to visit it."],
+  ["Explore town view", "Turn the compass dial with your finger to look around from the fixed viewpoint. Select a property from the Town Directory to visit it."],
   ["WALK AROUND", "Tap the button to enter street-level exploration."],
   ["Look around", "Swipe one finger across the game scene to turn your view."],
   ["Arrow buttons", "Press and hold the on-screen arrows to move forward, backward, left or right."],
