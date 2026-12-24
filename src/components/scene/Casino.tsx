@@ -93,8 +93,6 @@ export default function Casino() {
   });
   return (
     <>
-      {block(167.5, 0.035, -40, 6, 0.04, 6, "#53575a")}
-      {block(181.75, 0.035, -40, 22.5, 0.04, 6, "#53575a")}
       {block(190, 0.035, -33.5, forecourtWidth, 0.04, 7, "#5a4030")}
       <group
         position={[casinoX, 0, front]}
