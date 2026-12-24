@@ -7,7 +7,7 @@ import { gyroDoorWanted, setGyroDoorProgress, type GyroCraft } from "@/lib/gyroB
 import { BoxGeometry, BufferGeometry, CanvasTexture, CylinderGeometry, Float32BufferAttribute,
   Group, Mesh, Object3D, Quaternion, SphereGeometry, SRGBColorSpace, Vector3 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { westAirport as a, westAirportAircraft } from "@/lib/westWorld";
+import { westAirport as a, westAirportAircraft, getWestAirportAircraftPose } from "@/lib/westWorld";
 
 type V=[number,number,number];
 type Paint="body"|"glass"|"dark"|"metal"|"white"|"accent"|"rubber"|"red"|"green";
@@ -153,15 +153,16 @@ function GyroDoor({craft}:{craft:GyroCraft}){
 }
 function Rotorcraft({craft}:{craft:typeof westAirportAircraft[number]}){
   const occupied=useGameStore(state=>state.flightId===craft.id&&state.mode==="flight");
+  const pose=getWestAirportAircraftPose(craft);
   const model=useMemo(()=>makeRotorcraft(craft.kind),[craft.kind]);
   useEffect(()=>()=>model.forEach(m=>m.geometry.dispose()),[model]);
   const palette:Record<Paint,string>={body:craft.color,glass:"#254554",dark:"#282e33",metal:"#89999e",white:"#e7e8df",accent:"#d9ae3d",rubber:"#202327",red:"#d3322d",green:"#20b65c"};
-  return <group name={craft.id} visible={!occupied} position={[craft.x,.052,craft.z]} rotation={[0,craft.yaw,0]}>
+  return <group name={craft.id} visible={!occupied} position={[pose.x,.052,pose.z]} rotation={[0,pose.yaw,0]}>
     {model.map(({paint,geometry})=><mesh key={paint} geometry={geometry}>
       <meshStandardMaterial color={palette[paint]} roughness={paint==="glass"?.16:paint==="body"?.38:paint==="metal"?.35:.73}
         metalness={paint==="metal"?.55:paint==="body"?.22:paint==="glass"?.15:0}/>
     </mesh>)}
-    {craft.kind==="gyro"&&<GyroDoor craft={craft}/>}
+    {craft.kind==="gyro"&&<GyroDoor craft={getWestAirportAircraftPose(craft)}/>}
   </group>;
 }
 function apronTexture(){

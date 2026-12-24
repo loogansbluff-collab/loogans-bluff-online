@@ -5,17 +5,18 @@ import { useEffect,useMemo,useRef } from "react";
 import { CanvasTexture,Group,MathUtils,PerspectiveCamera,SRGBColorSpace,Vector3 } from "three";
 import { useGameStore } from "@/state/gameStore";
 import { gyroExitPoint,gyros } from "@/lib/gyroBoarding";
+import { getWestAirportAircraftPose,setWestAirportAircraftPose,findGyroLandingSpot,overWestAirportApron } from "@/lib/westWorld";
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
 import { southLandHeight } from "@/lib/southAdventure";
 import { forestMountainHeight } from "./ForestLandscape";
 import { townData } from "@/data/town";
 
 const bounds={west:-635,east:638,north:-700,south:850,ceiling:340};
-const takeoffAltitude=22,returnAltitude=290,parkedY=1.78;
+const takeoffAltitude=22,parkedY=1.78,landingRate=60;
 const clamp=MathUtils.clamp;
-const flightKeys=new Set(["KeyW","KeyS","KeyA","KeyD","KeyR"]);
-type Stage="parked"|"takeoff"|"airborne"|"return-climb"|"return-cruise"|"return-descent";
-type Telemetry={speed:number;alt:number;heading:number;pitch:number;stage:Stage};
+const flightKeys=new Set(["KeyW","KeyS","KeyA","KeyD"]);
+type Stage="parked"|"takeoff"|"airborne"|"landing";
+type Telemetry={speed:number;alt:number;heading:number;pitch:number;stage:Stage;overApron:boolean};
 const floorAt=(x:number,z:number)=>Math.max(0,forestMountainHeight(x,z),southLandHeight(x,z))+22;
 function limitFlight(x:number,z:number,y:number){
   return {x:clamp(x,bounds.west,bounds.east),z:clamp(z,bounds.north,bounds.south),y:clamp(y,0,bounds.ceiling)};
@@ -48,17 +49,16 @@ function drawPanel(ctx:CanvasRenderingContext2D,t:Telemetry,time:number){
   gauge(447,182,"ALTITUDE",t.alt,340,"m");
   gauge(752,182,"HEADING",t.heading,360,"°");
   gauge(1048,182,"FUEL",100,100,"%");
-  const returning=t.stage.startsWith("return");
-  const status=returning?"AUTOMATIC RETURN":t.stage==="parked"?"READY FOR TAKEOFF":t.stage==="takeoff"?"LIFTING OFF":"FLIGHT MODE";
+  const status=t.stage==="landing"?"LANDING • W TO ABORT":t.stage==="parked"?"READY FOR TAKEOFF":t.stage==="takeoff"?"LIFTING OFF":t.overApron?"AIRPORT • HOLD S TO LAND":"FLIGHT MODE";
   ctx.fillStyle="#101719";ctx.fillRect(50,302,1100,60);
   ctx.fillStyle=Math.sin(time*5)>-.25?"#93e9ac":"#34664a";ctx.beginPath();ctx.arc(83,332,10,0,Math.PI*2);ctx.fill();
-  ctx.font="bold 22px Arial";ctx.fillStyle="#a9d9b1";ctx.textAlign="left";ctx.fillText(status,106,340);
-  ctx.textAlign="right";ctx.fillStyle="#f2d68c";ctx.font="bold 21px Arial";ctx.fillText("W THROTTLE   S SLOW   MOUSE AIM   R RETURN",1120,340);
+  ctx.font="bold 22px Arial";ctx.fillStyle="#a9d9b1";ctx.textAlign="left";ctx.fillText(status,106,340,420);
+  ctx.textAlign="right";ctx.fillStyle="#f2d68c";ctx.font="bold 21px Arial";ctx.fillText("W FLY   S SLOW / LAND OVER PAD   MOUSE AIM",1120,340,570);
 }
 export default function GyroFlightControls(){
   const {camera,gl}=useThree();
   const id=useGameStore(state=>state.flightId);
-  const craft=gyros.find(c=>c.id===id);
+  const craft=useMemo(()=>{const original=gyros.find(c=>c.id===id);return original?getWestAirportAircraftPose(original):undefined;},[id]);
   const cockpit=useRef<Group>(null),rotor=useRef<Group>(null),stick=useRef<Group>(null);
   const panel=useMemo(makePanel,[]);
   useEffect(()=>()=>panel.texture.dispose(),[panel]);
@@ -72,24 +72,15 @@ export default function GyroFlightControls(){
     camera.rotation.order="YXZ";camera.position.copy(position.current);camera.rotation.set(0,heading.current,0,"YXZ");
     if(camera instanceof PerspectiveCamera){camera.fov=76;camera.near=.08;camera.far=2200;camera.updateProjectionMatrix();}
     initialized.current=true;
-    const leave=()=>{
-      const exit=gyroExitPoint(craft);
-      useGameStore.setState({mode:"street",flightId:null,streetEntry:[exit.x,townData.streetSpawn[1],exit.z],streetEntryYaw:exit.yaw});
-    };
     const down=(e:KeyboardEvent)=>{
       if(!flightKeys.has(e.code))return;
       e.preventDefault();
-      if(e.code==="KeyR"&&!e.repeat){
-        if(stage.current==="parked")leave();
-        else if(!stage.current.startsWith("return")){stage.current="return-climb";keys.current.clear();}
-        return;
-      }
-      if(!stage.current.startsWith("return"))keys.current.add(e.code);
+      keys.current.add(e.code);
       if(!document.pointerLockElement&&e.isTrusted&&window.matchMedia("(any-pointer: fine)").matches)requestGameMouseLock();
     };
     const up=(e:KeyboardEvent)=>keys.current.delete(e.code);
     const aim=(dx:number,dy:number)=>{
-      if(stage.current.startsWith("return"))return;
+      if(stage.current==="landing")return;
       heading.current-=dx*.0026;
       pitch.current=clamp(pitch.current-dy*.0026,-.72,.72);
       roll.current=clamp(roll.current-dx*.0018,-.30,.30);
@@ -108,7 +99,22 @@ export default function GyroFlightControls(){
   useFrame(({clock},delta)=>{
     if(!initialized.current||!craft)return;
     const dt=Math.min(delta,.05),p=position.current,command=keys.current,active=stage.current;
+    const finishLanding=()=>{
+      const yaw=heading.current-Math.PI;
+      setWestAirportAircraftPose(craft.id,p.x,p.z,yaw);
+      const exit=gyroExitPoint({...craft,x:p.x,z:p.z,yaw});
+      useGameStore.setState({mode:"street",flightId:null,streetEntry:[exit.x,townData.streetSpawn[1],exit.z],streetEntryYaw:exit.yaw});
+    };
+    if(active==="parked"&&command.has("KeyS")&&!command.has("KeyW")){finishLanding();return;}
     if(active==="parked"&&command.has("KeyW")){stage.current="takeoff";pitch.current=.1;}
+    if(active==="airborne"&&command.has("KeyS")&&!command.has("KeyW")){
+      const spot=findGyroLandingSpot(p.x,p.z,craft.id);
+      if(spot){target.current.set(spot.x,parkedY,spot.z);stage.current="landing";speed.current=0;}
+    }
+    if(active==="landing"&&command.has("KeyW")){
+      stage.current=p.y<takeoffAltitude?"takeoff":"airborne";
+      speed.current=stage.current==="takeoff"?0:13;pitch.current=.12;
+    }
     if(stage.current==="takeoff"){
       // Arcade vertical lift on the large apron, ensuring nearby static
       // rotorcraft cannot clip through the cockpit during departure.
@@ -125,26 +131,18 @@ export default function GyroFlightControls(){
       // No walking/corridor checks are consulted at any point.
       const floor=Math.max(floorAt(next.x,next.z),floorAt(next.x+vx*22,next.z+vz*22)-10,floorAt(next.x+vx*44,next.z+vz*44)-23);
       p.set(next.x,Math.min(bounds.ceiling,Math.max(next.y,floor)),next.z);
-    }else if(stage.current==="return-climb"){
-      speed.current=0;pitch.current=MathUtils.damp(pitch.current,.03,3,dt);
-      p.y=Math.min(returnAltitude,p.y+45*dt);
-      if(p.y>=returnAltitude-.1)stage.current="return-cruise";
-    }else if(stage.current==="return-cruise"){
-      target.current.set(craft.x-p.x,0,craft.z-p.z);const distance=target.current.length();
-      if(distance<1){p.x=craft.x;p.z=craft.z;stage.current="return-descent";speed.current=0;}
-      else{
-        target.current.normalize();const desired=Math.atan2(-target.current.x,-target.current.z);
-        const diff=Math.atan2(Math.sin(desired-heading.current),Math.cos(desired-heading.current));
-        heading.current+=diff*Math.min(1,dt*3);pitch.current=MathUtils.damp(pitch.current,0,3,dt);
-        const step=Math.min(distance,78*dt);p.x+=target.current.x*step;p.z+=target.current.z*step;speed.current=78;
+    }else if(stage.current==="landing"){
+      speed.current=0;
+      pitch.current=MathUtils.damp(pitch.current,0,7,dt);
+      const dx=target.current.x-p.x,dz=target.current.z-p.z,distance=Math.hypot(dx,dz);
+      if(distance>0){
+        const fraction=Math.min(1,24*dt/distance);
+        p.x+=dx*fraction;p.z+=dz*fraction;
       }
-    }else if(stage.current==="return-descent"){
-      speed.current=0;const desired=craft.yaw+Math.PI,diff=Math.atan2(Math.sin(desired-heading.current),Math.cos(desired-heading.current));
-      heading.current+=diff*Math.min(1,dt*3);pitch.current=MathUtils.damp(pitch.current,0,4,dt);p.y=Math.max(parkedY,p.y-45*dt);
-      if(p.y<=parkedY+.01){
-        const exit=gyroExitPoint(craft);
-        useGameStore.setState({mode:"street",flightId:null,streetEntry:[exit.x,townData.streetSpawn[1],exit.z],streetEntryYaw:exit.yaw});return;
-      }
+      // Level out and descend rapidly, but clear parked aircraft before touching down.
+      const floor=distance>.15?Math.min(p.y,10):parkedY;
+      p.y=Math.max(floor,p.y-landingRate*dt);
+      if(distance<=.15&&p.y<=parkedY+.01){p.x=target.current.x;p.z=target.current.z;finishLanding();return;}
     }
     roll.current=MathUtils.damp(roll.current,0,2.8,dt);
     camera.position.copy(p);camera.rotation.set(pitch.current,heading.current,roll.current,"YXZ");camera.updateMatrixWorld();
@@ -154,7 +152,7 @@ export default function GyroFlightControls(){
     panelTimer.current+=dt;
     if(panelTimer.current>.095||clock.elapsedTime<.2){
       panelTimer.current=0;const headingDegrees=(((-heading.current*180/Math.PI)%360)+360)%360;
-      drawPanel(panel.ctx,{speed:speed.current,alt:Math.max(0,p.y-parkedY),heading:headingDegrees,pitch:pitch.current,stage:stage.current},clock.elapsedTime);panel.texture.needsUpdate=true;
+      drawPanel(panel.ctx,{speed:speed.current,alt:Math.max(0,p.y-parkedY),heading:headingDegrees,pitch:pitch.current,stage:stage.current,overApron:overWestAirportApron(p.x,p.z)},clock.elapsedTime);panel.texture.needsUpdate=true;
     }
     useGameStore.getState().setPlayerPosition([p.x,p.y,p.z]);
   },-1);

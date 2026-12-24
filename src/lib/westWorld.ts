@@ -207,6 +207,36 @@ export const westAirportAircraft=[
   {id:"HELI-01",kind:"helicopter",x:-530,z:-139,yaw:.10,color:"#e1e4de"},
   {id:"HELI-02",kind:"helicopter",x:-480,z:-139,yaw:-.18,color:"#385d78"},
 ] as const;
+type AirportCraft=typeof westAirportAircraft[number];
+type AircraftPose={x:number;z:number;yaw:number};
+const parkingOverrides=new Map<string,AircraftPose>();
+export function getWestAirportAircraftPose<T extends AirportCraft>(craft:T):Omit<T,"x"|"z"|"yaw">&AircraftPose {
+  return {...craft,...(parkingOverrides.get(craft.id)??{x:craft.x,z:craft.z,yaw:craft.yaw})};
+}
+export function setWestAirportAircraftPose(id:string,x:number,z:number,yaw:number){
+  parkingOverrides.set(id,{x,z,yaw});
+}
+export function overWestAirportApron(x:number,z:number){
+  const a=westAirport;
+  return x>=a.minX&&x<=a.maxX&&z>=a.minZ&&z<=a.maxZ;
+}
+export function findGyroLandingSpot(x:number,z:number,id:string){
+  if(!overWestAirportApron(x,z))return null;
+  const a=westAirport,margin=6;
+  const clampX=(v:number)=>Math.max(a.minX+margin,Math.min(a.maxX-margin,v));
+  const clampZ=(v:number)=>Math.max(a.minZ+margin,Math.min(a.maxZ-margin,v));
+  const others=westAirportAircraft.filter(c=>c.id!==id).map(c=>getWestAirportAircraftPose(c));
+  const clear=(px:number,pz:number)=>others.every(c=>Math.hypot(px-c.x,pz-c.z)>=(c.kind==="gyro"?12:16));
+  const cx=clampX(x),cz=clampZ(z);
+  if(clear(cx,cz))return {x:cx,z:cz};
+  for(let radius=3;radius<=60;radius+=3){
+    for(let i=0;i<24;i++){
+      const angle=i*Math.PI/12,px=clampX(cx+radius*Math.cos(angle)),pz=clampZ(cz+radius*Math.sin(angle));
+      if(clear(px,pz))return {x:px,z:pz};
+    }
+  }
+  return null;
+}
 export function westAirportDistance(x:number,z:number){
   const a=westAirport;
   const apron=Math.hypot(Math.max(a.minX-x,0,x-a.maxX),Math.max(a.minZ-z,0,z-a.maxZ));
@@ -217,7 +247,8 @@ export function nearWestAirport(x:number,z:number,padding=0) {
   return westAirportDistance(x,z)<=padding;
 }
 export function westAirportAircraftBlocked(x:number,z:number) {
-  for(const a of westAirportAircraft){
+  for(const original of westAirportAircraft){
+    const a=getWestAirportAircraftPose(original);
     const dx=x-a.x,dz=z-a.z;
     const c=Math.cos(a.yaw),s=Math.sin(a.yaw);
     const localX=c*dx-s*dz,localZ=s*dx+c*dz;

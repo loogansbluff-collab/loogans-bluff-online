@@ -1,8 +1,9 @@
-import { westAirportAircraft } from "./westWorld";
+import { westAirportAircraft,getWestAirportAircraftPose } from "./westWorld";
 import { useGameStore } from "@/state/gameStore";
 
-export type GyroCraft=Extract<typeof westAirportAircraft[number],{kind:"gyro"}>;
-export const gyros=westAirportAircraft.filter((craft):craft is GyroCraft=>craft.kind==="gyro");
+type OriginalGyro=Extract<typeof westAirportAircraft[number],{kind:"gyro"}>;
+export type GyroCraft=Omit<OriginalGyro,"x"|"z"|"yaw">&{x:number;z:number;yaw:number};
+export const gyros=westAirportAircraft.filter((craft):craft is OriginalGyro=>craft.kind==="gyro");
 const doors=new Map<string,number>();
 export function gyroLocal(craft:GyroCraft,x:number,z:number){
   const dx=x-craft.x,dz=z-craft.z,c=Math.cos(craft.yaw),s=Math.sin(craft.yaw);
@@ -15,7 +16,8 @@ export function gyroDoorWanted(craft:GyroCraft,x:number,z:number){
 export function setGyroDoorProgress(id:string,value:number){doors.set(id,value);}
 export function tryBoardGyro(x:number,z:number,dx:number,dz:number){
   if(useGameStore.getState().mode!=="street"||x>-450||x<-610||z>-50||z<-175)return false;
-  for(const craft of gyros){
+  for(const original of gyros){
+    const craft=getWestAirportAircraftPose(original);
     const p=gyroLocal(craft,x,z),inward=Math.cos(craft.yaw)*dx-Math.sin(craft.yaw)*dz;
     if(p.x>=-2.10&&p.x<=-1.23&&Math.abs(p.z-.47)<.86&&inward>.006&&(doors.get(craft.id)??0)>.62){
       useGameStore.setState({flightId:craft.id,mode:"flight",selectedId:null,streetEntry:null,streetEntryYaw:null});return true;
