@@ -9,9 +9,14 @@ import { useGameStore } from "@/state/gameStore";
 const LANDING_TARGET: [number, number, number] = [0, 0, 32];
 const NORTH_TARGET_Z = trailLimit;
 const SOUTH_TARGET_Z = 32;
-const CAMERA_HEIGHT = 14;
-const CAMERA_SOUTH_OFFSET = 38;
-const LOOK_DISTANCE = CAMERA_SOUTH_OFFSET - 12;
+// Elevated panorama, tilted just below the horizon so the entire surrounding world is visible as the compass rotates.
+const CAMERA_HEIGHT = 48;
+const CAMERA_SOUTH_OFFSET = 64;
+const LOOK_DISTANCE = 220;
+export const AERIAL_FOV = 60;
+export const AERIAL_FAR = 2200;
+export const AERIAL_START: [number, number, number] = [LANDING_TARGET[0], CAMERA_HEIGHT, LANDING_TARGET[2] + CAMERA_SOUTH_OFFSET];
+export const AERIAL_TARGET: [number, number, number] = [AERIAL_START[0], 0, AERIAL_START[2] - LOOK_DISTANCE];
 const WHEEL_STEP = 8;
 
 function clamp(value: number, min: number, max: number) {
@@ -56,7 +61,7 @@ export default function AerialControls() {
       if (!drag || event.pointerId !== drag.id) return;
       event.preventDefault();
       const unitsPerPixel = 2 * Math.hypot(CAMERA_HEIGHT, CAMERA_SOUTH_OFFSET) *
-        Math.tan(25 * Math.PI / 180) / Math.max(1, canvas.clientHeight);
+        Math.tan(AERIAL_FOV * Math.PI / 360) / Math.max(1, canvas.clientHeight);
       translate(-(event.clientX - drag.x) * unitsPerPixel, (event.clientY - drag.y) * unitsPerPixel);
       drag.x = event.clientX;
       drag.y = event.clientY;

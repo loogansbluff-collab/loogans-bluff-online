@@ -26,15 +26,12 @@ import BluffDisposal from "./BluffDisposal";
 import SouthTrees from "@/components/scene/SouthTrees";
 import PerimeterDecor from "@/components/scene/PerimeterDecor";
 import SpawnMarker from "@/components/scene/SpawnMarker";
-import AerialControls from "@/components/scene/AerialControls";
+import AerialControls, { AERIAL_START, AERIAL_TARGET, AERIAL_FOV, AERIAL_FAR } from "@/components/scene/AerialControls";
 import StreetControls from "@/components/scene/StreetControls";
 import FirstPersonHands from "@/components/scene/FirstPersonHands";
 import GyroFlightControls from "./GyroFlightControls";
 import RentalCarLot from "./RentalCarLot";
 import RentalDrivingControls from "./RentalDrivingControls";
-
-const AERIAL_START: [number, number, number] = [0, 42, 55];
-const AERIAL_TARGET: [number, number, number] = [0, 0, 20];
 
 function AerialMode() {
   const { camera } = useThree();
@@ -44,9 +41,9 @@ function AerialMode() {
     camera.lookAt(...AERIAL_TARGET);
 
     if (camera instanceof PerspectiveCamera) {
-      camera.fov = 50;
+      camera.fov = AERIAL_FOV;
       camera.near = 0.1;
-      camera.far = 1000;
+      camera.far = AERIAL_FAR;
       camera.updateProjectionMatrix();
     }
   }, [camera]);
@@ -114,7 +111,7 @@ function TownScene() {
 const TownCanvas = memo(function TownCanvas() {
   return (
     <Canvas
-      camera={{ position: AERIAL_START, fov: 50, near: 0.1, far: 1000 }}
+      camera={{ position: AERIAL_START, fov: AERIAL_FOV, near: 0.1, far: AERIAL_FAR }}
       style={{ width: "100%", height: "100%" }}
     >
       <TownScene />
