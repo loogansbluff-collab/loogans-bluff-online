@@ -4,11 +4,19 @@ const CITY_HELD_IDS = new Set([
   "LB-JAIL-001",
   "LB-COPSHOP-001",
   "LB-MEDICAL-001",
+  "LB-HOSPITAL-001", // Public hospital exterior, never a property for sale.
   "LB-FIREHALL-001",
   "LB-TOWNHALL-001",
   "LB-COMMUNITY-001",
   "LB-TUNES-001", // Public concert venue, excluded from property pricing.
 ]);
+
+// The factory is exterior-only until its gameplay and ownership are decided.
+const UNRELEASED_PROPERTY_IDS = new Set(["LB-SOCKFACTORY-001"]);
+
+function unavailableProperty(id: string) {
+  return CITY_HELD_IDS.has(id) || UNRELEASED_PROPERTY_IDS.has(id);
+}
 
 export const PRICE_BANDS = [0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70] as const;
 
@@ -25,7 +33,7 @@ export type PropertyAssetCatalogItem = {
 type BaseCatalogItem = Omit<PropertyAssetCatalogItem, "governmentPriceSol">;
 
 const baseCatalog: BaseCatalogItem[] = townData.buildings
-  .filter((building) => !CITY_HELD_IDS.has(building.id))
+  .filter((building) => !unavailableProperty(building.id))
   .map((building) => {
     const [width, height, depth] = building.size;
     return {
@@ -61,8 +69,8 @@ export const propertyAssetCatalog: PropertyAssetCatalogItem[] = baseCatalog
   }))
   .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
 
-if (propertyAssetCatalog.some((asset) => CITY_HELD_IDS.has(asset.id))) {
-  throw new Error("Property Asset catalog contains a city-held building");
+if (propertyAssetCatalog.some((asset) => unavailableProperty(asset.id))) {
+  throw new Error("Property Asset catalog contains an unavailable building");
 }
 
 if (propertyAssetCatalog.some((asset) => !PRICE_BANDS.includes(asset.governmentPriceSol as (typeof PRICE_BANDS)[number]))) {
