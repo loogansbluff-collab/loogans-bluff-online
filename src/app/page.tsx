@@ -4,7 +4,6 @@ import CasinoLobby from "@/components/ui/CasinoLobby";
 import dynamic from "next/dynamic";
 import { useEffect } from "react";
 import { townData } from "@/data/town";
-import { marinaPier, motorboats } from "@/lib/marina";
 import { enterInterior } from "@/lib/enterInterior";
 import { nearestMotelUnit } from "@/lib/automaticDoors";
 import { findNearestProperty } from "@/lib/proximity";
@@ -34,23 +33,6 @@ const PROPERTIES = [...townData.buildings, ...townData.lots.filter((lot) => !isS
 export default function HomePage() {
   const mode = useGameStore((state) => state.mode);
   const fuelOutNotice = useGameStore((state) => state.fuelOutNotice);
-  // Temporary QA link, intentionally restricted to the Vercel test deployment.
-  // The public game retains its normal arrival and rental progression.
-  useEffect(() => {
-    if (window.location.hostname !== "loogans-bluff-online-git-test-gyro-ref-c258be-loogansbluff-1886.vercel.app") return;
-    const url = new URL(window.location.href);
-    if (url.searchParams.get("testSpawn") !== "marina") return;
-    const boat = motorboats.find(b => b.id === "BOAT-01");
-    if (!boat) return;
-    url.searchParams.delete("testSpawn");
-    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
-    useGameStore.setState({
-      streetEntry: [marinaPier.x + boat.side * 1.5, townData.streetSpawn[1], boat.z],
-      streetEntryYaw: -Math.PI / 2,
-      selectedId: null,
-      mode: "street",
-    });
-  }, []);
   useEffect(() => {
     if (!fuelOutNotice) return;
     if (mode !== "street") { useGameStore.setState({fuelOutNotice:false}); return; }
