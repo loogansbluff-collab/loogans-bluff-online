@@ -12,6 +12,7 @@ import { gyroPadAt,type GyroPad } from "@/lib/gyroPads";
 import { createGyroEngineAudio,type GyroEngineAudio } from "@/lib/gyroEngineAudio";
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
 import { southLandHeight } from "@/lib/southAdventure";
+import { mainlandSurfaceHeight } from "@/lib/mainlandTerrain";
 import { forestMountainHeight } from "./ForestLandscape";
 import { townData } from "@/data/town";
 
@@ -31,7 +32,7 @@ function landingSite(x:number,z:number,home:typeof gyros[number]):LandingSite|nu
   const pad=gyroPadAt(x,z);
   return pad&&!occupiedPad(pad,home.id)?{x:pad.x,z:pad.z,yaw:pad.yaw,label:pad.short,remote:true}:null;
 }
-const floorAt=(x:number,z:number)=>Math.max(0,forestMountainHeight(x,z),southLandHeight(x,z))+22;
+const floorAt=(x:number,z:number)=>Math.max(0,forestMountainHeight(x,z),southLandHeight(x,z),mainlandSurfaceHeight(x,z))+22;
 function limitFlight(x:number,z:number,y:number){
   return {x:clamp(x,bounds.west,bounds.east),z:clamp(z,bounds.north,bounds.south),y:clamp(y,0,bounds.ceiling)};
 }

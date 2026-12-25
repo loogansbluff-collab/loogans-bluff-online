@@ -1,21 +1,20 @@
-import { BOAT_BOUNDS } from "./ocean";
+import { BOAT_BOUNDS,EAST_COAST_HEAD_Z,OCEAN_NORTH_SHORE,isOceanWater } from "./ocean";
 
 export type NavigationBuoy={x:number;z:number;orange:boolean;phase:number;yaw:number};
 
-// One closed outer loop, with no channel, inner rows or duplicate corners.
-// Every buoy centre lies on the exact same boundary used by boat navigation.
+// Mark the offshore safety envelope only. The new mainland is a natural
+// boundary: no markers in the northern forest or behind the airport.
 export function navigationBuoys():NavigationBuoy[]{
-  const {west,east,north,south}=BOAT_BOUNDS;
+  const {west,east,south}=BOAT_BOUNDS;
   const result:NavigationBuoy[]=[];
-  const corners=[[west,north],[east,north],[east,south],[west,south],[west,north]];
-  for(let k=0;k<4;k++){
+  const corners=[[east,EAST_COAST_HEAD_Z+12],[east,south],[west,south],[west,OCEAN_NORTH_SHORE+12]];
+  for(let k=0;k<corners.length-1;k++){
     const a=corners[k],c=corners[k+1],distance=Math.hypot(c[0]-a[0],c[1]-a[1]);
-    // An even count on each edge maintains alternating red/orange all the way
-    // around, including the final corner. Each corner is placed only once.
-    const count=2*Math.ceil(distance/84);
-    for(let i=0;i<count;i++){
-      const v=i/count,index=result.length;
-      result.push({x:a[0]+(c[0]-a[0])*v,z:a[1]+(c[1]-a[1])*v,orange:index%2===1,phase:index*2.39996,yaw:Math.PI/4+(index%4)*Math.PI/2});
+    const count=Math.ceil(distance/42);
+    for(let i=0;i<=count;i++){
+      if(k>0&&i===0)continue;
+      const v=i/count,x=a[0]+(c[0]-a[0])*v,z=a[1]+(c[1]-a[1])*v,index=result.length;
+      if(isOceanWater(x,z))result.push({x,z,orange:index%2===1,phase:index*2.39996,yaw:Math.PI/4+(index%4)*Math.PI/2});
     }
   }
   return result;

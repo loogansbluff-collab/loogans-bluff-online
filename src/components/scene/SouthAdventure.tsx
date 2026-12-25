@@ -209,8 +209,8 @@ function waterTexture(){
   return texture;
 }
 function oceanGeometry(){
-  // Extend the approved southern lake continuously around the outer edges
-  // of the map. Keep all existing inland land and water surfaces untouched.
+  // Keep the approved southern sea and eastern coastal arm continuous.
+  // The north and west now belong to the mainland.
   // Rectangles share boundaries and world-space UVs; no diagonal ocean edge.
   const positions:number[]=[],uv:number[]=[],indices:number[]=[];
   const rect=(x0:number,x1:number,z0:number,z1:number)=>{

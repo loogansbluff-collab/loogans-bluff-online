@@ -38,6 +38,7 @@ import RentalCarLot from "./RentalCarLot";
 import RentalDrivingControls from "./RentalDrivingControls";
 import BoatDrivingControls from "./BoatDrivingControls";
 import OceanNavigationBuoys from "./OceanNavigationBuoys";
+import MainlandLandscape from "./MainlandLandscape";
 
 function AerialMode() {
   const { camera } = useThree();
@@ -67,6 +68,7 @@ const StaticTown = memo(function StaticTown() {
       <WestWorld />
       <RiverTrail />
       <ForestLandscape />
+      <MainlandLandscape />
       <SouthAdventure />
       <OceanNavigationBuoys />
       <EastLake />

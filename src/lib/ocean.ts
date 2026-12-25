@@ -1,17 +1,17 @@
-// Open ocean is the same geometry used by the visual sea and the boat navigator.
-// The small outer margins allow a speedboat to round the western/northern
-// shore and the southern mountains, instead of hitting the flight limit on land.
+// Bluff is a mainland coastal town. Only the southern sea and the eastern
+// coastal arm remain open water; the north and west connect to the mainland.
+// Keep the water renderer and boat navigation on this same survey.
 export const OCEAN_LEVEL=.012;
 export const OCEAN_NORTH_SHORE=198;
-const edge=6200;
+export const WORLD_SCENERY_EDGE=6200;
+export const EAST_COAST_X=432;
+export const EAST_COAST_HEAD_Z=-386;
+const edge=WORLD_SCENERY_EDGE;
 export const oceanRects=[
   [-edge,edge,OCEAN_NORTH_SHORE,edge],
-  [432,edge,-edge,OCEAN_NORTH_SHORE],
-  [198,432,-edge,-386],
-  [-648,198,-edge,-680],
-  [-edge,-648,-edge,OCEAN_NORTH_SHORE],
+  [EAST_COAST_X,edge,EAST_COAST_HEAD_Z,OCEAN_NORTH_SHORE],
 ] as const;
-export const BOAT_BOUNDS={west:-710,east:638,north:-740,south:920} as const;
+export const BOAT_BOUNDS={west:-710,east:638,north:EAST_COAST_HEAD_Z,south:920} as const;
 export function isOceanWater(x:number,z:number){
   return oceanRects.some(([xmin,xmax,zmin,zmax])=>x>=xmin&&x<=xmax&&z>=zmin&&z<=zmax);
 }

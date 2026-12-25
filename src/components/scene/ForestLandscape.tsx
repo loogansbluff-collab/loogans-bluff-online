@@ -136,6 +136,15 @@ export function landscape(){
       if(added===2)break;
     }
   }
+  // Carry the north river's evergreen banks beyond the bend to the new
+  // mainland seam. Original forest placements keep their existing seed.
+  for(let z=-610;z>=-670;z-=8){
+    const p=bankAt(z);
+    for(let x=p.x-65;x<=p.x+76;x+=8.6){
+      if(rand()<.17)continue;
+      put(x+(rand()-.5)*4,z+(rand()-.5)*4,"fir",9+rand()*6,2.5+rand()*1.3,true);
+    }
+  }
   return {trees,plants};
 }
 
