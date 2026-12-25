@@ -1,4 +1,4 @@
-import { EAST_COAST_HEAD_Z,EAST_COAST_X,OCEAN_NORTH_SHORE,WORLD_SCENERY_EDGE } from "./ocean";
+import { EAST_COAST_HEAD_Z,EAST_COAST_X,OCEAN_NORTH_SHORE,WORLD_SCENERY_EDGE,westInletCoastX } from "./ocean";
 
 const edge=WORLD_SCENERY_EDGE;
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
@@ -9,6 +9,7 @@ const rectDistance=(x:number,z:number,x0:number,x1:number,z0:number,z1:number)=>
 // New land exactly fills the former distant ocean rectangles. Adjacent
 // existing flat terrain, the eastern bay and the southern sea are not moved.
 export function isMainlandExtension(x:number,z:number){
+  if(z>OCEAN_NORTH_SHORE)return z<3700&&x>=-edge&&x<=westInletCoastX(z);
   return Math.abs(x)<=edge&&z>=-edge&&z<=OCEAN_NORTH_SHORE&&
     (x<=-648 || (x<=198&&z<=-680) || (x>=198&&z<=EAST_COAST_HEAD_Z));
 }
@@ -32,7 +33,7 @@ export function mainlandWoodland(x:number,z:number){
 export function mainlandHeight(x:number,z:number){
   if(!isMainlandExtension(x,z))return 0;
   const blend=mainlandBlend(x,z);
-  const coast=Math.min(OCEAN_NORTH_SHORE-z,rectDistance(x,z,EAST_COAST_X,edge,EAST_COAST_HEAD_Z,198));
+  const coast=z>OCEAN_NORTH_SHORE?Math.min(westInletCoastX(z)-x,z-OCEAN_NORTH_SHORE):Math.min(OCEAN_NORTH_SHORE-z,rectDistance(x,z,EAST_COAST_X,edge,EAST_COAST_HEAD_Z,198));
   const rise=smooth(coast/105);
   // Overlapping long, rounded ridges. No tall new mountains to obscure the
   // existing low sun; flatter pasture in the future development corridor.
@@ -63,6 +64,7 @@ function interval(axis:number[],v:number){
 // and gyro clearance, including the join to the original flat terrain.
 export function mainlandSurfaceHeight(x:number,z:number){
   if(!isMainlandExtension(x,z))return 0;
+  if(z>OCEAN_NORTH_SHORE)return mainlandHeight(x,z);
   const i=interval(mainlandX,x),j=interval(mainlandZ,z);
   const x0=mainlandX[i],x1=mainlandX[i+1],z0=mainlandZ[j],z1=mainlandZ[j+1];
   const u=clamp((x-x0)/(x1-x0)),v=clamp((z-z0)/(z1-z0));

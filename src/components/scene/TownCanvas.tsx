@@ -39,6 +39,7 @@ import RentalDrivingControls from "./RentalDrivingControls";
 import BoatDrivingControls from "./BoatDrivingControls";
 import OceanNavigationBuoys from "./OceanNavigationBuoys";
 import MainlandLandscape from "./MainlandLandscape";
+import WestInletDock from "./WestInletDock";
 
 function AerialMode() {
   const { camera } = useThree();
@@ -69,6 +70,7 @@ const StaticTown = memo(function StaticTown() {
       <RiverTrail />
       <ForestLandscape />
       <MainlandLandscape />
+      <WestInletDock />
       <SouthAdventure />
       <OceanNavigationBuoys />
       <EastLake />

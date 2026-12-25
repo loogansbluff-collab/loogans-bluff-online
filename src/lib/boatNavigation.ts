@@ -2,6 +2,7 @@ import { marinaBerths,marinaPier,motorboats,type Motorboat } from "./marina";
 import { OCEAN_LEVEL,insideBoatBounds,isOceanWater,scenicVesselFootprints } from "./ocean";
 import { routeAtZ,SKY_END_Z,southLandHeight } from "./southAdventure";
 import { forestMountainHeight } from "./forestTerrain";
+import { inletDockSolid } from "./inletDock";
 
 export type BoatPose={x:number;z:number;yaw:number};
 export const knotsPerMetreSecond=1.943844;
@@ -19,6 +20,7 @@ function clearWater(x:number,z:number){
   return true;
 }
 function fixedSolid(x:number,z:number){
+  if(inletDockSolid(x,z))return true;
   const p=marinaPier;
   // The dock is too low to pass beneath; the elevated Skywalk is not.
   if(inBox(x,z,p.x,(198+234)/2,p.halfWidth+.20,(234-198)/2+.15)

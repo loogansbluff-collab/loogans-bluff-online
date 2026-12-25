@@ -7,7 +7,7 @@ import { Text } from "@react-three/drei";
 import TreeScenery,{type TreePlacement, type TreeKind} from "./TreeScenery";
 import { clipRaisedTriangles } from "@/lib/coastalMesh";
 import { riverLakeSections } from "@/lib/westWorld";
-import { OCEAN_LEVEL,oceanRects,scenicSailboats,scenicMotorboats } from "@/lib/ocean";
+import { OCEAN_LEVEL,oceanRects,westInletShore,scenicSailboats,scenicMotorboats } from "@/lib/ocean";
 import { ADVENTURE_END_Z,LAKE_NORTH_Z,SKY_START_Z,SKY_END_Z,nearSkywalk,nearestSouthRoute,routeAtZ,shoreZ,skywalkBenches,southLandHeight,southRoute,type RoutePoint } from "@/lib/southAdventure";
 
 function geometry(pos:number[],indices:number[],colors?:number[]){
@@ -222,6 +222,17 @@ function oceanGeometry(){
     indices.push(n,n+2,n+1,n+1,n+2,n+3);
   };
   oceanRects.forEach(([x0,x1,z0,z1])=>rect(x0,x1,z0,z1));
+  // Keep the west inlet open to sea while the green headland wraps around
+  // its outer shore. Match the exact sampled shoreline used by navigation.
+  const coastStart=positions.length/3;
+  for(let i=0;i<westInletShore.length;i++){
+    const [z,x]=westInletShore[i];
+    for(const px of [x,6200]){
+      positions.push(px,LAKE_LEVEL,z);
+      uv.push((px+LAKE_WIDTH/2)/LAKE_WIDTH,(LAKE_SOUTH-z)/(LAKE_SOUTH-LAKE_NORTH_Z));
+    }
+    if(i){const a=coastStart+2*(i-1),b=a+1,c=a+2,d=a+3;indices.push(a,c,b,b,c,d);}
+  }
   // Add the gently flared river mouth using the lake's existing world UVs.
   // Its last cross section joins the shoreline at exactly z=198.
   const start=positions.length/3;

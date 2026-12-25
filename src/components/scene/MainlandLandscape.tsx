@@ -4,6 +4,7 @@ import { useEffect,useMemo } from "react";
 import { BufferGeometry,Color,Float32BufferAttribute } from "three";
 import TreeScenery,{type TreePlacement} from "./TreeScenery";
 import { isMainlandExtension,mainlandBlend,mainlandHeight,mainlandSurfaceHeight,mainlandWoodland,mainlandX,mainlandZ } from "@/lib/mainlandTerrain";
+import { westInletShore,WORLD_SCENERY_EDGE } from "@/lib/ocean";
 import { forestMountainHeight } from "@/lib/forestTerrain";
 
 export function mainlandGeometry(){
@@ -23,6 +24,27 @@ export function mainlandGeometry(){
       const d=j*nx+i,b=d-nx,a=b-1,c=d-1;
       indices.push(a,c,b,b,c,d);
     }
+  }
+  // Additional soft green headland behind the original coastal mountain gap.
+  // The coastline follows the exact same trapezoid sections as the ocean.
+  const coastCols=mainlandX.filter(x=>x<=-648);
+  const edge=WORLD_SCENERY_EDGE,offset=pos.length/3,nc=coastCols.length;
+  const coastRows:number[][]=[];
+  for(let k=1;k<westInletShore.length-1;k++){
+    const [z0,x0]=westInletShore[k-1],[z1,x1]=westInletShore[k];
+    const n=Math.ceil((z1-z0)/22);
+    for(let j=0;j<n;j++)coastRows.push([z0+(z1-z0)*j/n,x0+(x1-x0)*j/n]);
+  }
+  coastRows.push([3700,-edge]);
+  for(let j=0;j<coastRows.length;j++)for(let i=0;i<nc;i++){
+    const [z,shoreX]=coastRows[j],x=-edge+(coastCols[i]+edge)*(shoreX+edge)/(edge-648);
+    const y=mainlandHeight(x,z),woods=mainlandWoodland(x,z),blend=mainlandBlend(x,z);
+    const patch=.5+.5*Math.sin(x*.019+z*.013+Math.sin(z*.018));
+    col.copy(grass).lerp(shaded,patch*.55).lerp(forest,woods*.93);
+    col.lerp(distant,Math.min(.73,Math.max(0,Math.hypot(x,z)-750)/2400));
+    col.lerp(original,1-blend);
+    pos.push(x,y,z);colors.push(col.r,col.g,col.b);
+    if(i&&j){const d=offset+j*nc+i,b=d-nc,a=b-1,c=d-1;indices.push(a,c,b);if(shoreX>-edge)indices.push(b,c,d);}
   }
   const g=new BufferGeometry();
   g.setAttribute("position",new Float32BufferAttribute(pos,3));
