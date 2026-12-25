@@ -35,7 +35,8 @@ export function enterStreetInFront(propertyId: string, source: "directory" | "ex
 
   const [x, , z] = property.position;
   const [, , depth] = property.size;
-  const mapLimit = townData.groundSize / 2 - 1;
+  const remote = propertyId === "LB-HOSPITAL-001" || propertyId === "LB-SOCKFACTORY-001";
+  const mapLimit = remote ? 355 : townData.groundSize / 2 - 1;
   // The aquatics centre faces south regardless of the surrounding row.
   const exiting = source === "exit";
   const pool = exiting && propertyId === "LB-COMMUNITY-001";

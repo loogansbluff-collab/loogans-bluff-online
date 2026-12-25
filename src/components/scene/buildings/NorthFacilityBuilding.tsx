@@ -2,7 +2,7 @@
 import { Text } from "@react-three/drei";
 import type { ThreeEvent } from "@react-three/fiber";
 import type { BuildingData } from "@/data/town";
-import { northFacilityLots,facilityDrivewayHalf,facilityDrivewayZ } from "@/lib/northFacilities";
+import { northFacilityLots } from "@/lib/northFacilities";
 type V=[number,number,number];
 type Handler=(event:ThreeEvent<PointerEvent>)=>void;
 function Block({at,size,color,rough=.8}:{at:V;size:V;color:string;rough?:number}){
@@ -41,12 +41,15 @@ function ParkedServiceVehicle({hospital}:{hospital:boolean}){
 }
 function Parking({hospital}:{hospital:boolean}){
   const l=northFacilityLots[hospital?0:1],x=l.x,z=(l.minZ+l.maxZ)/2;
+  const count=Math.floor((l.maxX-l.minX-4)/3.5);
+  const xs=Array.from({length:count+1},(_,i)=>l.minX+2+i*3.5);
   return <group>
-    <Block at={[x,.029,z]} size={[l.maxX-l.minX,.058,l.maxZ-l.minZ]} color="#555b5e"/>
-    <Block at={[x,.027,(facilityDrivewayZ.min+facilityDrivewayZ.max)/2]} size={[facilityDrivewayHalf*2,.054,facilityDrivewayZ.max-facilityDrivewayZ.min]} color="#555b5e"/>
-    {[-7.0,-3.5,0,3.5,7].map(dx=><Block key={dx} at={[x+dx,.067,-158.25]} size={[.08,.013,5.0]} color="#e6e6d8"/>)}
-    <Block at={[x,.067,-160.75]} size={[14,.013,.10]} color="#e6e6d8"/>
-    {!hospital&&<Block at={[x,.05,-161.65]} size={[3.2,.10,1.5]} color="#b5b7b2"/>}
+    <Block at={[x,.030,z]} size={[l.maxX-l.minX,.060,l.maxZ-l.minZ]} color="#555b5e"/>
+    {[l.minZ+3.4,l.maxZ-3.4].map((row,i)=><group key={row}>
+      {xs.filter(px=>Math.abs(px-x)>4.5).map(px=><Block key={px} at={[px,.071,row]} size={[.09,.012,5.6]} color="#e6e6d8"/>)}
+      {[-1,1].map(side=><Block key={side} at={[x+side*((l.maxX-l.minX)/4+2),.071,row+(i===0?-2.8:2.8)]} size={[(l.maxX-l.minX)/2-8,.012,.10]} color="#e6e6d8"/>)}
+    </group>)}
+    <Block at={[x,.05,(l.doorZ+l.minZ)/2]} size={[4,.10,l.minZ-l.doorZ]} color="#b5b7b2"/>
     <ParkedServiceVehicle hospital={hospital}/>
   </group>;
 }
@@ -97,10 +100,9 @@ function Factory(){
 export default function NorthFacilityBuilding({building,onPointerDown,onPointerUp}:{building:BuildingData;onPointerDown:Handler;onPointerUp:Handler}){
   const hospital=building.id==="LB-HOSPITAL-001",x=building.position[0],z=building.position[2];
   return <group>
-    <group position={[x,0,z]} onPointerDown={onPointerDown} onPointerUp={onPointerUp}>
+    <group position={[x,0,z]} scale={hospital?[2,1.25,1.8]:[1.625,1.2,1.6]} onPointerDown={onPointerDown} onPointerUp={onPointerUp}>
       {hospital?<Hospital/>:<Factory/>}
     </group>
-    <Block at={[x,.05,-178]} size={[3.2,.10,2.0]} color="#b5b7b2"/>
     <Parking hospital={hospital}/>
   </group>;
 }

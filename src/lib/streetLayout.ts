@@ -4,7 +4,7 @@ import { WEST_EXIT_Z } from "./westWorld";
 import { bridgeJunction, bridgeWalk } from "./riverTrail";
 import { EAST_BRIDGE_Z } from "./eastLake";
 import { junctionX } from "./resort";
-import { northFacilityLots,facilityDrivewayHalf } from "./northFacilities";
+
 
 const sidewalkCentre = 0.55;
 const sidewalkWidth = 0.84;
@@ -97,9 +97,8 @@ export function streetBlocks(edges: Edge[]) {
       .map(c => alongX ? c.x : c.z);
     // Some buildings are flush against the central north-south pavement.
     const gaps: [number, number][] = [];
-    if(alongX && side===-1 && Math.abs(road+147)<.01) {
-      for(const lot of northFacilityLots)gaps.push([lot.x-facilityDrivewayHalf,lot.x+facilityDrivewayHalf]);
-    }
+    // Open the northeast outer curb at the new factory access road.
+    if(!alongX && side===1 && Math.abs(road-outer)<.01)gaps.push([-197.1,-192.9]);
     if (!alongX && Math.abs(road) < 0.01) {
       for (const b of townData.buildings) {
         if (Math.abs(b.position[0] - (edge + side * 0.065)) < b.size[0]/2 + 0.07)

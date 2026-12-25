@@ -1,5 +1,6 @@
 "use client";
 
+import { facilitySceneryClear,hospitalJunction } from "@/lib/northFacilities";
 import { EDGE_INSET } from "@/lib/streetDimensions";
 import RoadsideBillboard, { clearOfBillboard } from "./RoadsideBillboard";
 import { useEffect, useMemo } from "react";
@@ -87,7 +88,7 @@ function makeTreeSpecs() {
       const x = baseX + (random() - 0.5) * 3.1;
       const z = baseZ + (random() - 0.5) * 3.0;
 
-      if (!isSafelyWestOfRiver(x, z)) continue;
+      if (facilitySceneryClear(x,z,3.5)||!isSafelyWestOfRiver(x, z)) continue;
       if (distanceToFarTrail(x, z) < FAR_TRAIL_CLEARANCE) continue;
       if (nearCountryWestRoad(x,z,ROAD_CLEARANCE-COUNTRY_WEST_ROAD_WIDTH/2)||nearWestAirport(x,z,4.3)) continue;
       // Preserve dense original woodland, with a thinner background beyond
@@ -126,7 +127,7 @@ function makeRoadGeometry(width: number, y: number, offset = 0) {
 
     positions.push(left.x, y, left.z, right.x, y, right.z);
 
-    if (i < COUNTRY_WEST_ROAD_SAMPLE_COUNT && !(offset>0 && Math.abs(t*countryWestRoadLength-WEST_AIRPORT_JUNCTION_DISTANCE)<3.35)) {
+    if (i < COUNTRY_WEST_ROAD_SAMPLE_COUNT && !(offset>0 && (Math.abs(t*countryWestRoadLength-WEST_AIRPORT_JUNCTION_DISTANCE)<3.35||Math.hypot(point.x-hospitalJunction.x,point.z-hospitalJunction.z)<4.5))) {
       const a = i * 2;
       const b = a + 1;
       const c = a + 2;
@@ -151,6 +152,7 @@ function makeHighwayMarkings() {
     let last=-1;
     for(let i=0;i<=count;i++){
       const {point,tangent}=countryWestRoadPose(start+(end-start)*i/count);
+      if(Math.hypot(point.x-hospitalJunction.x,point.z-hospitalJunction.z)<4.5){last=-1;continue;}
       const nx=-tangent.z,nz=tangent.x,base=positions.length/3;
       positions.push(point.x+nx*(offset+.045),.073,point.z+nz*(offset+.045),
         point.x+nx*(offset-.045),.073,point.z+nz*(offset-.045));

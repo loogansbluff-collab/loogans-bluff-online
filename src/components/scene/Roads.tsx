@@ -79,6 +79,7 @@ const surfaces = orderedRoads.flatMap(road => {
 });
 
 const exits = [
+  [36.1, -195, 4.2],
   [trailStart.x, trailStart.z, trailWidth],
   [southStart.x, southStart.z, trailWidth],
   [WEST_APPROACH_START_X, WEST_EXIT_Z, WEST_APPROACH_WIDTH],

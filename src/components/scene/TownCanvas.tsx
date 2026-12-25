@@ -18,6 +18,7 @@ import EastLake from "@/components/scene/EastLake";
 import GolfCourse from "./GolfCourse";
 import BluffMarina from "./BluffMarina";
 import ResortEntrance from "./ResortEntrance";
+import RegionalFacilityRoads from "./RegionalFacilityRoads";
 import ResortHighways from "./ResortHighways";
 import EastLakeBridge from "@/components/scene/EastLakeBridge";
 import Building from "@/components/scene/Building";
@@ -72,6 +73,7 @@ const StaticTown = memo(function StaticTown() {
       <EastLakeBridge />
       <ResortEntrance />
       <ResortHighways />
+      <RegionalFacilityRoads />
       <GolfCourse />
       <BluffMarina />
       <Casino />

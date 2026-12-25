@@ -1,3 +1,4 @@
+import { hospitalJunction } from "./northFacilities";
 import { RING_EDGE_X, STREET_WIDTH } from "./streetDimensions";
 import { CatmullRomCurve3, Vector3 } from "three";
 import { OCEAN_NORTH_SHORE } from "./ocean";
@@ -314,7 +315,7 @@ export function countryWestMountainClearance(x:number,z:number){
 // under player control, and the right lane changes naturally with heading.
 export function countryWestLaneAssist(x:number,z:number,dx:number,dz:number,dt:number) {
   const hit=nearestCountryWestRoad(x,z,COUNTRY_WEST_ROAD_WIDTH/2+.55);
-  if(!hit||hit.along<5||hit.along>countryWestRoadLength-8||Math.abs(hit.along-WEST_AIRPORT_JUNCTION_DISTANCE)<8)return null;
+  if(Math.hypot(x-hospitalJunction.x,z-hospitalJunction.z)<10||!hit||hit.along<5||hit.along>countryWestRoadLength-8||Math.abs(hit.along-WEST_AIRPORT_JUNCTION_DISTANCE)<8)return null;
   const speed=Math.hypot(dx,dz);
   if(speed<1e-7)return null;
   const heading=(dx*hit.tx+dz*hit.tz)/speed;
@@ -444,7 +445,7 @@ export function isInWestRiverChannel(x: number, z: number) {
  * Stop guiding before the airport turn so the player chooses the T-junction. */
 export function rentalHighwayHeading(x:number,z:number,yaw:number,speed:number){
   const hit=nearestCountryWestRoad(x,z,3.1);
-  if(!hit||hit.along<1||Math.abs(hit.along-WEST_AIRPORT_JUNCTION_DISTANCE)<14||hit.along>countryWestRoadLength-3)return null;
+  if(Math.hypot(x-hospitalJunction.x,z-hospitalJunction.z)<14||!hit||hit.along<1||Math.abs(hit.along-WEST_AIRPORT_JUNCTION_DISTANCE)<14||hit.along>countryWestRoadLength-3)return null;
   const dot=-Math.sin(yaw)*hit.tx-Math.cos(yaw)*hit.tz;
   if(Math.abs(dot)<.45)return null;
   const direction=Math.sign(dot);

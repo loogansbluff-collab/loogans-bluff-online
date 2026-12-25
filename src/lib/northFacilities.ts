@@ -1,14 +1,42 @@
-// Exterior-only north-town facilities. Parking lots join the north side of
-// the cross street. A separate path links the marked air pads to the doors.
+// Remote civic and industrial campuses: one shared road survey for mesh,
+// driving, walking, and scenery clearance.
+import { CatmullRomCurve3, Vector3 } from "three";
 export const northFacilityLots = [
-  {id:"hospital",x:-23,minX:-31,maxX:-15,minZ:-161,maxZ:-150.5,walkX:-23,vehicleX:-28,vehicleZ:-157.7,vehicleWidth:1.95,vehicleLength:4.4},
-  {id:"factory",x:23,minX:15,maxX:31,minZ:-161,maxZ:-150.5,walkX:23,vehicleX:28,vehicleZ:-157.7,vehicleWidth:2.15,vehicleLength:4.7},
+  {id:"hospital",x:-285,minX:-321,maxX:-249,minZ:-132,maxZ:-91,doorZ:-140.0,vehicleX:-312,vehicleZ:-128.2,vehicleWidth:1.95,vehicleLength:4.4},
+  {id:"factory",x:82,minX:62,maxX:102,minZ:-200,maxZ:-174,doorZ:-204.0,vehicleX:72,vehicleZ:-196.5,vehicleWidth:2.15,vehicleLength:4.7},
 ] as const;
-export const facilityDrivewayZ={min:-150.5,max:-149.08};
-export const facilityDrivewayHalf=2.5;
+export const hospitalJunction={x:-245,z:-56};
+function survey(knots:number[][],width:number){
+  const curve=new CatmullRomCurve3(knots.map(([x,z])=>new Vector3(x,0,z)),false,"centripetal");
+  const length=curve.getLength(), count=Math.ceil(length/.5);
+  const points=curve.getSpacedPoints(count);
+  return {width,length,points,minX:Math.min(...points.map(p=>p.x)),maxX:Math.max(...points.map(p=>p.x)),minZ:Math.min(...points.map(p=>p.z)),maxZ:Math.max(...points.map(p=>p.z))};
+}
+export const facilityRoads=[
+  survey([[-245,-56],[-247,-66],[-261,-76],[-279,-81],[-285,-85],[-285,-91]],6.2),
+  survey([[35.7,-195],[45,-195],[62,-195]],4.2),
+];
+function nearRoad(x:number,z:number,padding=0){
+  return facilityRoads.some(r=>{
+    const half=r.width/2+padding;
+    if(x<r.minX-half||x>r.maxX+half||z<r.minZ-half||z>r.maxZ+half)return false;
+    for(let i=1;i<r.points.length;i++){
+      const a=r.points[i-1],b=r.points[i],dx=b.x-a.x,dz=b.z-a.z;
+      const t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz)));
+      if(Math.hypot(x-a.x-t*dx,z-a.z-t*dz)<=half)return true;
+    }
+    return false;
+  });
+}
 export function onNorthFacilityDrive(x:number,z:number){
-  return northFacilityLots.some(l=>(x>=l.minX&&x<=l.maxX&&z>=l.minZ&&z<=l.maxZ)||
-    (Math.abs(x-l.x)<=facilityDrivewayHalf&&z>=facilityDrivewayZ.min-.02&&z<=facilityDrivewayZ.max+.02));
+  return northFacilityLots.some(l=>x>=l.minX&&x<=l.maxX&&z>=l.minZ&&z<=l.maxZ)||nearRoad(x,z,-.20);
+}
+export function onNorthFacilityWalk(x:number,z:number){
+  return onNorthFacilityDrive(x,z)||northFacilityLots.some(l=>Math.abs(x-l.x)<=2.1&&z>=l.doorZ-.2&&z<=l.minZ+.1);
+}
+export function facilitySceneryClear(x:number,z:number,padding=0){
+  return (x>=-342-padding&&x<=-245+padding&&z>=-160-padding&&z<=-89+padding)||
+    (x>=58-padding&&x<=122+padding&&z>=-222-padding&&z<=-173+padding)||nearRoad(x,z,padding);
 }
 export function northFacilityObstacle(x:number,z:number,margin=0){
   return northFacilityLots.some(l=>Math.abs(x-l.vehicleX)<l.vehicleWidth/2+margin&&Math.abs(z-l.vehicleZ)<l.vehicleLength/2+margin);
