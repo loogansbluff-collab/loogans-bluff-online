@@ -1,57 +1,143 @@
 import Link from "next/link";
 
 const desktop = [
-  ["Explore town view", "Use the compass dial to rotate the fixed panoramic view through 360°. Enter the demo to explore the world."],
-  ["Enter Walk Around", "Click WALK AROUND, click a building, or choose a property in the Town Directory to visit it."],
+  ["Play the Demo", "Click PLAY THE DEMO to start walking, or select a building from the Town Directory."],
   ["Look around", "Move your mouse. If the mouse is not captured, click the game area first."],
   ["W / A / S / D", "Move forward / left / backward / right."],
-  ["Space bar", "Jump outdoors. Hold W and tap Space for a faster forward jump. Release W over a lid to land, then look down."],
+  ["Space bar", "Jump outdoors. Hold W and tap Space for a forward jump."],
   ["1 / 2 / 3", "Select Larry / Barry / Garry."],
-  ["Q / G", "Use your character's left / right tool. Face a searchable object and get close enough to tap it."],
-  ["F / R", "Optional shortcuts. Press F to enter a nearby shop or R to leave."],
+  ["Q / G", "Use your character's left / right tool while facing a nearby searchable object."],
+  ["F / R", "Optional shortcuts: press F to enter a nearby shop or R to leave."],
   ["Esc or scroll down", "Return from Walk Around to the aerial town view."],
 ];
 
 const mobile = [
-  ["Explore town view", "Turn the compass dial with your finger to look around from the fixed viewpoint. Select a property from the Town Directory to visit it."],
-  ["WALK AROUND", "Tap the button to enter street-level exploration."],
+  ["Play the Demo", "Tap PLAY THE DEMO to enter street-level exploration."],
   ["Look around", "Swipe one finger across the game scene to turn your view."],
   ["Arrow buttons", "Press and hold the on-screen arrows to move forward, backward, left or right."],
   ["1 / 2 / 3", "Tap the character buttons to select Larry / Barry / Garry."],
   ["LEFT / RIGHT", "Tap the appropriate tool button while facing a nearby searchable object."],
-  ["ENTER / LEAVE", "Optional buttons. Tap ENTER near a shop or LEAVE when inside."],
+  ["ENTER / LEAVE", "Optional buttons for entering or leaving a building."],
   ["RETURN TO TOWN VIEW", "Tap this button to return to the aerial view on touch-only devices."],
 ];
 
+const cars = [
+  ["W / GO", "Hold to accelerate. Release to slow down. Each car has a different top speed."],
+  ["S / REV", "Brake first, then reverse if you keep holding the control."],
+  ["Mouse or A / D", "Steer left or right. On mobile, use the left/right steering buttons or swipe across the game scene."],
+  ["Space / BRAKE", "Apply the hard brake to stop."],
+  ["E / EXIT", "Stop completely in a safe place before exiting. Exit at the rental lot to return the car to its original bay. Elsewhere, it stays where you parked."],
+];
+
+const flight = [
+  ["W", "Hold to take off and fly forward. Release W to slow down and hover."],
+  ["Mouse / A / D", "Use the mouse to steer and aim up or down; A and D turn left and right."],
+  ["S", "Return to the airport, hover over the paved aircraft parking area and hold S to land. The gyrocopter returns to its assigned bay and you automatically exit."],
+  ["W while landing", "Abort a normal landing and fly again if needed."],
+  ["Fuel gauge", "You have 2 minutes and 50 seconds of flight fuel, including time spent hovering. Plan your return early. If it runs out, the aircraft automatically returns to the airport and lands."],
+];
+
+const boats = [
+  ["W / GO", "Hold to accelerate. Let go to coast and slow down."],
+  ["S / REV", "Brake, then hold to reverse."],
+  ["Mouse or A / D", "Steer left or right. On mobile, use the steering buttons or swipe across the game scene."],
+  ["Space / BRAKE", "Stop the speedboat."],
+  ["E / DOCK", "Return within 12 metres of your original berth, stop, then press E or tap DOCK to exit."],
+];
+
+const sections = [
+  ["getting-started", "Getting started"],
+  ["walking", "Walking & controls"],
+  ["exploration", "Exploring the world"],
+  ["cars", "Car rentals"],
+  ["flight", "Gyrocopter flying lessons"],
+  ["boats", "Speedboats & marina"],
+  ["entertainment", "Entertainment"],
+  ["rewards", "Searching for rewards"],
+];
+
 function Instructions({ rows }: { rows: string[][] }) {
-  return <dl className="mt-4 divide-y divide-slate-800">{rows.map(([command, description]) => (
-    <div key={command} className="py-3 sm:grid sm:grid-cols-[12rem_1fr] sm:gap-4">
-      <dt className="font-semibold text-slate-100">{command}</dt>
-      <dd className="mt-1 leading-7 text-slate-300 sm:mt-0">{description}</dd>
-    </div>
-  ))}</dl>;
+  return (
+    <dl className="mt-4 divide-y divide-slate-800">
+      {rows.map(([command, description]) => (
+        <div key={command} className="py-3 sm:grid sm:grid-cols-[12rem_1fr] sm:gap-4">
+          <dt className="font-semibold text-slate-100">{command}</dt>
+          <dd className="mt-1 leading-7 text-slate-300 sm:mt-0">{description}</dd>
+        </div>
+      ))}
+    </dl>
+  );
 }
 
 export default function HowToPlayPage() {
   return (
-    <main className="min-h-screen bg-slate-950 px-6 py-12 text-slate-100">
+    <main className="min-h-screen bg-slate-950 px-5 py-10 text-slate-100 sm:px-6 sm:py-12">
       <div className="mx-auto max-w-3xl">
         <Link href="/" className="text-sm text-slate-400 hover:text-white">← Back to Loogans Bluff</Link>
         <h1 className="mt-6 text-3xl font-bold">How to Play Loogans Bluff</h1>
-        <p className="mt-3 leading-7 text-slate-300">Public exploration beta. Walk around for free without a wallet. Rewards are coming later.</p>
-        <p className="mt-3 leading-7 text-slate-300">Walk up to a door and keep moving forward to enter. To leave, walk back through the doorway.</p>
-        <p className="mt-3 leading-7 text-slate-300">Choose Loogans TV Theatre or Bluff Tunes in the Town Directory. Walk through the doors and up to the screen. Choose Shorts, Full Episodes or an artist, then press Play. Return to game takes you outside.</p>
-        <section className="mt-8">
-          <h2 className="text-xl font-semibold">Laptop / PC: Keyboard and Mouse</h2>
-          <Instructions rows={desktop} />
+        <p className="mt-3 leading-7 text-slate-300">Explore the public beta for free. No login or wallet is required to play the demo, drive rental cars, fly gyrocopters or take a speedboat out on the ocean. Full-game wallet login and collectible rewards are coming later.</p>
+        <nav aria-label="Guide contents" className="mt-6 rounded-lg border border-slate-800 bg-slate-900/60 p-4">
+          <h2 className="text-base font-semibold">Jump to a section</h2>
+          <ul className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+            {sections.map(([id, label]) => (
+              <li key={id}><a href={`#${id}`} className="text-sky-300 underline-offset-4 hover:underline">{label}</a></li>
+            ))}
+          </ul>
+        </nav>
+
+        <section id="getting-started" className="mt-10 space-y-3 scroll-mt-6">
+          <h2 className="text-xl font-semibold">Getting started</h2>
+          <p className="leading-7 text-slate-300">Use the compass dial on the home screen to rotate the fixed panoramic view through 360 degrees. When you are ready, select PLAY THE DEMO.</p>
+          <p className="leading-7 text-slate-300">The searchable Town Directory lists buildings alphabetically. Select a building to arrive outside its entrance. The airport, marina and casino are directions-only destinations: select them to see how to get there, then make your own way.</p>
+          <p className="leading-7 text-slate-300">Walk up to a door until it opens and keep moving forward to enter. To leave, walk back through the doorway.</p>
         </section>
-        <section className="mt-8">
-          <h2 className="text-xl font-semibold">Mobile: Touch Controls</h2>
+
+        <section id="walking" className="mt-10 scroll-mt-6">
+          <h2 className="text-xl font-semibold">Walking and controls</h2>
+          <h3 className="mt-5 text-lg font-semibold text-slate-200">Laptop / PC: Keyboard and Mouse</h3>
+          <Instructions rows={desktop} />
+          <h3 className="mt-6 text-lg font-semibold text-slate-200">Mobile: Touch Controls</h3>
           <Instructions rows={mobile} />
         </section>
-        <section className="mt-8 space-y-3">
-          <h2 className="text-xl font-semibold">Searching for Rewards</h2>
-          <p className="leading-7 text-slate-300">Each character has different tools. A searchable object shakes when the correct tool makes contact. Future gameplay will feature five reward tiers, with greater effort required to uncover more valuable rewards. Exact tap counts and reward locations remain secret.</p>
+
+        <section id="exploration" className="mt-10 space-y-3 scroll-mt-6">
+          <h2 className="text-xl font-semibold">Exploring the world</h2>
+          <p className="leading-7 text-slate-300">Use sidewalks, crosswalks, bridges and designated walking trails. Some areas outside town restrict off-road shortcuts. Look for the Scenic River Walk North and South entrances on the west side of town. Walk along the designated paths or explore the golf course and resort.</p>
+          <p className="leading-7 text-slate-300">Follow the signs to Mount Everstorm, but respect any pathway closures. To reach the casino on foot, cross the east bridge and follow the walkways; drivers should use the resort highway and casino parking lot.</p>
+          <p className="leading-7 text-slate-300">When an interactive billboard lights up as you face it, click or tap it to open its external page. Return to the game tab to continue exploring.</p>
+        </section>
+
+        <section id="cars" className="mt-10 scroll-mt-6">
+          <h2 className="text-xl font-semibold">Bluff Car Rentals</h2>
+          <p className="mt-3 leading-7 text-slate-300">Find Bluff Car Rentals in town. Choose a vehicle, approach its door until it opens, then walk forward into the car. Rentals are free in the demo. Use the proper lot entrance, follow roads and signs, and watch the dashboard speed and fuel gauges.</p>
+          <Instructions rows={cars} />
+          <p className="mt-3 leading-7 text-slate-300">Fuel is consumed as you drive. If you run out, stop and exit safely. Park before visiting the airport, casino or marina.</p>
+        </section>
+
+        <section id="flight" className="mt-10 scroll-mt-6">
+          <h2 className="text-xl font-semibold">Airport and gyrocopter flying lessons</h2>
+          <p className="mt-3 leading-7 text-slate-300">Cross the west bridge and follow the winding highway and airport signs to the T-junction, then take the airport access road. Approach either side of a gyrocopter, wait for the door to open and walk forward to board. Flying is free in the demo.</p>
+          <p className="mt-3 rounded-lg border border-amber-400/30 bg-amber-400/5 p-3 text-sm leading-6 text-amber-200">A keyboard is required for takeoff and landing in the current beta. Touch-only gyrocopter flight controls are not yet available.</p>
+          <Instructions rows={flight} />
+          <p className="mt-3 leading-7 text-slate-300">The cockpit compass shows your heading. Keep track of the airport so you can return before the fuel timer expires. You cannot land elsewhere in the world.</p>
+        </section>
+
+        <section id="boats" className="mt-10 scroll-mt-6">
+          <h2 className="text-xl font-semibold">Bluff Marina and speedboats</h2>
+          <p className="mt-3 leading-7 text-slate-300">Drive across the east bridge and follow the marina highway to the waterfront parking lot, or walk from the south edge of the golf course along the Bluff Marina trail. Walk onto the pier, face a red or teal speedboat and move forward to board. Speedboats are free to use in the demo.</p>
+          <Instructions rows={boats} />
+          <p className="mt-3 leading-7 text-slate-300">Red and orange buoys mark the boating perimeter. Paired buoys guide you back toward the marina. Watch the marine compass and distance-to-berth display. Avoid shallow water, docks and other vessels.</p>
+        </section>
+
+        <section id="entertainment" className="mt-10 space-y-3 scroll-mt-6">
+          <h2 className="text-xl font-semibold">Entertainment</h2>
+          <p className="leading-7 text-slate-300">Choose Movie Theatre (Loogans TV Theatre) or Music Hall (Bluff Tunes) in the Town Directory. Walk through the doors and up to the screen. Choose Shorts, Full Episodes or an artist, then press Play. Return to game takes you outside.</p>
+        </section>
+
+        <section id="rewards" className="mt-10 space-y-3 scroll-mt-6">
+          <h2 className="text-xl font-semibold">Searching for rewards</h2>
+          <p className="leading-7 text-slate-300">Each character carries different tools. Switch characters and use the appropriate left or right tool when searching indoors and outdoors. A searchable object shakes when the correct tool makes contact.</p>
+          <p className="leading-7 text-slate-300">Future gameplay will feature five reward tiers, with greater effort required to uncover more valuable rewards. Exact tap counts and reward locations remain secret.</p>
           <p className="leading-7 text-slate-300">When the reward system becomes available, Phantom wallet authentication will be required to collect rewards. Each searchable object may be collected only once per player. The player treasury and assets will track collected rewards and owned items.</p>
         </section>
         <Link href="/" className="mt-10 inline-block rounded border border-white/10 px-4 py-2 text-sm hover:bg-white/10">Return to Loogans Bluff</Link>
