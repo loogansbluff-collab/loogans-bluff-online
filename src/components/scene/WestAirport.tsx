@@ -5,7 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import { useGameStore } from "@/state/gameStore";
 import { gyroDoorWanted, setGyroDoorProgress, type GyroCraft, type GyroDoorSide } from "@/lib/gyroBoarding";
 import { BoxGeometry, BufferGeometry, CanvasTexture, CylinderGeometry, Float32BufferAttribute,
-  Group, Mesh, Object3D, Quaternion, SphereGeometry, SRGBColorSpace, Vector3 } from "three";
+  Group, Mesh, Object3D, Quaternion, SphereGeometry, SRGBColorSpace, TorusGeometry, Vector3 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { westAirport as a, westAirportAircraft, getWestAirportAircraftPose, airportTurnSign } from "@/lib/westWorld";
 import { gyroPadAt } from "@/lib/gyroPads";
@@ -16,7 +16,7 @@ const Y=new Vector3(0,1,0);
 
 // Original, low-draw-call static rotorcraft; all pieces of the same finish
 // are merged. Coordinates remain usable for the later boarding mechanics.
-function makeRotorcraft(kind:"gyro"|"helicopter"){
+export function makeRotorcraft(kind:"gyro"|"helicopter",medical=false){
   const parts=new Map<Paint,BufferGeometry[]>(),dummy=new Object3D();
   function add(g:BufferGeometry,p:V,scale:V,paint:Paint,rotation:V=[0,0,0],q?:Quaternion){
     dummy.position.set(...p);dummy.scale.set(...scale);
@@ -49,12 +49,20 @@ function makeRotorcraft(kind:"gyro"|"helicopter"){
     ellipsoid([0,1.92,1.29],[.99,.69,1.17],"glass");
     ellipsoid([0,2.46,-.54],[.74,.35,1.12],"body");
     rod([0,1.93,-1.78],[0,2.48,-6.28],.49,.115,"body",16);
-    ellipsoid([0,2.50,-6.16],[.17,.63,.46],"body");
+    if(medical){
+      // Shrouded tail rotor and upper stabilizer distinguish the rescue model.
+      add(new TorusGeometry(.53,.135,10,40),[0,2.62,-6.22],[1,1,1],"body",[0,Math.PI/2,0]);
+      box([0,3.37,-6.14],[.11,.46,.55],"body",[.28,0,0]);
+    }else ellipsoid([0,2.50,-6.16],[.17,.63,.46],"body");
     box([0,2.49,-5.10],[1.55,.075,.64],"body");
     box([0,2.94,-6.02],[.075,.78,.40],"body",[.21,0,0]);
     for(const side of [-1,1]){
       ellipsoid([side*1.065,1.96,-.16],[.082,.46,.69],"glass");
-      box([side*1.093,1.38,.12],[.035,.12,2.25],"white");
+      if(medical){
+        ellipsoid([side*.98,1.96,-1.12],[.09,.40,.34],"glass");
+        box([side*1.045,1.17,.12],[.035,.105,2.65],"white");
+        box([side*.97,1.06,.12],[.035,.055,2.30],"white");
+      }else box([side*1.093,1.38,.12],[.035,.12,2.25],"white");
       box([side*1.105,1.67,.12],[.045,.05,.25],"metal");
       rod([side*.64,1.13,-.85],[side*1.04,.28,-.85],.065,.06,"metal");
       rod([side*.64,1.13,1.17],[side*1.04,.28,1.17],.065,.06,"metal");
@@ -67,12 +75,37 @@ function makeRotorcraft(kind:"gyro"|"helicopter"){
     for(let i=0;i<5;i++)box([0,2.75,-.99+i*.17],[.58,.035,.072],"dark");
     rod([0,2.58,-.12],[0,3.42,-.12],.15,.10,"metal");
     rotor(3.43,-.12,5.25,4,.35);
-    rod([-.19,2.62,-6.22],[.35,2.62,-6.22],.08,.075,"metal");
-    for(let i=0;i<3;i++){
-      const p=i*Math.PI*2/3+.3;
-      box([.31,2.62+Math.cos(p)*.36,-6.22+Math.sin(p)*.36],[.052,.77,.10],"dark",[p,0,0]);
+    if(medical){
+      rod([-.19,2.62,-6.22],[.19,2.62,-6.22],.07,.07,"metal");
+      for(let i=0;i<7;i++){
+        const p=i*Math.PI*2/7+.3;
+        box([.065,2.62+Math.cos(p)*.23,-6.22+Math.sin(p)*.23],[.042,.34,.071],"dark",[p,0,0]);
+      }
+      ellipsoid([.17,2.62,-6.22],[.085,.12,.12],"metal");
+      // Empty external rescue litter: tubular frame, mattress, safety straps,
+      // and two brackets secured to the cabin. No patient or boarding yet.
+      const sx=1.58;
+      box([sx,.87,.0],[.65,.12,2.24],"dark");
+      box([sx,.96,.0],[.54,.10,2.04],"accent");
+      for(const side of [-1,1]){
+        rod([sx+side*.34,.88,-1.20],[sx+side*.34,.88,1.20],.035,.035,"metal");
+        rod([sx+side*.34,.88,-1.20],[sx+side*.34,1.12,-1.12],.033,.033,"metal");
+        rod([sx+side*.34,.88,1.20],[sx+side*.34,1.12,1.12],.033,.033,"metal");
+      }
+      for(const z of [-1.10,1.10]){
+        rod([sx-.34,1.12,z],[sx+.34,1.12,z],.032,.032,"metal");
+        rod([.88,.85,z],[sx,.82,z],.05,.05,"metal");
+      }
+      for(const z of [-.55,.41])box([sx,1.025,z],[.56,.035,.13],"dark");
+      box([sx,.99,-.76],[.43,.11,.34],"white");
+    }else{
+      rod([-.19,2.62,-6.22],[.35,2.62,-6.22],.08,.075,"metal");
+      for(let i=0;i<3;i++){
+        const p=i*Math.PI*2/3+.3;
+        box([.31,2.62+Math.cos(p)*.36,-6.22+Math.sin(p)*.36],[.052,.77,.10],"dark",[p,0,0]);
+      }
+      ellipsoid([.39,2.62,-6.22],[.085,.11,.11],"metal");
     }
-    ellipsoid([.39,2.62,-6.22],[.085,.11,.11],"metal");
     ellipsoid([0,1.40,2.55],[.14,.11,.075],"white");
   }else{
     // Compact enclosed gyro: free main rotor, rear pusher propeller and

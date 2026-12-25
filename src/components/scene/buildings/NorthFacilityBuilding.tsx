@@ -1,5 +1,6 @@
 "use client";
 import { Text } from "@react-three/drei";
+import HospitalAirAmbulance from "./HospitalAirAmbulance";
 import type { ThreeEvent } from "@react-three/fiber";
 import type { BuildingData } from "@/data/town";
 import { BufferGeometry,Float32BufferAttribute,DoubleSide } from "three";
@@ -116,9 +117,9 @@ function Hospital(){
     {[-7.05,-3.05,3.05,7.05].map(x=><Window key={x} at={[x,1.65,5.11]} w={1.15} h={1.45}/>)}
     {[-3.1,0,3.1].flatMap(z=>[2.0,4.9,7.9].map(y=><Window key={z+":"+y} side at={[8.06,y,z]}/>))}
     <Block at={[0,10.44,0]} size={[16.15,.28,10.15]} color="#61727b"/>
-    {/* Keep mechanical equipment clear of the central roof markings. */}
-    <Block at={[-6.35,10.95,-1.2]} size={[2.2,.75,2.4]} color="#89979a"/>
-    <Block at={[6.35,10.87,-2.1]} size={[1.8,.59,1.7]} color="#89979a"/>
+    {/* Mechanical equipment sits outside both the pad and the parked rescue aircraft. */}
+    <Block at={[-7.1,10.95,-3.65]} size={[1.1,.75,1.8]} color="#89979a"/>
+    <Block at={[-7.1,10.87,3.65]} size={[1.1,.59,1.55]} color="#89979a"/>
     <Sign at={[0,9.53,5.15]} w={14.7} h={.85} font={.48} lines={["BLUFF GENERAL HOSPITAL"]}/>
     <GlassDoor x={0} w={3.0} h={2.98} double/>
     <GlassDoor x={-5} w={1.6} h={2.65}/>
@@ -158,7 +159,7 @@ export default function NorthFacilityBuilding({building,onPointerDown,onPointerU
     <group position={[x,0,z]} scale={hospital?[2,1.25,1.8]:[1.625,1.2,1.6]} onPointerDown={onPointerDown} onPointerUp={onPointerUp}>
       {hospital?<Hospital/>:<Factory/>}
     </group>
-    {hospital&&<HospitalRoofLanding/>}
+    {hospital&&<><HospitalRoofLanding/><HospitalAirAmbulance/></>}
     <Parking hospital={hospital}/>
   </group>;
 }

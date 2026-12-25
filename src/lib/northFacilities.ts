@@ -8,7 +8,13 @@ export const northFacilityLots = [
 export const hospitalJunction={x:-149,z:-39};
 const hospitalLot=northFacilityLots[0];
 // Roof markings are deliberately separate from the public flight landing list.
-export const hospitalRoofPad={x:hospitalLot.x,z:hospitalLot.doorZ-9,y:13.225,radius:7.7};
+// West half is the active emergency pad; east half is an independent parked
+// ambulance bay, leaving swinging rotor clearance for the future flight job.
+export const hospitalRoofPad={x:hospitalLot.x-4.6,z:hospitalLot.doorZ-9,y:13.225,radius:7.7};
+export const hospitalAirAmbulance={
+  id:"BAA-01",x:hospitalLot.x+9.55,z:hospitalLot.doorZ-8.6,
+  scale:1.12,rotorRadius:5.25,y:hospitalRoofPad.y-.172*1.12+.008,
+};
 export function overHospitalRoofPad(x:number,z:number){
   return Math.hypot(x-hospitalRoofPad.x,z-hospitalRoofPad.z)<=hospitalRoofPad.radius;
 }
