@@ -37,11 +37,11 @@ export const resortSpurs=[
 export const resortRoads=[resortMain,...resortSpurs];
 const inRect=(x:number,z:number,a:{minX:number;maxX:number;minZ:number;maxZ:number},pad=0)=>x>=a.minX-pad&&x<=a.maxX+pad&&z>=a.minZ-pad&&z<=a.maxZ+pad;
 // Match the visible walkway rectangles with the pedestrian-only corridor.
-export const casinoCrosswalk={x:junctionX,z:EAST_BRIDGE_Z,halfWidth:1.8,roadHalfWidth:3.1};
-const walkA={minX:junctionX-1.8,maxX:junctionX+1.8,minZ:EAST_BRIDGE_Z+3.1,maxZ:casinoEnd+6};
-const walkB={minX:walkA.maxX,maxX:193,minZ:casinoEnd+2.4,maxZ:casinoEnd+6};
+export const casinoCrosswalk={x:junctionX,z:EAST_BRIDGE_Z,halfWidth:1.4,roadHalfWidth:3.1};
+const walkA={minX:junctionX-casinoCrosswalk.halfWidth,maxX:junctionX+casinoCrosswalk.halfWidth,minZ:EAST_BRIDGE_Z+3.1,maxZ:casinoEnd+6};
+const walkB={minX:walkA.maxX,maxX:193,minZ:casinoEnd+3.2,maxZ:casinoEnd+6};
 export const casinoFrontWalkway=[walkA,walkB] as const;
-export const casinoWalkwayBollards=[-1.5,0,1.5].map(offset=>({x:junctionX+offset,z:walkA.minZ+.9}));
+export const casinoWalkwayBollards=[-1.04,1.04].map(offset=>({x:junctionX+offset,z:walkA.minZ+.9}));
 export function nearCasinoFrontWalkway(x:number,z:number){
  // Overlap the internal elbow and the paved road/forecourt seams by a small
  // amount so the collision corridor cannot leave invisible gaps.
