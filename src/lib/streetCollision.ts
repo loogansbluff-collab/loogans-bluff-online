@@ -16,6 +16,7 @@ import { onResortRoadWalk,resortParkingObstacle,casinoWalkwayObstacle } from "./
 
 import { onNorthFacilityWalk } from "./northFacilities";
 import { onGyroPedestrianSurface } from "./gyroPads";
+import { onBridgePedestrianRoute, onBridgeTrafficSpan } from "./bridgePedestrian";
 import { onPerimeterFootpath, PERIMETER_WALK_OUTER, PERIMETER_NORTH, PERIMETER_SOUTH } from "./perimeterSidewalks";
 
 const PLAYER_RADIUS=.4;
@@ -40,6 +41,10 @@ function offEastTownFootpath(x:number,z:number) {
 }
 export function isStreetBlocked(x: number, z: number, ignoreRentalId?: string) {
   if (rentalSolidsBlocked(x,z,PLAYER_RADIUS,ignoreRentalId)||westAirportAircraftBlocked(x,z)) return true;
+  if(ignoreRentalId===undefined){
+    if(onBridgePedestrianRoute(x,z))return false;
+    if(onBridgeTrafficSpan(x,z))return true;
+  }
   if (onNorthFacilityWalk(x,z)||onGyroPedestrianSurface(x,z,.10)) return false;
   if (onMarinaSurface(x,z)) return marinaObstacle(x,z)||resortParkingObstacle(x,z,.05);
   if (onResortRoadWalk(x,z)) return casinoBlocked(x,z)||resortParkingObstacle(x,z,.05)||casinoWalkwayObstacle(x,z);

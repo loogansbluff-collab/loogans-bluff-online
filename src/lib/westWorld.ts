@@ -1,5 +1,6 @@
 import { hospitalJunction } from "./northFacilities";
 import { RING_EDGE_X, STREET_WIDTH } from "./streetDimensions";
+import { bridgeWalkOffset } from "./bridgeWalkDimensions";
 import { CatmullRomCurve3, Vector3 } from "three";
 import { OCEAN_NORTH_SHORE } from "./ocean";
 
@@ -346,7 +347,7 @@ export function isOnWestBridgeDeck(x: number, z: number) {
   return (
     x <= WEST_BRIDGE_EAST_X + 0.35 &&
     x >= WEST_BRIDGE_WEST_X - 0.35 &&
-    Math.abs(z - WEST_EXIT_Z) <= WEST_BRIDGE_WALK_HALF_WIDTH
+    (Math.abs(z - WEST_EXIT_Z) <= WEST_BRIDGE_WALK_HALF_WIDTH || bridgeWalkOffset(z-WEST_EXIT_Z))
   );
 }
 

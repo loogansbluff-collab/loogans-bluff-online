@@ -6,6 +6,7 @@ import { getEastBridgeDeckHeight, EAST_BRIDGE_Z, EAST_BRIDGE_EAST_X } from "./ea
 import { onMarinaDriveRamp,marinaRampSurfaceY } from "./marina";
 import { onResortDriveSurface } from "./resortHighway";
 import { onNorthFacilityDrive,northFacilityObstacle } from "./northFacilities";
+import { bridgeSafeExit } from "./bridgePedestrian";
 
 export const rentalLot = { minX:43, maxX:69, minZ:20, maxZ:44.5, entranceZ:39, officeX:56, officeZ:22.6 };
 export const rentalCars = [
@@ -78,6 +79,8 @@ export function carGroundHeight(x:number,z:number){
   return (isOnWestBridgeDeck(x,z)?westBridgeRise(x):0)+getEastBridgeDeckHeight(x,z)+.065;
 }
 export function exitCandidates(car:RentalCar,pose:CarPose) {
+  const safe=bridgeSafeExit(pose.x,pose.z);
+  if(safe)return [safe];
   return [
     [-car.width/2-1.0,-car.length*.10],[car.width/2+1.0,-car.length*.10],
     [-car.width/2-.75,car.length*.33],[car.width/2+.75,car.length*.33],

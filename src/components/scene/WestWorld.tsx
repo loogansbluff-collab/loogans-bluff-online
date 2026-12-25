@@ -6,6 +6,9 @@ import { BufferGeometry, Float32BufferAttribute, ShaderMaterial, Vector3 } from 
 import Bridge from "@/components/scene/Bridge";
 import CountryWest from "@/components/scene/CountryWest";
 import { bridgeJunction, trailWidth } from "@/lib/riverTrail";
+import { BRIDGE_WALK_CENTER, BRIDGE_WALK_LIFT, BRIDGE_WALK_OUTER, BRIDGE_WALK_INNER } from "@/lib/bridgeWalkDimensions";
+import { WEST_WALK_FAR_X, WEST_WALK_TOWN_X } from "@/lib/bridgePedestrian";
+import { WEST_BRIDGE_WEST_X, WEST_BRIDGE_EAST_X } from "@/lib/westWorld";
 import {
   riverSurfaceSections,
   WEST_APPROACH_END_X,
@@ -183,6 +186,12 @@ export default function WestWorld() {
         );
       })}
 
+      {/* Landings run outside the driving deck. Leave the existing gravel
+          river-trail crossing open, then meet the town-side sidewalk. */}
+      {[[WEST_WALK_FAR_X,WEST_BRIDGE_WEST_X],[WEST_BRIDGE_EAST_X,bridgeJunction.x-trailWidth/2],[bridgeJunction.x+trailWidth/2,WEST_WALK_TOWN_X]].map(([from,to],i)=><mesh key={i} position={[(from+to)/2,(.0465+BRIDGE_WALK_LIFT)/2,WEST_EXIT_Z+BRIDGE_WALK_CENTER]}>
+        <boxGeometry args={[to-from,.0465+BRIDGE_WALK_LIFT,BRIDGE_WALK_OUTER-BRIDGE_WALK_INNER]}/>
+        <meshStandardMaterial color="#bcbab1" roughness={.93}/>
+      </mesh>)}
       <CountryWest />
 
       <mesh geometry={waterGeometry}>

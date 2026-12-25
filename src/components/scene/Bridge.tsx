@@ -10,6 +10,7 @@ import {
   westBridgeRise,
 } from "@/lib/westWorld";
 
+import { BRIDGE_WALK_CENTER, BRIDGE_WALK_OUTER, BRIDGE_WALK_INNER, BRIDGE_WALK_LIFT } from "@/lib/bridgeWalkDimensions";
 const segments = 84;
 const half = WEST_BRIDGE_WIDTH / 2;
 const trailTop = 0.0465;
@@ -59,6 +60,13 @@ function buildBridge() {
   }
   strip(0, WEST_BRIDGE_WIDTH, -0.31, 0, "#53575a");
   strip(0, 0.09, -0.01, 0.012, "#ffc548");
+  strip(BRIDGE_WALK_CENTER,BRIDGE_WALK_OUTER-BRIDGE_WALK_INNER,-.31,BRIDGE_WALK_LIFT,"#bcbab1");
+  const walkRail=BRIDGE_WALK_OUTER-.12;
+  strip(walkRail,.22,-.30,.17,"#234549");
+  strip(walkRail,.075,.55,.65,"#426768");
+  strip(walkRail,.135,1.05,1.16,"#aa6036");
+  for(let i=0;i<=segments;i+=6){const x=WEST_BRIDGE_WEST_X+i*dx;beam(x-.07,x+.07,walkRail,.14,.12,1.16,"#234549",true);}
+
   for (const side of [-1, 1]) {
     const rail = side * (half - 0.12);
     strip(side * (half - 0.38), 0.055, -0.01, 0.01, "#fff3d5");
@@ -185,7 +193,7 @@ function EntranceSigns() {
         <group key={end} position={[end > 0 ? WEST_BRIDGE_EAST_X : WEST_BRIDGE_WEST_X, 0, 0]}
                rotation={[0, end * Math.PI / 2, 0]}>
           {signs.map(({ map, width, height, y, offset }, index) => (
-            <group key={index} position={[(index === 0 ? 1 : -1) * (half - 0.12), 0, 0]}>
+            <group key={index} position={[(index === 0 ? 1 : -1) * ((index === 0 ? 1 : -1) === -end ? BRIDGE_WALK_OUTER-.12 : half-.12), 0, 0]}>
               {/* Bracket on the approach face of the lantern post. */}
               <mesh position={[offset / 2, 1.19, 0.19]}>
                 <boxGeometry args={[Math.abs(offset) + 0.12, 0.12, 0.22]} />

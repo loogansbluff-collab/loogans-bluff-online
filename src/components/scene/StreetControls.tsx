@@ -14,6 +14,7 @@ import { tryBoardGyro } from "@/lib/gyroBoarding";
 import { tryBoardRental } from "@/lib/carRentals";
 import { isStreetBlocked as isBlocked } from "@/lib/streetCollision";
 import { perimeterTransitionBlocked } from "@/lib/streetLayout";
+import { bridgeWalkLift } from "@/lib/bridgePedestrian";
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
 import GameMouseLook from "@/components/scene/GameMouseLook";
 import { DumpsterSearch } from "./BluffDisposal";
@@ -107,7 +108,7 @@ export default function StreetControls() {
       entryX = bin.x + bin.nx * (bin.depth / 2 + 0.5);
       entryZ = bin.z + bin.nz * (bin.depth / 2 + 0.5);
     }
-    const entryHeight=streetY+southAdventureHeight(entryX,entryZ)+marinaHeight(entryX,entryZ)+hospitalRampHeight(entryX,entryZ);
+    const entryHeight=streetY+southAdventureHeight(entryX,entryZ)+marinaHeight(entryX,entryZ)+hospitalRampHeight(entryX,entryZ)+bridgeWalkLift(entryX,entryZ)+(isOnWestBridgeDeck(entryX,entryZ)?westBridgeRise(entryX):0)+getEastBridgeDeckHeight(entryX,entryZ);
     camera.position.set(entryX, entryHeight, entryZ);
     bridgeTilt.current = 0;
     camera.rotation.order = "YXZ";
@@ -479,6 +480,7 @@ export default function StreetControls() {
       southAdventureHeight(x,z) +
       townData.streetSpawn[1] +
       jump.height +
+      bridgeWalkLift(x,z) +
       golfHeight(camera.position.x,camera.position.z) +
       marinaHeight(x,z) +
       hospitalRampHeight(x,z) +

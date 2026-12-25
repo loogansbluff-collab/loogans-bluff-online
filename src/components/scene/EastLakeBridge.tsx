@@ -16,6 +16,8 @@ import {
   EAST_BRIDGE_Z,
 } from "@/lib/eastLake";
 
+import { BRIDGE_WALK_CENTER, BRIDGE_WALK_INNER, BRIDGE_WALK_OUTER, BRIDGE_WALK_LIFT } from "@/lib/bridgeWalkDimensions";
+import { EAST_WALK_FAR_X } from "@/lib/bridgePedestrian";
 const SEGMENTS = 28;
 const DECK_THICKNESS = 0.3;
 const RAIL_HEIGHT = 0.92;
@@ -75,14 +77,15 @@ function deckHeightAt(t: number) {
 const bridgeXs=[EAST_BRIDGE_PATH_WEST_X,EAST_BRIDGE_WEST_X-4,...Array.from({length:113},(_,i)=>EAST_BRIDGE_WEST_X+(EAST_BRIDGE_EAST_X-EAST_BRIDGE_WEST_X)*i/112)];
 function topAt(x:number){
   if(x<EAST_BRIDGE_WEST_X)return .06+(EAST_BRIDGE_DECK_BASE_Y-.06)*Math.max(0,1-(EAST_BRIDGE_WEST_X-x)/4);
+  if(x>EAST_BRIDGE_EAST_X)return .06+(EAST_BRIDGE_DECK_BASE_Y-.06)*Math.max(0,1-(x-EAST_BRIDGE_EAST_X)/4);
   return deckHeightAt((x-EAST_BRIDGE_WEST_X)/(EAST_BRIDGE_EAST_X-EAST_BRIDGE_WEST_X));
 }
-function topStrip(offset:number,width:number,lift=0,solid=false){
+function topStrip(offset:number,width:number,lift=0,solid=false,xs=bridgeXs){
   const vertices:number[]=[];
   const quad=(a:number[],b:number[],c:number[],d:number[])=>vertices.push(...a,...b,...c,...a,...c,...d);
   const lo=EAST_BRIDGE_Z+offset-width/2,hi=EAST_BRIDGE_Z+offset+width/2;
-  for(let i=1;i<bridgeXs.length;i++){
-    const x0=bridgeXs[i-1],x1=bridgeXs[i],y0=topAt(x0)+lift,y1=topAt(x1)+lift;
+  for(let i=1;i<xs.length;i++){
+    const x0=xs[i-1],x1=xs[i],y0=topAt(x0)+lift,y1=topAt(x1)+lift;
     quad([x0,y0,lo],[x0,y0,hi],[x1,y1,hi],[x1,y1,lo]);
     if(solid){
       const b0=y0-DECK_THICKNESS,b1=y1-DECK_THICKNESS;
@@ -99,8 +102,8 @@ export default function EastLakeBridge() {
   useCursor(aerial && hovered);
   const sign = useMemo(resortSign, []);
   const farewell = useMemo(() => resortSign(true), []);
-  const pavement=useMemo(()=>({deck:topStrip(0,EAST_BRIDGE_WIDTH,0,true),center:topStrip(0,.085,.013),edges:[-1,1].map(side=>topStrip(side*(EAST_BRIDGE_WIDTH/2-.38),.065,.013))}),[]);
-  useEffect(()=>()=>{pavement.deck.dispose();pavement.center.dispose();pavement.edges.forEach(g=>g.dispose());},[pavement]);
+  const pavement=useMemo(()=>({deck:topStrip(0,EAST_BRIDGE_WIDTH,0,true),walk:topStrip(BRIDGE_WALK_CENTER,BRIDGE_WALK_OUTER-BRIDGE_WALK_INNER,BRIDGE_WALK_LIFT,true,[EAST_BRIDGE_PATH_WEST_X+1.45,...bridgeXs.slice(1),EAST_WALK_FAR_X]),center:topStrip(0,.085,.013),edges:[-1,1].map(side=>topStrip(side*(EAST_BRIDGE_WIDTH/2-.38),.065,.013))}),[]);
+  useEffect(()=>()=>{pavement.deck.dispose();pavement.walk.dispose();pavement.center.dispose();pavement.edges.forEach(g=>g.dispose());},[pavement]);
   useEffect(() => () => {
     sign.dispose();
     farewell.dispose();
@@ -108,10 +111,12 @@ export default function EastLakeBridge() {
   const span = EAST_BRIDGE_EAST_X - EAST_BRIDGE_WEST_X;
   const segmentDx = span / SEGMENTS;
   const railZ = EAST_BRIDGE_WIDTH / 2 - 0.12;
+  const railOffsets=[-railZ,railZ,BRIDGE_WALK_OUTER-.12];
 
   return (
     <group>
       <mesh geometry={pavement.deck}><meshStandardMaterial color="#53575a" roughness={.96}/></mesh>
+      <mesh geometry={pavement.walk}><meshStandardMaterial color="#bcbab1" roughness={.93}/></mesh>
       <mesh geometry={pavement.center}><meshBasicMaterial color="#ffc548" toneMapped={false}/></mesh>
       {pavement.edges.map((g,i)=><mesh key={i} geometry={g}><meshBasicMaterial color="#fff3d5" toneMapped={false}/></mesh>)}
 
@@ -129,10 +134,10 @@ export default function EastLakeBridge() {
 
         return (
           <group key={index}>
-            {[-1, 1].map((side) => (
+            {railOffsets.map((offset) => (
               <mesh
-                key={`${index}-${side}`}
-                position={[centerX, centerY + RAIL_HEIGHT, EAST_BRIDGE_Z + side * railZ]}
+                key={`${index}-${offset}`}
+                position={[centerX, centerY + RAIL_HEIGHT+(offset>railZ?BRIDGE_WALK_LIFT:0), EAST_BRIDGE_Z + offset]}
                 rotation={[0, 0, angle]}
               >
                 <boxGeometry args={[segmentLength + 0.1, RAIL_THICKNESS, RAIL_THICKNESS]} />
@@ -148,8 +153,8 @@ export default function EastLakeBridge() {
         const x = EAST_BRIDGE_WEST_X + span * t;
         const y = deckHeightAt(t);
 
-        return [-1, 1].map((side) => (
-          <mesh key={`${index}-${side}`} position={[x, y + RAIL_HEIGHT * 0.5, EAST_BRIDGE_Z + side * railZ]}>
+        return railOffsets.map((offset) => (
+          <mesh key={`${index}-${offset}`} position={[x, y + RAIL_HEIGHT * 0.5+(offset>railZ?BRIDGE_WALK_LIFT:0), EAST_BRIDGE_Z + offset]}>
             <boxGeometry args={[POST_THICKNESS, RAIL_HEIGHT, POST_THICKNESS]} />
             <meshStandardMaterial color="#3f413c" roughness={0.9} />
           </mesh>
@@ -170,7 +175,7 @@ export default function EastLakeBridge() {
               captureEntryMouse(event.nativeEvent);
               useGameStore.setState({
                 selectedId: null,
-                streetEntry: [EAST_BRIDGE_PATH_WEST_X + 1, townData.streetSpawn[1], EAST_BRIDGE_Z],
+                streetEntry: [EAST_BRIDGE_PATH_WEST_X + 1, townData.streetSpawn[1], EAST_BRIDGE_Z+BRIDGE_WALK_CENTER],
                 streetEntryYaw: -Math.PI / 2,
                 mode: "street",
               });
