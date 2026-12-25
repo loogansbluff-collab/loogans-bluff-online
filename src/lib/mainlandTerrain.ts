@@ -1,4 +1,4 @@
-import { EAST_COAST_HEAD_Z,EAST_COAST_X,OCEAN_NORTH_SHORE,WORLD_SCENERY_EDGE,westInletCoastX } from "./ocean";
+import { EAST_COAST_HEAD_Z,EAST_COAST_X,OCEAN_NORTH_SHORE,WORLD_SCENERY_EDGE,westInletCoastX,westInletShore } from "./ocean";
 
 const edge=WORLD_SCENERY_EDGE;
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
@@ -55,6 +55,19 @@ function gridAxis(cuts:number[]){
 // All partitions share exact grid vertices, with finer sampling near town.
 export const mainlandX=gridAxis([-edge,-1800,-648,198,EAST_COAST_X,1800,edge]);
 export const mainlandZ=gridAxis([-edge,-1800,-680,EAST_COAST_HEAD_Z,OCEAN_NORTH_SHORE]);
+// The rendered headland and its vegetation share this warped coastal grid.
+export const inletTerrainColumns=mainlandX.filter(x=>x<=-648);
+export const inletTerrainRows:number[][]=[];
+for(let k=1;k<westInletShore.length-1;k++){
+  const [z0,x0]=westInletShore[k-1],[z1,x1]=westInletShore[k];
+  const n=Math.ceil((z1-z0)/22);
+  for(let j=0;j<n;j++)inletTerrainRows.push([z0+(z1-z0)*j/n,x0+(x1-x0)*j/n]);
+}
+inletTerrainRows.push([3700,-edge]);
+export const inletTerrainZ=inletTerrainRows.map(r=>r[0]);
+export function inletGridX(col:number,shoreX:number){
+  return -edge+(col+edge)*(shoreX+edge)/(edge-648);
+}
 function interval(axis:number[],v:number){
   let lo=0,hi=axis.length-1;
   while(hi-lo>1){const mid=(hi+lo)>>1;if(axis[mid]<=v)lo=mid;else hi=mid;}
@@ -64,7 +77,21 @@ function interval(axis:number[],v:number){
 // and gyro clearance, including the join to the original flat terrain.
 export function mainlandSurfaceHeight(x:number,z:number){
   if(!isMainlandExtension(x,z))return 0;
-  if(z>OCEAN_NORTH_SHORE)return mainlandHeight(x,z);
+  if(z>OCEAN_NORTH_SHORE){
+    const j=interval(inletTerrainZ,z),[z0,shore0]=inletTerrainRows[j],[z1,shore1]=inletTerrainRows[j+1];
+    const v=clamp((z-z0)/(z1-z0)),shore=shore0+(shore1-shore0)*v;
+    const col=-edge+(x+edge)*(edge-648)/(shore+edge);
+    const i=interval(inletTerrainColumns,col),a=inletTerrainColumns[i],b=inletTerrainColumns[i+1];
+    const ax=inletGridX(a,shore0),bx=inletGridX(b,shore0),cx=inletGridX(a,shore1),dx=inletGridX(b,shore1);
+    const ay=mainlandHeight(ax,z0),by=mainlandHeight(bx,z0),cy=mainlandHeight(cx,z1),dy=mainlandHeight(dx,z1);
+    const diagonal=bx*(1-v)+cx*v;
+    if(x<=diagonal){
+      const w=clamp((x-(ax*(1-v)+cx*v))/(bx-ax));
+      return ay*(1-v-w)+by*w+cy*v;
+    }
+    const w=clamp(((bx*(1-v)+dx*v)-x)/(dx-cx));
+    return by*(1-v)+cy*w+dy*(v-w);
+  }
   const i=interval(mainlandX,x),j=interval(mainlandZ,z);
   const x0=mainlandX[i],x1=mainlandX[i+1],z0=mainlandZ[j],z1=mainlandZ[j+1];
   const u=clamp((x-x0)/(x1-x0)),v=clamp((z-z0)/(z1-z0));

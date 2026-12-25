@@ -3,8 +3,8 @@
 import { useEffect,useMemo } from "react";
 import { BufferGeometry,Color,Float32BufferAttribute } from "three";
 import TreeScenery,{type TreePlacement} from "./TreeScenery";
-import { isMainlandExtension,mainlandBlend,mainlandHeight,mainlandSurfaceHeight,mainlandWoodland,mainlandX,mainlandZ } from "@/lib/mainlandTerrain";
-import { westInletShore,WORLD_SCENERY_EDGE } from "@/lib/ocean";
+import { isMainlandExtension,mainlandBlend,mainlandHeight,mainlandSurfaceHeight,mainlandWoodland,mainlandX,mainlandZ,inletTerrainColumns,inletTerrainRows,inletGridX } from "@/lib/mainlandTerrain";
+import { westInletCoastX,WORLD_SCENERY_EDGE } from "@/lib/ocean";
 import { forestMountainHeight } from "@/lib/forestTerrain";
 
 export function mainlandGeometry(){
@@ -27,17 +27,10 @@ export function mainlandGeometry(){
   }
   // Additional soft green headland behind the original coastal mountain gap.
   // The coastline follows the exact same trapezoid sections as the ocean.
-  const coastCols=mainlandX.filter(x=>x<=-648);
+  const coastCols=inletTerrainColumns,coastRows=inletTerrainRows;
   const edge=WORLD_SCENERY_EDGE,offset=pos.length/3,nc=coastCols.length;
-  const coastRows:number[][]=[];
-  for(let k=1;k<westInletShore.length-1;k++){
-    const [z0,x0]=westInletShore[k-1],[z1,x1]=westInletShore[k];
-    const n=Math.ceil((z1-z0)/22);
-    for(let j=0;j<n;j++)coastRows.push([z0+(z1-z0)*j/n,x0+(x1-x0)*j/n]);
-  }
-  coastRows.push([3700,-edge]);
   for(let j=0;j<coastRows.length;j++)for(let i=0;i<nc;i++){
-    const [z,shoreX]=coastRows[j],x=-edge+(coastCols[i]+edge)*(shoreX+edge)/(edge-648);
+    const [z,shoreX]=coastRows[j],x=inletGridX(coastCols[i],shoreX);
     const y=mainlandHeight(x,z),woods=mainlandWoodland(x,z),blend=mainlandBlend(x,z);
     const patch=.5+.5*Math.sin(x*.019+z*.013+Math.sin(z*.018));
     col.copy(grass).lerp(shaded,patch*.55).lerp(forest,woods*.93);
@@ -51,7 +44,7 @@ export function mainlandGeometry(){
   g.setAttribute("color",new Float32BufferAttribute(colors,3));
   g.setIndex(indices);g.computeVertexNormals();g.computeBoundingSphere();return g;
 }
-function mainlandTrees(){
+export function mainlandTrees(){
   let seed=82072;
   const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   const trees:TreePlacement[]=[];
@@ -64,6 +57,16 @@ function mainlandTrees(){
     if(y<.5||forestMountainHeight(px,pz)>y+1||rand()>woods*.70)continue;
     const height=6+rand()*7;
     trees.push({x:px,z:pz,y:y-.18,kind:"fir",height,radius:height*.22,far:true,variant:rand()*1000});
+  }
+  // Scatter the same low-detail firs over the new west inlet headland.
+  // Leave the coast and clear meadow patches open, just like the airport hills.
+  for(let z=210;z<=1240;z+=23)for(let x=-2350;x<=-660;x+=23){
+    const px=x+(rand()-.5)*16,pz=z+(rand()-.5)*16;
+    if(!isMainlandExtension(px,pz)||px>westInletCoastX(pz)-15||Math.hypot(px,pz)>2350)continue;
+    const y=mainlandSurfaceHeight(px,pz),woods=mainlandWoodland(px,pz);
+    if(y<1.5||rand()>.13+woods*.52)continue;
+    const height=6+rand()*7;
+    trees.push({x:px,z:pz,y:y-.15,kind:"fir",height,radius:height*.22,far:true,variant:rand()*1000});
   }
   return trees;
 }
