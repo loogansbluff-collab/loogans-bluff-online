@@ -4,7 +4,7 @@ import { memo,useMemo,useEffect } from "react";
 import { BufferGeometry,Float32BufferAttribute,DoubleSide } from "three";
 import { Text } from "@react-three/drei";
 import { EAST_BRIDGE_EAST_X,EAST_BRIDGE_DECK_BASE_Y } from "@/lib/eastLake";
-import { casinoParking,resortRoads,casinoCrosswalk,casinoFrontWalkway,casinoWalkwayBollards,type ResortRoadPoint } from "@/lib/resortHighway";
+import { casinoParking,resortRoads,casinoCrosswalk,casinoFrontWalkway,casinoRearWalkway,casinoWalkwayBollards,type ResortRoadPoint } from "@/lib/resortHighway";
 import { junctionX } from "@/lib/resort";
 
 const asphalt="#53575a";
@@ -57,11 +57,12 @@ type Vec=[number,number,number];
 function Box({at,size,color}:{at:Vec;size:Vec;color:string}){
  return <mesh position={at} raycast={()=>null}><boxGeometry args={size}/><meshStandardMaterial color={color} roughness={.94}/></mesh>;
 }
-function CasinoSidewalk(){
- const [a,b]=casinoFrontWalkway;
+function CasinoSidewalk({rear=false}:{rear?:boolean}){
+ const walkway=rear?casinoRearWalkway:casinoFrontWalkway;
+ const [a,b]=walkway;
  const tint=["#c5c2b9","#c2bfb6","#c8c5bc"];
- const sidewalkSlabs=casinoFrontWalkway.flatMap((p,i)=>{
-   const alongX=i===1,len=alongX?p.maxX-p.minX:p.maxZ-p.minZ,n=Math.ceil(len/1.25),step=len/n;
+ const sidewalkSlabs=walkway.flatMap((p,i)=>{
+   const alongX=rear?i===0:i===1,len=alongX?p.maxX-p.minX:p.maxZ-p.minZ,n=Math.ceil(len/1.25),step=len/n;
    return Array.from({length:n},(_,j)=>{
      const at=(alongX?p.minX:p.minZ)+(j+.5)*step;
      return {at:[alongX?at:(p.minX+p.maxX)/2,.078,alongX?(p.minZ+p.maxZ)/2:at] as Vec,
@@ -72,13 +73,21 @@ function CasinoSidewalk(){
  // casino forecourt junction open. The crossing meets the sidewalk flush.
  const edge=(x:number,z:number,w:number,d:number,key:string)=><Box key={key} at={[x,.055,z]} size={[w,.11,d]} color="#d2cfc5"/>;
  return <group>
-   {casinoFrontWalkway.map((p,i)=><Box key={i} at={[(p.minX+p.maxX)/2,.035,(p.minZ+p.maxZ)/2]} size={[p.maxX-p.minX,.07,p.maxZ-p.minZ]} color="#96958c"/>)}
+   {walkway.map((p,i)=><Box key={i} at={[(p.minX+p.maxX)/2,.035,(p.minZ+p.maxZ)/2]} size={[p.maxX-p.minX,.07,p.maxZ-p.minZ]} color="#96958c"/>)}
    {sidewalkSlabs.map((p,i)=><Box key={i} at={p.at} size={p.size} color={p.tint}/>)}
-   {edge(a.minX+.035,(a.minZ+a.maxZ)/2,.07,a.maxZ-a.minZ,"west")}
-   {edge(a.maxX-.035,(a.minZ+b.minZ)/2,.07,b.minZ-a.minZ,"east")}
-   {edge((b.minX+b.maxX-.07)/2,b.minZ+.035,b.maxX-b.minX-.07,.07,"north")}
-   {edge((a.minX+.07+183.5)/2,a.maxZ-.035,183.5-a.minX-.07,.07,"south")}
-   {edge(b.maxX-.035,(b.minZ+b.maxZ)/2,.07,b.maxZ-b.minZ,"end")}
+   {rear?<>
+     {/* Each border ends at the next one, with no stacked corner faces. */}
+     {edge((a.minX+a.maxX-.07)/2,a.minZ+.035,a.maxX-a.minX-.07,.07,"north")}
+     {edge((a.minX+b.minX)/2,a.maxZ-.035,b.minX-a.minX,.07,"south")}
+     {edge(a.maxX-.035,(a.minZ+b.maxZ)/2,.07,b.maxZ-a.minZ,"east")}
+     {edge(b.minX+.035,(b.minZ+b.maxZ)/2,.07,b.maxZ-b.minZ,"west")}
+   </>:<>
+     {edge(a.minX+.035,(a.minZ+a.maxZ)/2,.07,a.maxZ-a.minZ,"west")}
+     {edge(a.maxX-.035,(a.minZ+b.minZ)/2,.07,b.minZ-a.minZ,"east")}
+     {edge((b.minX+b.maxX-.07)/2,b.minZ+.035,b.maxX-b.minX-.07,.07,"north")}
+     {edge((a.minX+.07+183.5)/2,a.maxZ-.035,183.5-a.minX-.07,.07,"south")}
+     {edge(b.maxX-.035,(b.minZ+b.maxZ)/2,.07,b.maxZ-b.minZ,"end")}
+   </>}
  </group>;
 }
 function Sign({at,yaw,heading,sub,width=5.8}:{at:Vec;yaw:number;heading:string;sub:string;width?:number}){
@@ -92,7 +101,7 @@ function Sign({at,yaw,heading,sub,width=5.8}:{at:Vec;yaw:number;heading:string;s
 export default memo(function ResortHighways(){
  const geometries=useMemo(()=>({road:roadGeometry("road"),edge:roadGeometry("edge"),center:roadGeometry("center")}),[]);
  useEffect(()=>()=>Object.values(geometries).forEach(g=>g.dispose()),[geometries]);
- const a=casinoParking,c=casinoCrosswalk;
+ const a=casinoParking,c=casinoCrosswalk,walk=casinoRearWalkway[1];
  return <group>
   <mesh geometry={geometries.road} raycast={()=>null}><meshStandardMaterial color={asphalt} side={DoubleSide} roughness={.96}/></mesh>
   <mesh geometry={geometries.edge} raycast={()=>null}><meshBasicMaterial color="#fff3dc" side={DoubleSide} toneMapped={false}/></mesh>
@@ -113,13 +122,13 @@ export default memo(function ResortHighways(){
   </group>)}
   <Box at={[170,.095,11.5]} size={[.24,.19,39]} color="#a8aaa5"/>
   <Box at={[225,.095,11.5]} size={[.24,.19,39]} color="#a8aaa5"/>
-  <Box at={[197.5,.095,31]} size={[55,.19,.24]} color="#a8aaa5"/>
-  <Box at={[188.5,.095,-8]} size={[37,.19,.24]} color="#a8aaa5"/>
-  <Box at={[213,.095,-8]} size={[4,.19,.24]} color="#a8aaa5"/>
-  <Box at={[223.5,.095,-8]} size={[3,.19,.24]} color="#a8aaa5"/>
-  {/* Separate pedestrian connection from casino forecourt to the rear lot. */}
-  <Box at={[205.5,.035,-35]} size={[19,.07,4]} color="#adafa6"/>
-  <Box at={[209,.036,-21]} size={[4,.072,28]} color="#adafa6"/>
+  <Box at={[197.5,.095,31]} size={[54.76,.19,.24]} color="#a8aaa5"/>
+  {/* Cut an exact sidewalk-width opening in the parking curb; the vehicle
+      driveway remains unchanged. The curb ends butt against the side curbs. */}
+  <Box at={[(a.minX+.12+walk.minX)/2,.095,a.minZ]} size={[walk.minX-a.minX-.12,.19,.24]} color="#a8aaa5"/>
+  <Box at={[(walk.maxX+215)/2,.095,a.minZ]} size={[215-walk.maxX,.19,.24]} color="#a8aaa5"/>
+  <Box at={[(222+a.maxX-.12)/2,.095,a.minZ]} size={[a.maxX-.12-222,.19,.24]} color="#a8aaa5"/>
+  <CasinoSidewalk rear/>
   <Sign at={[187,0,-60.2]} yaw={-Math.PI/2} heading="BLUFF MARINA  ↑" sub="Boat launch & parking ahead"/>
   <Sign at={[213,0,-73.6]} yaw={-Math.PI/2} heading="CASINO PARKING  →" sub="Your wallet won't need a parking space." width={6.9}/>
   <Sign at={[219,0,28.8]} yaw={Math.PI} heading="CASINO PARKING" sub="Good luck finding your car." width={5.5}/>
