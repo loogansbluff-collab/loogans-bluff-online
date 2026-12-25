@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { townData } from "@/data/town";
-import { airportTestSpawnEnabled,enterAirportTestSpawn } from "@/lib/airportTestSpawn";
 import { enterStreetInFront } from "@/lib/enterBuildingStreet";
 import { isSouthTreeLotId } from "@/lib/southDecor";
 
@@ -51,7 +50,7 @@ type DirectoryEntry = {
   displayId: string;
   search: string;
 } & (
-  | { kind: "building" | "airport-spawn"; detail?: string }
+  | { kind: "building"; detail?: string }
   | { kind: "directions"; directions: string }
 );
 
@@ -67,7 +66,7 @@ const DESTINATIONS: DirectoryEntry[] = [
     name: "Airport & Gyrocopter Rentals",
     displayId: "Directions only",
     search: "bluff airport gyrocopter helicopter rentals flight flying",
-    directions: "Cross the west bridge and follow the winding highway. Follow the airport signs to the T-junction and take the airport access road. Gyrocopter flights are free in the current demo; rentals are planned for the full game.",
+    directions: "Cross the western bridge and follow the highway signs to Bluff Airport. You can walk or rent a car to get there faster. Follow the airport turn at the T-junction. Gyrocopter flights are free in the current demo; rentals are planned for the full game.",
   },
   {
     kind: "directions",
@@ -93,7 +92,6 @@ export default function TownDirectory() {
   const [openDirections, setOpenDirections] = useState<string | null>(null);
   const [touchCapable, setTouchCapable] = useState(false);
   const [keyboardActive, setKeyboardActive] = useState(false);
-  const [airportSpawn, setAirportSpawn] = useState(false);
 
   useEffect(() => {
     const updateInputMode = () => {
@@ -104,7 +102,6 @@ export default function TownDirectory() {
     };
 
     updateInputMode();
-    setAirportSpawn(airportTestSpawnEnabled());
     window.addEventListener("resize", updateInputMode);
     window.addEventListener("keydown", onKeyDown);
 
@@ -124,14 +121,11 @@ export default function TownDirectory() {
       search: [item.name, item.id, DIRECTORY_ALIASES[item.id] ?? ""].join(" "),
       detail: item.id === "LB-THEATER-001" ? "Shorts and full episodes" : item.id === "LB-TUNES-001" ? "Artist playlists" : item.id === "LB-HOSPITAL-001" || item.id === "LB-SOCKFACTORY-001" ? "Exterior only · Under construction" : undefined,
     }));
-    const destinations: DirectoryEntry[] = DESTINATIONS.map(entry => airportSpawn && entry.id === "airport"
-      ? {...entry, kind:"airport-spawn", displayId:"Temporary test spawn", detail:"Walk forward to board"}
-      : entry);
-    return [...buildings, ...destinations]
+    return [...buildings, ...DESTINATIONS]
       .filter((entry) => !normalizedFilter ||
         [entry.name, entry.displayId, entry.search].some((value) => value.toLowerCase().includes(normalizedFilter)))
       .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
-  }, [normalizedFilter,airportSpawn]);
+  }, [normalizedFilter]);
   const lots = useMemo(
     () =>
       townData.lots.filter(
@@ -207,7 +201,7 @@ export default function TownDirectory() {
                     <button
                       key={entry.id}
                       type="button"
-                      onClick={(event) => entry.kind==="airport-spawn" ? enterAirportTestSpawn(event.nativeEvent) : enterStreetInFront(entry.id, "directory", event.nativeEvent)}
+                      onClick={(event) => enterStreetInFront(entry.id, "directory", event.nativeEvent)}
                       className="block w-full rounded px-2 py-2 text-left hover:bg-white/10"
                     >
                       <div className="text-xs font-medium">{entry.name}</div>

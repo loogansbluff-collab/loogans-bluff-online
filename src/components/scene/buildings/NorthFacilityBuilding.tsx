@@ -107,6 +107,36 @@ function HospitalRoofLanding(){
     <Text position={[0,.023,4.8]} rotation={[-Math.PI/2,0,0]} fontSize={.82} color="#f6f5ed" anchorX="center" anchorY="middle">AMBULANCE ONLY</Text>
   </group>;
 }
+// Raised versions of the two original roof blocks. Elevator access and
+// patient transport will be enabled later alongside the hospital interiors.
+function HospitalRoofElevators(){
+  const p=hospitalRoofPad,buildingX=northFacilityLots[0].x;
+  const buildingZ=northFacilityLots[0].doorZ-9;
+  return <group>
+    {[
+      {z:buildingZ+6.57,emergency:true,label:["EMERGENCY ELEVATOR","For the living."],color:"#a72f33"},
+      {z:buildingZ-6.57,emergency:false,label:["NON-EMERGENCY","ELEVATOR","For those no longer","in a hurry."],color:"#283d50"},
+    ].map(e=><group key={e.z} position={[buildingX-14.20,p.y,e.z]}>
+      <Block at={[0,1.75,0]} size={[2.2,3.5,3.05]} color="#a1aaa9"/>
+      <Block at={[0,3.51,0]} size={[2.28,.12,3.12]} color="#58666b"/>
+      {/* Both future sliding elevator doors face the helipad, not the roof edge. */}
+      <group position={[1.11,0,0]} rotation={[0,Math.PI/2,0]}>
+        <Block at={[0,1.145,0]} size={[2.27,2.29,.12]} color="#d2d8d7"/>
+        {[-1,1].map(side=><group key={side}>
+          <Block at={[side*.52,1.14,.078]} size={[1.0,2.14,.055]} color="#60727a" rough={.42}/>
+          <Block at={[side*.52,1.65,.115]} size={[.73,.60,.025]} color="#233b46" rough={.24}/>
+        </group>)}
+        <Block at={[0,.035,.15]} size={[2.35,.07,.36]} color="#b8c2c2"/>
+        <Block at={[1.31,1.20,.08]} size={[.15,.38,.09]} color="#394b54"/>
+        <Block at={[1.31,1.25,.135]} size={[.06,.07,.02]} color="#d6c475"/>
+        <Sign at={[0,2.86,.10]} w={2.88} h={1.09} font={e.emergency?.21:.17} depth={.10} spacing={1.4} bg={e.color} lines={e.label}/>
+      </group>
+      <group position={[0,3.0,1.535]}>
+        <Sign at={[0,0,.035]} w={2.08} h={.54} font={.16} bg={e.color} lines={e.emergency?["EMERGENCY","ELEVATOR"]:["NON-EMERGENCY","ELEVATOR"]}/>
+      </group>
+    </group>)}
+  </group>;
+}
 function Hospital(){
   return <>
     <Block at={[0,5.15,0]} size={[16,10.3,10]} color="#d9dedb"/>
@@ -117,9 +147,6 @@ function Hospital(){
     {[-7.05,-3.05,3.05,7.05].map(x=><Window key={x} at={[x,1.65,5.11]} w={1.15} h={1.45}/>)}
     {[-3.1,0,3.1].flatMap(z=>[2.0,4.9,7.9].map(y=><Window key={z+":"+y} side at={[8.06,y,z]}/>))}
     <Block at={[0,10.44,0]} size={[16.15,.28,10.15]} color="#61727b"/>
-    {/* Mechanical equipment sits outside both the pad and the parked rescue aircraft. */}
-    <Block at={[-7.1,10.95,-3.65]} size={[1.1,.75,1.8]} color="#89979a"/>
-    <Block at={[-7.1,10.87,3.65]} size={[1.1,.59,1.55]} color="#89979a"/>
     <Sign at={[0,9.53,5.15]} w={14.7} h={.85} font={.48} lines={["BLUFF GENERAL HOSPITAL"]}/>
     <GlassDoor x={0} w={3.0} h={2.98} double/>
     <GlassDoor x={-5} w={1.6} h={2.65}/>
@@ -159,7 +186,7 @@ export default function NorthFacilityBuilding({building,onPointerDown,onPointerU
     <group position={[x,0,z]} scale={hospital?[2,1.25,1.8]:[1.625,1.2,1.6]} onPointerDown={onPointerDown} onPointerUp={onPointerUp}>
       {hospital?<Hospital/>:<Factory/>}
     </group>
-    {hospital&&<><HospitalRoofLanding/><HospitalAirAmbulance/></>}
+    {hospital&&<><HospitalRoofLanding/><HospitalAirAmbulance/><HospitalRoofElevators/></>}
     <Parking hospital={hospital}/>
   </group>;
 }
