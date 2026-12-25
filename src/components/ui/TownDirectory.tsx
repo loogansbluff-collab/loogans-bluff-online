@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { townData } from "@/data/town";
+import { airportTestSpawnEnabled,enterAirportTestSpawn } from "@/lib/airportTestSpawn";
 import { enterStreetInFront } from "@/lib/enterBuildingStreet";
 import { isSouthTreeLotId } from "@/lib/southDecor";
 
@@ -50,7 +51,7 @@ type DirectoryEntry = {
   displayId: string;
   search: string;
 } & (
-  | { kind: "building"; detail?: string }
+  | { kind: "building" | "airport-spawn"; detail?: string }
   | { kind: "directions"; directions: string }
 );
 
@@ -92,6 +93,7 @@ export default function TownDirectory() {
   const [openDirections, setOpenDirections] = useState<string | null>(null);
   const [touchCapable, setTouchCapable] = useState(false);
   const [keyboardActive, setKeyboardActive] = useState(false);
+  const [airportSpawn, setAirportSpawn] = useState(false);
 
   useEffect(() => {
     const updateInputMode = () => {
@@ -102,6 +104,7 @@ export default function TownDirectory() {
     };
 
     updateInputMode();
+    setAirportSpawn(airportTestSpawnEnabled());
     window.addEventListener("resize", updateInputMode);
     window.addEventListener("keydown", onKeyDown);
 
@@ -121,11 +124,14 @@ export default function TownDirectory() {
       search: [item.name, item.id, DIRECTORY_ALIASES[item.id] ?? ""].join(" "),
       detail: item.id === "LB-THEATER-001" ? "Shorts and full episodes" : item.id === "LB-TUNES-001" ? "Artist playlists" : item.id === "LB-HOSPITAL-001" || item.id === "LB-SOCKFACTORY-001" ? "Exterior only · Under construction" : undefined,
     }));
-    return [...buildings, ...DESTINATIONS]
+    const destinations: DirectoryEntry[] = DESTINATIONS.map(entry => airportSpawn && entry.id === "airport"
+      ? {...entry, kind:"airport-spawn", displayId:"Temporary test spawn", detail:"Walk forward to board"}
+      : entry);
+    return [...buildings, ...destinations]
       .filter((entry) => !normalizedFilter ||
         [entry.name, entry.displayId, entry.search].some((value) => value.toLowerCase().includes(normalizedFilter)))
       .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
-  }, [normalizedFilter]);
+  }, [normalizedFilter,airportSpawn]);
   const lots = useMemo(
     () =>
       townData.lots.filter(
@@ -201,7 +207,7 @@ export default function TownDirectory() {
                     <button
                       key={entry.id}
                       type="button"
-                      onClick={(event) => enterStreetInFront(entry.id, "directory", event.nativeEvent)}
+                      onClick={(event) => entry.kind==="airport-spawn" ? enterAirportTestSpawn(event.nativeEvent) : enterStreetInFront(entry.id, "directory", event.nativeEvent)}
                       className="block w-full rounded px-2 py-2 text-left hover:bg-white/10"
                     >
                       <div className="text-xs font-medium">{entry.name}</div>
