@@ -2,10 +2,10 @@
 // driving, walking, and scenery clearance.
 import { CatmullRomCurve3, Vector3 } from "three";
 export const northFacilityLots = [
-  {id:"hospital",x:-390,minX:-426,maxX:-354,minZ:-150,maxZ:-109,doorZ:-158.0,vehicleX:-368,vehicleZ:-145.8,vehicleWidth:1.95,vehicleLength:4.4},
+  {id:"hospital",x:-220,minX:-256,maxX:-184,minZ:-258,maxZ:-217,doorZ:-266.0,vehicleX:-198,vehicleZ:-253.8,vehicleWidth:1.95,vehicleLength:4.4},
   {id:"factory",x:120,minX:100,maxX:140,minZ:-275,maxZ:-249,doorZ:-279.0,vehicleX:110,vehicleZ:-271.5,vehicleWidth:2.15,vehicleLength:4.7},
 ] as const;
-export const hospitalJunction={x:-245,z:-56};
+export const hospitalJunction={x:-149,z:-39};
 const hospitalLot=northFacilityLots[0];
 // Roof markings are deliberately separate from the public flight landing list.
 export const hospitalRoofPad={x:hospitalLot.x,z:hospitalLot.doorZ-9,y:13.225,radius:7.7};
@@ -30,7 +30,8 @@ function survey(knots:number[][],width:number){
   return {width,length,points,minX:Math.min(...points.map(p=>p.x)),maxX:Math.max(...points.map(p=>p.x)),minZ:Math.min(...points.map(p=>p.z)),maxZ:Math.max(...points.map(p=>p.z))};
 }
 export const facilityRoads=[
-  survey([[-245,-56],[-247,-66],[-261,-76],[-279,-81],[-305,-88],[-335,-90],[-360,-91],[-380,-97],[-390,-104],[-390,-109]],6.2),
+  // Turn north soon after the west bridge, into the green clearing west of the river.
+  survey([[-149,-39],[-149,-49],[-150,-64],[-165,-83],[-177,-105],[-189,-132],[-207,-162],[-217,-190],[-220,-210],[-220,-217]],6.2),
   // Start at the north ring road centreline to fill its missing northeast quadrant.
   survey([[34,-195],[55,-195],[77,-195],[95,-201],[110,-216],[120,-235],[120,-244],[120,-249]],4.2),
 ];
@@ -56,7 +57,7 @@ export function onNorthFacilityWalk(x:number,z:number){
     (Math.abs(x-factory.x)<=2.1&&z>=factory.doorZ-.2&&z<=factory.minZ+.1);
 }
 export function facilitySceneryClear(x:number,z:number,padding=0){
-  return (x>=-430-padding&&x<=-350+padding&&z>=-179-padding&&z<=-107+padding)||
+  return (x>=-260-padding&&x<=-180+padding&&z>=-287-padding&&z<=-215+padding)||
     (x>=96-padding&&x<=160+padding&&z>=-298-padding&&z<=-248+padding)||nearFacilityRoad(x,z,padding);
 }
 export function northFacilityObstacle(x:number,z:number,margin=0){

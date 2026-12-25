@@ -2,8 +2,8 @@
 import { useMemo } from "react";
 import { Text } from "@react-three/drei";
 import { BufferGeometry, Float32BufferAttribute, DoubleSide } from "three";
-import { facilityRoads,hospitalJunction } from "@/lib/northFacilities";
-import { countryWestRoadLength,countryWestRoadSamples,countryWestRoadPose } from "@/lib/westWorld";
+import { facilityRoads } from "@/lib/northFacilities";
+import { hospitalTurnSign } from "@/lib/westWorld";
 type Route=typeof facilityRoads[number];
 function strip(r:Route,width:number,offset:number,y:number,marking=false,dashed=false){
   const vertices:number[]=[],indices:number[]=[];
@@ -64,14 +64,11 @@ function Road({route,factory=false}:{route:Route;factory?:boolean}){
   },[route,factory]);
   return <>{parts.map(({g,color},i)=><mesh key={i} geometry={g}><meshStandardMaterial color={color} roughness={.94} side={DoubleSide}/></mesh>)}</>;
 }
-const junctionIndex=countryWestRoadSamples.reduce((best,p,i)=>Math.hypot(p.x-hospitalJunction.x,p.z-hospitalJunction.z)<Math.hypot(countryWestRoadSamples[best].x-hospitalJunction.x,countryWestRoadSamples[best].z-hospitalJunction.z)?i:best,0);
-const signPose=countryWestRoadPose(junctionIndex/(countryWestRoadSamples.length-1)*countryWestRoadLength-9);
 export default function RegionalFacilityRoads(){
-  const {point,tangent}=signPose;
-  const x=point.x-tangent.z*6.3,z=point.z+tangent.x*6.3;
+  const {x,z,yaw}=hospitalTurnSign;
   return <>
     {facilityRoads.map((route,i)=><Road key={i} route={route} factory={i===1}/>)}
-    <group position={[x,0,z]} rotation={[0,Math.atan2(-tangent.x,-tangent.z),0]}>
+    <group position={[x,0,z]} rotation={[0,yaw,0]}>
       {[-1.25,1.25].map(dx=><mesh key={dx} position={[dx,1.37,0]}><boxGeometry args={[.13,2.74,.13]}/><meshStandardMaterial color="#7d8586"/></mesh>)}
       <mesh position={[0,2.65,0]}><boxGeometry args={[3.65,1.35,.10]}/><meshStandardMaterial color="#23628d"/></mesh>
       <Text position={[0,2.85,.061]} fontSize={.32} anchorX="center" color="white">GENERAL HOSPITAL</Text>

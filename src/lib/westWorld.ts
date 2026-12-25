@@ -184,6 +184,13 @@ export function countryWestRoadPose(distance:number) {
   const t=Math.max(0,Math.min(1,distance/countryWestRoadLength));
   return {point:countryCurve.getPointAt(t),tangent:countryCurve.getTangentAt(t)};
 }
+const hospitalJunctionIndex=countryWestRoadSamples.reduce((best,p,i)=>Math.hypot(p.x-hospitalJunction.x,p.z-hospitalJunction.z)<Math.hypot(countryWestRoadSamples[best].x-hospitalJunction.x,countryWestRoadSamples[best].z-hospitalJunction.z)?i:best,0);
+const hospitalSignPose=countryWestRoadPose(hospitalJunctionIndex/(countryWestRoadSamples.length-1)*countryWestRoadLength-9);
+export const hospitalTurnSign={
+  x:hospitalSignPose.point.x-hospitalSignPose.tangent.z*6.3,
+  z:hospitalSignPose.point.z+hospitalSignPose.tangent.x*6.3,
+  yaw:Math.atan2(-hospitalSignPose.tangent.x,-hospitalSignPose.tangent.z),
+};
 // Airport layout is shared by the apron, navigation, collision and future
 // rotorcraft boarding. The highway stays intact beyond the T-junction.
 // Removable closure on the unfinished stub, beyond the airport turnoff.

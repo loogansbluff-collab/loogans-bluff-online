@@ -22,6 +22,7 @@ import {
   nearWestAirport,
   WEST_AIRPORT_JUNCTION_DISTANCE,
   airportTurnSign,
+  hospitalTurnSign,
   westHighwayClosurePose,
   riverSamples,
   WEST_EXIT_Z,
@@ -94,7 +95,7 @@ function makeTreeSpecs() {
       // Preserve dense original woodland, with a thinner background beyond
       // the old boundary. Keep the new highway corridor richly forested.
       if(x<WEST_GROUND_MIN_X && !nearCountryWestRoad(x,z,31) && !nearFacilityRoad(x,z,26) && random()<.84)continue;
-      if(highwaySigns.some(sign=>Math.hypot(x-sign.x,z-sign.z)<4.0)||Math.hypot(x-airportTurnSign.x,z-airportTurnSign.z)<5.0)continue;
+      if(highwaySigns.some(sign=>Math.hypot(x-sign.x,z-sign.z)<4.0)||Math.hypot(x-airportTurnSign.x,z-airportTurnSign.z)<5.0||Math.hypot(x-hospitalTurnSign.x,z-hospitalTurnSign.z)<5.0)continue;
 
       const scaleX = 0.7 + random() * 0.62;
       const scaleY = 0.75 + random() * 0.78;
@@ -110,6 +111,12 @@ function makeTreeSpecs() {
     rowIndex += 1;
   }
 
+  const extensionRandom=seededRandom(0x1b227af5);
+  for(let z=-201;z>=-218;z-=6.05)for(let x=-246;x<=-195;x+=6.15){
+    const px=x+(extensionRandom()-.5)*2.6,pz=z+(extensionRandom()-.5)*2.6;
+    if(!nearFacilityRoad(px,pz,12)||facilitySceneryClear(px,pz,3.5)||!isSafelyWestOfRiver(px,pz))continue;
+    trees.push({x:px,z:pz,scaleX:.8+extensionRandom()*.5,scaleY:1+extensionRandom()*.65,rotation:extensionRandom()*Math.PI*2});
+  }
   return trees.filter(tree => clearOfBillboard(tree.x, tree.z));
 }
 
