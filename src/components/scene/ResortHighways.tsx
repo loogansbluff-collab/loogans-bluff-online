@@ -57,6 +57,30 @@ type Vec=[number,number,number];
 function Box({at,size,color}:{at:Vec;size:Vec;color:string}){
  return <mesh position={at} raycast={()=>null}><boxGeometry args={size}/><meshStandardMaterial color={color} roughness={.94}/></mesh>;
 }
+function CasinoSidewalk(){
+ const [a,b]=casinoFrontWalkway;
+ const tint=["#c5c2b9","#c2bfb6","#c8c5bc"];
+ const sidewalkSlabs=casinoFrontWalkway.flatMap((p,i)=>{
+   const alongX=i===1,len=alongX?p.maxX-p.minX:p.maxZ-p.minZ,n=Math.ceil(len/1.25),step=len/n;
+   return Array.from({length:n},(_,j)=>{
+     const at=(alongX?p.minX:p.minZ)+(j+.5)*step;
+     return {at:[alongX?at:(p.minX+p.maxX)/2,.078,alongX?(p.minZ+p.maxZ)/2:at] as Vec,
+       size:[alongX?step-.018:p.maxX-p.minX-.14,.045,alongX?p.maxZ-p.minZ-.14:step-.018] as Vec,tint:tint[(j+i)%tint.length]};
+   });
+ });
+ // Low concrete edging follows the outside only, leaving the corner and
+ // casino forecourt junction open. The crossing meets the sidewalk flush.
+ const edge=(x:number,z:number,w:number,d:number,key:string)=><Box key={key} at={[x,.055,z]} size={[w,.11,d]} color="#d2cfc5"/>;
+ return <group>
+   {casinoFrontWalkway.map((p,i)=><Box key={i} at={[(p.minX+p.maxX)/2,.035,(p.minZ+p.maxZ)/2]} size={[p.maxX-p.minX,.07,p.maxZ-p.minZ]} color="#96958c"/>)}
+   {sidewalkSlabs.map((p,i)=><Box key={i} at={p.at} size={p.size} color={p.tint}/>)}
+   {edge(a.minX+.035,(a.minZ+a.maxZ)/2,.07,a.maxZ-a.minZ,"west")}
+   {edge(a.maxX-.035,(a.minZ+b.minZ)/2,.07,b.minZ-a.minZ,"east")}
+   {edge((b.minX+b.maxX-.07)/2,b.minZ+.035,b.maxX-b.minX-.07,.07,"north")}
+   {edge((a.minX+.07+183.5)/2,a.maxZ-.035,183.5-a.minX-.07,.07,"south")}
+   {edge(b.maxX-.035,(b.minZ+b.maxZ)/2,.07,b.maxZ-b.minZ,"end")}
+ </group>;
+}
 function Sign({at,yaw,heading,sub,width=5.8}:{at:Vec;yaw:number;heading:string;sub:string;width?:number}){
  return <group position={at} rotation={[0,yaw,0]}>
   {[-1,1].map(s=><Box key={s} at={[s*width*.36,1,0]} size={[.12,2,.12]} color="#76817e"/>)}
@@ -75,7 +99,7 @@ export default memo(function ResortHighways(){
   <mesh geometry={geometries.center} raycast={()=>null}><meshBasicMaterial color="#ffc548" side={DoubleSide} toneMapped={false}/></mesh>
   {/* Zebra crossing links the golf-side junction to a concrete-only casino footpath. */}
   {Array.from({length:8},(_,i)=><Box key={i} at={[c.x,.077,c.z-2.8+i*.8]} size={[c.halfWidth*2-.24,.012,.42]} color="#f5f3e6"/>)}
-  {casinoFrontWalkway.map((p,i)=><Box key={i} at={[(p.minX+p.maxX)/2,.035,(p.minZ+p.maxZ)/2]} size={[p.maxX-p.minX,.07,p.maxZ-p.minZ]} color="#adafa6"/>)}
+  <CasinoSidewalk/>
   {casinoWalkwayBollards.map((p,i)=><group key={i} position={[p.x,0,p.z]}>
    <mesh position={[0,.41,0]} raycast={()=>null}><cylinderGeometry args={[.12,.14,.82,10]}/><meshStandardMaterial color="#535a5c" roughness={.8}/></mesh>
    <mesh position={[0,.63,0]} raycast={()=>null}><cylinderGeometry args={[.125,.125,.15,10]}/><meshStandardMaterial color="#e5b948" roughness={.8}/></mesh>
