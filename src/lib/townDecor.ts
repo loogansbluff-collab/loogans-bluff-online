@@ -3,7 +3,7 @@ import { isSouthTreeLotId } from "@/lib/southDecor";
 import { WEST_EXIT_Z } from "@/lib/westWorld";
 
 const SIDE_Z = [30, 8, -14, -36, -58, -80, -102, -124, -146, -168];
-const NORTH_X = [-30, -18, 18, 30];
+const NORTH_X = [-11.8, 11.8];
 const WEST_GATE_CLEARANCE = 9;
 
 export type TreeSpec = {
@@ -43,8 +43,8 @@ export const BENCHES: BenchSpec[] = [
     position: [37.5, 0, z] as [number, number, number],
     rotationY: Math.PI / 2,
   })),
-  { key: "north-bench-west", position: [-30, 0, -188.4], rotationY: Math.PI },
-  { key: "north-bench-east", position: [18, 0, -188.4], rotationY: Math.PI },
+  { key: "north-bench-west", position: [-11.8, 0, -188.4], rotationY: Math.PI },
+  { key: "north-bench-east", position: [11.8, 0, -188.4], rotationY: Math.PI },
 ];
 
 export const treeLots = townData.lots.filter((lot) => isSouthTreeLotId(lot.id));

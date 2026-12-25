@@ -28,6 +28,8 @@ const DIRECTORY_NAMES: Record<string, string> = {
   "LB-THEATER-001": "Movie Theatre",
   "LB-DONUTS-001": "Donut Shop",
   "LB-COMMUNITY-001": "Aquatics Centre",
+  "LB-HOSPITAL-001": "General Hospital",
+  "LB-SOCKFACTORY-001": "Sock Factory",
 };
 
 const DIRECTORY_ALIASES: Record<string, string> = {
@@ -35,6 +37,8 @@ const DIRECTORY_ALIASES: Record<string, string> = {
   "LB-TUNES-001": "music venue songs artists playlists",
   "LB-DONUTS-001": "donuts doughnuts doughnut shop",
   "LB-COMMUNITY-001": "aquatic center aquatics center pool swimming community hall",
+  "LB-HOSPITAL-001": "medical emergency hospital helipad landing pad",
+  "LB-SOCKFACTORY-001": "factory industry socks",
   "LB-GAS-001": "fuel petrol gas station",
   "LB-DUMPHOUSE-001": "realty property office",
   "LB-REPAIR-001": "pawnshop pawn broker",
@@ -115,7 +119,7 @@ export default function TownDirectory() {
       name: getDirectoryBuildingName(item.id, item.name),
       displayId: getDirectoryBuildingId(item.id),
       search: [item.name, item.id, DIRECTORY_ALIASES[item.id] ?? ""].join(" "),
-      detail: item.id === "LB-THEATER-001" ? "Shorts and full episodes" : item.id === "LB-TUNES-001" ? "Artist playlists" : undefined,
+      detail: item.id === "LB-THEATER-001" ? "Shorts and full episodes" : item.id === "LB-TUNES-001" ? "Artist playlists" : item.id === "LB-HOSPITAL-001" || item.id === "LB-SOCKFACTORY-001" ? "Exterior only · Under construction" : undefined,
     }));
     return [...buildings, ...DESTINATIONS]
       .filter((entry) => !normalizedFilter ||

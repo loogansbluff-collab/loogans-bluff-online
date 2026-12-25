@@ -7,6 +7,7 @@ import { bluffTunes, type BuildingData } from "@/data/town";
 import { enterStreetInFront } from "@/lib/enterBuildingStreet";
 import { useGameStore } from "@/state/gameStore";
 import { MAIN_STREET_IDS } from "@/components/scene/DoorWalkway";
+import NorthFacilityBuilding from "@/components/scene/buildings/NorthFacilityBuilding";
 import AquaticsCentreBuilding from "@/components/scene/buildings/AquaticsCentreBuilding";
 import MainStreetBuilding from "@/components/scene/buildings/MainStreetBuilding";
 import TownBusinessBuilding from "@/components/scene/buildings/TownBusinessBuilding";
@@ -102,6 +103,10 @@ export default function Building({ building }: { building: BuildingData }) {
     start.current = null;
     if (distance <= 5 && useGameStore.getState().mode === "aerial") enterStreetInFront(building.id, "directory", event.nativeEvent);
   };
+
+  if (building.id === "LB-HOSPITAL-001" || building.id === "LB-SOCKFACTORY-001") return (
+    <NorthFacilityBuilding building={building} onPointerDown={onPointerDown} onPointerUp={onPointerUp} />
+  );
 
   if (building.id === bluffTunes.id) return (
     <group onPointerDown={onPointerDown} onPointerUp={onPointerUp}><BluffTunes /></group>

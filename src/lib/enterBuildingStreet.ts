@@ -40,8 +40,9 @@ export function enterStreetInFront(propertyId: string, source: "directory" | "ex
   const exiting = source === "exit";
   const pool = exiting && propertyId === "LB-COMMUNITY-001";
   const motel = exiting && propertyId === "LB-HOME-004";
-  const faceNorth = !!building && !pool && rowFacesNorth(z);
-  const clearance = !exiting ? FRONT_CLEARANCE : pool ? 9 : motel ? 7 : 5.5;
+  const closedFacility = propertyId === "LB-HOSPITAL-001" || propertyId === "LB-SOCKFACTORY-001";
+  const faceNorth = !!building && !pool && !closedFacility && rowFacesNorth(z);
+  const clearance = !exiting ? (closedFacility ? 1.3 : FRONT_CLEARANCE) : pool ? 9 : motel ? 7 : 5.5;
   const halfDepth = motel ? 2.4 : depth / 2;
   const direction = faceNorth ? -1 : 1;
   let spawnZ = Math.max(
