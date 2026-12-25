@@ -1,5 +1,6 @@
 import { CatmullRomCurve3, Vector3 } from "three";
 import { RING_EDGE_X, STREET_WIDTH } from "./streetDimensions";
+import { onPerimeterFootpath } from "./perimeterSidewalks";
 import { riverSamples, WEST_EXIT_Z, WEST_APPROACH_END_X, WEST_BRIDGE_WEST_X } from "./westWorld";
 
 export const trailStart = { x: -RING_EDGE_X, z: -193.5 };
@@ -108,6 +109,7 @@ export function onRiverTrail(x:number,z:number) {
 // the north/south town boundary, travel is allowed only on the rendered
 // paths or bridge/highway. The yellow-pole forecourt (z=46) remains accessible.
 export function outsidePermittedTrail(x:number,z:number) {
+  if (onPerimeterFootpath(x,z)) return false;
   if (x < -RING_EDGE_X) {
     if (onRiverTrail(x,z) || onBridgeWalk(x,z)) return false;
     if (x >= WEST_BRIDGE_WEST_X-.35 && x <= -RING_EDGE_X &&

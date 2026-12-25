@@ -16,6 +16,7 @@ import { onResortRoadWalk,resortParkingObstacle,casinoWalkwayObstacle } from "./
 
 import { onNorthFacilityWalk } from "./northFacilities";
 import { onGyroPedestrianSurface } from "./gyroPads";
+import { onPerimeterFootpath, PERIMETER_WALK_OUTER, PERIMETER_NORTH, PERIMETER_SOUTH } from "./perimeterSidewalks";
 
 const PLAYER_RADIUS=.4;
 // Include the east boulevard and the west-facing Bluff Tunes doorway,
@@ -28,7 +29,12 @@ function onRentalPedestrianSurface(x:number,z:number) {
     (x>=37.55&&x<=a.minX+.5&&Math.abs(z-a.entranceZ)<=2.1-inset);
 }
 function offEastTownFootpath(x:number,z:number) {
-  if(x<=EAST_TOWN_WALK_EDGE||x>=EAST_BRIDGE_EAST_X)return false;
+  if(x>=EAST_BRIDGE_EAST_X)return false;
+  if(x<=EAST_TOWN_WALK_EDGE){
+    if(x<=RING_EDGE_X+PERIMETER_WALK_OUTER||z<PERIMETER_NORTH||z>PERIMETER_SOUTH)return false;
+    if(onPerimeterFootpath(x,z)||Math.abs(z+157)<2.0||onRentalPedestrianSurface(x,z))return false;
+    return Math.abs(z-EAST_BRIDGE_Z)>EAST_BRIDGE_WALK_HALF_WIDTH;
+  }
   if(onRentalPedestrianSurface(x,z))return false;
   return Math.abs(z-EAST_BRIDGE_Z)>EAST_BRIDGE_WALK_HALF_WIDTH;
 }

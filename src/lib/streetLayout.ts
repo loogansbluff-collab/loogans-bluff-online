@@ -4,6 +4,7 @@ import { WEST_EXIT_Z } from "./westWorld";
 import { bridgeJunction, bridgeWalk } from "./riverTrail";
 import { EAST_BRIDGE_Z } from "./eastLake";
 import { junctionX } from "./resort";
+import { perimeterSidewalkRuns, PERIMETER_WALK_INNER, PERIMETER_WALK_OUTER, PERIMETER_NORTH, PERIMETER_SOUTH, perimeterLaneDepth, westBenchZ, eastBenchZ, northBenchX } from "./perimeterSidewalks";
 
 
 const sidewalkCentre = 0.55;
@@ -56,6 +57,41 @@ approach(-outer, WEST_EXIT_Z, false, 1, false);
 crossings.push({x:bridgeJunction.x,z:WEST_EXIT_Z,alongX:true,stop:0});
 approach(outer, EAST_BRIDGE_Z, true, 1, true);
 
+// Street-end crossings tie interior sidewalks to the exterior pedestrian circuit.
+function addCrossing(x:number,z:number,alongX:boolean){
+  if(!crossings.some(c=>c.alongX===alongX&&Math.abs(c.x-x)<.08&&Math.abs(c.z-z)<.08))
+    crossings.push({x,z,alongX,stop:0});
+}
+for(const z of crossStreets.filter(z=>z!==south)){
+  for(const side of [-1,1])addCrossing(side*outer,z+half+.72,false);
+}
+for(const side of [-1,1]){
+  addCrossing(side*outer,PERIMETER_NORTH+3.7,false);
+  addCrossing(side*outer,PERIMETER_SOUTH-3.7,false);
+}
+for(const x of [-18,0,18]){
+  addCrossing(x,PERIMETER_NORTH,true);
+  addCrossing(x,PERIMETER_SOUTH,true);
+}
+addCrossing(outer+half+.72,PERIMETER_NORTH,true);
+addCrossing(outer+half+.72,PERIMETER_SOUTH,true);
+addCrossing(outer,EAST_BRIDGE_Z-3.0,false);
+addCrossing(outer,EAST_BRIDGE_Z+3.0,false);
+
+// Keep through traffic lanes clear, while letting a player spawned or exiting
+// a vehicle in the road retreat to its nearest edge instead of becoming trapped.
+export function perimeterTransitionBlocked(x:number,z:number,nx:number,nz:number){
+  const depth=perimeterLaneDepth(nx,nz);
+  if(depth<=.015)return false;
+  if(crossings.some(c=>c.alongX ?
+    Math.abs(nx-c.x)<=crossingWidth/2+.27&&Math.abs(nz-c.z)<=half+.18:
+    Math.abs(nz-c.z)<=crossingWidth/2+.27&&Math.abs(nx-c.x)<=half+.18))return false;
+  // Existing bridge and rural-road entrance corridors remain open.
+  if((nx< -outer+half&&Math.abs(nz-WEST_EXIT_Z)<=1.55)||
+     (nx>outer-half&&Math.abs(nz-EAST_BRIDGE_Z)<=1.55))return false;
+  return depth>=perimeterLaneDepth(x,z)-.0001;
+}
+
 // Three-way stop where the east bridge meets the resort highway and golf spur.
 // The casino branch is pedestrian-only; its crossing remains unobstructed.
 const resortStops=[
@@ -98,7 +134,7 @@ export function streetBlocks(edges: Edge[]) {
     // Some buildings are flush against the central north-south pavement.
     const gaps: [number, number][] = [];
     // Open the northeast outer curb at the new factory access road.
-    if(!alongX && side===1 && Math.abs(road-outer)<.01)gaps.push([-197.1,-192.9]);
+    if(!alongX && side===1 && Math.abs(road-outer)<.01)gaps.push([-197.1,-192.9],[36.9,41.1]);
     if (!alongX && Math.abs(road) < 0.01) {
       for (const b of townData.buildings) {
         if (Math.abs(b.position[0] - (edge + side * 0.065)) < b.size[0]/2 + 0.07)
@@ -134,6 +170,35 @@ export function streetBlocks(edges: Edge[]) {
       }
     }
   }
+  // Concrete slabs along the outer four streets; the existing curb system
+  // remains the single source of curb geometry and its crossing ramps.
+  for(const r of perimeterSidewalkRuns){
+    const road=r.edge-r.side*half;
+    const cuts=crossings.filter(c=>c.alongX===r.alongX&&Math.abs((r.alongX?c.z:c.x)-road)<.02)
+      .map(c=>r.alongX?c.x:c.z);
+    const split=[r.from,...cuts.flatMap(c=>[c-.62,c+.62]).filter(v=>v>r.from&&v<r.to),r.to].sort((a,b)=>a-b);
+    const centre=r.edge+r.side*(PERIMETER_WALK_INNER+PERIMETER_WALK_OUTER)/2;
+    const width=PERIMETER_WALK_OUTER-PERIMETER_WALK_INNER;
+    // The west already has a landscaped gradient; the other three edges get a narrow maintained grass verge.
+    if(r.alongX||r.side>0){
+      const at=(r.from+r.to)/2,verge=r.edge+r.side*(PERIMETER_WALK_OUTER+.31);
+      blocks.push([r.alongX?at:verge,.008,r.alongX?verge:at,r.alongX?r.to-r.from:.62,.016,r.alongX?.62:r.to-r.from,"#465e3c"]);
+    }
+    for(let k=1;k<split.length;k++){
+      const lo=split[k-1],hi=split[k];if(hi-lo<.02)continue;
+      const count=Math.ceil((hi-lo)/1.6),length=(hi-lo)/count;
+      const raised=!cuts.some(c=>Math.abs((lo+hi)/2-c)<.62),h=raised?sidewalkHeight:.048;
+      for(let i=0;i<count;i++){
+        const at=lo+length*(i+.5);
+        blocks.push([r.alongX?at:centre,h/2,r.alongX?centre:at,
+          r.alongX?length-.012:width,h,r.alongX?width:length-.012,i%2?"#c2bfb5":"#bcbab1"]);
+      }
+    }
+  }
+  for(const [side,points] of [[-1,westBenchZ],[1,eastBenchZ]] as const){
+    for(const z of points)blocks.push([side*38.3,.05,z,1.5,.10,2.2,"#bcbab1"]);
+  }
+  for(const x of northBenchX)blocks.push([x,.05,-199.3,2.2,.10,1.5,"#bcbab1"]);
   // Extend both west-side corner pads and provide matching curb landings on
   // the inside of the ring street. The approach slabs already cover the corners
   // up to sidewalkReach, so only extend beyond that edge to avoid stacked faces.

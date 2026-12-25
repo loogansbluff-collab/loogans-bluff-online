@@ -4,6 +4,7 @@ import { trailStart, southStart, trailWidth, bridgeJunction } from "@/lib/riverT
 import StreetFurniture from "./StreetFurniture";
 import { crossings, crossingWidth, crossStreets } from "@/lib/streetLayout";
 import { EDGE_INSET, STREET_WIDTH } from "@/lib/streetDimensions";
+import { PERIMETER_WALK_INNER, PERIMETER_WALK_OUTER } from "@/lib/perimeterSidewalks";
 import { DoubleSide } from "three";
 import { townData } from "@/data/town";
 
@@ -206,10 +207,14 @@ function RoundedWestCorner({ z, direction }: { z:number; direction:number }) {
   const point=(i:number,r:number)=>[-34-r*Math.cos(i*Math.PI/2/steps), z+direction*r*Math.sin(i*Math.PI/2/steps)];
   const asphalt:number[]=[];
   const paint:number[]=[];
+  const walk:number[]=[];
   const surface=(out:number[], a:number[],b:number[],c:number[],y:number)=>out.push(a[0],y,a[1],b[0],y,b[1],c[0],y,c[1]);
   const curbs=Array.from({length:steps},(_,i)=>{
     const a=point(i,radius), b=point(i+1,radius);
     surface(asphalt,[-34,z],a,b,.04);
+    const wi=point(i,radius+PERIMETER_WALK_INNER),wj=point(i+1,radius+PERIMETER_WALK_INNER);
+    const wo=point(i,radius+PERIMETER_WALK_OUTER),wp=point(i+1,radius+PERIMETER_WALK_OUTER);
+    surface(walk,wi,wj,wo,.11);surface(walk,wj,wp,wo,.11);
     const p=point(i,radius-EDGE_INSET-.028),q=point(i+1,radius-EDGE_INSET-.028);
     const r=point(i,radius-EDGE_INSET+.028),t=point(i+1,radius-EDGE_INSET+.028);
     surface(paint,p,q,r,.052);surface(paint,q,t,r,.052);
@@ -219,6 +224,7 @@ function RoundedWestCorner({ z, direction }: { z:number; direction:number }) {
   return <group>
     <mesh><bufferGeometry><bufferAttribute attach="attributes-position" args={[new Float32Array(asphalt),3]}/></bufferGeometry><meshStandardMaterial color="#53575a" roughness={.95} flatShading side={DoubleSide}/></mesh>
     <mesh><bufferGeometry><bufferAttribute attach="attributes-position" args={[new Float32Array(paint),3]}/></bufferGeometry><meshBasicMaterial color="#fff3d5" side={DoubleSide}/></mesh>
+    <mesh><bufferGeometry><bufferAttribute attach="attributes-position" args={[new Float32Array(walk),3]}/></bufferGeometry><meshStandardMaterial color="#c2bfb5" roughness={.93} side={DoubleSide}/></mesh>
     {curbs.map((c,i)=><mesh key={i} position={[c.x,.0585,c.z]} rotation={[0,c.yaw,0]}><boxGeometry args={[c.length+.005,.117,.13]}/><meshStandardMaterial color="#d3cfc2"/></mesh>)}
   </group>;
 }

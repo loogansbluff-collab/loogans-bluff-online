@@ -1,6 +1,7 @@
 import { townData } from "@/data/town";
 import { isSouthTreeLotId } from "@/lib/southDecor";
 import { WEST_EXIT_Z } from "@/lib/westWorld";
+import { PERIMETER_BENCH_X, northBenchX } from "./perimeterSidewalks";
 
 const SIDE_Z = [30, 8, -14, -36, -58, -80, -102, -124, -146, -168];
 const NORTH_X = [-30, -18, 18, 30];
@@ -35,16 +36,17 @@ export const TREES: TreeSpec[] = [
 export const BENCHES: BenchSpec[] = [
   ...WEST_SIDE_Z.filter((_, index) => index % 2 === 0).map((z, index) => ({
     key: `west-bench-${index}`,
-    position: [-37.5, 0, z] as [number, number, number],
+    position: [-PERIMETER_BENCH_X, 0.10, z] as [number, number, number],
     rotationY: -Math.PI / 2,
   })),
   ...SIDE_Z.filter((_, index) => index % 2 === 0).map((z, index) => ({
     key: `east-bench-${index}`,
-    position: [37.5, 0, z] as [number, number, number],
+    position: [PERIMETER_BENCH_X, 0.10, z] as [number, number, number],
     rotationY: Math.PI / 2,
   })),
   { key: "north-bench-west", position: [-30, 0, -188.4], rotationY: Math.PI },
   { key: "north-bench-east", position: [18, 0, -188.4], rotationY: Math.PI },
+  ...northBenchX.map((x,index)=>({key:`north-perimeter-bench-${index}`,position:[x,.10,-199.3] as [number,number,number],rotationY:Math.PI})),
 ];
 
 export const treeLots = townData.lots.filter((lot) => isSouthTreeLotId(lot.id));
