@@ -58,7 +58,7 @@ const DESTINATIONS: DirectoryEntry[] = [
   {
     kind: "directions", id: "marina", name: "Bluff Marina & Boat Launch",
     displayId: "Directions only", search: "marina resort boat launch docks sailboats speedboats waterfront parking golf fishing",
-    directions: "Drive across the east bridge and follow the marina highway to the waterfront parking lot, or walk from the south edge of the golf course along the Bluff Marina trail. Drive down the concrete launch to the water’s edge, or walk onto the pier. Face a red or teal speedboat and walk forward to board. Explore the ocean for free in the demo. Red and orange buoys mark the boating perimeter; paired buoys lead back to the marina. Return to your berth, stop and press E to dock and exit.",
+    directions: "Walk or drive across the east bridge and follow the marina highway to the waterfront parking lot. On foot, you can also follow the Bluff Marina trail from the south edge of the golf course. If flying, land at the marked public marina landing pad. Park your vehicle before walking onto the pier. Face a red or teal speedboat and walk forward to board. Explore the ocean for free in the demo. Red and orange buoys mark the boating perimeter; paired buoys lead back to the marina. Return to your berth, stop and press E to dock and exit.",
   },
   {
     kind: "directions",
@@ -66,7 +66,7 @@ const DESTINATIONS: DirectoryEntry[] = [
     name: "Airport & Gyrocopter Rentals",
     displayId: "Directions only",
     search: "bluff airport gyrocopter helicopter rentals flight flying",
-    directions: "Cross the western bridge and follow the highway signs to Bluff Airport. You can walk or rent a car to get there faster. Follow the airport turn at the T-junction. Gyrocopter flights are free in the current demo; rentals are planned for the full game.",
+    directions: "Walk or drive across the western bridge and follow the highway signs to Bluff Airport. Take the airport turn at the T-junction. Rent a car if you want to get there faster. If already flying, return to the airport’s designated aircraft landing area. Gyrocopter flights are free in the current demo; rentals are planned for the full game.",
   },
   {
     kind: "directions",
@@ -74,7 +74,7 @@ const DESTINATIONS: DirectoryEntry[] = [
     name: "Casino",
     displayId: "Directions only",
     search: "bluff casino",
-    directions: "Cross the east lake bridge and follow the casino signs. Drivers can continue along the resort highway and turn into the rear casino parking lot.",
+    directions: "Walk or drive across the east lake bridge and follow the casino signs. On foot, use the casino walkway or follow the resort highway. If driving, turn into the rear casino parking lot. If flying, land at the marked public casino landing pad.",
   },
 ];
 
