@@ -8,10 +8,10 @@ type Handler=(event:ThreeEvent<PointerEvent>)=>void;
 function Block({at,size,color,rough=.8}:{at:V;size:V;color:string;rough?:number}){
   return <mesh position={at}><boxGeometry args={size}/><meshStandardMaterial color={color} roughness={rough}/></mesh>;
 }
-function Sign({at,w,h,lines,bg="#243b50",ink="#f5f6f4",font=.35}:{at:V;w:number;h:number;lines:string[];bg?:string;ink?:string;font?:number}){
+function Sign({at,w,h,lines,bg="#243b50",ink="#f5f6f4",font=.35,depth=.075,spacing=1.35}:{at:V;w:number;h:number;lines:string[];bg?:string;ink?:string;font?:number;depth?:number;spacing?:number}){
   return <group position={at}>
-    <Block at={[0,0,0]} size={[w,h,.075]} color={bg}/>
-    {lines.map((line,i)=><Text key={i} position={[0,((lines.length-1)/2-i)*font*1.35,.046]} fontSize={font} maxWidth={w-.2} color={ink} anchorX="center" anchorY="middle" textAlign="center">{line}</Text>)}
+    <Block at={[0,0,0]} size={[w,h,depth]} color={bg}/>
+    {lines.map((line,i)=><Text key={i} position={[0,((lines.length-1)/2-i)*font*spacing,depth/2+.0085]} fontSize={font} maxWidth={w-.2} color={ink} anchorX="center" anchorY="middle" textAlign="center">{line}</Text>)}
   </group>;
 }
 function Window({at,w=1.65,h=1.55,side=false}:{at:V;w?:number;h?:number;side?:boolean}){
@@ -93,7 +93,7 @@ function Factory(){
       <Sign at={[x,3.26,5.16]} w={3.3} h={.45} font={.23} lines={["LOADING BAY"]}/>
     </group>)}
     <Block at={[0,1.22,5.14]} size={[1.6,2.44,.12]} color="#35515b"/>
-    <Sign at={[0,1.72,5.24]} w={1.48} h={.96} font={.16} bg="#f2d98b" ink="#273238" lines={["COMING SOON","Minimum Wage.","Maximum Foot Odour."]}/>
+    <Sign at={[0,1.60,5.28]} w={1.48} h={1.24} font={.155} depth={.13} spacing={1.62} bg="#f2d98b" ink="#273238" lines={["COMING SOON","Minimum Wage.","Maximum Foot","Odour."]}/>
     {[-5.6,-2.8,2.8,5.6].map(x=><Window key={x} at={[x,4.20,5.12]} w={1.5} h={.75}/>)}
   </>;
 }

@@ -3,7 +3,7 @@
 import { CatmullRomCurve3, Vector3 } from "three";
 export const northFacilityLots = [
   {id:"hospital",x:-285,minX:-321,maxX:-249,minZ:-132,maxZ:-91,doorZ:-140.0,vehicleX:-312,vehicleZ:-128.2,vehicleWidth:1.95,vehicleLength:4.4},
-  {id:"factory",x:82,minX:62,maxX:102,minZ:-200,maxZ:-174,doorZ:-204.0,vehicleX:72,vehicleZ:-196.5,vehicleWidth:2.15,vehicleLength:4.7},
+  {id:"factory",x:120,minX:100,maxX:140,minZ:-275,maxZ:-249,doorZ:-279.0,vehicleX:110,vehicleZ:-271.5,vehicleWidth:2.15,vehicleLength:4.7},
 ] as const;
 export const hospitalJunction={x:-245,z:-56};
 function survey(knots:number[][],width:number){
@@ -14,7 +14,8 @@ function survey(knots:number[][],width:number){
 }
 export const facilityRoads=[
   survey([[-245,-56],[-247,-66],[-261,-76],[-279,-81],[-285,-85],[-285,-91]],6.2),
-  survey([[35.7,-195],[45,-195],[62,-195]],4.2),
+  // Start at the north ring road centreline to fill its missing northeast quadrant.
+  survey([[34,-195],[55,-195],[77,-195],[95,-201],[110,-216],[120,-235],[120,-244],[120,-249]],4.2),
 ];
 function nearRoad(x:number,z:number,padding=0){
   return facilityRoads.some(r=>{
@@ -36,7 +37,7 @@ export function onNorthFacilityWalk(x:number,z:number){
 }
 export function facilitySceneryClear(x:number,z:number,padding=0){
   return (x>=-342-padding&&x<=-245+padding&&z>=-160-padding&&z<=-89+padding)||
-    (x>=58-padding&&x<=122+padding&&z>=-222-padding&&z<=-173+padding)||nearRoad(x,z,padding);
+    (x>=96-padding&&x<=160+padding&&z>=-298-padding&&z<=-248+padding)||nearRoad(x,z,padding);
 }
 export function northFacilityObstacle(x:number,z:number,margin=0){
   return northFacilityLots.some(l=>Math.abs(x-l.vehicleX)<l.vehicleWidth/2+margin&&Math.abs(z-l.vehicleZ)<l.vehicleLength/2+margin);
