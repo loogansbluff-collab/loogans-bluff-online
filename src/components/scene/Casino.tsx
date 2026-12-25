@@ -102,7 +102,8 @@ export default function Casino() {
           e.stopPropagation();
           captureEntryMouse(e.nativeEvent);
           useGameStore.setState({
-            streetEntry: [casinoX, townData.streetSpawn[1], front - 12],
+            // Spawn on the paved forecourt, not the former road now closed to pedestrians.
+            streetEntry: [casinoX, townData.streetSpawn[1], front - 5],
             streetEntryYaw: Math.PI,
             selectedId: null,
             mode: "street",
