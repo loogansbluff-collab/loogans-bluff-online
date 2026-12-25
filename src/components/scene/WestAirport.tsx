@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useFrame,type ThreeEvent } from "@react-three/fiber";
+import { airportTestSpawnEnabled,enterAirportTestSpawn } from "@/lib/airportTestSpawn";
 import { useGameStore } from "@/state/gameStore";
 import { gyroDoorWanted, setGyroDoorProgress, type GyroCraft, type GyroDoorSide } from "@/lib/gyroBoarding";
 import { BoxGeometry, BufferGeometry, CanvasTexture, CylinderGeometry, Float32BufferAttribute,
   Group, Mesh, Object3D, Quaternion, SphereGeometry, SRGBColorSpace, TorusGeometry, Vector3 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { westAirport as a, westAirportAircraft, getWestAirportAircraftPose, airportTurnSign } from "@/lib/westWorld";
+import { westAirport as a, westAirportAircraft, getWestAirportAircraftPose, airportTurnSign,overWestAirportApron } from "@/lib/westWorld";
 import { gyroPadAt } from "@/lib/gyroPads";
 
 type V=[number,number,number];
@@ -286,9 +287,30 @@ export default function WestAirport(){
   const maps=useMemo(()=>({apron:apronTexture(),rules:rulesTexture(),turn:turnTexture()}),[]);
   useEffect(()=>()=>Object.values(maps).forEach(t=>t.dispose()),[maps]);
   const cx=(a.minX+a.maxX)/2,cz=(a.minZ+a.maxZ)/2;
+  const press=useRef<[number,number]|null>(null);
+  const canTap=(event:ThreeEvent<PointerEvent>)=>airportTestSpawnEnabled()&&
+    useGameStore.getState().mode==="aerial"&&overWestAirportApron(event.point.x,event.point.z);
+  const onAirportPointerDown=(event:ThreeEvent<PointerEvent>)=>{
+    press.current=null;
+    if(!canTap(event)||event.button!==0)return;
+    event.stopPropagation();
+    press.current=[event.clientX,event.clientY];
+  };
+  const onAirportPointerUp=(event:ThreeEvent<PointerEvent>)=>{
+    const start=press.current;press.current=null;
+    if(!start||!canTap(event))return;
+    event.stopPropagation();
+    if(Math.hypot(event.clientX-start[0],event.clientY-start[1])<=5)
+      enterAirportTestSpawn(event.nativeEvent);
+  };
   return <group>
     <AirportAccess/>
-    <mesh position={[cx,.064,cz]} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[a.maxX-a.minX,a.maxZ-a.minZ]}/><meshStandardMaterial map={maps.apron} roughness={.96} polygonOffset polygonOffsetFactor={-1}/></mesh>
+    {/* The actual apron and aircraft are clickable in the test aerial view,
+        matching the pointer-down/up behavior of the town buildings. */}
+    <group onPointerDown={onAirportPointerDown} onPointerUp={onAirportPointerUp}>
+      <mesh position={[cx,.064,cz]} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[a.maxX-a.minX,a.maxZ-a.minZ]}/><meshStandardMaterial map={maps.apron} roughness={.96} polygonOffset polygonOffsetFactor={-1}/></mesh>
+      {westAirportAircraft.map(craft=><Rotorcraft key={craft.id} craft={craft}/>)}
+    </group>
     <group position={[a.junctionX+8,0,a.maxZ+2.5]}>
       {[-2,2].map(x=><mesh key={x} position={[x,1.8,0]}><boxGeometry args={[.14,3.6,.14]}/><meshStandardMaterial color="#777e80"/></mesh>)}
       <mesh position={[0,2.5,0]}><boxGeometry args={[5.2,2.77,.13]}/><meshStandardMaterial color="#536067"/></mesh>
@@ -299,6 +321,5 @@ export default function WestAirport(){
       <mesh position={[0,2.36,.10]}><boxGeometry args={[1.85,.80,.07]}/><meshStandardMaterial color="#536067"/></mesh>
       <mesh position={[0,2.36,.15]}><planeGeometry args={[1.85,.80]}/><meshBasicMaterial map={maps.turn} toneMapped={false}/></mesh>
     </group>
-    {westAirportAircraft.map(craft=><Rotorcraft key={craft.id} craft={craft}/>)}
   </group>;
 }

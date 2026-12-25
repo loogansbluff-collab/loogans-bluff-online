@@ -11,7 +11,7 @@ import { useGameStore } from "@/state/gameStore";
 // domain or Vercel production domains, even if this code is later merged.
 const testHost="loogans-bluff-online-git-test-gyro-ref-c258be-loogansbluff-1886.vercel.app";
 export function airportTestSpawnEnabled(hostname=typeof window!=="undefined"?window.location.hostname:""){
-  return hostname===testHost || (process.env.NODE_ENV==="development"&&(hostname==="localhost"||hostname==="127.0.0.1"));
+  return hostname===testHost || (process.env.NEXT_PUBLIC_AIRPORT_TEST_BUILD==="1"&&hostname.endsWith(".vercel.app")) || (process.env.NODE_ENV==="development"&&(hostname==="localhost"||hostname==="127.0.0.1"));
 }
 
 export function findAirportTestSpawn(){
