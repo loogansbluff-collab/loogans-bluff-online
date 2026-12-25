@@ -64,9 +64,13 @@ function CasinoSidewalk({rear=false}:{rear?:boolean}){
  const sidewalkSlabs=walkway.flatMap((p,i)=>{
    const alongX=rear?i===0:i===1,len=alongX?p.maxX-p.minX:p.maxZ-p.minZ,n=Math.ceil(len/1.25),step=len/n;
    return Array.from({length:n},(_,j)=>{
-     const at=(alongX?p.minX:p.minZ)+(j+.5)*step;
+     const start=(alongX?p.minX:p.minZ)+j*step+.009;
+     // When an exterior curb closes this run, stop the final slab at the
+     // curb face instead of leaving two almost-coplanar concrete tops.
+     const end=(alongX?p.minX:p.minZ)+(j+1)*step-((!rear||i===0)&&j===n-1?.07:.009);
+     const at=(start+end)/2, slabLength=end-start;
      return {at:[alongX?at:(p.minX+p.maxX)/2,.078,alongX?(p.minZ+p.maxZ)/2:at] as Vec,
-       size:[alongX?step-.018:p.maxX-p.minX-.14,.045,alongX?p.maxZ-p.minZ-.14:step-.018] as Vec,tint:tint[(j+i)%tint.length]};
+       size:[alongX?slabLength:p.maxX-p.minX-.14,.045,alongX?p.maxZ-p.minZ-.14:slabLength] as Vec,tint:tint[(j+i)%tint.length]};
    });
  });
  // Low concrete edging follows the outside only, leaving the corner and
