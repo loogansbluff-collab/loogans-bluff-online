@@ -32,6 +32,7 @@ import AerialControls, { AERIAL_START, AERIAL_TARGET, AERIAL_FOV, AERIAL_FAR } f
 import StreetControls from "@/components/scene/StreetControls";
 import FirstPersonHands from "@/components/scene/FirstPersonHands";
 import GyroFlightControls from "./GyroFlightControls";
+import GyroLandingPads from "./GyroLandingPads";
 import RentalCarLot from "./RentalCarLot";
 import RentalDrivingControls from "./RentalDrivingControls";
 import BoatDrivingControls from "./BoatDrivingControls";
@@ -80,6 +81,7 @@ const StaticTown = memo(function StaticTown() {
       <SouthTrees />
       <PerimeterDecor />
       <RentalCarLot />
+      <GyroLandingPads />
       <SpawnMarker />
       {townData.buildings.map((building) => (
         <Building key={building.id} building={building} />

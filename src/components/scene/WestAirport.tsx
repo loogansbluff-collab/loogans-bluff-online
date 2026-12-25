@@ -8,6 +8,7 @@ import { BoxGeometry, BufferGeometry, CanvasTexture, CylinderGeometry, Float32Bu
   Group, Mesh, Object3D, Quaternion, SphereGeometry, SRGBColorSpace, Vector3 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { westAirport as a, westAirportAircraft, getWestAirportAircraftPose } from "@/lib/westWorld";
+import { gyroPadAt } from "@/lib/gyroPads";
 
 type V=[number,number,number];
 type Paint="body"|"glass"|"dark"|"metal"|"white"|"accent"|"rubber"|"red"|"green";
@@ -157,7 +158,7 @@ function Rotorcraft({craft}:{craft:typeof westAirportAircraft[number]}){
   const model=useMemo(()=>makeRotorcraft(craft.kind),[craft.kind]);
   useEffect(()=>()=>model.forEach(m=>m.geometry.dispose()),[model]);
   const palette:Record<Paint,string>={body:craft.color,glass:"#254554",dark:"#282e33",metal:"#89999e",white:"#e7e8df",accent:"#d9ae3d",rubber:"#202327",red:"#d3322d",green:"#20b65c"};
-  return <group name={craft.id} visible={!occupied} position={[pose.x,.052,pose.z]} rotation={[0,pose.yaw,0]}>
+  return <group name={craft.id} visible={!occupied} position={[pose.x,gyroPadAt(pose.x,pose.z)?.radius ? .10 : .052,pose.z]} rotation={[0,pose.yaw,0]}>
     {model.map(({paint,geometry})=><mesh key={paint} geometry={geometry}>
       <meshStandardMaterial color={palette[paint]} roughness={paint==="glass"?.16:paint==="body"?.38:paint==="metal"?.35:.73}
         metalness={paint==="metal"?.55:paint==="body"?.22:paint==="glass"?.15:0}/>

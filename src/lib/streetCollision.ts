@@ -14,6 +14,8 @@ import { rentalLot, rentalSolidsBlocked } from "./carRentals";
 import { onMarinaSurface,marinaObstacle } from "./marina";
 import { onResortRoadWalk,resortParkingObstacle,casinoWalkwayObstacle } from "./resortHighway";
 
+import { onGyroPedestrianSurface } from "./gyroPads";
+
 const PLAYER_RADIUS=.4;
 // Include the east boulevard and the west-facing Bluff Tunes doorway,
 // but never allow a pedestrian to shortcut across the eastern countryside.
@@ -30,7 +32,8 @@ function offEastTownFootpath(x:number,z:number) {
   return Math.abs(z-EAST_BRIDGE_Z)>EAST_BRIDGE_WALK_HALF_WIDTH;
 }
 export function isStreetBlocked(x: number, z: number, ignoreRentalId?: string) {
-  if (rentalSolidsBlocked(x,z,PLAYER_RADIUS,ignoreRentalId)) return true;
+  if (rentalSolidsBlocked(x,z,PLAYER_RADIUS,ignoreRentalId)||westAirportAircraftBlocked(x,z)) return true;
+  if (onGyroPedestrianSurface(x,z,.10)) return false;
   if (onMarinaSurface(x,z)) return marinaObstacle(x,z)||resortParkingObstacle(x,z,.05);
   if (onResortRoadWalk(x,z)) return casinoBlocked(x,z)||resortParkingObstacle(x,z,.05)||casinoWalkwayObstacle(x,z);
   if (onSouthAdventure(x,z)) return skywalkBenchBlocked(x,z);

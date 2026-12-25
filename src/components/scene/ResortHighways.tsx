@@ -125,7 +125,7 @@ export default memo(function ResortHighways(){
     <Box at={[197,.078,z+(z===0?-3.45:3.45)]} size={[48,.015,.10]} color="#e8e6db"/>
   </group>)}
   <Box at={[170,.095,11.5]} size={[.24,.19,39]} color="#a8aaa5"/>
-  <Box at={[225,.095,11.5]} size={[.24,.19,39]} color="#a8aaa5"/>
+  {[[-8,10.4],[13.6,31]].map(([lo,hi])=><Box key={lo} at={[225,.095,(lo+hi)/2]} size={[.24,.19,hi-lo]} color="#a8aaa5"/>)}
   <Box at={[197.5,.095,31]} size={[54.76,.19,.24]} color="#a8aaa5"/>
   {/* Cut an exact sidewalk-width opening in the parking curb; the vehicle
       driveway remains unchanged. The curb ends butt against the side curbs. */}

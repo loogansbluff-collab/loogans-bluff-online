@@ -32,9 +32,11 @@ const cars = [
 const flight = [
   ["W", "Hold to take off and fly forward. Release W to slow down and hover."],
   ["Mouse / A / D", "Use the mouse to steer and aim up or down; A and D turn left and right."],
-  ["S", "Return to the airport, hover over the paved aircraft parking area and hold S to land. The gyrocopter returns to its assigned bay and you automatically exit."],
+  ["S", "Hover over an unoccupied marked landing pad and hold S to touch down. At the airport, use the paved airport area to return to your assigned bay. The gyrocopter refuels automatically and you remain in the cockpit."],
+  ["W after touchdown", "Take off again with a full tank. Refueling is free in the demo."],
+  ["E while parked", "Leave the aircraft at the pad. Approach its door on foot to board again."],
   ["W while landing", "Abort a normal landing and fly again if needed."],
-  ["Fuel gauge", "You have 2 minutes and 50 seconds of flight fuel, including time spent hovering. Plan your return early. If it runs out, the aircraft automatically returns to the airport and lands."],
+  ["Fuel gauge", "You have 2 minutes and 50 seconds of flight fuel, including time spent hovering. Plan your next refueling stop early. If the fuel runs out, the aircraft automatically lands on an available pad below it or returns to the airport."],
 ];
 
 const boats = [
@@ -119,7 +121,7 @@ export default function HowToPlayPage() {
           <p className="mt-3 leading-7 text-slate-300">Cross the west bridge and follow the winding highway and airport signs to the T-junction, then take the airport access road. Approach either side of a gyrocopter, wait for the door to open and walk forward to board. Flying is free in the demo.</p>
           <p className="mt-3 rounded-lg border border-amber-400/30 bg-amber-400/5 p-3 text-sm leading-6 text-amber-200">A keyboard is required for takeoff and landing in the current beta. Touch-only gyrocopter flight controls are not yet available.</p>
           <Instructions rows={flight} />
-          <p className="mt-3 leading-7 text-slate-300">The cockpit compass shows your heading. Keep track of the airport so you can return before the fuel timer expires. You cannot land elsewhere in the world.</p>
+          <p className="mt-3 leading-7 text-slate-300">The cockpit compass shows your heading and the dashboard identifies a landing pad below you. Look for circular H-marked pads at Car Rentals, the Aquatics Centre, the Golf Club cart area, Casino and Marina. Land only at marked pads or at the airport; occupied pads are unavailable. Refueling is free during the demo.</p>
         </section>
 
         <section id="boats" className="mt-10 scroll-mt-6">

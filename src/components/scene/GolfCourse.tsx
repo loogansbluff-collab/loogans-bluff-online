@@ -19,6 +19,7 @@ import {
   Group,
 } from "three";
 import { carts, course, golfHeight, groves, holes, ponds } from "@/lib/golf";
+import { onGyroPedestrianSurface } from "@/lib/gyroPads";
 import { captureEntryMouse } from "@/lib/gameMouseLock";
 import { useGameStore } from "@/state/gameStore";
 import { townData } from "@/data/town";
@@ -251,7 +252,7 @@ function landscape() {
     // Preserve the seeded placement of the existing golf-course props.
     if(far && ((x<76 && z<-200)||z>197))return;
     const broad=!far && rand()<.37;
-    if(marinaSceneryClear(x,z,h*.32)||resortRoadSceneryClear(x,z,h*.30))return;
+    if(onGyroPedestrianSurface(x,z,h*.32+2)||marinaSceneryClear(x,z,h*.32)||resortRoadSceneryClear(x,z,h*.30))return;
     trees.push({x,y,z,height:h,radius:h*(far?.24:broad?.31:.25),kind:broad?"oak":"fir",far,variant:tint*1000});
   }
   // The outer rows sit beyond the walk limit so the skyline stays wooded.

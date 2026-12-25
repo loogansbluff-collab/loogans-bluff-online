@@ -18,7 +18,7 @@ export function gyroDoorWanted(craft:GyroCraft,x:number,z:number,_side:GyroDoorS
 }
 export function setGyroDoorProgress(id:string,value:number,side:GyroDoorSide=-1){doors.set(doorKey(id,side),value);}
 export function tryBoardGyro(x:number,z:number,dx:number,dz:number){
-  if(useGameStore.getState().mode!=="street"||x>-450||x<-610||z>-50||z<-175)return false;
+  if(useGameStore.getState().mode!=="street")return false;
   for(const original of gyros){
     const craft=getWestAirportAircraftPose(original);
     const p=gyroLocal(craft,x,z),side:GyroDoorSide=p.x<0?-1:1;

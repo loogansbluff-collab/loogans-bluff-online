@@ -103,7 +103,7 @@ export default memo(function RentalCarLot(){
       <Board lines={[`${i+1}. ${car.name.toUpperCase()}`,`${Math.round(car.maxSpeed*3.6)} km/h • DEMO FREE`]} position={[car.x,.088,32.0]} rotation={[-Math.PI/2,0,0]} width={3.75} height={1.15} light/>
       <RentalVehicle car={car}/>
     </group>)}
-    <Block size={[26,.13,.20]} position={[56,.11,44.45]} color="#a7aaa4"/>
+    {[[43,54.4],[57.6,69]].map(([lo,hi])=><Block key={lo} size={[hi-lo,.13,.20]} position={[(lo+hi)/2,.11,44.45]} color="#a7aaa4"/>)}
     <Block size={[.2,.13,24.5]} position={[68.9,.11,32.25]} color="#a7aaa4"/>
     <Block size={[.2,.13,16.85]} position={[43.1,.11,28.425]} color="#a7aaa4"/>
     <Block size={[.2,.13,3.35]} position={[43.1,.11,42.825]} color="#a7aaa4"/>

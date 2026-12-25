@@ -6,7 +6,8 @@ import { CanvasTexture,Group,MathUtils,PerspectiveCamera,SRGBColorSpace,Vector3 
 import { useGameStore } from "@/state/gameStore";
 import { COMPASS_LABELS, compassPoint, headingDegreesText, headingLabel, normalizeHeading } from "@/lib/compass";
 import { gyroExitPoint,gyros } from "@/lib/gyroBoarding";
-import { getWestAirportAircraftPose,setWestAirportAircraftPose,overWestAirportApron } from "@/lib/westWorld";
+import { getWestAirportAircraftPose,setWestAirportAircraftPose,overWestAirportApron,westAirportAircraft } from "@/lib/westWorld";
+import { gyroPadAt,type GyroPad } from "@/lib/gyroPads";
 import { createGyroEngineAudio,type GyroEngineAudio } from "@/lib/gyroEngineAudio";
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
 import { southLandHeight } from "@/lib/southAdventure";
@@ -17,9 +18,18 @@ const bounds={west:-635,east:638,north:-700,south:850,ceiling:340};
 const takeoffAltitude=22,parkedY=1.78,landingRate=60;
 const flightFuelSeconds=2*60+50;
 const clamp=MathUtils.clamp;
-const flightKeys=new Set(["KeyW","KeyS","KeyA","KeyD"]);
+const flightKeys=new Set(["KeyW","KeyS","KeyA","KeyD","KeyE"]);
 type Stage="parked"|"takeoff"|"airborne"|"recovery"|"landing";
-type Telemetry={speed:number;heading:number;pitch:number;stage:Stage;overApron:boolean;fuelSeconds:number};
+type Telemetry={speed:number;heading:number;pitch:number;stage:Stage;padLabel:string;padOccupied:boolean;fuelSeconds:number};
+type LandingSite={x:number;z:number;yaw:number;label:string;remote:boolean};
+function occupiedPad(pad:GyroPad,id:string){
+  return westAirportAircraft.some(c=>{if(c.id===id)return false;const pose=getWestAirportAircraftPose(c);return Math.hypot(pose.x-pad.x,pose.z-pad.z)<pad.radius+1;});
+}
+function landingSite(x:number,z:number,home:typeof gyros[number]):LandingSite|null {
+  if(overWestAirportApron(x,z))return {x:home.x,z:home.z,yaw:home.yaw,label:"AIRPORT",remote:false};
+  const pad=gyroPadAt(x,z);
+  return pad&&!occupiedPad(pad,home.id)?{x:pad.x,z:pad.z,yaw:pad.yaw,label:pad.short,remote:true}:null;
+}
 const floorAt=(x:number,z:number)=>Math.max(0,forestMountainHeight(x,z),southLandHeight(x,z))+22;
 function limitFlight(x:number,z:number,y:number){
   return {x:clamp(x,bounds.west,bounds.east),z:clamp(z,bounds.north,bounds.south),y:clamp(y,0,bounds.ceiling)};
@@ -85,11 +95,11 @@ function drawPanel(ctx:CanvasRenderingContext2D,t:Telemetry,time:number){
   const remaining=Math.ceil(Math.max(0,t.fuelSeconds)),minutes=Math.floor(remaining/60),seconds=remaining%60;
   ctx.font="bold 20px monospace";ctx.fillStyle=t.fuelSeconds<=flightFuelSeconds*.1?"#ff8474":t.fuelSeconds<=flightFuelSeconds*.25?"#f2d68c":"#dbe6de";
   ctx.fillText(String(minutes).padStart(2,"0")+":"+String(seconds).padStart(2,"0"),985,216);
-  const status=t.stage==="recovery"?"FUEL EMPTY • AUTO RETURN":t.stage==="landing"?(t.fuelSeconds<=0?"FUEL EMPTY • AUTO LANDING":"LANDING • W TO ABORT"):t.stage==="parked"?"READY FOR TAKEOFF":t.stage==="takeoff"?"LIFTING OFF":t.overApron?"AIRPORT • HOLD S TO LAND":t.fuelSeconds<=0?"FUEL EMPTY • RETURN TO AIRPORT":t.fuelSeconds<=flightFuelSeconds*.1?"CRITICAL FUEL • RETURN NOW":t.fuelSeconds<=flightFuelSeconds*.25?"LOW FUEL • RETURN TO AIRPORT":"FLIGHT MODE";
+  const status=t.stage==="recovery"?"FUEL EMPTY • AUTO RETURN":t.stage==="landing"?(t.fuelSeconds<=0?"FUEL EMPTY • AUTO LANDING":"LANDING • W TO ABORT"):t.stage==="parked"?"REFUELED • W TAKE OFF • E EXIT":t.stage==="takeoff"?"LIFTING OFF":t.padOccupied?"PAD OCCUPIED • DO NOT LAND":t.padLabel?`${t.padLabel} • HOLD S TO LAND`:t.fuelSeconds<=flightFuelSeconds*.1?"CRITICAL FUEL • FIND PAD NOW":t.fuelSeconds<=flightFuelSeconds*.25?"LOW FUEL • FIND LANDING PAD":"FLIGHT MODE";
   ctx.fillStyle="#101719";ctx.fillRect(50,302,1100,60);
   ctx.fillStyle=Math.sin(time*5)>-.25?"#93e9ac":"#34664a";ctx.beginPath();ctx.arc(83,332,10,0,Math.PI*2);ctx.fill();
   ctx.font="bold 22px Arial";ctx.fillStyle="#a9d9b1";ctx.textAlign="left";ctx.fillText(status,106,340,420);
-  ctx.textAlign="right";ctx.fillStyle="#f2d68c";ctx.font="bold 21px Arial";ctx.fillText("HOLD W TO FLY   RELEASE TO HOVER   S LAND ON PAD",1120,340,570);
+  ctx.textAlign="right";ctx.fillStyle="#f2d68c";ctx.font="bold 21px Arial";ctx.fillText("W FLY / HOVER   S LAND   E EXIT PARKED",1120,340,570);
 }
 export default function GyroFlightControls(){
   const {camera,gl}=useThree();
@@ -101,12 +111,15 @@ export default function GyroFlightControls(){
   useEffect(()=>()=>panel.texture.dispose(),[panel]);
   const keys=useRef(new Set<string>()),heading=useRef(0),pitch=useRef(0),roll=useRef(0),speed=useRef(0),stage=useRef<Stage>("parked"),initialized=useRef(false),panelTimer=useRef(0);
   const position=useRef(new Vector3()),target=useRef(new Vector3());
+  const landing=useRef<LandingSite|null>(null),parkedPose=useRef<LandingSite|null>(null);
   const fuelSeconds=useRef(flightFuelSeconds),fuelOut=useRef(false);
   const engineAudio=useRef<GyroEngineAudio|null>(null);
   const touch=useRef<{x:number;y:number}|null>(null);
   useEffect(()=>{
     if(!craft){useGameStore.setState({mode:"street",flightId:null});return;}
-    position.current.set(craft.x,parkedY,craft.z);
+    const pad=gyroPadAt(craft.x,craft.z);
+    parkedPose.current={x:craft.x,z:craft.z,yaw:craft.yaw,label:pad?.short??"AIRPORT",remote:!!pad};landing.current=null;
+    position.current.set(craft.x,parkedY+(pad ? .048 : 0),craft.z);
     heading.current=craft.yaw+Math.PI;pitch.current=0;roll.current=0;speed.current=0;stage.current="parked";panelTimer.current=0;fuelSeconds.current=flightFuelSeconds;fuelOut.current=false;
     camera.rotation.order="YXZ";camera.position.copy(position.current);camera.rotation.set(0,heading.current,0,"YXZ");
     if(camera instanceof PerspectiveCamera){camera.fov=76;camera.near=.22;camera.far=2200;camera.updateProjectionMatrix();}
@@ -120,7 +133,7 @@ export default function GyroFlightControls(){
     };
     const up=(e:KeyboardEvent)=>keys.current.delete(e.code);
     const aim=(dx:number,dy:number)=>{
-      if(stage.current==="landing"||stage.current==="recovery")return;
+      if(stage.current==="parked"||stage.current==="landing"||stage.current==="recovery")return;
       heading.current-=dx*.0026;
       pitch.current=clamp(pitch.current-dy*.0026,-.72,.72);
       roll.current=clamp(roll.current-dx*.0018,-.30,.30);
@@ -139,31 +152,45 @@ export default function GyroFlightControls(){
   useFrame(({clock},delta)=>{
     if(!initialized.current||!craft||!home)return;
     const dt=Math.min(delta,.05),p=position.current,command=keys.current,active=stage.current;
-    const finishLanding=()=>{
-      const parkedPose=active==="parked"?craft:home;
-      setWestAirportAircraftPose(craft.id,parkedPose.x,parkedPose.z,parkedPose.yaw);
-      const exit=gyroExitPoint(parkedPose);
+    const exitAircraft=()=>{
+      const site=parkedPose.current;
+      if(!site)return;
+      const pose={...craft,x:site.x,z:site.z,yaw:site.yaw};
+      setWestAirportAircraftPose(craft.id,pose.x,pose.z,pose.yaw);
+      const exit=gyroExitPoint(pose);
       useGameStore.setState({mode:"street",flightId:null,streetEntry:[exit.x,townData.streetSpawn[1],exit.z],streetEntryYaw:exit.yaw+Math.PI,fuelOutNotice:fuelOut.current});
     };
-    if(active==="parked"&&command.has("KeyS")&&!command.has("KeyW")){finishLanding();return;}
-    if(active==="parked"&&command.has("KeyW")){stage.current="takeoff";pitch.current=.1;}
-    // Fuel is consumed on every flight frame, including hovering and descent.
+    const beginLanding=(site:LandingSite)=>{
+      landing.current=site;
+      target.current.set(site.x,parkedY+(site.remote ? .048 : 0),site.z);
+      stage.current="landing";speed.current=0;
+    };
+    if(command.has("KeyE")){command.delete("KeyE");if(active==="parked"){exitAircraft();return;}}
+    if(active==="parked"&&command.has("KeyW")&&!command.has("KeyS")){
+      fuelSeconds.current=flightFuelSeconds;fuelOut.current=false;
+      stage.current="takeoff";pitch.current=.1;
+    }
+    // Refuel on every completed touchdown; in-flight hovering also consumes fuel.
     if(stage.current!=="parked"&&!fuelOut.current){
       const left=fuelSeconds.current-Math.max(0,delta);
       fuelSeconds.current=left<.001?0:left;
       if(fuelSeconds.current===0){
         fuelOut.current=true;command.clear();speed.current=0;
-        target.current.set(home.x,parkedY,home.z);
-        stage.current=overWestAirportApron(p.x,p.z)?"landing":"recovery";
+        const existing=stage.current==="landing"?landing.current:null;
+        const nearby=existing??landingSite(p.x,p.z,home);
+        if(nearby)beginLanding(nearby);
+        else {
+          landing.current={x:home.x,z:home.z,yaw:home.yaw,label:"AIRPORT",remote:false};
+          target.current.set(home.x,parkedY,home.z);stage.current="recovery";
+        }
       }
     }
     if(stage.current==="airborne"&&command.has("KeyS")&&!command.has("KeyW")){
-      if(overWestAirportApron(p.x,p.z)){
-        target.current.set(home.x,parkedY,home.z);stage.current="landing";speed.current=0;
-      }
+      const site=landingSite(p.x,p.z,home);
+      if(site)beginLanding(site);
     }
     if(active==="landing"&&!fuelOut.current&&command.has("KeyW")){
-      stage.current=p.y<takeoffAltitude?"takeoff":"airborne";
+      stage.current=p.y<takeoffAltitude?"takeoff":"airborne";landing.current=null;
       speed.current=stage.current==="takeoff"?0:13;pitch.current=.12;
     }
     if(stage.current==="takeoff"){
@@ -206,7 +233,9 @@ export default function GyroFlightControls(){
       const dx=target.current.x-p.x,dz=target.current.z-p.z,distance=Math.hypot(dx,dz);
       // Cross the apron above the parked fleet, then align with the assigned
       // numbered bay and settle directly down into the painted circle.
-      const bayHeading=home.yaw+Math.PI;
+      const site=landing.current;
+      if(!site)return;
+      const bayHeading=site.yaw+Math.PI;
       const desired=distance>12?Math.atan2(-dx,-dz):bayHeading;
       const turn=Math.atan2(Math.sin(desired-heading.current),Math.cos(desired-heading.current));
       heading.current+=clamp(turn,-3.6*dt,3.6*dt);
@@ -217,11 +246,13 @@ export default function GyroFlightControls(){
       const remaining=Math.hypot(target.current.x-p.x,target.current.z-p.z);
       const angleError=Math.abs(Math.atan2(Math.sin(bayHeading-heading.current),Math.cos(bayHeading-heading.current)));
       const aligned=remaining<=.01&&angleError<=.025;
-      const floor=aligned?parkedY:takeoffAltitude;
+      const floor=aligned?target.current.y:takeoffAltitude;
       p.y=Math.max(floor,p.y-landingRate*dt);
-      if(aligned&&p.y<=parkedY+.01){
-        p.set(home.x,parkedY,home.z);heading.current=bayHeading;
-        finishLanding();return;
+      if(aligned&&p.y<=target.current.y+.01){
+        p.copy(target.current);heading.current=bayHeading;pitch.current=0;roll.current=0;
+        parkedPose.current=site;setWestAirportAircraftPose(craft.id,site.x,site.z,site.yaw);
+        landing.current=null;stage.current="parked";speed.current=0;fuelSeconds.current=flightFuelSeconds;command.clear();
+        if(fuelOut.current){exitAircraft();return;}
       }
     }
     engineAudio.current?.update(stage.current==="recovery"?"landing":stage.current,speed.current,!fuelOut.current&&command.has("KeyW"));
@@ -233,7 +264,8 @@ export default function GyroFlightControls(){
     panelTimer.current+=dt;
     if(panelTimer.current>.095||clock.elapsedTime<.2){
       panelTimer.current=0;const headingDegrees=normalizeHeading(-heading.current*180/Math.PI);
-      drawPanel(panel.ctx,{speed:speed.current,heading:headingDegrees,pitch:pitch.current,stage:stage.current,overApron:overWestAirportApron(p.x,p.z),fuelSeconds:fuelSeconds.current},clock.elapsedTime);panel.texture.needsUpdate=true;
+      const pad=gyroPadAt(p.x,p.z);
+      drawPanel(panel.ctx,{speed:speed.current,heading:headingDegrees,pitch:pitch.current,stage:stage.current,padLabel:overWestAirportApron(p.x,p.z)?"AIRPORT":pad?.short??"",padOccupied:!!pad&&occupiedPad(pad,craft.id),fuelSeconds:fuelSeconds.current},clock.elapsedTime);panel.texture.needsUpdate=true;
     }
     useGameStore.getState().setPlayerPosition([p.x,p.y,p.z]);
   },-1);

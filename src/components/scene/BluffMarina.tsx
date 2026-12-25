@@ -98,7 +98,7 @@ function staticParts(){
     for(const x of [295,301,308,315,322,339,345,352])add([x,.082,z],[.095,.015,6.8],"#e2e4de");
     for(const x of [298,305,312,319,342,348.5])add([x,.081,z+(z===136?-3.4:3.4)],[5.7,.015,.10],"#e2e4de");
   }
-  add([a.maxX,.095,(a.maxZ+a.minZ)/2],[.23,.18,a.maxZ-a.minZ],"#b0b0a5");
+  for(const [z0,z1] of [[a.minZ,148.4],[151.6,a.maxZ]])add([a.maxX,.095,(z0+z1)/2],[.23,.18,z1-z0],"#b0b0a5");
   for(const [z0,z1] of [[a.minZ,144],[156,a.maxZ]])add([a.minX,.095,(z0+z1)/2],[.23,.18,z1-z0],"#b0b0a5");
   // Short side curbs only; pedestrian exit and both launch approaches stay open.
   for(const [x0,x1] of [[291,320],[328,355]])add([(x0+x1)/2,.095,127],[x1-x0,.18,.23],"#b0b0a5");

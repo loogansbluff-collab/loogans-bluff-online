@@ -12,6 +12,7 @@ import { clipRaisedTriangles } from "@/lib/coastalMesh";
 import { OCEAN_LEVEL } from "@/lib/ocean";
 export { forestMountainHeight } from "@/lib/forestTerrain";
 import { TREES } from "@/lib/townDecor";
+import { onGyroPedestrianSurface } from "@/lib/gyroPads";
 
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
 function rng(seed:number){let s=seed>>>0;return()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296);}
@@ -32,7 +33,7 @@ export function landscape(){
   const cell=6;
   const key=(x:number,z:number)=>Math.floor(x/cell)+","+Math.floor(z/cell);
   function put(x:number,z:number,kind:TreeKind,height:number,radius:number,far=false){
-    if(nearRiver(x,z,WEST_RIVER_BANK_WIDTH+radius+.65)||nearSkywalk(x,z,radius+.8)||nearCountryWestRoad(x,z,radius+1.65)||nearWestAirport(x,z,radius+2.25))return;
+    if(onGyroPedestrianSurface(x,z,radius+2)||nearRiver(x,z,WEST_RIVER_BANK_WIDTH+radius+.65)||nearSkywalk(x,z,radius+.8)||nearCountryWestRoad(x,z,radius+1.65)||nearWestAirport(x,z,radius+2.25))return;
     if(Math.abs(z-WEST_EXIT_Z)<7 && x<-RING_EDGE_X && x>-118)return;
     // Broadleaf canopy can arch over the pathway; low conifer branches cannot.
     const trailGap=kind==="fir"||height<6.5?radius*1.1+1.55:2.45;
