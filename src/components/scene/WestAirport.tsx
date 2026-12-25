@@ -7,7 +7,7 @@ import { gyroDoorWanted, setGyroDoorProgress, type GyroCraft, type GyroDoorSide 
 import { BoxGeometry, BufferGeometry, CanvasTexture, CylinderGeometry, Float32BufferAttribute,
   Group, Mesh, Object3D, Quaternion, SphereGeometry, SRGBColorSpace, Vector3 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { westAirport as a, westAirportAircraft, getWestAirportAircraftPose } from "@/lib/westWorld";
+import { westAirport as a, westAirportAircraft, getWestAirportAircraftPose, airportTurnSign } from "@/lib/westWorld";
 import { gyroPadAt } from "@/lib/gyroPads";
 
 type V=[number,number,number];
@@ -261,7 +261,7 @@ export default function WestAirport(){
       <mesh position={[0,2.5,0]}><boxGeometry args={[5.2,2.77,.13]}/><meshStandardMaterial color="#536067"/></mesh>
       <mesh position={[0,2.5,.088]}><planeGeometry args={[5.2,2.77]}/><meshBasicMaterial map={maps.rules} toneMapped={false}/></mesh>
     </group>
-    <group position={[a.junctionX+7,0,a.junctionZ-4.3]} rotation={[0,Math.PI/2,0]}>
+    <group position={[airportTurnSign.x,0,airportTurnSign.z]} rotation={[0,airportTurnSign.yaw,0]}>
       <mesh position={[0,1.5,0]}><boxGeometry args={[.10,3,.10]}/><meshStandardMaterial color="#788184"/></mesh>
       <mesh position={[0,2.36,.10]}><boxGeometry args={[1.85,.80,.07]}/><meshStandardMaterial color="#536067"/></mesh>
       <mesh position={[0,2.36,.15]}><planeGeometry args={[1.85,.80]}/><meshBasicMaterial map={maps.turn} toneMapped={false}/></mesh>

@@ -195,6 +195,15 @@ export function westHighwayEndBlocked(x:number,z:number){
 }
 export const WEST_AIRPORT_JUNCTION_DISTANCE=countryWestRoadLength-13.5;
 const airportJunctionPoint=countryWestRoadPose(WEST_AIRPORT_JUNCTION_DISTANCE).point;
+// Survey the actual right shoulder ten metres before the airport turn.
+// Keep the full sign face outside the road even on the bend.
+const airportSignSurvey=countryWestRoadPose(WEST_AIRPORT_JUNCTION_DISTANCE-10);
+const airportSignSetback=COUNTRY_WEST_ROAD_WIDTH/2+4.4;
+export const airportTurnSign={
+  x:airportSignSurvey.point.x-airportSignSurvey.tangent.z*airportSignSetback,
+  z:airportSignSurvey.point.z+airportSignSurvey.tangent.x*airportSignSetback,
+  yaw:Math.atan2(-airportSignSurvey.tangent.x,-airportSignSurvey.tangent.z),
+};
 export const westAirport={
   junctionX:airportJunctionPoint.x,junctionZ:airportJunctionPoint.z,
   minX:-607,maxX:-453,minZ:-172,maxZ:-52,

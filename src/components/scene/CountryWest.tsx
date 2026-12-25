@@ -20,6 +20,7 @@ import {
   nearCountryWestRoad,
   nearWestAirport,
   WEST_AIRPORT_JUNCTION_DISTANCE,
+  airportTurnSign,
   westHighwayClosurePose,
   riverSamples,
   WEST_EXIT_Z,
@@ -92,7 +93,7 @@ function makeTreeSpecs() {
       // Preserve dense original woodland, with a thinner background beyond
       // the old boundary. Keep the new highway corridor richly forested.
       if(x<WEST_GROUND_MIN_X && !nearCountryWestRoad(x,z,31) && random()<.84)continue;
-      if(highwaySigns.some(sign=>Math.hypot(x-sign.x,z-sign.z)<4.0))continue;
+      if(highwaySigns.some(sign=>Math.hypot(x-sign.x,z-sign.z)<4.0)||Math.hypot(x-airportTurnSign.x,z-airportTurnSign.z)<5.0)continue;
 
       const scaleX = 0.7 + random() * 0.62;
       const scaleY = 0.75 + random() * 0.78;
