@@ -3,6 +3,7 @@ import { STREET_WIDTH, RING_EDGE_X } from "./streetDimensions";
 import { WEST_EXIT_Z } from "./westWorld";
 import { bridgeJunction, bridgeWalk } from "./riverTrail";
 import { EAST_BRIDGE_Z } from "./eastLake";
+import { junctionX } from "./resort";
 
 const sidewalkCentre = 0.55;
 const sidewalkWidth = 0.84;
@@ -53,6 +54,15 @@ approach(-outer, WEST_EXIT_Z, false, -1, false);
 approach(-outer, WEST_EXIT_Z, false, 1, false);
 crossings.push({x:bridgeJunction.x,z:WEST_EXIT_Z,alongX:true,stop:0});
 approach(outer, EAST_BRIDGE_Z, true, 1, true);
+
+// Three-way stop where the east bridge meets the resort highway and golf spur.
+// The casino branch is pedestrian-only; its crossing remains unobstructed.
+const resortStops=[
+  {x:junctionX-4.1,z:EAST_BRIDGE_Z+3.55,yaw:-Math.PI/2, lineX:junctionX-4.1,lineZ:EAST_BRIDGE_Z+1.55,alongX:true},
+  {x:junctionX+4.1,z:EAST_BRIDGE_Z-3.55,yaw:Math.PI/2, lineX:junctionX+4.1,lineZ:EAST_BRIDGE_Z-1.55,alongX:true},
+  {x:junctionX-3.55,z:EAST_BRIDGE_Z-5.4,yaw:Math.PI, lineX:junctionX-1.55,lineZ:EAST_BRIDGE_Z-5.4,alongX:false},
+];
+stopSigns.push(...resortStops.map(({x,z,yaw})=>({x,z,yaw})));
 
 export function stopPostBlocked(x: number, z: number, radius: number) {
   for (const sign of stopSigns) {
@@ -144,6 +154,9 @@ export function streetBlocks(edges: Edge[]) {
       blocks.push([x + stop * (alongX ? 0.85 : 0.99), paintY, z + stop * (alongX ? -0.99 : 0.85),
         alongX ? 0.14 : 1.72, 0.012, alongX ? 1.72 : 0.14, "#fffdf2"]);
     }
+  }
+  for (const {lineX,lineZ,alongX} of resortStops) {
+    blocks.push([lineX,.081,lineZ,alongX?.16:2.72,.012,alongX?2.72:.16,"#fffdf2"]);
   }
   for (const {x,z} of stopSigns) {
     blocks.push([x, 1.01, z, 0.07, 2.02, 0.07, "#858e92"]);
