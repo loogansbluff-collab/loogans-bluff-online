@@ -123,7 +123,7 @@ const NORTH_EXPANSION_BUILDINGS: BuildingData[] = [
   { id: "LB-DONUTS-001", name: "Bluff Donuts", type: "business", status: "coming_soon", owner: null, position: [25, 0, -140.5], size: [4.3, 3.7, 5.0], color: "#8a6b72", description: "Future Bluff Donuts." },
   { id: "LB-CHICKEN-001", name: "Chicken Shack", type: "business", status: "coming_soon", owner: null, position: [-5, 0, -153.95], size: [5.2, 4.2, 5.9], color: "#8a7048", description: "Future chicken shack." },
   { id: "LB-FISH-001", name: "Fish & Chips", type: "business", status: "coming_soon", owner: null, position: [5, 0, -153.7], size: [4.6, 4.0, 5.4], color: "#587889", description: "Future fish and chips shop." },
-  { id: "LB-HOSPITAL-001", name: "Bluff General Hospital", type: "business", status: "coming_soon", owner: null, position: [-285, 0, -149], size: [32, 13.25, 18], color: "#d9dedb", description: "Under construction. Check back if you're still living in a few days." },
+  { id: "LB-HOSPITAL-001", name: "Bluff General Hospital", type: "business", status: "coming_soon", owner: null, position: [-390, 0, -167], size: [32, 14.3, 18], color: "#d9dedb", description: "Under construction. Check back if you're still living in a few days." },
   { id: "LB-SOCKFACTORY-001", name: "Bluff Sock Factory", type: "business", status: "coming_soon", owner: null, position: [120, 0, -287], size: [26, 8.88, 16], color: "#a0aaaa", description: "Keeping the Town on Its Feet. Interior coming soon." },
   { id: "LB-COMMUNITY-001", name: "Community Hall", type: "business", status: "coming_soon", owner: null, position: [0, 0, -184], size: [18, 11, 10], color: "#6b7075", description: "Future Loogans Bluff Community Hall." },
 ];

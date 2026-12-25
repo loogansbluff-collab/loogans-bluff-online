@@ -1,6 +1,6 @@
 "use client";
 
-import { facilitySceneryClear,hospitalJunction } from "@/lib/northFacilities";
+import { facilitySceneryClear,hospitalJunction,nearFacilityRoad } from "@/lib/northFacilities";
 import { EDGE_INSET } from "@/lib/streetDimensions";
 import RoadsideBillboard, { clearOfBillboard } from "./RoadsideBillboard";
 import { useEffect, useMemo } from "react";
@@ -93,7 +93,7 @@ function makeTreeSpecs() {
       if (nearCountryWestRoad(x,z,ROAD_CLEARANCE-COUNTRY_WEST_ROAD_WIDTH/2)||nearWestAirport(x,z,4.3)) continue;
       // Preserve dense original woodland, with a thinner background beyond
       // the old boundary. Keep the new highway corridor richly forested.
-      if(x<WEST_GROUND_MIN_X && !nearCountryWestRoad(x,z,31) && random()<.84)continue;
+      if(x<WEST_GROUND_MIN_X && !nearCountryWestRoad(x,z,31) && !nearFacilityRoad(x,z,26) && random()<.84)continue;
       if(highwaySigns.some(sign=>Math.hypot(x-sign.x,z-sign.z)<4.0)||Math.hypot(x-airportTurnSign.x,z-airportTurnSign.z)<5.0)continue;
 
       const scaleX = 0.7 + random() * 0.62;

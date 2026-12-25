@@ -12,10 +12,10 @@ export const MAIN_STREET_IDS = new Set([
   "LB-REPAIR-001",
 ]);
 
-// The west-facing music hall, aquatics parking aisle and remote factory have custom paving.
+// The west-facing music hall, aquatics parking aisle and remote hospital and factory have custom paving.
 export function doorWalkways() {
   return townData.buildings.flatMap(b => {
-    if (b.id === "LB-TUNES-001" || b.id === "LB-COMMUNITY-001" || b.id === "LB-SOCKFACTORY-001") return [];
+    if (b.id === "LB-TUNES-001" || b.id === "LB-COMMUNITY-001" || b.id === "LB-SOCKFACTORY-001" || b.id === "LB-HOSPITAL-001") return [];
     const [x, , z] = b.position;
     const main = MAIN_STREET_IDS.has(b.id);
     const motel = b.id === "LB-HOME-004";

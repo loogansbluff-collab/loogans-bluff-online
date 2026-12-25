@@ -2,7 +2,9 @@
 import { Text } from "@react-three/drei";
 import type { ThreeEvent } from "@react-three/fiber";
 import type { BuildingData } from "@/data/town";
-import { northFacilityLots } from "@/lib/northFacilities";
+import { BufferGeometry,Float32BufferAttribute,DoubleSide } from "three";
+import { useMemo,useEffect } from "react";
+import { northFacilityLots,hospitalEntrances,hospitalRoofPad,hospitalRampHeight } from "@/lib/northFacilities";
 type V=[number,number,number];
 type Handler=(event:ThreeEvent<PointerEvent>)=>void;
 function Block({at,size,color,rough=.8}:{at:V;size:V;color:string;rough?:number}){
@@ -11,7 +13,7 @@ function Block({at,size,color,rough=.8}:{at:V;size:V;color:string;rough?:number}
 function Sign({at,w,h,lines,bg="#243b50",ink="#f5f6f4",font=.35,depth=.075,spacing=1.35}:{at:V;w:number;h:number;lines:string[];bg?:string;ink?:string;font?:number;depth?:number;spacing?:number}){
   return <group position={at}>
     <Block at={[0,0,0]} size={[w,h,depth]} color={bg}/>
-    {lines.map((line,i)=><Text key={i} position={[0,((lines.length-1)/2-i)*font*spacing,depth/2+.0085]} fontSize={font} maxWidth={w-.2} color={ink} anchorX="center" anchorY="middle" textAlign="center">{line}</Text>)}
+    {lines.map((line,i)=><Text key={i} position={[0,((lines.length-1)/2-i)*font*spacing,depth/2+.0085]} fontSize={font} maxWidth={w-.2} whiteSpace="nowrap" color={ink} anchorX="center" anchorY="middle" textAlign="center">{line}</Text>)}
   </group>;
 }
 function Window({at,w=1.65,h=1.55,side=false}:{at:V;w?:number;h?:number;side?:boolean}){
@@ -46,11 +48,62 @@ function Parking({hospital}:{hospital:boolean}){
   return <group>
     <Block at={[x,.030,z]} size={[l.maxX-l.minX,.060,l.maxZ-l.minZ]} color="#555b5e"/>
     {[l.minZ+3.4,l.maxZ-3.4].map((row,i)=><group key={row}>
-      {xs.filter(px=>Math.abs(px-x)>4.5).map(px=><Block key={px} at={[px,.071,row]} size={[.09,.012,5.6]} color="#e6e6d8"/>)}
-      {[-1,1].map(side=><Block key={side} at={[x+side*((l.maxX-l.minX)/4+2),.071,row+(i===0?-2.8:2.8)]} size={[(l.maxX-l.minX)/2-8,.012,.10]} color="#e6e6d8"/>)}
+      {xs.filter(px=>Math.abs(px-x)>4.5&&(!hospital||i!==0||hospitalEntrances.every(e=>Math.abs(px-e.x)>e.halfWidth+1.4))).map(px=><Block key={px} at={[px,.071,row]} size={[.09,.012,5.6]} color="#e6e6d8"/>)}
+      {hospital&&i===0
+        ?xs.slice(0,-1).filter(px=>hospitalEntrances.every(e=>Math.abs(px+1.75-e.x)>e.halfWidth+1.75)).map(px=><Block key={px} at={[px+1.75,.071,row-2.8]} size={[3.5,.012,.10]} color="#e6e6d8"/>)
+        :[-1,1].map(side=><Block key={side} at={[x+side*((l.maxX-l.minX)/4+2),.071,row+(i===0?-2.8:2.8)]} size={[(l.maxX-l.minX)/2-8,.012,.10]} color="#e6e6d8"/>)}
     </group>)}
-    <Block at={[x,.05,(l.doorZ+l.minZ)/2]} size={[4,.10,l.minZ-l.doorZ]} color="#b5b7b2"/>
+    {hospital?<HospitalApproaches/>:<Block at={[x,.05,(l.doorZ+l.minZ)/2]} size={[4,.10,l.minZ-l.doorZ]} color="#b5b7b2"/>}
     <ParkedServiceVehicle hospital={hospital}/>
+  </group>;
+}
+// Actual door thresholds match the three independent approaches. All remain
+// closed until the hospital interiors are released.
+function GlassDoor({x,w,h,bottom=0,double=false}:{x:number;w:number;h:number;bottom?:number;double?:boolean}){
+  return <group position={[x,bottom,5.12]}>
+    <Block at={[0,h/2,0]} size={[w,h,.14]} color="#c9d2d1"/>
+    {(double?[-1,1]:[0]).map(side=><group key={side} position={[double?side*w/4:0,0,0]}>
+      <Block at={[0,h/2,.092]} size={[double?w/2-.13:w-.15,h-.16,.06]} color="#3e626e" rough={.22}/>
+      <Block at={[0,.68,.13]} size={[double?w/2-.13:w-.15,.065,.045]} color="#c6d4d5"/>
+      <Block at={[double?-side*(w/4-.19):w/2-.18,h*.50,.16]} size={[.055,.38,.10]} color="#d6dfe0"/>
+    </group>)}
+    <Block at={[0,.045,.125]} size={[w,.09,.05]} color="#a7b1b2"/>
+  </group>;
+}
+function HospitalApproaches(){
+  const l=northFacilityLots[0],e=hospitalEntrances[2];
+  const ramp=useMemo(()=>{
+    const a=l.doorZ,b=l.minZ,x=e.x,w=e.halfWidth;
+    const top=hospitalRampHeight(x,a),bottom=hospitalRampHeight(x,b);
+    const vertices=[x-w,top,a,x+w,top,a,x-w,bottom,b,x+w,bottom,b,x-w,0,a,x+w,0,a,x-w,0,b,x+w,0,b];
+    const g=new BufferGeometry();g.setAttribute("position",new Float32BufferAttribute(vertices,3));
+    g.setIndex([0,2,1,1,2,3,0,4,2,2,4,6,1,3,5,3,7,5,0,1,4,1,5,4,2,6,3,3,6,7]);g.computeVertexNormals();return g;
+  },[l,e]);
+  useEffect(()=>()=>ramp.dispose(),[ramp]);
+  const length=l.minZ-l.doorZ;
+  return <>
+    {hospitalEntrances.filter(e=>e.kind!=="emergency").map(e=><Block key={e.kind} at={[e.x,.05,(l.doorZ+l.minZ)/2]} size={[e.halfWidth*2,.10,length]} color="#b5b7b2"/>)}
+    <mesh geometry={ramp}><meshStandardMaterial color="#c2c4bf" roughness={.96} side={DoubleSide}/></mesh>
+    {[-1,1].map(side=><group key={side}>
+      {Array.from({length:4},(_,i)=>{
+        const z=l.doorZ+.6+i*(length-1.2)/3;
+        return <Block key={i} at={[e.x+side*(e.halfWidth-.10),hospitalRampHeight(e.x,z)+.45,z]} size={[.07,.90,.07]} color="#a4aeb0"/>;
+      })}
+      <mesh position={[e.x+side*(e.halfWidth-.10),(.35+.06)/2+.90,(l.doorZ+l.minZ)/2]} rotation={[Math.atan2(.29,length),0,0]}>
+        <boxGeometry args={[.07,.07,length]}/><meshStandardMaterial color="#a4aeb0"/>
+      </mesh>
+    </group>)}
+  </>;
+}
+function HospitalRoofLanding(){
+  const p=hospitalRoofPad;
+  return <group position={[p.x,p.y+.015,p.z]}>
+    <mesh rotation={[-Math.PI/2,0,0]}><circleGeometry args={[p.radius,64]}/><meshStandardMaterial color="#484e51" roughness={.94}/></mesh>
+    <mesh position={[0,.012,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[p.radius-.50,p.radius-.18,64]}/><meshBasicMaterial color="#f5eddd"/></mesh>
+    <mesh position={[0,.014,0]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[p.radius-.77,p.radius-.58,64]}/><meshBasicMaterial color="#b93c36"/></mesh>
+    <Text position={[0,.023,0]} rotation={[-Math.PI/2,0,0]} fontSize={6.5} color="#f6f5ed" anchorX="center" anchorY="middle">H</Text>
+    <Text position={[0,.023,-4.8]} rotation={[-Math.PI/2,0,0]} fontSize={.85} color="#f6f5ed" anchorX="center" anchorY="middle">EMERGENCY</Text>
+    <Text position={[0,.023,4.8]} rotation={[-Math.PI/2,0,0]} fontSize={.82} color="#f6f5ed" anchorX="center" anchorY="middle">AMBULANCE ONLY</Text>
   </group>;
 }
 function Hospital(){
@@ -59,20 +112,22 @@ function Hospital(){
     <Block at={[0,1.35,5.035]} size={[16,2.7,.12]} color="#b8b0a6"/>
     {[3.55,6.7,9.95].map(y=><Block key={y} at={[0,y,0]} size={[16.16,.18,10.16]} color="#a1aaac"/>)}
     {[-6.15,-3.9,-1.65,1.65,3.9,6.15].flatMap(x=>[4.9,7.9].map(y=><Window key={x+":"+y} at={[x,y,5.11]}/>))}
-    {[-6.0,-3.7,3.7,6.0].map(x=><Window key={x} at={[x,1.7,5.11]} w={1.6} h={1.45}/>)}
+    {/* Widen the two ground-floor window pairs to accommodate service doors. */}
+    {[-7.05,-3.05,3.05,7.05].map(x=><Window key={x} at={[x,1.65,5.11]} w={1.15} h={1.45}/>)}
     {[-3.1,0,3.1].flatMap(z=>[2.0,4.9,7.9].map(y=><Window key={z+":"+y} side at={[8.06,y,z]}/>))}
     <Block at={[0,10.44,0]} size={[16.15,.28,10.15]} color="#61727b"/>
-    <Block at={[-3.5,10.95,-1.2]} size={[3.4,.75,2.4]} color="#89979a"/>
-    <Block at={[3.1,10.87,-2.1]} size={[2.35,.59,1.7]} color="#89979a"/>
+    {/* Keep mechanical equipment clear of the central roof markings. */}
+    <Block at={[-6.35,10.95,-1.2]} size={[2.2,.75,2.4]} color="#89979a"/>
+    <Block at={[6.35,10.87,-2.1]} size={[1.8,.59,1.7]} color="#89979a"/>
     <Sign at={[0,9.53,5.15]} w={14.7} h={.85} font={.48} lines={["BLUFF GENERAL HOSPITAL"]}/>
-    <Block at={[0,1.49,5.15]} size={[3.0,2.98,.13]} color="#3a5c6d" rough={.23}/>
-    {[-1.43,0,1.43].map(x=><Block key={x} at={[x,1.49,5.24]} size={[.09,2.98,.08]} color="#d6dfde"/>)}
-    <Block at={[0,2.95,5.24]} size={[3.0,.10,.08]} color="#d6dfde"/>
-    <Sign at={[0,1.69,5.30]} w={2.76} h={1.02} font={.24} bg="#f5df80" ink="#272b2c" lines={["UNDER CONSTRUCTION","Check back if you're still","living in a few days."]}/>
+    <GlassDoor x={0} w={3.0} h={2.98} double/>
+    <GlassDoor x={-5} w={1.6} h={2.65}/>
+    <GlassDoor x={5} w={2.35} h={2.50} bottom={.28} double/>
+    <Sign at={[0,1.68,5.38]} w={2.76} h={1.35} font={.19} depth={.13} spacing={1.65} bg="#f5df80" ink="#272b2c" lines={["UNDER CONSTRUCTION","Check back if you're","still living in a few","days."]}/>
     <Block at={[0,3.30,5.60]} size={[4.6,.22,1.15]} color="#3d5663"/>
     <Sign at={[0,3.48,6.21]} w={4.4} h={.42} font={.23} lines={["MAIN ENTRANCE"]}/>
-    <Sign at={[5.45,3.10,5.15]} w={4.3} h={.54} font={.33} bg="#aa3736" lines={["EMERGENCY"]}/>
-    <Sign at={[-5.55,3.10,5.15]} w={3.8} h={.48} font={.24} lines={["OUTPATIENT SERVICES"]}/>
+    <Sign at={[5,3.10,5.15]} w={4.3} h={.54} font={.33} bg="#aa3736" lines={["EMERGENCY"]}/>
+    <Sign at={[-5,3.10,5.15]} w={4.3} h={.48} font={.24} lines={["OUTPATIENT SERVICES"]}/>
   </>;
 }
 function Factory(){
@@ -103,6 +158,7 @@ export default function NorthFacilityBuilding({building,onPointerDown,onPointerU
     <group position={[x,0,z]} scale={hospital?[2,1.25,1.8]:[1.625,1.2,1.6]} onPointerDown={onPointerDown} onPointerUp={onPointerUp}>
       {hospital?<Hospital/>:<Factory/>}
     </group>
+    {hospital&&<HospitalRoofLanding/>}
     <Parking hospital={hospital}/>
   </group>;
 }

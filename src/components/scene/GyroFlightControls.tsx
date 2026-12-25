@@ -7,6 +7,7 @@ import { useGameStore } from "@/state/gameStore";
 import { COMPASS_LABELS, compassPoint, headingDegreesText, headingLabel, normalizeHeading } from "@/lib/compass";
 import { gyroExitPoint,gyros } from "@/lib/gyroBoarding";
 import { getWestAirportAircraftPose,setWestAirportAircraftPose,overWestAirportApron,westAirportAircraft } from "@/lib/westWorld";
+import { overHospitalRoofPad } from "@/lib/northFacilities";
 import { gyroPadAt,type GyroPad } from "@/lib/gyroPads";
 import { createGyroEngineAudio,type GyroEngineAudio } from "@/lib/gyroEngineAudio";
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
@@ -20,7 +21,7 @@ const flightFuelSeconds=2*60+50;
 const clamp=MathUtils.clamp;
 const flightKeys=new Set(["KeyW","KeyS","KeyA","KeyD","KeyE"]);
 type Stage="parked"|"takeoff"|"airborne"|"recovery"|"landing";
-type Telemetry={speed:number;heading:number;pitch:number;stage:Stage;padLabel:string;padOccupied:boolean;fuelSeconds:number};
+type Telemetry={speed:number;heading:number;pitch:number;stage:Stage;padLabel:string;padOccupied:boolean;padRestricted:boolean;fuelSeconds:number};
 type LandingSite={x:number;z:number;yaw:number;label:string;remote:boolean};
 function occupiedPad(pad:GyroPad,id:string){
   return westAirportAircraft.some(c=>{if(c.id===id)return false;const pose=getWestAirportAircraftPose(c);return Math.hypot(pose.x-pad.x,pose.z-pad.z)<pad.radius+1;});
@@ -95,7 +96,7 @@ function drawPanel(ctx:CanvasRenderingContext2D,t:Telemetry,time:number){
   const remaining=Math.ceil(Math.max(0,t.fuelSeconds)),minutes=Math.floor(remaining/60),seconds=remaining%60;
   ctx.font="bold 20px monospace";ctx.fillStyle=t.fuelSeconds<=flightFuelSeconds*.1?"#ff8474":t.fuelSeconds<=flightFuelSeconds*.25?"#f2d68c":"#dbe6de";
   ctx.fillText(String(minutes).padStart(2,"0")+":"+String(seconds).padStart(2,"0"),985,216);
-  const status=t.stage==="recovery"?"FUEL EMPTY • AUTO RETURN":t.stage==="landing"?(t.fuelSeconds<=0?"FUEL EMPTY • AUTO LANDING":"LANDING • W TO ABORT"):t.stage==="parked"?"REFUELED • W TAKE OFF • E EXIT":t.stage==="takeoff"?"LIFTING OFF":t.padOccupied?"PAD OCCUPIED • DO NOT LAND":t.padLabel?`${t.padLabel} • HOLD S TO LAND`:t.fuelSeconds<=flightFuelSeconds*.1?"CRITICAL FUEL • FIND PAD NOW":t.fuelSeconds<=flightFuelSeconds*.25?"LOW FUEL • FIND LANDING PAD":"FLIGHT MODE";
+  const status=t.stage==="recovery"?"FUEL EMPTY • AUTO RETURN":t.stage==="landing"?(t.fuelSeconds<=0?"FUEL EMPTY • AUTO LANDING":"LANDING • W TO ABORT"):t.stage==="parked"?"REFUELED • W TAKE OFF • E EXIT":t.stage==="takeoff"?"LIFTING OFF":t.padRestricted?"EMERGENCY ONLY • DO NOT LAND":t.padOccupied?"PAD OCCUPIED • DO NOT LAND":t.padLabel?`${t.padLabel} • HOLD S TO LAND`:t.fuelSeconds<=flightFuelSeconds*.1?"CRITICAL FUEL • FIND PAD NOW":t.fuelSeconds<=flightFuelSeconds*.25?"LOW FUEL • FIND LANDING PAD":"FLIGHT MODE";
   ctx.fillStyle="#101719";ctx.fillRect(50,302,1100,60);
   ctx.fillStyle=Math.sin(time*5)>-.25?"#93e9ac":"#34664a";ctx.beginPath();ctx.arc(83,332,10,0,Math.PI*2);ctx.fill();
   ctx.font="bold 22px Arial";ctx.fillStyle="#a9d9b1";ctx.textAlign="left";ctx.fillText(status,106,340,420);
@@ -265,7 +266,7 @@ export default function GyroFlightControls(){
     if(panelTimer.current>.095||clock.elapsedTime<.2){
       panelTimer.current=0;const headingDegrees=normalizeHeading(-heading.current*180/Math.PI);
       const pad=gyroPadAt(p.x,p.z);
-      drawPanel(panel.ctx,{speed:speed.current,heading:headingDegrees,pitch:pitch.current,stage:stage.current,padLabel:overWestAirportApron(p.x,p.z)?"AIRPORT":pad?.short??"",padOccupied:!!pad&&occupiedPad(pad,craft.id),fuelSeconds:fuelSeconds.current},clock.elapsedTime);panel.texture.needsUpdate=true;
+      drawPanel(panel.ctx,{speed:speed.current,heading:headingDegrees,pitch:pitch.current,stage:stage.current,padLabel:overWestAirportApron(p.x,p.z)?"AIRPORT":pad?.short??"",padOccupied:!!pad&&occupiedPad(pad,craft.id),padRestricted:overHospitalRoofPad(p.x,p.z),fuelSeconds:fuelSeconds.current},clock.elapsedTime);panel.texture.needsUpdate=true;
     }
     useGameStore.getState().setPlayerPosition([p.x,p.y,p.z]);
   },-1);

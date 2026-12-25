@@ -2,10 +2,27 @@
 // driving, walking, and scenery clearance.
 import { CatmullRomCurve3, Vector3 } from "three";
 export const northFacilityLots = [
-  {id:"hospital",x:-285,minX:-321,maxX:-249,minZ:-132,maxZ:-91,doorZ:-140.0,vehicleX:-312,vehicleZ:-128.2,vehicleWidth:1.95,vehicleLength:4.4},
+  {id:"hospital",x:-390,minX:-426,maxX:-354,minZ:-150,maxZ:-109,doorZ:-158.0,vehicleX:-368,vehicleZ:-145.8,vehicleWidth:1.95,vehicleLength:4.4},
   {id:"factory",x:120,minX:100,maxX:140,minZ:-275,maxZ:-249,doorZ:-279.0,vehicleX:110,vehicleZ:-271.5,vehicleWidth:2.15,vehicleLength:4.7},
 ] as const;
 export const hospitalJunction={x:-245,z:-56};
+const hospitalLot=northFacilityLots[0];
+// Roof markings are deliberately separate from the public flight landing list.
+export const hospitalRoofPad={x:hospitalLot.x,z:hospitalLot.doorZ-9,y:13.225,radius:7.7};
+export function overHospitalRoofPad(x:number,z:number){
+  return Math.hypot(x-hospitalRoofPad.x,z-hospitalRoofPad.z)<=hospitalRoofPad.radius;
+}
+export const hospitalEntrances=[
+  {kind:"outpatient",x:hospitalLot.x-10,halfWidth:1.9},
+  {kind:"main",x:hospitalLot.x,halfWidth:2.1},
+  {kind:"emergency",x:hospitalLot.x+10,halfWidth:2.7},
+] as const;
+export function hospitalRampHeight(x:number,z:number){
+  const emergency=hospitalEntrances[2];
+  if(Math.abs(x-emergency.x)>emergency.halfWidth||z<hospitalLot.doorZ||z>hospitalLot.minZ)return 0;
+  const t=(hospitalLot.minZ-z)/(hospitalLot.minZ-hospitalLot.doorZ);
+  return .06+.29*Math.max(0,Math.min(1,t));
+}
 function survey(knots:number[][],width:number){
   const curve=new CatmullRomCurve3(knots.map(([x,z])=>new Vector3(x,0,z)),false,"centripetal");
   const length=curve.getLength(), count=Math.ceil(length/.5);
@@ -13,11 +30,11 @@ function survey(knots:number[][],width:number){
   return {width,length,points,minX:Math.min(...points.map(p=>p.x)),maxX:Math.max(...points.map(p=>p.x)),minZ:Math.min(...points.map(p=>p.z)),maxZ:Math.max(...points.map(p=>p.z))};
 }
 export const facilityRoads=[
-  survey([[-245,-56],[-247,-66],[-261,-76],[-279,-81],[-285,-85],[-285,-91]],6.2),
+  survey([[-245,-56],[-247,-66],[-261,-76],[-279,-81],[-305,-88],[-335,-90],[-360,-91],[-380,-97],[-390,-104],[-390,-109]],6.2),
   // Start at the north ring road centreline to fill its missing northeast quadrant.
   survey([[34,-195],[55,-195],[77,-195],[95,-201],[110,-216],[120,-235],[120,-244],[120,-249]],4.2),
 ];
-function nearRoad(x:number,z:number,padding=0){
+export function nearFacilityRoad(x:number,z:number,padding=0){
   return facilityRoads.some(r=>{
     const half=r.width/2+padding;
     if(x<r.minX-half||x>r.maxX+half||z<r.minZ-half||z>r.maxZ+half)return false;
@@ -30,14 +47,17 @@ function nearRoad(x:number,z:number,padding=0){
   });
 }
 export function onNorthFacilityDrive(x:number,z:number){
-  return northFacilityLots.some(l=>x>=l.minX&&x<=l.maxX&&z>=l.minZ&&z<=l.maxZ)||nearRoad(x,z,-.20);
+  return northFacilityLots.some(l=>x>=l.minX&&x<=l.maxX&&z>=l.minZ&&z<=l.maxZ)||nearFacilityRoad(x,z,-.20);
 }
 export function onNorthFacilityWalk(x:number,z:number){
-  return onNorthFacilityDrive(x,z)||northFacilityLots.some(l=>Math.abs(x-l.x)<=2.1&&z>=l.doorZ-.2&&z<=l.minZ+.1);
+  const factory=northFacilityLots[1];
+  return onNorthFacilityDrive(x,z)||
+    hospitalEntrances.some(e=>Math.abs(x-e.x)<=e.halfWidth&&z>=hospitalLot.doorZ+.4&&z<=hospitalLot.minZ+.1)||
+    (Math.abs(x-factory.x)<=2.1&&z>=factory.doorZ-.2&&z<=factory.minZ+.1);
 }
 export function facilitySceneryClear(x:number,z:number,padding=0){
-  return (x>=-342-padding&&x<=-245+padding&&z>=-160-padding&&z<=-89+padding)||
-    (x>=96-padding&&x<=160+padding&&z>=-298-padding&&z<=-248+padding)||nearRoad(x,z,padding);
+  return (x>=-430-padding&&x<=-350+padding&&z>=-179-padding&&z<=-107+padding)||
+    (x>=96-padding&&x<=160+padding&&z>=-298-padding&&z<=-248+padding)||nearFacilityRoad(x,z,padding);
 }
 export function northFacilityObstacle(x:number,z:number,margin=0){
   return northFacilityLots.some(l=>Math.abs(x-l.vehicleX)<l.vehicleWidth/2+margin&&Math.abs(z-l.vehicleZ)<l.vehicleLength/2+margin);

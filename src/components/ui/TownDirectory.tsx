@@ -37,7 +37,7 @@ const DIRECTORY_ALIASES: Record<string, string> = {
   "LB-TUNES-001": "music venue songs artists playlists",
   "LB-DONUTS-001": "donuts doughnuts doughnut shop",
   "LB-COMMUNITY-001": "aquatic center aquatics center pool swimming community hall",
-  "LB-HOSPITAL-001": "medical emergency hospital helipad landing pad",
+  "LB-HOSPITAL-001": "medical emergency hospital ambulance restricted rooftop helipad",
   "LB-SOCKFACTORY-001": "factory industry socks",
   "LB-GAS-001": "fuel petrol gas station",
   "LB-DUMPHOUSE-001": "realty property office",
