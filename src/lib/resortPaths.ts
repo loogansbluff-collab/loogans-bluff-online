@@ -58,8 +58,8 @@ export function offResortPath(x: number, z: number) {
     return false;
   if (x < mid - 3 && z <= center && bridgeApproach(x, z)) return false;
   if (x>=175&&onGolfCartPath(x,z)) return false;
-  // Only the clubhouse drive crosses the strip between the road and open grounds.
-  if (x >= mid + 3 && x <= 179 && z >= -94 && z <= -89) return false;
+  // The old clubhouse driveway is grass again. Street arrivals must use
+  // the bollarded footpath (onResortRoadWalk), not cross this verge.
   if (
     x >= course.west - 5 &&
     x <= course.east + 6 &&

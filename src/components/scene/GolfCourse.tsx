@@ -513,10 +513,6 @@ export default function GolfCourse() {
       </mesh>
       <Turf />
       <GolfCartPathSurface />
-      <mesh position={[196.75, 0.055, -91.5]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[52.5, 5]} />
-        <meshStandardMaterial color="#5a4030" roughness={0.95} />
-      </mesh>
       {(Object.keys(parts.solids) as (keyof typeof parts.solids)[]).map((k) => (
         <Batch key={k} kind={k} list={parts.solids[k]} />
       ))}
