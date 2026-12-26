@@ -1,3 +1,4 @@
+import { gorgeHeight } from "./northGorge";
 import { countryWestMountainClearance } from "./westWorld";
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
 type Peak=[number,number,number,number,number];
@@ -26,5 +27,5 @@ export function rangeHeight(range:Range,x:number,z:number){
 }
 // Shared flight clearance samples exactly the same mountain height function.
 export function forestMountainHeight(x:number,z:number){
-  return Math.max(0,...ranges.map(range=>rangeHeight(range,x,z)));
+  return Math.max(gorgeHeight(x,z),...ranges.map(range=>rangeHeight(range,x,z)));
 }

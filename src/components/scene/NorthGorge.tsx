@@ -1,0 +1,237 @@
+"use client";
+
+import { useEffect,useLayoutEffect,useMemo,useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import { BufferGeometry,Color,DoubleSide,Float32BufferAttribute,IcosahedronGeometry,InstancedMesh,Object3D,ShaderMaterial } from "three";
+import { GORGE_BOUNDS,GORGE_HEAD,GORGE_LOOKOUT,gorgeChannel,gorgeHeight,gorgeWaterHeight,gorgeWaterHalfWidth,nearGorgeLookout } from "@/lib/northGorge";
+import { nearTrail } from "@/lib/riverTrail";
+import { riverSamples } from "@/lib/westWorld";
+import { useGameStore } from "@/state/gameStore";
+
+function rng(seed:number){return()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);}
+const clamp=(v:number)=>Math.max(0,Math.min(1,v));
+function terrain(){
+  const {minX,maxX,minZ,maxZ}=GORGE_BOUNDS,nx=maxX-minX+1;
+  const pos:number[]=[],colors:number[]=[],index:number[]=[];
+  const green=new Color("#46523c"),rock=new Color("#575b58"),light=new Color("#81847b"),tint=new Color();
+  for(let z=minZ;z<=maxZ;z++)for(let x=minX;x<=maxX;x++){
+    const h=gorgeHeight(x,z);
+    const slope=Math.hypot(gorgeHeight(x+.5,z)-gorgeHeight(x-.5,z),gorgeHeight(x,z+.5)-gorgeHeight(x,z-.5));
+    const grain=.5+.5*Math.sin(x*.72+z*.93)*Math.cos(x*.28-z*.47);
+    tint.copy(green).lerp(rock,clamp(slope*.65+grain*.26)).lerp(light,clamp(slope*.15)*grain);
+    tint.multiplyScalar(.82+.23*grain);
+    pos.push(x,h-.014,z);colors.push(tint.r,tint.g,tint.b);
+    if(x>minX&&z>minZ){
+      const d=(z-minZ)*nx+x-minX,b=d-nx,a=b-1,c=d-1;
+      if(Math.max(pos[a*3+1],pos[b*3+1],pos[c*3+1])>.015)index.push(a,c,b);
+      if(Math.max(pos[b*3+1],pos[c*3+1],pos[d*3+1])>.015)index.push(b,c,d);
+    }
+  }
+  const g=new BufferGeometry();
+  g.setAttribute("position",new Float32BufferAttribute(pos,3));g.setAttribute("color",new Float32BufferAttribute(colors,3));
+  g.setIndex(index);g.computeVertexNormals();return g;
+}
+
+function water(){
+  const pos:number[]=[],uv:number[]=[],idx:number[]=[];
+  function strip(x:number,z:number,nx:number,nz:number,half:number,y:number,s:number){
+    const i=pos.length/3;
+    // Multiple columns give the water subtle irregular movement in the shader.
+    for(let j=0;j<=8;j++){
+      const t=j/8,d=(t*2-1)*half;
+      pos.push(x+nx*d,y,z+nz*d);uv.push(t,s);
+      if(i>=9&&j){const a=i-9+j-1,b=a+1,c=i+j-1,d=c+1;idx.push(a,c,b,b,c,d);}
+    }
+  }
+  const lower=riverSamples.slice(0,Math.min(28,riverSamples.length));
+  let distance=0;
+  const lengths=lower.map((p,i)=>{if(i)distance+=Math.hypot(p.x-lower[i-1].x,p.z-lower[i-1].z);return distance;});
+  for(let i=lower.length-1;i>=1;i--){
+    const p=lower[i],a=lower[i-1],b=lower[Math.min(i+1,lower.length-1)],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
+    strip(p.x,p.z,dz/len,-dx/len,p.radius*.95,.05,-lengths[i]);
+  }
+  for(let i=0;i<=160;i++){
+    const s=i/160*35.5,p=gorgeChannel(s),n=gorgeChannel(s,1);
+    strip(p.x,p.z,n.x-p.x,n.z-p.z,gorgeWaterHalfWidth(s),gorgeWaterHeight(s)+.055,s);
+  }
+  const g=new BufferGeometry();g.setAttribute("position",new Float32BufferAttribute(pos,3));g.setAttribute("uv",new Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;
+}
+
+const waterVertex=`
+varying vec2 flowUV;
+void main(){
+  flowUV=uv;
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+}`;
+const waterFragment=`
+uniform float uTime;
+varying vec2 flowUV;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float noise(vec2 p){
+ vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);
+}
+void main(){
+  float x=flowUV.x,s=flowUV.y;
+  float falling=smoothstep(7.,9.,s)*(1.-smoothstep(14.,18.,s));
+  float current=s+uTime*(5.+falling*7.);
+  float ripple=noise(vec2(x*18.,current*.88));
+  float streak=noise(vec2(x*45.+.35*sin(s*.6),current*.27));
+  float broken=noise(vec2(x*10.,current*2.3));
+  float foam=smoothstep(.39,.82,ripple*.52+streak*.32+broken*.16);
+  float plunge=(1.-smoothstep(3.,16.,abs(s-2.)));
+  float rocks=smoothstep(.60,.82,noise(vec2(x*13.,s*.4)));
+  float white=clamp(foam*.89+falling*.40+plunge*.24+rocks*.16,0.,1.);
+  vec3 color=mix(vec3(.15,.38,.45),vec3(.93,.98,.98),white);
+  color=mix(color,vec3(.99,1.,1.),falling*streak*.42);
+  float alpha=s>=0.?1.:smoothstep(-73.,-9.,s)*(.46+.5*white);
+  gl_FragColor=vec4(color,alpha);
+}`;
+
+type Rock={x:number;z:number;y:number;a:number;b:number;c:number;angle:number;shade:number};
+function rocks(){
+  const rand=rng(89464),out:Rock[]=[];
+  function add(x:number,z:number,a:number,b:number,c:number,y?:number){
+    if(nearTrail(x,z,Math.max(a,c)+1.5)||nearGorgeLookout(x,z,Math.max(a,c)+1.5))return;
+    if(out.some(p=>Math.hypot(x-p.x,z-p.z)<Math.min(p.a,a)*.53))return;
+    out.push({x,z,y:y??gorgeHeight(x,z)+b*.26,a,b,c,angle:rand()*Math.PI,shade:rand()});
+  }
+  // Interleaving giant irregular boulders on the banks and smaller stones
+  // at the water's edge. Keep the walkway and the full lookout unobstructed.
+  for(let s=-2;s<36;s+=3.4)for(const side of [-1,1]){
+    for(let row=0;row<2;row++){
+      const d=side*(gorgeWaterHalfWidth(s)+1.1+row*5+rand()*2.2),p=gorgeChannel(s+rand()*1.7,d);
+      const a=1.4+rand()*2.8+row,b=1.1+rand()*3.8+row,c=1.5+rand()*2.5;
+      add(p.x,p.z,a,b,c);
+    }
+  }
+  for(let i=1;i<36;i+=2){
+    const p=riverSamples[i],a=riverSamples[i-1],b=riverSamples[i+1],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz);
+    for(const side of [-1,1]){
+      const d=side*(p.radius+rand()*2.6),x=p.x-dz/l*d,z=p.z+dx/l*d;
+      const r=1+rand()*2.8;add(x,z,r,.75+rand()*2.8,r*.8);
+      if(rand()<.35){const d2=side*(p.radius-1.3-rand());add(p.x-dz/l*d2,p.z+dx/l*d2,.9,1.1,1.25);}
+    }
+  }
+  // Tall rock formations at the head and base, framing the cascade.
+  for(const [s,side,a,b,c] of [[11,-6,4.4,8.5,4],[12,7,4.8,9,4],[18,-8,5,6.5,4.5],[24,8,4.3,6,5],[38,0,5,4.2,5.6]]){
+    const p=gorgeChannel(s,side);add(p.x,p.z,a,b,c);
+  }
+  return out;
+}
+function BoulderField(){
+  const mesh=useRef<InstancedMesh>(null),items=useMemo(rocks,[]);
+  const geo=useMemo(()=>{
+    const g=new IcosahedronGeometry(1,1),p=g.attributes.position;
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i),y=p.getY(i),z=p.getZ(i),f=1+.15*Math.sin(x*19+y*24+z*17);
+      p.setXYZ(i,x*f,y*f,z*f);
+    }
+    g.computeVertexNormals();return g;
+  },[]);
+  useLayoutEffect(()=>{
+    if(!mesh.current)return;
+    const o=new Object3D(),color=new Color();
+    items.forEach((r,i)=>{
+      o.position.set(r.x,r.y,r.z);o.rotation.set(r.shade*.55,r.angle,r.shade*.36);o.scale.set(r.a,r.b,r.c);o.updateMatrix();
+      mesh.current!.setMatrixAt(i,o.matrix);
+      color.set("#616762").lerp(new Color("#98988a"),r.shade*.75);
+      mesh.current!.setColorAt(i,color);
+    });mesh.current.instanceMatrix.needsUpdate=true;if(mesh.current.instanceColor)mesh.current.instanceColor.needsUpdate=true;
+    mesh.current.computeBoundingSphere();
+  },[items]);
+  useEffect(()=>()=>geo.dispose(),[geo]);
+  return <instancedMesh ref={mesh} args={[geo,undefined,items.length]} raycast={()=>null}><meshStandardMaterial roughness={1} flatShading/></instancedMesh>;
+}
+
+// Soft, animated droplets and vapor, in one points draw call.
+function WaterMist(){
+  const count=76;
+  const seeds=useMemo(()=>{const r=rng(1825);return Array.from({length:count},()=>[r(),r(),r(),r(),r()]);},[]);
+  const geometry=useMemo(()=>{
+    const g=new BufferGeometry();g.setAttribute("position",new Float32BufferAttribute(new Float32Array(count*3),3));
+    g.setAttribute("opacity",new Float32BufferAttribute(new Float32Array(count),1));g.setAttribute("size",new Float32BufferAttribute(new Float32Array(count),1));return g;
+  },[]);
+  useEffect(()=>()=>geometry.dispose(),[geometry]);
+  useFrame(({clock})=>{
+    const time=clock.elapsedTime,p=geometry.attributes.position,a=geometry.attributes.opacity,size=geometry.attributes.size;
+    for(let i=0;i<count;i++){
+      const [r,q,d,e,f]=seeds[i],spray=i<24,t=(time*(spray?.75+r*.65:.19+r*.15)+q)%1;
+      const source=gorgeChannel(spray?7:3,(d-.5)*4.2);
+      const x=source.x+(e-.5)*t*(spray?12:24)+t*3,z=source.z+(f-.5)*t*(spray?12:25)+t*2;
+      const y=spray?1.3+Math.sin(t*Math.PI)*(3+r*4):1.5+t*(10+r*12);
+      p.setXYZ(i,x,y,z);a.setX(i,Math.sin(t*Math.PI)*(spray?.52:.19));size.setX(i,spray?.15+r*.3:2+r*3.7+t*2);
+    }
+    p.needsUpdate=true;a.needsUpdate=true;size.needsUpdate=true;
+  });
+  return <points geometry={geometry} frustumCulled={false} raycast={()=>null}>
+    <shaderMaterial transparent depthWrite={false}
+      vertexShader={`attribute float opacity;attribute float size;varying float alpha;void main(){alpha=opacity;vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;gl_PointSize=clamp(size*580./max(1.,-mv.z),1.,100.);}`}
+      fragmentShader={`varying float alpha;void main(){float d=length(gl_PointCoord-.5)*2.;float a=(1.-smoothstep(.12,1.,d))*alpha;gl_FragColor=vec4(.89,.95,.96,a);}`}/>
+  </points>;
+}
+
+function Lookout(){
+  const {x,z,radius,height}=GORGE_LOOKOUT;
+  const rail=useMemo(()=>Array.from({length:24},(_,i)=>i*Math.PI*2/24).filter(a=>Math.cos(a-.0)<.60||Math.sin(a)>.22),[]);
+  // Opening faces the climbing trail on the northeast side.
+  return <group>
+    <mesh position={[x,height+.045,z]} rotation={[-Math.PI/2,0,0]} raycast={()=>null}><circleGeometry args={[radius,40]}/><meshStandardMaterial color="#af9871" roughness={1}/></mesh>
+    {rail.map((a,i)=><group key={i} position={[x+Math.cos(a)*radius,height,z+Math.sin(a)*radius]} rotation={[0,-a,0]}>
+      <mesh position={[0,.58,0]}><boxGeometry args={[.15,1.16,.15]}/><meshStandardMaterial color="#60452b"/></mesh>
+      <mesh position={[0,1.02,0]}><boxGeometry args={[.14,.12,1.22]}/><meshStandardMaterial color="#60452b"/></mesh>
+      <mesh position={[0,.55,0]}><boxGeometry args={[.10,.09,1.22]}/><meshStandardMaterial color="#796043"/></mesh>
+    </group>)}
+  </group>;
+}
+
+// Procedural environmental audio: looped coloured noise through separate
+// roar/splash filters, gated by proximity and user gesture. No music or
+// network download; fades to silence away from the gorge.
+function GorgeAudio(){
+  const audio=useRef<{ctx:AudioContext;source:AudioBufferSourceNode;gain:GainNode;splash:GainNode;filter:BiquadFilterNode}|null>(null);
+  const last=useRef(0);
+  useEffect(()=>{
+    function unlock(){
+      if(audio.current){if(audio.current.ctx.state==="suspended")void audio.current.ctx.resume().catch(()=>{});return;}
+      try{
+        const ctx=new AudioContext(),buffer=ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate),data=buffer.getChannelData(0),rand=rng(485),n=data.length;
+        let brown=0;
+        for(let i=0;i<n;i++){const white=rand()*2-1;brown=.96*brown+.04*white;data[i]=white*.46+brown*1.7;}
+        for(let i=0;i<256;i++){const t=i/256;data[i]=data[i]*t+data[n-256+i]*(1-t);}
+        const source=ctx.createBufferSource();source.buffer=buffer;source.loop=true;
+        const low=ctx.createBiquadFilter();low.type="lowpass";low.frequency.value=720;low.Q.value=.42;
+        const filter=ctx.createBiquadFilter();filter.type="bandpass";filter.frequency.value=1800;filter.Q.value=.55;
+        const splash=ctx.createGain();splash.gain.value=.3;
+        const gain=ctx.createGain();gain.gain.value=0;
+        source.connect(low).connect(gain);source.connect(filter).connect(splash).connect(gain);gain.connect(ctx.destination);
+        source.start();audio.current={ctx,source,gain,splash,filter};void ctx.resume().catch(()=>{});
+      }catch{/* Audio unavailable: scenery remains playable. */}
+    }
+    window.addEventListener("pointerdown",unlock);window.addEventListener("keydown",unlock);
+    return()=>{window.removeEventListener("pointerdown",unlock);window.removeEventListener("keydown",unlock);const a=audio.current;if(a){a.source.stop();void a.ctx.close().catch(()=>{});audio.current=null;}};
+  },[]);
+  useFrame(({camera,clock})=>{
+    const a=audio.current;if(!a||clock.elapsedTime-last.current<.12)return;last.current=clock.elapsedTime;
+    const mode=useGameStore.getState().mode,d=Math.hypot(camera.position.x-GORGE_HEAD.x,camera.position.z-GORGE_HEAD.z,camera.position.y-5);
+    const vol=mode==="street"||mode==="flight"?Math.pow(clamp((145-d)/126),1.8)*.56:0;
+    const t=a.ctx.currentTime;
+    a.gain.gain.setTargetAtTime(vol,t,.20);
+    a.splash.gain.setTargetAtTime(.28+.16*Math.sin(clock.elapsedTime*3.1)+.09*Math.sin(clock.elapsedTime*7.7),t,.13);
+    a.filter.frequency.setTargetAtTime(1300+530*Math.sin(clock.elapsedTime*1.8)+240*Math.sin(clock.elapsedTime*5.3),t,.13);
+  });
+  return null;
+}
+
+export default function NorthGorge(){
+  const land=useMemo(terrain,[]),cascade=useMemo(water,[]),material=useRef<ShaderMaterial>(null);
+  useEffect(()=>()=>{land.dispose();cascade.dispose();},[land,cascade]);
+  useFrame(({clock})=>{if(material.current)material.current.uniforms.uTime.value=clock.elapsedTime;});
+  return <group>
+    <mesh geometry={land} raycast={()=>null}><meshStandardMaterial vertexColors roughness={1}/></mesh>
+    <mesh geometry={cascade} raycast={()=>null}>
+      <shaderMaterial ref={material} vertexShader={waterVertex} fragmentShader={waterFragment} uniforms={{uTime:{value:0}}} side={DoubleSide} transparent depthWrite={false} polygonOffset polygonOffsetFactor={-2}/>
+    </mesh>
+    <BoulderField/><WaterMist/><Lookout/><GorgeAudio/>
+  </group>;
+}

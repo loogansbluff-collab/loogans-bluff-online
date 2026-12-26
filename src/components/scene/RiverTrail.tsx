@@ -6,6 +6,7 @@ import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute } from "three
 import { trailPaths, trailWidth, bridgeJunction, bridgeWalk, benches, warning, entranceSigns } from "@/lib/riverTrail";
 
 import { STREET_WIDTH } from "@/lib/streetDimensions";
+import { gorgeHeight } from "@/lib/northGorge";
 
 type TrailPoint = { x:number; z:number };
 function visiblePath(path: TrailPoint[], index: number): TrailPoint[] {
@@ -66,7 +67,7 @@ function joinedGravel(main: TrailPoint[], connector: TrailPoint[], clip: (x:numb
     else color.copy(palette[2]).lerp(palette[3],(depth-.43)/.57);
     color.multiplyScalar(1+.035*Math.sin(p.x*2.3+p.z*1.7)*Math.cos(p.z*2.1-p.x*.6));
     const n=pos.length/3;
-    pos.push(p.x,.04,p.z);colors.push(color.r,color.g,color.b);vertexIds.set(id,n);return n;
+    pos.push(p.x,gorgeHeight(p.x,p.z)+.04,p.z);colors.push(color.r,color.g,color.b);vertexIds.set(id,n);return n;
   }
   function triangle(a:Sample,b:Sample,c:Sample){
     const input=[a,b,c], output:Sample[]=[];
@@ -140,12 +141,13 @@ function Timber({at,size,color}:{at:Triple;size:Triple;color:string}) {
   </mesh>;
 }
 
+const northClipZ=Math.min(...trailPaths[0].map(p=>p.z))-1.3;
 export default function RiverTrail() {
   const paths = useMemo(() => [
     joinedGravel(trailPaths[0],visiblePath(trailPaths[1],1),(x,z)=>Math.max(
       x-trailPaths[0][0].x,
       z-(bridgeJunction.z-STREET_WIDTH/2),
-      trailPaths[0][trailPaths[0].length-1].z-z,
+      northClipZ-z,
     )),
     joinedGravel(visiblePath(trailPaths[2],2),trailPaths[3],(x,z)=>Math.max(
       bridgeJunction.z+STREET_WIDTH/2-z,
@@ -160,7 +162,7 @@ export default function RiverTrail() {
     </mesh>)}
     {aprons.map((geo,i)=><mesh key={i} geometry={geo}><meshStandardMaterial vertexColors side={DoubleSide} roughness={1}/></mesh>)}
     {benches.map(({x,z,yaw},i) => (
-      <group key={i} position={[x,0,z]} rotation={[0,yaw,0]}>
+      <group key={i} position={[x,gorgeHeight(x,z),z]} rotation={[0,yaw,0]}>
         {[-.72,.72].map(s => <group key={s}>
           <Timber at={[s,.24,0]} size={[.1,.48,.5]} color="#273d38"/>
           <Timber at={[s,.76,-.26]} size={[.085,.73,.08]} color="#273d38"/>

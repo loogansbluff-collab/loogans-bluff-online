@@ -5,6 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import { BufferGeometry, Float32BufferAttribute, ShaderMaterial, Vector3 } from "three";
 import Bridge from "@/components/scene/Bridge";
 import CountryWest from "@/components/scene/CountryWest";
+import NorthGorge from "@/components/scene/NorthGorge";
 import { bridgeJunction, trailWidth } from "@/lib/riverTrail";
 import { BRIDGE_WALK_CENTER, BRIDGE_WALK_LIFT, BRIDGE_WALK_OUTER, BRIDGE_WALK_INNER } from "@/lib/bridgeWalkDimensions";
 import { WEST_WALK_FAR_X, WEST_WALK_TOWN_X } from "@/lib/bridgePedestrian";
@@ -212,6 +213,7 @@ export default function WestWorld() {
         <meshStandardMaterial color="#6a5b3d" roughness={0.9} />
       </mesh>
 
+      <NorthGorge />
       <Bridge />
     </group>
   );

@@ -1,4 +1,5 @@
 import { CatmullRomCurve3, Vector3 } from "three";
+import { GORGE_CLIMB,nearGorgeLookout } from "./northGorge";
 import { RING_EDGE_X, STREET_WIDTH } from "./streetDimensions";
 import { onPerimeterFootpath } from "./perimeterSidewalks";
 import { riverSamples, WEST_EXIT_Z, WEST_APPROACH_END_X, WEST_BRIDGE_WEST_X } from "./westWorld";
@@ -40,9 +41,11 @@ for (let i = 0; i < bank.length; i += 3) {
   knots.push(knot);
   if(i<originalBankCount) originalEndZ=knot.z;
 }
+const stageOneEndZ=knots[knots.length-1].z;
+// Same smooth survey continues up the right-hand gorge ridge.
+knots.push(...GORGE_CLIMB.map(({x,z})=>({x,z})));
 export const trail = smooth(knots);
-const end = trail[trail.length-1];
-export const trailLimit = end.z - 4;
+export const trailLimit = Math.min(...trail.map(p=>p.z)) - 4;
 
 function bankPoint(z: number): Point {
   let p = riverSamples[0];
@@ -105,7 +108,7 @@ function beside(path: Point[],z: number,distance: number): Fixture {
   return { x:p.x-Math.sin(yaw)*distance,z:p.z-Math.cos(yaw)*distance,yaw };
 }
 export const benches = [
-  ...[-216,-249,-295,-337,-384,originalEndZ+4,-500,-565,end.z+4].map(z=>beside(trail,z,2.12)),
+  ...[-216,-249,-295,-337,-384,originalEndZ+4,-500,-565,stageOneEndZ+4].map(z=>beside(trail,z,2.12)),
   ...[-79,-111,-143,-177,-202].map(z=>beside(northernLink,z,2.12)),
   ...[-21,5,26,60,90,120,151].map(z=>beside(southernLink,z,2.12)),
 ];
@@ -120,7 +123,7 @@ export const entranceSigns: Fixture[] = [
 ];
 
 export function onRiverTrail(x:number,z:number) {
-  return nearTrail(x,z,trailWidth/2-.27);
+  return nearTrail(x,z,trailWidth/2-.27)||nearGorgeLookout(x,z,-.35);
 }
 
 // Town is unchanged inside its streets. Outside its western edge, or beyond

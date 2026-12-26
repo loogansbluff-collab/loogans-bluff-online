@@ -3,6 +3,7 @@
 import { benches, outsidePermittedTrail, trailLimit } from "@/lib/riverTrail";
 import { ADVENTURE_END_Z, onSouthAdventure, skywalkBenches, southAdventureHeight, SKY_START_Z } from "@/lib/southAdventure";
 import {atCasinoDoor,front} from "@/lib/casino";
+import { gorgeHeight } from "@/lib/northGorge";
 import { hospitalRampHeight } from "@/lib/northFacilities";
 import { golfHeight } from "@/lib/golf";
 import { marinaHeight } from "@/lib/marina";
@@ -112,7 +113,7 @@ export default function StreetControls() {
       entryX = bin.x + bin.nx * (bin.depth / 2 + 0.5);
       entryZ = bin.z + bin.nz * (bin.depth / 2 + 0.5);
     }
-    const entryHeight=streetY+southAdventureHeight(entryX,entryZ)+marinaHeight(entryX,entryZ)+hospitalRampHeight(entryX,entryZ)+bridgeWalkLift(entryX,entryZ)+(isOnWestBridgeDeck(entryX,entryZ)?westBridgeRise(entryX):0)+getEastBridgeDeckHeight(entryX,entryZ);
+    const entryHeight=streetY+gorgeHeight(entryX,entryZ)+southAdventureHeight(entryX,entryZ)+marinaHeight(entryX,entryZ)+hospitalRampHeight(entryX,entryZ)+bridgeWalkLift(entryX,entryZ)+(isOnWestBridgeDeck(entryX,entryZ)?westBridgeRise(entryX):0)+getEastBridgeDeckHeight(entryX,entryZ);
     camera.position.set(entryX, entryHeight, entryZ);
     bridgeTilt.current = 0;
     camera.rotation.order = "YXZ";
@@ -477,7 +478,7 @@ export default function StreetControls() {
     );
     const { x, z } = camera.position;
     if(camera instanceof PerspectiveCamera){
-      const far=x>270&&z>100?2000:z>SKY_START_Z-1?1550:760;
+      const far=x>270&&z>100?2000:z>SKY_START_Z-1||z<-600?1550:760;
       if(camera.far!==far){camera.far=far;camera.updateProjectionMatrix();}
     }
     const crossing = isOnWestBridgeDeck(x, z);
@@ -492,6 +493,7 @@ export default function StreetControls() {
     camera.position.y =
       (crossing ? westBridgeRise(x) : 0) +
       southAdventureHeight(x,z) +
+      gorgeHeight(x,z) +
       townData.streetSpawn[1] +
       jump.height +
       bridgeWalkLift(x,z) +

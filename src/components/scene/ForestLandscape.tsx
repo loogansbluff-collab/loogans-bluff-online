@@ -3,6 +3,7 @@
 import { useMemo, useEffect } from "react";
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute } from "three";
 import TreeScenery, {type TreeKind,type TreePlacement} from "./TreeScenery";
+import { gorgeHeight,nearGorgeChannel,nearGorgeLookout } from "@/lib/northGorge";
 import { benches, entranceSigns, warning, nearTrail, trailPaths } from "@/lib/riverTrail";
 import { nearCountryWestRoad, nearWestAirport, nearRiver, riverSamples, WEST_EXIT_Z, WEST_RIVER_BANK_WIDTH } from "@/lib/westWorld";
 import { RING_EDGE_X } from "@/lib/streetDimensions";
@@ -37,7 +38,7 @@ export function landscape(){
   const cell=6;
   const key=(x:number,z:number)=>Math.floor(x/cell)+","+Math.floor(z/cell);
   function put(x:number,z:number,kind:TreeKind,height:number,radius:number,far=false){
-    if(nearAirportFootpath(x,z,radius+.75)||onPerimeterFootpath(x,z,radius+.65)||facilitySceneryClear(x,z,3)||onGyroPedestrianSurface(x,z,radius+2)||nearRiver(x,z,WEST_RIVER_BANK_WIDTH+radius+.65)||nearSkywalk(x,z,radius+.8)||nearCountryWestRoad(x,z,radius+1.65)||nearWestAirport(x,z,radius+2.25))return;
+    if(nearGorgeChannel(x,z,radius+3)||nearGorgeLookout(x,z,radius+2)||nearAirportFootpath(x,z,radius+.75)||onPerimeterFootpath(x,z,radius+.65)||facilitySceneryClear(x,z,3)||onGyroPedestrianSurface(x,z,radius+2)||nearRiver(x,z,WEST_RIVER_BANK_WIDTH+radius+.65)||nearSkywalk(x,z,radius+.8)||nearCountryWestRoad(x,z,radius+1.65)||nearWestAirport(x,z,radius+2.25))return;
     if(Math.abs(z-WEST_EXIT_Z)<7 && x<-RING_EDGE_X && x>-118)return;
     // Broadleaf canopy can arch over the pathway; low conifer branches cannot.
     const trailGap=kind==="fir"||height<6.5?radius*1.1+1.55:2.45;
@@ -49,7 +50,7 @@ export function landscape(){
         if(Math.hypot(t.x-x,t.z-z)<Math.max(2.7,(t.radius+radius)*.66))return;
       }
     }
-    const tree:TreePlacement={x,z,kind,height,radius,far,variant:rand()*1000};
+    const tree:TreePlacement={x,z,y:gorgeHeight(x,z),kind,height,radius,far,variant:rand()*1000};
     trees.push(tree);const id=key(x,z);const list=occupied.get(id)??[];list.push(tree);occupied.set(id,list);
   }
   // Town-side river strip: small, individually spaced trees with river views.
@@ -116,7 +117,7 @@ export function landscape(){
       if(len===0)continue;
       for(const side of [-1,1]){
         const d=1.65+rand()*1.6,x=p.x-dz/len*d*side,z=p.z+dx/len*d*side;
-        if(x>-RING_EDGE_X-.6 || nearTrail(x,z,1.8)||nearRiver(x,z,WEST_RIVER_BANK_WIDTH+.55)||
+        if(nearGorgeChannel(x,z,2)||nearGorgeLookout(x,z,1.2)||x>-RING_EDGE_X-.6 || nearTrail(x,z,1.8)||nearRiver(x,z,WEST_RIVER_BANK_WIDTH+.55)||
           Math.abs(z-WEST_EXIT_Z)<6.0||!clearFixture(x,z,1.75))continue;
         plants.push({x,z,size:.45+rand()*.65,angle:rand()*Math.PI*2,type:rand()<.65?0:1});
         if(rand()<.23&&!nearTrail(x+.4,z+.3,1.8)&&clearFixture(x+.4,z+.3,1.75))plants.push({x:x+.4,z:z+.3,size:.38+rand()*.28,angle:rand()*6.28,type:1});
@@ -171,7 +172,7 @@ function groundPlants(plants:Plant[]){
     for(let i=0;i<leaves;i++){
       const a=angle+i*2.39996,dx=Math.cos(a),dz=Math.sin(a),wx=-dz,wz=dx;
       const reach=size*(type===0?.52:.32),h=size*(type===0?.39:.45);
-      const points=[0,.38,.72,1].map(t=>[x+dx*reach*t,.045+h*Math.sin(t*Math.PI*.65),z+dz*reach*t]);
+      const points=[0,.38,.72,1].map(t=>[x+dx*reach*t,gorgeHeight(x,z)+.045+h*Math.sin(t*Math.PI*.65),z+dz*reach*t]);
       tint.set(type===0?["#588444","#72974c","#456d35"][i%3]:["#81924c","#657943"][i%2]);
       for(let j=1;j<points.length;j++){
         const l=points[j-1],r=points[j],width=size*(type===0?.12:.045)*(1-j/points.length);
