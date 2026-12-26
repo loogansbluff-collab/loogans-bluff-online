@@ -20,3 +20,20 @@ export function advancePedestrian(delta:number, active:boolean, playerX:number,p
   if(Math.abs(p.z-target)<.001)p.direction*=-1;
   return p;
 }
+
+// Stable dialogue data: future residents use the same character-keyed table.
+export type DialogueCharacter = "larry" | "barry" | "garry";
+export const pedestrianDialogues = {
+  grandma: {
+    larry: "Hey Larry! Rent a car at the rental lot and explore the countryside.",
+    barry: "Hey Barry! Head to the airport and rent a gyrocopter.",
+    garry: "Hey Garry! Head to the marina and rent a speedboat.",
+  },
+} satisfies Record<string, Record<DialogueCharacter, string>>;
+const TALK_ENTER = 1.24;
+const TALK_LEAVE = 1.65;
+export function pedestrianConversationActive(wasTalking:boolean,active:boolean,playerX:number,playerZ:number) {
+  if(!active)return false;
+  const distance=Math.hypot(playerX-pedestrianPose.x,playerZ-pedestrianPose.z);
+  return distance <= (wasTalking ? TALK_LEAVE : TALK_ENTER);
+}

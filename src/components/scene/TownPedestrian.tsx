@@ -1,9 +1,10 @@
 "use client";
 
 import { useFrame } from "@react-three/fiber";
-import { useRef, type RefObject } from "react";
+import { Html } from "@react-three/drei";
+import { useRef, useState, type RefObject } from "react";
 import { Group } from "three";
-import { advancePedestrian, pedestrianPose } from "@/lib/townPedestrians";
+import { advancePedestrian, pedestrianPose, pedestrianConversationActive, pedestrianDialogues } from "@/lib/townPedestrians";
 import { useGameStore } from "@/state/gameStore";
 
 type Vec = [number,number,number];
@@ -42,11 +43,17 @@ function Arm({side,limb,bag=false}:{side:number;limb:RefObject<Group|null>;bag?:
 export default function TownPedestrian(){
   const root=useRef<Group>(null),body=useRef<Group>(null),leftLeg=useRef<Group>(null),rightLeg=useRef<Group>(null),leftArm=useRef<Group>(null),rightArm=useRef<Group>(null);
   const phase=useRef(0),strength=useRef(0);
+  const talking=useRef(false);
+  const [showDialogue,setShowDialogue]=useState(false);
+  const character=useGameStore(state=>state.testCharacter);
+  const mode=useGameStore(state=>state.mode);
   useFrame(({camera},delta)=>{
     if(!root.current||!body.current||!leftLeg.current||!rightLeg.current||!leftArm.current||!rightArm.current)return;
-    const dt=Math.min(delta,.08),mode=useGameStore.getState().mode;
-    const p=advancePedestrian(dt,mode==="street",camera.position.x,camera.position.z);
-    const yaw=p.direction>0?0:Math.PI;
+    const dt=Math.min(delta,.08),active=useGameStore.getState().mode==="street"&&!document.querySelector("#casino-lobby[open]");
+    const isTalking=pedestrianConversationActive(talking.current,active,camera.position.x,camera.position.z);
+    if(isTalking!==talking.current){talking.current=isTalking;setShowDialogue(isTalking);}
+    const p=advancePedestrian(dt,active&&!isTalking,camera.position.x,camera.position.z);
+    const yaw=isTalking?Math.atan2(camera.position.x-p.x,camera.position.z-p.z):(p.direction>0?0:Math.PI);
     root.current.position.set(p.x,.105,p.z);
     root.current.rotation.y+=Math.atan2(Math.sin(yaw-root.current.rotation.y),Math.cos(yaw-root.current.rotation.y))*Math.min(1,dt*9);
     strength.current+=(Number(p.moving)-strength.current)*Math.min(1,dt*10);
@@ -80,5 +87,11 @@ export default function TownPedestrian(){
       <Oval position={[0,1.386,.158]} scale={[.035,.009,.008]} color="#995f60"/>
       <Glasses/>
     </group>
+    {showDialogue&&mode==="street"&&<Html center position={[0,1.89,0]} zIndexRange={[45,0]} style={{pointerEvents:"none"}}>
+      <div role="status" aria-live="polite" style={{width:"min(232px, 65vw)",position:"relative",padding:"9px 13px",borderRadius:12,border:"2px solid #27231f",background:"#fffdf2",color:"#27231f",fontSize:14,fontWeight:600,lineHeight:1.35,textAlign:"center",boxShadow:"0 3px 10px #0004",pointerEvents:"none"}}>
+        {pedestrianDialogues.grandma[character]}
+        <span aria-hidden="true" style={{position:"absolute",width:12,height:12,bottom:-7,left:"calc(50% - 6px)",background:"#fffdf2",borderRight:"2px solid #27231f",borderBottom:"2px solid #27231f",transform:"rotate(45deg)"}}/>
+      </div>
+    </Html>}
   </group>;
 }
