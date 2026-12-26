@@ -3,6 +3,7 @@ import { CanvasTexture,SRGBColorSpace } from "three";
 import { useEffect,useMemo } from "react";
 import { makeRotorcraft,medicalPaintUV } from "@/components/scene/WestAirport";
 import { hospitalAirAmbulance as aircraft,hospitalRoofPad } from "@/lib/northFacilities";
+import { airAmbulanceBillboard as board } from "@/lib/hospitalInterior";
 
 // This is an original static medical variant of Bluff's existing aircraft.
 // It intentionally does not register as a gyrocopter or a landable pad.
@@ -48,11 +49,51 @@ function medicalPaint(){
  const roughnessMap=new CanvasTexture(rough);roughnessMap.anisotropy=4;
  return {map,roughnessMap};
 }
+
+function pilotBoardTexture(){
+ const canvas=document.createElement("canvas");canvas.width=1600;canvas.height=900;
+ const ctx=canvas.getContext("2d")!;
+ ctx.fillStyle="#102d3d";ctx.fillRect(0,0,1600,900);
+ ctx.strokeStyle="#d7e3e4";ctx.lineWidth=12;ctx.strokeRect(18,18,1564,864);
+ ctx.fillStyle="#a92735";ctx.fillRect(34,34,1532,150);
+ ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle="#fff8ec";
+ ctx.font="bold 68px Arial, sans-serif";ctx.fillText("EMERGENCY RESPONSE PILOTS",800,109,1460);
+ ctx.font="600 49px Arial, sans-serif";ctx.fillText("In the full game, you must pass",800,246);
+ ctx.fillStyle="#ffe2a0";ctx.font="bold 50px Arial, sans-serif";ctx.fillText("Emergency Response Pilot Training",800,313,1450);
+ ctx.fillText("and Certification",800,376);
+ ctx.fillStyle="#fff8ec";ctx.font="600 47px Arial, sans-serif";ctx.fillText("before you can fly this helicopter.",800,441);
+ ctx.fillStyle="#c5e5e7";ctx.font="600 45px Arial, sans-serif";ctx.fillText("Earn points by completing search and rescue missions.",800,531,1460);
+ ctx.fillStyle="#e4bc58";ctx.fillRect(35,604,1530,258);
+ ctx.fillStyle="#142f3b";ctx.font="bold 55px Arial, sans-serif";ctx.fillText("BETA TEST PILOTS",800,666);
+ ctx.font="600 43px Arial, sans-serif";ctx.fillText("Once test flights are enabled,",800,745);
+ ctx.fillText("fly anywhere you want in the game.",800,803);
+ const t=new CanvasTexture(canvas);t.colorSpace=SRGBColorSpace;t.anisotropy=8;return t;
+}
+function PilotBillboard(){
+ const map=useMemo(pilotBoardTexture,[]);useEffect(()=>()=>map.dispose(),[map]);
+ return <group position={[board.x,hospitalRoofPad.y,board.z]}>
+  {[-1,1].map(s=><group key={s} position={[s*(board.width/2-.37),0,0]}>
+   <mesh position={[0,1.4,0]}><boxGeometry args={[.12,2.8,.13]}/><meshStandardMaterial color="#82969a" roughness={.8}/></mesh>
+   <mesh position={[0,.055,0]}><boxGeometry args={[.38,.11,.38]}/><meshStandardMaterial color="#586b70"/></mesh>
+  </group>)}
+  <mesh position={[0,1.85,0]}><boxGeometry args={[board.width,board.height,.12]}/><meshStandardMaterial color="#253d47"/></mesh>
+  <mesh position={[0,1.85,.067]}><planeGeometry args={[board.width-.04,board.height-.04]}/><meshBasicMaterial map={map} toneMapped={false}/></mesh>
+ </group>;
+}
+function PilotStep(){
+ // On the positive-X/pilot side, immediately ahead of the rescue litter.
+ return <group position={[1.40,.61,1.55]}>
+   <mesh><boxGeometry args={[.52,.085,.64]}/><meshStandardMaterial color="#829298" metalness={.6} roughness={.45}/></mesh>
+   {[-.25,-.125,0,.125,.25].map(z=><mesh key={z} position={[0,.047,z]}><boxGeometry args={[.43,.015,.04]}/><meshStandardMaterial color="#29383c" roughness={.95}/></mesh>)}
+   {[-.23,.23].map(z=><mesh key={z} position={[-.28,.08,z]} rotation={[0,0,-.31]}><boxGeometry args={[.43,.075,.075]}/><meshStandardMaterial color="#8e9ba0" metalness={.5} roughness={.48}/></mesh>)}
+ </group>;
+}
 export default function HospitalAirAmbulance(){
   const parts=useMemo(()=>makeRotorcraft("helicopter",true),[]);
   const maps=useMemo(medicalPaint,[]);
   useEffect(()=>()=>{parts.forEach(p=>p.geometry.dispose());maps.map.dispose();maps.roughnessMap.dispose();},[parts,maps]);
   return <>
+    <PilotBillboard/>
     {/* Independent parking bay, not marked with a landing H. */}
     <group position={[aircraft.x,hospitalRoofPad.y+.018,aircraft.z-1.1]}>
       {[-1,1].flatMap(side=>[-1,1].map(end=><group key={side+":"+end} position={[side*3.05,0,end*5.5]}>
@@ -61,6 +102,7 @@ export default function HospitalAirAmbulance(){
       </group>))}
     </group>
     <group name={aircraft.id} position={[aircraft.x,aircraft.y,aircraft.z]} scale={aircraft.scale}>
+      <PilotStep/>
       {parts.map(({paint:finish,geometry})=><mesh key={finish} geometry={geometry}>
         <meshStandardMaterial color={finish==="body"?"#ffffff":paint[finish]} map={finish==="body"?maps.map:undefined} roughnessMap={finish==="body"?maps.roughnessMap:undefined} roughness={finish==="glass"?.18:finish==="body"?.60:finish==="metal"?.35:.72} metalness={finish==="metal"?.52:finish==="body"?.18:finish==="glass"?.12:0}/>
       </mesh>)}

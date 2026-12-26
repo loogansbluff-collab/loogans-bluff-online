@@ -42,9 +42,12 @@ export function hospitalGroundHeight(x:number,z:number){
 export function hospitalGroundLiftTrigger(x:number,z:number){
  return Math.abs(x-(HOSPITAL_X+HOSPITAL_ELEVATOR_X))<.92&&z<HOSPITAL_Z-6.18&&z>HOSPITAL_Z-7.9;
 }
+export const airAmbulanceBillboard={x:-207.35,z:-282.65,width:4.4,height:2.45};
 export function hospitalRoofWalk(x:number,z:number){
  if(Math.abs(x-HOSPITAL_X)>15.55||Math.abs(z-HOSPITAL_Z)>8.5)return false;
  const e=HOSPITAL_ROOF_LIFT;
+ const sign=airAmbulanceBillboard;
+ if(Math.abs(x-sign.x)<sign.width/2+.32&&Math.abs(z-sign.z)<.40)return false;
  // Two roof housings; only the emergency cabin has an open east-facing entry.
  if(Math.abs(z+281.57)<1.88&&Math.abs(x+234.2)<1.44)return false;
  if(Math.abs(z-e.z)<1.86&&x<e.front+.34){
