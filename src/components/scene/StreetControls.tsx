@@ -6,8 +6,8 @@ import { benches, outsidePermittedTrail, trailLimit } from "@/lib/riverTrail";
 import { ADVENTURE_END_Z, onSouthAdventure, skywalkBenches, southAdventureHeight } from "@/lib/southAdventure";
 import {atCasinoDoor,front} from "@/lib/casino";
 import { gorgeHeight } from "@/lib/northGorge";
-import { hospitalRampHeight } from "@/lib/northFacilities";
-import { hospitalGroundHeight,hospitalGroundLiftTrigger,hospitalRoofWalk,hospitalRoofLiftTrigger,HOSPITAL_ROOF_Y,HOSPITAL_ROOF_ARRIVAL,HOSPITAL_GROUND_ARRIVAL } from "@/lib/hospitalInterior";
+import { hospitalRampHeight,hospitalAirAmbulance } from "@/lib/northFacilities";
+import { hospitalGroundHeight,hospitalGroundLiftTrigger,hospitalRoofWalk,hospitalRoofLiftTrigger,HOSPITAL_ROOF_Y,HOSPITAL_ROOF_ARRIVAL,HOSPITAL_GROUND_ARRIVAL,hospitalPilotBoarding } from "@/lib/hospitalInterior";
 import { golfHeight } from "@/lib/golf";
 import { marinaHeight } from "@/lib/marina";
 import { boardingBoat } from "@/lib/boatNavigation";
@@ -119,7 +119,8 @@ export default function StreetControls() {
       entryX = bin.x + bin.nx * (bin.depth / 2 + 0.5);
       entryZ = bin.z + bin.nz * (bin.depth / 2 + 0.5);
     }
-    const entryHeight=streetY+gorgeHeight(entryX,entryZ)+southAdventureHeight(entryX,entryZ)+marinaHeight(entryX,entryZ)+hospitalRampHeight(entryX,entryZ)+hospitalGroundHeight(entryX,entryZ)+bridgeWalkLift(entryX,entryZ)+(isOnWestBridgeDeck(entryX,entryZ)?westBridgeRise(entryX):0)+getEastBridgeDeckHeight(entryX,entryZ);
+    hospitalRooftop.current=!!oneShotEntry&&oneShotEntry[1]>=HOSPITAL_ROOF_Y&&hospitalRoofWalk(entryX,entryZ);
+    const entryHeight=hospitalRooftop.current?streetY+HOSPITAL_ROOF_Y:streetY+gorgeHeight(entryX,entryZ)+southAdventureHeight(entryX,entryZ)+marinaHeight(entryX,entryZ)+hospitalRampHeight(entryX,entryZ)+hospitalGroundHeight(entryX,entryZ)+bridgeWalkLift(entryX,entryZ)+(isOnWestBridgeDeck(entryX,entryZ)?westBridgeRise(entryX):0)+getEastBridgeDeckHeight(entryX,entryZ);
     camera.position.set(entryX, entryHeight, entryZ);
     bridgeTilt.current = 0;
     camera.rotation.order = "YXZ";
@@ -370,6 +371,9 @@ export default function StreetControls() {
     // Keep street collisions and vehicle boarding out of this level entirely.
     if(hospitalRooftop.current){
       for(let i=0;i<steps;i++){
+        if(hospitalPilotBoarding(camera.position.x,camera.position.z,directionX*SPEED*step)){
+          useGameStore.setState({flightId:hospitalAirAmbulance.id,mode:"flight",selectedId:null,streetEntry:null,streetEntryYaw:null,fuelOutNotice:false});return;
+        }
         const nx=camera.position.x+directionX*SPEED*step,nz=camera.position.z+directionZ*SPEED*step;
         if(hospitalRoofWalk(nx,camera.position.z))camera.position.x=nx;
         if(hospitalRoofWalk(camera.position.x,nz))camera.position.z=nz;

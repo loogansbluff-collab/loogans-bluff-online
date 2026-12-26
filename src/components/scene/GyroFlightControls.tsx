@@ -9,7 +9,8 @@ import { useGameStore } from "@/state/gameStore";
 import { COMPASS_LABELS, compassPoint, headingDegreesText, headingLabel, normalizeHeading } from "@/lib/compass";
 import { gyroExitPoint,gyros } from "@/lib/gyroBoarding";
 import { getWestAirportAircraftPose,setWestAirportAircraftPose,overWestAirportApron,westAirportAircraft } from "@/lib/westWorld";
-import { overHospitalRoofPad } from "@/lib/northFacilities";
+import { overHospitalRoofPad,hospitalAirAmbulance } from "@/lib/northFacilities";
+import { HOSPITAL_ROOF_Y,hospitalPilotExit } from "@/lib/hospitalInterior";
 import { gyroPadAt,type GyroPad } from "@/lib/gyroPads";
 import { createGyroEngineAudio,type GyroEngineAudio } from "@/lib/gyroEngineAudio";
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
@@ -29,10 +30,13 @@ const flightKeys=new Set(["KeyW","KeyS","KeyA","KeyD","KeyE"]);
 type Stage="parked"|"takeoff"|"airborne"|"recovery"|"landing";
 type Telemetry={speed:number;heading:number;pitch:number;stage:Stage;padLabel:string;padOccupied:boolean;padRestricted:boolean;fuelSeconds:number};
 type LandingSite={x:number;z:number;yaw:number;label:string;remote:boolean};
+const medicalHome={id:hospitalAirAmbulance.id,x:hospitalAirAmbulance.x,z:hospitalAirAmbulance.z,yaw:0,kind:"helicopter" as const,color:"#c3212b"};
+type FlightHome=typeof gyros[number]|typeof medicalHome;
 function occupiedPad(pad:GyroPad,id:string){
   return westAirportAircraft.some(c=>{if(c.id===id)return false;const pose=getWestAirportAircraftPose(c);return Math.hypot(pose.x-pad.x,pose.z-pad.z)<pad.radius+1;});
 }
-function landingSite(x:number,z:number,home:typeof gyros[number]):LandingSite|null {
+function landingSite(x:number,z:number,home:FlightHome):LandingSite|null {
+  if(home.kind==="helicopter")return overHospitalRoofPad(x,z)||Math.hypot(x-home.x,z-home.z)<4.6?{x:home.x,z:home.z,yaw:home.yaw,label:"HOSPITAL ROOF",remote:false}:null;
   if(overWestAirportApron(x,z))return {x:home.x,z:home.z,yaw:home.yaw,label:"AIRPORT",remote:false};
   const pad=gyroPadAt(x,z);
   return pad&&!occupiedPad(pad,home.id)?{x:pad.x,z:pad.z,yaw:pad.yaw,label:pad.short,remote:true}:null;
@@ -48,12 +52,12 @@ function makePanel(){
   const texture=new CanvasTexture(canvas);texture.colorSpace=SRGBColorSpace;texture.anisotropy=4;
   return {canvas,ctx,texture};
 }
-function drawPanel(ctx:CanvasRenderingContext2D,t:Telemetry,time:number){
+function drawPanel(ctx:CanvasRenderingContext2D,t:Telemetry,time:number,medical:boolean){
   const w=1200,h=390;
   ctx.fillStyle="#20282c";ctx.fillRect(0,0,w,h);
   const gradient=ctx.createLinearGradient(0,0,0,h);gradient.addColorStop(0,"#485359");gradient.addColorStop(.13,"#22292d");gradient.addColorStop(1,"#12181b");ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);
   ctx.strokeStyle="#798185";ctx.lineWidth=7;ctx.strokeRect(12,12,w-24,h-24);
-  ctx.font="bold 30px Arial";ctx.textAlign="center";ctx.fillStyle="#c5d2d6";ctx.fillText("BLUFF AVIATION  •  GYROCOPTER",w/2,46);
+  ctx.font="bold 30px Arial";ctx.textAlign="center";ctx.fillStyle="#c5d2d6";ctx.fillText(medical?"BLUFF AIR AMBULANCE  •  BLUFF-01":"BLUFF AVIATION  •  GYROCOPTER",w/2,46);
   function gauge(x:number,y:number,label:string,value:number,max:number,unit:string){
     const r=111;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle="#101619";ctx.fill();ctx.lineWidth=8;ctx.strokeStyle="#7a858a";ctx.stroke();
     for(let i=0;i<=12;i++){
@@ -111,8 +115,10 @@ function drawPanel(ctx:CanvasRenderingContext2D,t:Telemetry,time:number){
 export default function GyroFlightControls(){
   const {camera,gl}=useThree();
   const id=useGameStore(state=>state.flightId);
-  const home=useMemo(()=>gyros.find(c=>c.id===id),[id]);
-  const craft=useMemo(()=>home?getWestAirportAircraftPose(home):undefined,[home]);
+  const medical=id===medicalHome.id;
+  const home=useMemo(()=>medical?medicalHome:gyros.find(c=>c.id===id),[id,medical]);
+  const craft=useMemo(()=>home?(home.kind==="helicopter"?home:getWestAirportAircraftPose(home)):undefined,[home]);
+  const liftAltitude=takeoffAltitude+(medical?HOSPITAL_ROOF_Y:0),parkedAltitude=parkedY+(medical?HOSPITAL_ROOF_Y:0);
   const cockpit=useRef<Group>(null),rotor=useRef<Group>(null),stick=useRef<Group>(null);
   const panel=useMemo(makePanel,[]);
   useEffect(()=>()=>panel.texture.dispose(),[panel]);
@@ -124,9 +130,9 @@ export default function GyroFlightControls(){
   const touch=useRef<{x:number;y:number}|null>(null);
   useEffect(()=>{
     if(!craft){useGameStore.setState({mode:"street",flightId:null});return;}
-    const pad=gyroPadAt(craft.x,craft.z);
-    parkedPose.current={x:craft.x,z:craft.z,yaw:craft.yaw,label:pad?.short??"AIRPORT",remote:!!pad};landing.current=null;
-    position.current.set(craft.x,parkedY+(pad ? .048 : 0),craft.z);
+    const pad=medical?undefined:gyroPadAt(craft.x,craft.z);
+    parkedPose.current={x:craft.x,z:craft.z,yaw:craft.yaw,label:medical?"HOSPITAL ROOF":pad?.short??"AIRPORT",remote:!!pad};landing.current=null;
+    position.current.set(craft.x,parkedAltitude+(pad ? .048 : 0),craft.z);
     heading.current=craft.yaw+Math.PI;pitch.current=0;roll.current=0;speed.current=0;stage.current="parked";panelTimer.current=0;fuelSeconds.current=flightFuelSeconds;fuelOut.current=false;
     camera.rotation.order="YXZ";camera.position.copy(position.current);camera.rotation.set(0,heading.current,0,"YXZ");
     if(camera instanceof PerspectiveCamera){camera.fov=76;camera.near=.22;camera.far=OUTDOOR_VIEW_DISTANCE;camera.updateProjectionMatrix();}
@@ -155,7 +161,7 @@ export default function GyroFlightControls(){
     window.addEventListener("keydown",down);window.addEventListener("keyup",up);window.addEventListener("mousemove",mouse);window.addEventListener("blur",reset);
     document.addEventListener("pointerlockchange",lock);gl.domElement.addEventListener("click",click);gl.domElement.addEventListener("touchstart",ts,{passive:true});gl.domElement.addEventListener("touchmove",tm,{passive:false});gl.domElement.addEventListener("touchend",te);gl.domElement.addEventListener("touchcancel",te);
     return ()=>{engine?.stop();engineAudio.current=null;initialized.current=false;keys.current.clear();window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);window.removeEventListener("mousemove",mouse);window.removeEventListener("blur",reset);document.removeEventListener("pointerlockchange",lock);gl.domElement.removeEventListener("click",click);gl.domElement.removeEventListener("touchstart",ts);gl.domElement.removeEventListener("touchmove",tm);gl.domElement.removeEventListener("touchend",te);gl.domElement.removeEventListener("touchcancel",te);};
-  },[craft,camera,gl]);
+  },[craft,camera,gl,medical,parkedAltitude]);
   useFrame(({clock},delta)=>{
     if(!initialized.current||!craft||!home)return;
     const dt=Math.min(delta,.05),p=position.current,command=keys.current,active=stage.current;
@@ -163,13 +169,13 @@ export default function GyroFlightControls(){
       const site=parkedPose.current;
       if(!site)return;
       const pose={...craft,x:site.x,z:site.z,yaw:site.yaw};
-      setWestAirportAircraftPose(craft.id,pose.x,pose.z,pose.yaw);
-      const exit=gyroExitPoint(pose);
-      useGameStore.setState({mode:"street",flightId:null,streetEntry:[exit.x,townData.streetSpawn[1],exit.z],streetEntryYaw:exit.yaw+Math.PI,fuelOutNotice:fuelOut.current});
+      if(!medical)setWestAirportAircraftPose(craft.id,pose.x,pose.z,pose.yaw);
+      const exit=medical?hospitalPilotExit():gyroExitPoint(pose);
+      useGameStore.setState({mode:"street",flightId:null,streetEntry:[exit.x,townData.streetSpawn[1]+(medical?HOSPITAL_ROOF_Y:0),exit.z],streetEntryYaw:medical?exit.yaw:exit.yaw+Math.PI,fuelOutNotice:fuelOut.current});
     };
     const beginLanding=(site:LandingSite)=>{
       landing.current=site;
-      target.current.set(site.x,parkedY+(site.remote ? .048 : 0),site.z);
+      target.current.set(site.x,parkedAltitude+(site.remote ? .048 : 0),site.z);
       stage.current="landing";speed.current=0;
     };
     if(command.has("KeyE")){command.delete("KeyE");if(active==="parked"){exitAircraft();return;}}
@@ -187,8 +193,8 @@ export default function GyroFlightControls(){
         const nearby=existing??landingSite(p.x,p.z,home);
         if(nearby)beginLanding(nearby);
         else {
-          landing.current={x:home.x,z:home.z,yaw:home.yaw,label:"AIRPORT",remote:false};
-          target.current.set(home.x,parkedY,home.z);stage.current="recovery";
+          landing.current={x:home.x,z:home.z,yaw:home.yaw,label:medical?"HOSPITAL ROOF":"AIRPORT",remote:false};
+          target.current.set(home.x,parkedAltitude,home.z);stage.current="recovery";
         }
       }
     }
@@ -197,14 +203,14 @@ export default function GyroFlightControls(){
       if(site)beginLanding(site);
     }
     if(active==="landing"&&!fuelOut.current&&command.has("KeyW")){
-      stage.current=p.y<takeoffAltitude?"takeoff":"airborne";landing.current=null;
+      stage.current=p.y<liftAltitude?"takeoff":"airborne";landing.current=null;
       speed.current=stage.current==="takeoff"?0:13;pitch.current=.12;
     }
     if(stage.current==="takeoff"){
       // Arcade vertical lift on the large apron, ensuring nearby static
       // rotorcraft cannot clip through the cockpit during departure.
-      p.y=Math.min(takeoffAltitude,p.y+11*dt);speed.current=0;
-      if(p.y>=takeoffAltitude-.02){stage.current="airborne";pitch.current=.07;speed.current=command.has("KeyW")?13:0;}
+      p.y=Math.min(liftAltitude,p.y+11*dt);speed.current=0;
+      if(p.y>=liftAltitude-.02){stage.current="airborne";pitch.current=.07;speed.current=command.has("KeyW")?13:0;}
     }else if(stage.current==="airborne"){
       if(command.has("KeyW"))speed.current=Math.min(52,speed.current+18*dt);
       else speed.current=Math.max(0,speed.current-30*dt);
@@ -253,11 +259,11 @@ export default function GyroFlightControls(){
       const remaining=Math.hypot(target.current.x-p.x,target.current.z-p.z);
       const angleError=Math.abs(Math.atan2(Math.sin(bayHeading-heading.current),Math.cos(bayHeading-heading.current)));
       const aligned=remaining<=.01&&angleError<=.025;
-      const floor=aligned?target.current.y:takeoffAltitude;
+      const floor=aligned?target.current.y:liftAltitude;
       p.y=Math.max(floor,p.y-landingRate*dt);
       if(aligned&&p.y<=target.current.y+.01){
         p.copy(target.current);heading.current=bayHeading;pitch.current=0;roll.current=0;
-        parkedPose.current=site;setWestAirportAircraftPose(craft.id,site.x,site.z,site.yaw);
+        parkedPose.current=site;if(!medical)setWestAirportAircraftPose(craft.id,site.x,site.z,site.yaw);
         landing.current=null;stage.current="parked";speed.current=0;fuelSeconds.current=flightFuelSeconds;command.clear();
         if(fuelOut.current){exitAircraft();return;}
       }
@@ -271,8 +277,8 @@ export default function GyroFlightControls(){
     panelTimer.current+=dt;
     if(panelTimer.current>.095||clock.elapsedTime<.2){
       panelTimer.current=0;const headingDegrees=normalizeHeading(-heading.current*180/Math.PI);
-      const pad=gyroPadAt(p.x,p.z);
-      drawPanel(panel.ctx,{speed:speed.current,heading:headingDegrees,pitch:pitch.current,stage:stage.current,padLabel:overWestAirportApron(p.x,p.z)?"AIRPORT":pad?.short??"",padOccupied:!!pad&&occupiedPad(pad,craft.id),padRestricted:overHospitalRoofPad(p.x,p.z),fuelSeconds:fuelSeconds.current},clock.elapsedTime);panel.texture.needsUpdate=true;
+      const pad=medical?undefined:gyroPadAt(p.x,p.z);
+      drawPanel(panel.ctx,{speed:speed.current,heading:headingDegrees,pitch:pitch.current,stage:stage.current,padLabel:medical?(landingSite(p.x,p.z,home)?.label??""):overWestAirportApron(p.x,p.z)?"AIRPORT":pad?.short??"",padOccupied:!!pad&&occupiedPad(pad,craft.id),padRestricted:!medical&&overHospitalRoofPad(p.x,p.z),fuelSeconds:fuelSeconds.current},clock.elapsedTime,medical);panel.texture.needsUpdate=true;
     }
     useGameStore.getState().setPlayerPosition([p.x,p.y,p.z]);
   },-1);
@@ -295,6 +301,7 @@ export default function GyroFlightControls(){
     <group ref={rotor} position={[0,.89,-1.22]}>
       <mesh><cylinderGeometry args={[.11,.11,.07,12]}/><meshStandardMaterial color="#58676e" metalness={.5}/></mesh>
       <mesh><boxGeometry args={[3.1,.018,.12]}/><meshBasicMaterial color="#293237" transparent opacity={.45} depthWrite={false}/></mesh>
+      {medical&&<mesh rotation={[0,Math.PI/2,0]}><boxGeometry args={[3.1,.018,.12]}/><meshBasicMaterial color="#293237" transparent opacity={.45} depthWrite={false}/></mesh>}
     </group>
   </group>;
 }

@@ -43,6 +43,15 @@ export function hospitalGroundLiftTrigger(x:number,z:number){
  return Math.abs(x-(HOSPITAL_X+HOSPITAL_ELEVATOR_X))<.92&&z<HOSPITAL_Z-6.18&&z>HOSPITAL_Z-7.9;
 }
 export const airAmbulanceBillboard={x:-207.35,z:-282.65,width:4.4,height:2.45};
+// Board from the external step on the pilot side, before the solid aircraft body.
+export const hospitalPilotPosition={x:-210.45,z:-274.6,yaw:0};
+export function hospitalPilotExit(){
+ return {x:hospitalPilotPosition.x+2.65,z:hospitalPilotPosition.z+1.55*1.12,yaw:Math.PI/2};
+}
+export function hospitalPilotBoarding(x:number,z:number,dx:number){
+ const a=hospitalPilotPosition;
+ return x-a.x>=1.98&&x-a.x<=3.25&&Math.abs(z-a.z-1.55*1.12)<1.0&&dx<-.003;
+}
 export function hospitalRoofWalk(x:number,z:number){
  if(Math.abs(x-HOSPITAL_X)>15.55||Math.abs(z-HOSPITAL_Z)>8.5)return false;
  const e=HOSPITAL_ROOF_LIFT;

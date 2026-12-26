@@ -1,12 +1,13 @@
 "use client";
 import { CanvasTexture,SRGBColorSpace } from "three";
 import { useEffect,useMemo } from "react";
+import { useGameStore } from "@/state/gameStore";
 import { makeRotorcraft,medicalPaintUV } from "@/components/scene/WestAirport";
 import { hospitalAirAmbulance as aircraft,hospitalRoofPad } from "@/lib/northFacilities";
 import { airAmbulanceBillboard as board } from "@/lib/hospitalInterior";
 
-// This is an original static medical variant of Bluff's existing aircraft.
-// It intentionally does not register as a gyrocopter or a landable pad.
+// This is an original medical variant of Bluff's existing aircraft.
+// It shares flight controls while retaining its dedicated rooftop home.
 const paint={body:"#c3212b",glass:"#111b25",dark:"#252a2e",metal:"#b3b9bb",white:"#f4f1e7",accent:"#e4a52c",rubber:"#1c2225",red:"#e34437",green:"#23a458"};
 
 // Both sides of the fuselage use the same projected paint layout. The glass
@@ -88,6 +89,7 @@ function PilotStep(){
  </group>;
 }
 export default function HospitalAirAmbulance(){
+  const occupied=useGameStore(s=>s.mode==="flight"&&s.flightId===aircraft.id);
   const parts=useMemo(()=>makeRotorcraft("helicopter",true),[]);
   const maps=useMemo(medicalPaint,[]);
   useEffect(()=>()=>{parts.forEach(p=>p.geometry.dispose());maps.map.dispose();maps.roughnessMap.dispose();},[parts,maps]);
@@ -100,7 +102,7 @@ export default function HospitalAirAmbulance(){
         <mesh position={[0,0,-end*.65]} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[.10,1.4]}/><meshBasicMaterial color="#e9c54b"/></mesh>
       </group>))}
     </group>
-    <group name={aircraft.id} position={[aircraft.x,aircraft.y,aircraft.z]} scale={aircraft.scale}>
+    <group name={aircraft.id} visible={!occupied} position={[aircraft.x,aircraft.y,aircraft.z]} scale={aircraft.scale}>
       <PilotStep/>
       {parts.map(({paint:finish,geometry})=><mesh key={finish} geometry={geometry}>
         <meshStandardMaterial color={finish==="body"?"#ffffff":paint[finish]} map={finish==="body"?maps.map:undefined} roughnessMap={finish==="body"?maps.roughnessMap:undefined} roughness={finish==="glass"?.18:finish==="body"?.60:finish==="metal"?.35:.72} metalness={finish==="metal"?.52:finish==="body"?.18:finish==="glass"?.12:0}/>

@@ -30,7 +30,7 @@ export function tryBoardGyro(x:number,z:number,dx:number,dz:number){
   }
   return false;
 }
-export function gyroExitPoint(craft:GyroCraft){
+export function gyroExitPoint(craft:Pick<GyroCraft,"x"|"z"|"yaw">){
   const c=Math.cos(craft.yaw),s=Math.sin(craft.yaw);
   return {x:craft.x-2.85*c+.47*s,z:craft.z+2.85*s+.47*c,yaw:Math.atan2(c,-s)};
 }
