@@ -2,7 +2,6 @@
 
 import { facilitySceneryClear,hospitalJunction,nearFacilityRoad } from "@/lib/northFacilities";
 import { EDGE_INSET } from "@/lib/streetDimensions";
-import RoadsideBillboard, { clearOfBillboard } from "./RoadsideBillboard";
 import { useEffect, useMemo } from "react";
 import TreeScenery, {type TreePlacement} from "./TreeScenery";
 import WestAirport from "./WestAirport";
@@ -116,10 +115,10 @@ function makeTreeSpecs() {
   const extensionRandom=seededRandom(0x1b227af5);
   for(let z=-201;z>=-218;z-=6.05)for(let x=-246;x<=-195;x+=6.15){
     const px=x+(extensionRandom()-.5)*2.6,pz=z+(extensionRandom()-.5)*2.6;
-    if(!nearFacilityRoad(px,pz,12)||facilitySceneryClear(px,pz,3.5)||!isSafelyWestOfRiver(px,pz))continue;
+    if(!nearFacilityRoad(px,pz,12)||facilitySceneryClear(px,pz,3.5)||nearAirportFootpath(px,pz,2.75)||!isSafelyWestOfRiver(px,pz))continue;
     trees.push({x:px,z:pz,scaleX:.8+extensionRandom()*.5,scaleY:1+extensionRandom()*.65,rotation:extensionRandom()*Math.PI*2});
   }
-  return trees.filter(tree => clearOfBillboard(tree.x, tree.z));
+  return trees;
 }
 
 function makeRoadGeometry(width: number, y: number, offset = 0) {
@@ -322,7 +321,7 @@ export default function CountryWest() {
       <TreeScenery trees={treeSpecs}/>
 
       <AirportFootpath />
-      <RoadsideBillboard />
+      {/* RoadsideBillboard preserved for the future highway west of the airport. */}
       <HighwaySigns />
       <WestAirport />
       <HighwayEndRoadblock />

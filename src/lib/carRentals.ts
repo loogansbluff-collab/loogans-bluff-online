@@ -5,7 +5,7 @@ import { WEST_EXIT_Z, WEST_BRIDGE_EAST_X, WEST_BRIDGE_WEST_X, WEST_FAR_TRAIL_END
 import { getEastBridgeDeckHeight, EAST_BRIDGE_Z, EAST_BRIDGE_EAST_X } from "./eastLake";
 import { onMarinaDriveRamp,marinaRampSurfaceY } from "./marina";
 import { onResortDriveSurface } from "./resortHighway";
-import { onNorthFacilityDrive,northFacilityObstacle } from "./northFacilities";
+import { onNorthFacilityDrive,northFacilityObstacle,onHospitalAccessRoad } from "./northFacilities";
 import { bridgeSafeExit } from "./bridgePedestrian";
 import { airportHighwayRestricted,airportHighwaySafeExit,onAirportFootpath } from "./airportFootpath";
 
@@ -57,7 +57,7 @@ export function tryBoardRental(x:number,z:number,dx:number,dz:number){
     // Direct the walking input toward the car; do not require entering traffic.
     if(onAirportFootpath(x,z)&&airportHighwayRestricted(pose.x,pose.z)){
       const vx=pose.x-x,vz=pose.z-z,d=Math.hypot(vx,vz),speed=Math.hypot(dx,dz);
-      if(d<6.5&&speed>.002&&vx*dx+vz*dz>d*speed*.93){
+      if(d<(onHospitalAccessRoad(pose.x,pose.z)?8:6.5)&&speed>.002&&vx*dx+vz*dz>d*speed*.93){
         useGameStore.setState({mode:"drive",rentalCarId:car.id,selectedId:null,streetEntry:null,streetEntryYaw:null});return true;
       }
     }

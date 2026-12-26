@@ -41,8 +41,20 @@ export const facilityRoads=[
   // Start at the north ring road centreline to fill its missing northeast quadrant.
   survey([[34,-195],[55,-195],[77,-195],[95,-201],[110,-216],[120,-235],[120,-244],[120,-249]],4.2),
 ];
-export function nearFacilityRoad(x:number,z:number,padding=0){
-  return facilityRoads.some(r=>{
+type FacilityRoad=typeof facilityRoads[number];
+// Road-building template: survey a separate walkable strip from the same
+// centreline used to render asphalt, with a grass buffer between the two.
+export const FACILITY_FOOTPATH_WIDTH=1.8;
+export function offsetFacilityRoadFootpath(road:FacilityRoad,side:1|-1,startDistance=0){
+  const offset=side*(road.width/2+FACILITY_FOOTPATH_WIDTH/2+.65);
+  const start=Math.ceil(startDistance/road.length*(road.points.length-1));
+  return road.points.slice(start).map((p,j)=>{
+    const i=start+j,a=road.points[Math.max(0,i-1)],b=road.points[Math.min(road.points.length-1,i+1)];
+    const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz)||1;
+    return {x:p.x-dz/len*offset,z:p.z+dx/len*offset};
+  });
+}
+function nearSurveyedFacilityRoad(r:FacilityRoad,x:number,z:number,padding:number){
     const half=r.width/2+padding;
     if(x<r.minX-half||x>r.maxX+half||z<r.minZ-half||z>r.maxZ+half)return false;
     for(let i=1;i<r.points.length;i++){
@@ -51,7 +63,12 @@ export function nearFacilityRoad(x:number,z:number,padding=0){
       if(Math.hypot(x-a.x-t*dx,z-a.z-t*dz)<=half)return true;
     }
     return false;
-  });
+}
+export function nearFacilityRoad(x:number,z:number,padding=0){
+  return facilityRoads.some(r=>nearSurveyedFacilityRoad(r,x,z,padding));
+}
+export function onHospitalAccessRoad(x:number,z:number,padding=0){
+  return z>hospitalLot.maxZ&&nearSurveyedFacilityRoad(facilityRoads[0],x,z,padding);
 }
 export function onNorthFacilityDrive(x:number,z:number){
   return northFacilityLots.some(l=>x>=l.minX&&x<=l.maxX&&z>=l.minZ&&z<=l.maxZ)||nearFacilityRoad(x,z,-.20);
