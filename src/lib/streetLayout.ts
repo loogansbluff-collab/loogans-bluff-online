@@ -115,18 +115,28 @@ export function townRoadSafeExits(x:number,z:number){
   }
   return options.sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z));
 }
-// All paved town traffic lanes are now pedestrian-restricted. A character
-// already on asphalt can retreat toward the edge, but cannot go deeper.
-export function perimeterTransitionBlocked(x:number,z:number,nx:number,nz:number){
-  const depth=townTrafficDepth(nx,nz);
-  if(depth<=.015)return false;
+// A crosswalk or permitted entrance is part of the pedestrian network, even
+// while its surface is asphalt. Never let a normal walking step leave that
+// network for a restricted traffic lane.
+export function townTrafficRestricted(x:number,z:number){
+  if(townTrafficDepth(x,z)<=.015)return false;
   if(crossings.some(c=>c.alongX ?
-    Math.abs(nx-c.x)<=(c.width??crossingWidth)/2+.27&&Math.abs(nz-c.z)<=half+.18:
-    Math.abs(nz-c.z)<=(c.width??crossingWidth)/2+.27&&Math.abs(nx-c.x)<=half+.18))return false;
+    Math.abs(x-c.x)<=(c.width??crossingWidth)/2+.27&&Math.abs(z-c.z)<=half+.18:
+    Math.abs(z-c.z)<=(c.width??crossingWidth)/2+.27&&Math.abs(x-c.x)<=half+.18))return false;
   // Existing bridge and rural-road entrance corridors remain open.
-  if((nx< -outer+half&&Math.abs(nz-WEST_EXIT_Z)<=1.55)||
-     (nx>outer-half&&Math.abs(nz-EAST_BRIDGE_Z)<=1.55))return false;
-  return depth>=townTrafficDepth(x,z)-.0001;
+  if((x< -outer+half&&Math.abs(z-WEST_EXIT_Z)<=1.55)||
+     (x>outer-half&&Math.abs(z-EAST_BRIDGE_Z)<=1.55))return false;
+  return true;
+}
+export function perimeterTransitionBlocked(x:number,z:number,nx:number,nz:number){
+  if(!townTrafficRestricted(nx,nz))return false;
+  if(!townTrafficRestricted(x,z))return true;
+  // A player already on restricted pavement may retreat. At overlapping
+  // lane rectangles the maximum depth has flat stretches: an equal-depth
+  // step is needed to slide out of the overlap before the depth decreases.
+  // Strict decrease trapped players even when facing a nearby sidewalk.
+  // Do not allow a stranded pedestrian to walk deeper into traffic.
+  return townTrafficDepth(nx,nz)>townTrafficDepth(x,z)+.000001;
 }
 
 // Three-way stop where the east bridge meets the resort highway and golf spur.
