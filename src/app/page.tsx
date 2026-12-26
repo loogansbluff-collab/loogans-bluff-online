@@ -35,13 +35,19 @@ export default function HomePage() {
   const fuelOutNotice = useGameStore((state) => state.fuelOutNotice);
   // Temporary preview shortcut for inspecting the new north gorge.
   useEffect(()=>{
+    const spawn=new URLSearchParams(window.location.search).get("spawn");
     if(window.location.hostname!=="loogans-bluff-online-git-test-gyro-ref-c258be-loogansbluff-1886.vercel.app"||
-       new URLSearchParams(window.location.search).get("spawn")!=="falls")return;
+      (spawn!=="falls"&&spawn!=="ridge-end"))return;
     let active=true;
-    void import("@/lib/riverTrail").then(({trail})=>{
+    void import("@/lib/riverTrail").then(({trail,ridgeTrail,ridgeEndBarrier})=>{
       if(!active||useGameStore.getState().mode!=="aerial")return;
-      const index=trail.reduce((best,p,i)=>Math.hypot(p.x+581,p.z+643)<Math.hypot(trail[best].x+581,trail[best].z+643)?i:best,0);
-      const p=trail[index],ahead=trail[Math.min(index+6,trail.length-1)];
+      const route=spawn==="ridge-end"?ridgeTrail:trail;
+      let index=trail.reduce((best,p,i)=>Math.hypot(p.x+581,p.z+643)<Math.hypot(trail[best].x+581,trail[best].z+643)?i:best,0);
+      if(spawn==="ridge-end"){
+        index=route.length-2;
+        while(index>1&&Math.hypot(route[index].x-ridgeEndBarrier.x,route[index].z-ridgeEndBarrier.z)<8)index--;
+      }
+      const p=route[index],ahead=route[Math.min(index+6,route.length-1)];
       const yaw=Math.atan2(-(ahead.x-p.x),-(ahead.z-p.z));
       useGameStore.setState({testCharacter:"larry",streetEntry:[p.x,townData.streetSpawn[1],p.z],streetEntryYaw:yaw,mode:"street"});
     });

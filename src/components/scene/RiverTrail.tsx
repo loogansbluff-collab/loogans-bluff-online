@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { Text } from "@react-three/drei";
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute } from "three";
-import { trailPaths, ridgeTrail, trailWidth, bridgeJunction, bridgeWalk, benches, warning, entranceSigns } from "@/lib/riverTrail";
+import { trailPaths, ridgeTrail, ridgeEndBarrier, trailWidth, bridgeJunction, bridgeWalk, benches, warning, entranceSigns } from "@/lib/riverTrail";
 
 import { STREET_WIDTH } from "@/lib/streetDimensions";
 import { GORGE_LOOKOUT,gorgeHeight } from "@/lib/northGorge";
@@ -157,6 +157,21 @@ function Timber({at,size,color}:{at:Triple;size:Triple;color:string}) {
   </mesh>;
 }
 
+function RidgeEndBarrier(){
+  const {x,z,yaw}=ridgeEndBarrier,y=gorgeHeight(x,z);
+  return <group position={[x,y,z]} rotation={[0,yaw,0]}>
+    {[-1.85,1.85].map(side=><Timber key={side} at={[side,.99,0]} size={[.20,2.7,.22]} color="#6b4b31"/>)}
+    <Timber at={[0,.58,0]} size={[4.02,.19,.19]} color="#92663c"/>
+    <Timber at={[0,1.04,0]} size={[4.02,.18,.19]} color="#92663c"/>
+    {/* One legible park-style notice mounted on the wooden barricade. */}
+    <Timber at={[0,1.84,.075]} size={[3.92,1.65,.18]} color="#b4915c"/>
+    <Timber at={[0,1.84,.18]} size={[3.72,1.45,.04]} color="#243c32"/>
+    <Text position={[0,2.37,.208]} fontSize={.28} color="#ffd176" textAlign="center" anchorX="center" anchorY="middle">SEE?</Text>
+    <Timber at={[0,2.14,.204]} size={[3.48,.018,.012]} color="#c79d64"/>
+    <Text position={[0,1.63,.209]} fontSize={.155} lineHeight={1.15} color="#fff3d8" maxWidth={3.48} textAlign="center" anchorX="center" anchorY="middle">{"We found the last player here\nat the bottom of this gorge.\nCome back and check in later.\nWe'll be building the trail further\nfor more experienced players like yourself."}</Text>
+  </group>;
+}
+
 const northClipZ=Math.min(...trailPaths[0].map(p=>p.z),...ridgeTrail.map(p=>p.z))-1.3;
 export default function RiverTrail() {
   const paths = useMemo(() => [
@@ -173,6 +188,7 @@ export default function RiverTrail() {
   ],[]);
   const aprons = useMemo(()=>[-1,1].flatMap(side=>[transition(side,false),transition(side,true)]),[]);
   return <group>
+    <RidgeEndBarrier/>
     {paths.map((path,i)=><mesh key={i} geometry={path} position={[0,i*.002,0]}>
       <meshStandardMaterial vertexColors roughness={1} side={DoubleSide} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1}/>
     </mesh>)}

@@ -49,6 +49,16 @@ export const trail = smooth(knots);
 // same surveyed crest points for walking collision, terrain and gravel.
 export const ridgeTrail=GORGE_RIDGE_POINTS.map(p=>new Vector3(p.x,0,p.z));
 export const trailLimit = Math.min(...trail.map(p=>p.z),...ridgeTrail.map(p=>p.z)) - 4;
+// Temporary end-of-trail barrier, set across the final approach rather than
+// beyond the walkable edge. Face the incoming walker and keep the extension
+// survey intact for the next development stage.
+export const ridgeEndBarrier=(()=>{
+  const end=ridgeTrail[ridgeTrail.length-1];
+  let i=ridgeTrail.length-2;
+  while(i>1&&Math.hypot(end.x-ridgeTrail[i].x,end.z-ridgeTrail[i].z)<1.7)i--;
+  const p=ridgeTrail[i],a=ridgeTrail[i-1],b=ridgeTrail[i+1];
+  return {x:p.x,z:p.z,yaw:Math.atan2(a.x-b.x,a.z-b.z)};
+})();
 
 function bankPoint(z: number): Point {
   let p = riverSamples[0];
@@ -150,6 +160,9 @@ export function outsidePermittedTrail(x:number,z:number) {
 const fixtures=[...benches,warning,...entranceSigns];
 export function trailBlocked(x:number,z:number) {
   if(outsidePermittedTrail(x,z)) return true;
+  const dxEnd=x-ridgeEndBarrier.x,dzEnd=z-ridgeEndBarrier.z;
+  const cEnd=Math.cos(ridgeEndBarrier.yaw),sEnd=Math.sin(ridgeEndBarrier.yaw);
+  if(Math.abs(cEnd*dxEnd-sEnd*dzEnd)<2.18&&Math.abs(sEnd*dxEnd+cEnd*dzEnd)<.56)return true;
   for (const item of fixtures) {
     const dx=x-item.x,dz=z-item.z;
     if(Math.abs(dx)>2.6||Math.abs(dz)>2.6) continue;
