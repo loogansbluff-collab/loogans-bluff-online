@@ -108,11 +108,68 @@ function DiverBody({leftLeg,rightLeg,leftArm,rightArm}:Limbs){
   </>;
 }
 
+
+// Retired aviator: leather bomber, cream shearling collar, silver moustache,
+// aviator shades, pressed khakis and practical flying boots.
+const PILOT_LEATHER="#654333",PILOT_CUFF="#3f3029",PILOT_KHAKI="#a39b78",PILOT_HAIR="#a3a3a1";
+function PilotLeg({side,limb}:{side:number;limb:RefObject<Group|null>}){
+  return <group ref={limb} position={[side*.09,.75,0]}>
+    <Oval position={[0,-.205,0]} scale={[.078,.27,.080]} color={PILOT_KHAKI}/>
+    <Oval position={[0,-.47,.012]} scale={[.066,.17,.067]} color={PILOT_KHAKI}/>
+    <Box position={[0,-.30,.071]} size={[.018,.25,.012]} color="#b9ad88"/>
+    <Oval position={[0,-.625,.012]} scale={[.080,.115,.08]} color="#44372f"/>
+    <Oval position={[0,-.688,.064]} scale={[.092,.061,.146]} color="#3a302a"/>
+  </group>;
+}
+function PilotArm({side,limb}:{side:number;limb:RefObject<Group|null>}){
+  return <group ref={limb} position={[side*.209,1.265,.016]} rotation={[0,0,side*.11]}>
+    <Oval position={[side*.018,-.135,0]} scale={[.078,.20,.080]} color={PILOT_LEATHER}/>
+    <Oval position={[side*.035,-.32,.025]} scale={[.066,.115,.066]} color={PILOT_LEATHER}/>
+    <Oval position={[side*.035,-.385,.025]} scale={[.061,.045,.061]} color={PILOT_CUFF}/>
+    <Oval position={[side*.036,-.441,.028]} scale={[.050,.063,.049]} color="#d5aa85"/>
+  </group>;
+}
+function PilotBody({leftLeg,rightLeg,leftArm,rightArm}:Limbs){
+  return <>
+    <PilotLeg side={-1} limb={leftLeg}/><PilotLeg side={1} limb={rightLeg}/>
+    <Oval position={[0,.78,0]} scale={[.175,.126,.114]} color={PILOT_KHAKI}/>
+    <Oval position={[0,1.025,.012]} scale={[.205,.30,.14]} color={PILOT_LEATHER}/>
+    <Oval position={[0,1.245,.012]} scale={[.224,.115,.133]} color={PILOT_LEATHER}/>
+    <Oval position={[0,.831,.011]} scale={[.192,.064,.137]} color={PILOT_CUFF}/>
+    <Box position={[0,1.033,.152]} size={[.022,.366,.012]} color="#b29466"/>
+    <Box position={[0,1.04,.165]} size={[.026,.044,.014]} color="#d4bc85"/>
+    {[-1,1].map(side=><group key={side}>
+      <Oval position={[side*.086,1.274,.107]} scale={[.067,.108,.063]} rotation={[0,0,side*.68]} color="#e5d2b2"/>
+      <Box position={[side*.113,.975,.139]} size={[.092,.098,.025]} color="#563a2f"/>
+      <Box position={[side*.113,1.02,.16]} size={[.096,.023,.016]} color="#a47e56"/>
+    </group>)}
+    <Box position={[-.11,1.17,.147]} size={[.066,.038,.012]} color="#b79b62"/>
+    <Box position={[-.11,1.17,.157]} size={[.022,.023,.012]} color="#dfdabd"/>
+    <PilotArm side={-1} limb={leftArm}/><PilotArm side={1} limb={rightArm}/>
+    <Oval position={[0,1.354,.018]} scale={[.069,.102,.064]} color="#d5aa85"/>
+    <Oval position={[0,1.535,.025]} scale={[.139,.173,.135]} color="#d5aa85"/>
+    <Oval position={[0,1.652,.006]} scale={[.142,.09,.136]} color={PILOT_HAIR}/>
+    <Oval position={[0,1.586,-.09]} scale={[.135,.104,.052]} color="#868682"/>
+    {[-1,1].map(side=><group key={side}>
+      <Oval position={[side*.125,1.556,.015]} scale={[.028,.087,.064]} color={PILOT_HAIR}/>
+      <Oval position={[side*.143,1.525,.025]} scale={[.023,.044,.028]} color="#caa07c"/>
+      <Oval position={[side*.068,1.567,.144]} scale={[.059,.052,.023]} color="#b9a169"/>
+      <Oval position={[side*.068,1.567,.159]} scale={[.052,.045,.018]} color="#252d34"/>
+      <Oval position={[side*.081,1.581,.175]} scale={[.020,.008,.006]} color="#626f74"/>
+      <Box position={[side*.126,1.573,.086]} size={[.012,.011,.112]} color="#b9a169"/>
+      <Oval position={[side*.041,1.471,.147]} scale={[.059,.028,.032]} rotation={[0,0,side*.22]} color="#d0d0ca"/>
+    </group>)}
+    <Box position={[0,1.574,.165]} size={[.035,.012,.014]} color="#b9a169"/>
+    <Oval position={[0,1.524,.165]} scale={[.030,.042,.042]} color="#d5aa85"/>
+    <Oval position={[0,1.434,.136]} scale={[.034,.008,.009]} color="#895c4f"/>
+  </>;
+}
+
 function Resident({id}:{id:PedestrianId}){
   const root=useRef<Group>(null),body=useRef<Group>(null),leftLeg=useRef<Group>(null),rightLeg=useRef<Group>(null),leftArm=useRef<Group>(null),rightArm=useRef<Group>(null);
   const phase=useRef(0),strength=useRef(0);
   const pose=pedestrianResidents[id];
-  const diver=id==="diver";
+  const diver=id==="diver",pilot=id==="pilot";
   const talking=useRef(false);
   const [showDialogue,setShowDialogue]=useState(false);
   const character=useGameStore(state=>state.testCharacter);
@@ -127,15 +184,15 @@ function Resident({id}:{id:PedestrianId}){
     root.current.position.set(p.x,p.ground,p.z);
     root.current.rotation.y+=Math.atan2(Math.sin(yaw-root.current.rotation.y),Math.cos(yaw-root.current.rotation.y))*Math.min(1,dt*9);
     strength.current+=(Number(p.moving)-strength.current)*Math.min(1,dt*10);
-    if(p.moving)phase.current+=dt*(diver?5.1:7.1);
-    const swing=Math.sin(phase.current)*(diver ? .22 : .43)*strength.current;
+    if(p.moving)phase.current+=dt*(diver?5.1:pilot?5.9:7.1);
+    const swing=Math.sin(phase.current)*(diver ? .22 : pilot ? .31 : .43)*strength.current;
     leftLeg.current.rotation.x=swing;rightLeg.current.rotation.x=-swing;
-    leftArm.current.rotation.x=-swing*.7;rightArm.current.rotation.x=swing*(diver ? .65 : .3);
+    leftArm.current.rotation.x=-swing*.7;rightArm.current.rotation.x=swing*(diver ? .65 : pilot ? .75 : .3);
     body.current.position.y=Math.abs(Math.sin(phase.current))*.016*strength.current;
   });
   return <group ref={root} position={[pose.x,pose.ground,pose.z]} rotation={[0,pedestrianRouteYaw(id),0]}>
     <group ref={body}>
-      {diver?<DiverBody leftLeg={leftLeg} rightLeg={rightLeg} leftArm={leftArm} rightArm={rightArm}/>:<>
+      {diver?<DiverBody leftLeg={leftLeg} rightLeg={rightLeg} leftArm={leftArm} rightArm={rightArm}/>:pilot?<PilotBody leftLeg={leftLeg} rightLeg={rightLeg} leftArm={leftArm} rightArm={rightArm}/>:<>
       <Leg side={-1} limb={leftLeg}/><Leg side={1} limb={rightLeg}/>
       <Oval position={[0,.92,.012]} scale={[.245,.345,.15]} color={PURPLE}/>
       <Oval position={[0,.725,.012]} scale={[.263,.16,.165]} color={DARK}/>
@@ -159,7 +216,7 @@ function Resident({id}:{id:PedestrianId}){
       <Glasses/>
       </>}
     </group>
-    {showDialogue&&mode==="street"&&<Html center position={[0,diver?1.85:1.89,0]} zIndexRange={[45,0]} style={{pointerEvents:"none"}}>
+    {showDialogue&&mode==="street"&&<Html center position={[0,diver?1.85:pilot?1.96:1.89,0]} zIndexRange={[45,0]} style={{pointerEvents:"none"}}>
       <div role="status" aria-live="polite" style={{width:"min(232px, 65vw)",position:"relative",padding:"9px 13px",borderRadius:12,border:"2px solid #27231f",background:"#fffdf2",color:"#27231f",fontSize:14,fontWeight:600,lineHeight:1.35,textAlign:"center",boxShadow:"0 3px 10px #0004",pointerEvents:"none"}}>
         {pedestrianDialogues[id][character]}
         <span aria-hidden="true" style={{position:"absolute",width:12,height:12,bottom:-7,left:"calc(50% - 6px)",background:"#fffdf2",borderRight:"2px solid #27231f",borderBottom:"2px solid #27231f",transform:"rotate(45deg)"}}/>
@@ -168,4 +225,4 @@ function Resident({id}:{id:PedestrianId}){
   </group>;
 }
 
-export default function TownPedestrian(){return <><Resident id="grandma"/><Resident id="diver"/></>;}
+export default function TownPedestrian(){return <><Resident id="grandma"/><Resident id="diver"/><Resident id="pilot"/></>;}

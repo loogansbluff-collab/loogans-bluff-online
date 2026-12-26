@@ -2,7 +2,7 @@ import { serviceAlleys } from "./serviceAlleys";
 
 // Shared lightweight pedestrian routes, with no physics engine or per-frame store writes.
 export type DialogueCharacter = "larry" | "barry" | "garry";
-export type PedestrianId = "grandma" | "diver";
+export type PedestrianId = "grandma" | "diver" | "pilot";
 type Pedestrian = {
   x:number; z:number; direction:number; moving:boolean;
   axis:"x"|"z"; min:number; max:number; speed:number; ground:number;
@@ -12,6 +12,7 @@ const diverMin=-(lane?.outer??31.9)+2.0;
 const diverMax=-(lane?.inner??6.3)-.8;
 export const pedestrianResidents:Record<PedestrianId,Pedestrian> = {
   grandma:{x:.65,z:34,direction:-1,moving:false,axis:"z",min:15.2,max:34.8,speed:1.25,ground:.105},
+  pilot:{x:-.65,z:6.4,direction:-1,moving:false,axis:"z",min:-15.1,max:7.0,speed:1.08,ground:.105},
   diver:{x:Math.max(diverMin,Math.min(diverMax,-24)),z:lane?.z??25,direction:1,moving:false,axis:"x",min:diverMin,max:diverMax,speed:.88,ground:.04},
 };
 const residents=Object.values(pedestrianResidents);
@@ -45,6 +46,11 @@ export const pedestrianDialogues = {
     larry: "Hey Larry! Rent a car at the rental lot and explore the countryside.",
     barry: "Hey Barry! Head to the airport and rent a gyrocopter.",
     garry: "Hey Garry! Head to the marina and rent a speedboat.",
+  },
+  pilot: {
+    larry: "Hey Larry! Low on fuel? Touch down on a public landing pad to refuel.",
+    barry: "Hey Barry! Cross the west bridge and follow the highway to the airport.",
+    garry: "Hey Garry! Hold S over a marked landing pad to land. Press W to fly again!",
   },
   diver: {
     larry: "Hey Larry! Jump onto a dumpster lid, then drop into the open side.",
