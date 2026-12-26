@@ -33,6 +33,21 @@ const PROPERTIES = [...townData.buildings, ...townData.lots.filter((lot) => !isS
 export default function HomePage() {
   const mode = useGameStore((state) => state.mode);
   const fuelOutNotice = useGameStore((state) => state.fuelOutNotice);
+  // Temporary preview shortcut for inspecting the new north gorge.
+  useEffect(()=>{
+    if(window.location.hostname!=="loogans-bluff-online-git-test-gyro-ref-c258be-loogansbluff-1886.vercel.app"||
+       new URLSearchParams(window.location.search).get("spawn")!=="falls")return;
+    let active=true;
+    void import("@/lib/riverTrail").then(({trail})=>{
+      if(!active||useGameStore.getState().mode!=="aerial")return;
+      const index=trail.reduce((best,p,i)=>Math.hypot(p.x+581,p.z+643)<Math.hypot(trail[best].x+581,trail[best].z+643)?i:best,0);
+      const p=trail[index],ahead=trail[Math.min(index+6,trail.length-1)];
+      const yaw=Math.atan2(-(ahead.x-p.x),-(ahead.z-p.z));
+      useGameStore.setState({testCharacter:"larry",streetEntry:[p.x,townData.streetSpawn[1],p.z],streetEntryYaw:yaw,mode:"street"});
+    });
+    return()=>{active=false;};
+  },[]);
+
   useEffect(() => {
     if (!fuelOutNotice) return;
     if (mode !== "street") { useGameStore.setState({fuelOutNotice:false}); return; }
