@@ -2,7 +2,7 @@
 
 import { useMemo, useEffect } from "react";
 import { BufferGeometry, CanvasTexture, CatmullRomCurve3, Float32BufferAttribute, Quaternion, SRGBColorSpace, Vector3 } from "three";
-import { bullSignPose, bullSignWidth } from "@/lib/westWorld";
+import { bullSignPoses, bullSignWidth } from "@/lib/westWorld";
 type P=[number,number,number];
 type Ring=[number,number,number,number];
 const coat="#76452c",dark="#502e20",hoof="#302722",muzzle="#a77a60",horn="#bca77c";
@@ -111,20 +111,23 @@ function signTexture(){
 
 export default function BullHighwaySign(){
   const map=useMemo(signTexture,[]);useEffect(()=>()=>map.dispose(),[map]);
-  return <group position={[bullSignPose.x,0,bullSignPose.z]} rotation={[0,bullSignPose.yaw,0]}>
+  return <group>{bullSignPoses.map((pose,i)=><group key={i} position={[pose.x,0,pose.z]} rotation={[0,pose.yaw,0]}>
+    {/* Support legs deliberately behind the board. Their front edges never
+        cross the lettering plane; only the lower legs show below the frame. */}
     {[-3.42,3.42].map(x=><group key={x}>
-      <mesh position={[x,.14,0]}><boxGeometry args={[.85,.28,.79]}/><meshStandardMaterial color="#80827d"/></mesh>
-      <mesh position={[x,2.86,0]}><boxGeometry args={[.29,5.72,.40]}/><meshStandardMaterial color="#3b3c36" roughness={.84}/></mesh>
+      <mesh position={[x,.14,-.52]}><boxGeometry args={[.85,.28,.79]}/><meshStandardMaterial color="#80827d"/></mesh>
+      <mesh position={[x,2.86,-.52]}><boxGeometry args={[.29,5.72,.40]}/><meshStandardMaterial color="#4a504e" metalness={.5} roughness={.78}/></mesh>
     </group>)}
     <mesh position={[0,base+height/2,0]}><boxGeometry args={[bullSignWidth+.14,height+.14,.32]}/><meshStandardMaterial color="#292a24" roughness={.89}/></mesh>
+    {/* Plain galvanized backing and rear mounting rails, no reverse lettering. */}
+    <mesh position={[0,base+height/2,-.184]}><boxGeometry args={[bullSignWidth-.13,height-.12,.045]}/><meshStandardMaterial color="#777e7c" metalness={.55} roughness={.76}/></mesh>
+    {[base+.55,top-.50].map(y=><mesh key={y} position={[0,y,-.27]}><boxGeometry args={[bullSignWidth-.34,.17,.19]}/><meshStandardMaterial color="#515754" metalness={.45} roughness={.75}/></mesh>)}
     <mesh position={[0,top+.015,0]}><boxGeometry args={[bullSignWidth+.24,.18,2.7]}/><meshStandardMaterial color="#3b3830" roughness={.88}/></mesh>
-    {[1,-1].map(side=><group key={side} rotation={[0,side===1?0:Math.PI,0]}>
-      <mesh position={[0,base+height/2,.177]}><planeGeometry args={[bullSignWidth,height]}/><meshBasicMaterial map={map} toneMapped={false}/></mesh>
-      {[-3.2,0,3.2].map(x=><group key={x} position={[x,top-.17,.36]}>
-        <mesh><boxGeometry args={[.50,.24,.42]}/><meshStandardMaterial color="#49483d"/></mesh>
-        <mesh position={[0,-.100,.02]}><boxGeometry args={[.40,.035,.34]}/><meshBasicMaterial color="#fff0b4" toneMapped={false}/></mesh>
-      </group>)}
+    <mesh position={[0,base+height/2,.177]}><planeGeometry args={[bullSignWidth,height]}/><meshBasicMaterial map={map} toneMapped={false}/></mesh>
+    {[-3.2,0,3.2].map(x=><group key={x} position={[x,top-.17,.36]}>
+      <mesh><boxGeometry args={[.50,.24,.42]}/><meshStandardMaterial color="#49483d"/></mesh>
+      <mesh position={[0,-.100,.02]}><boxGeometry args={[.40,.035,.34]}/><meshBasicMaterial color="#fff0b4" toneMapped={false}/></mesh>
     </group>)}
     <BullSculpture/>
-  </group>;
+  </group>)}</group>;
 }

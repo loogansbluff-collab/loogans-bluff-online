@@ -24,7 +24,7 @@ import {
   nearWestAirport,
   WEST_AIRPORT_JUNCTION_DISTANCE,
   airportTurnSign,
-  bullSignPose,
+  bullSignPoses,
   hospitalTurnSign,
   westHighwayClosurePose,
   riverSamples,
@@ -303,7 +303,7 @@ export default function CountryWest() {
   const edges = useMemo(() => [-1, 1].map(side =>
     makeRoadGeometry(0.055, 0.074, side * (COUNTRY_WEST_ROAD_WIDTH / 2 - EDGE_INSET))
   ), []);
-  const treeSpecs = useMemo<TreePlacement[]>(() => makeTreeSpecs().filter(t=>Math.hypot(t.x-bullSignPose.x,t.z-bullSignPose.z)>7.8).map(t=>({x:t.x,z:t.z,height:5.0*t.scaleY,radius:1.45*t.scaleX,kind:"fir",yaw:t.rotation,far:true})), []);
+  const treeSpecs = useMemo<TreePlacement[]>(() => makeTreeSpecs().filter(t=>bullSignPoses.every(sign=>Math.hypot(t.x-sign.x,t.z-sign.z)>7.8)).map(t=>({x:t.x,z:t.z,height:5.0*t.scaleY,radius:1.45*t.scaleX,kind:"fir",yaw:t.rotation,far:true})), []);
 
 
   return (

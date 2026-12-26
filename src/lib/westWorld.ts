@@ -192,15 +192,22 @@ export const hospitalTurnSign={
   z:hospitalSignPose.point.z+hospitalSignPose.tangent.x*6.3,
   yaw:Math.atan2(-hospitalSignPose.tangent.x,-hospitalSignPose.tangent.z),
 };
-// Two-sided wildlife landmark shortly beyond the hospital turnoff, on the
-// airport-bound right shoulder (the pedestrian path follows the other normal).
-const bullSignSurvey=countryWestRoadPose(hospitalJunctionIndex/(countryWestRoadSamples.length-1)*countryWestRoadLength+24);
+// Pair of one-sided wildlife landmarks on the airport-bound right shoulder.
+ // Match the established 2.5 km airport distance marker to the compressed
+ // game road scale. Both remain on the side opposite the pedestrian trail.
+const bullZoneStart=hospitalJunctionIndex/(countryWestRoadSamples.length-1)*countryWestRoadLength+24;
+const gameUnitsPerKm=(countryWestRoadLength-13.5-77)/2.5;
+export const bullZoneEnd=bullZoneStart+gameUnitsPerKm;
 export const bullSignWidth=9.6;
-export const bullSignPose={
-  x:bullSignSurvey.point.x-bullSignSurvey.tangent.z*9,
-  z:bullSignSurvey.point.z+bullSignSurvey.tangent.x*9,
-  yaw:Math.atan2(-bullSignSurvey.tangent.x,-bullSignSurvey.tangent.z),
-};
+function bullLandmark(distance:number,returning:boolean){
+  const {point,tangent}=countryWestRoadPose(distance);
+  return {
+    x:point.x-tangent.z*9,z:point.z+tangent.x*9,
+    yaw:Math.atan2(-tangent.x,-tangent.z)+(returning?Math.PI:0),
+    distance,
+  };
+}
+export const bullSignPoses=[bullLandmark(bullZoneStart,false),bullLandmark(bullZoneEnd,true)] as const;
 // Airport layout is shared by the apron, navigation, collision and future
 // rotorcraft boarding. The highway stays intact beyond the T-junction.
 // Removable closure on the unfinished stub, beyond the airport turnoff.
