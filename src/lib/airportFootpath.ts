@@ -1,6 +1,7 @@
 import { WEST_WALK_FAR_X } from "./bridgePedestrian";
 import { BRIDGE_WALK_CENTER } from "./bridgeWalkDimensions";
-import { WEST_EXIT_Z, WEST_FAR_TRAIL_END_X, WEST_AIRPORT_JUNCTION_DISTANCE, COUNTRY_WEST_ROAD_WIDTH, countryWestRoadPose, westAirport } from "./westWorld";
+import { WEST_EXIT_Z, WEST_FAR_TRAIL_END_X, WEST_AIRPORT_JUNCTION_DISTANCE, COUNTRY_WEST_ROAD_WIDTH, countryWestRoadPose, westAirport, WEST_BRIDGE_WEST_X, nearestCountryWestRoad } from "./westWorld";
+import { hospitalJunction } from "./northFacilities";
 export type FootPoint={x:number;z:number};
 export const AIRPORT_PATH_WIDTH=1.8;
 const half=COUNTRY_WEST_ROAD_WIDTH/2;
@@ -31,8 +32,20 @@ const approach:FootPoint[]=[
   northEdge,north,{x:accessX+.7,z:Math.min(north.z-2,a.junctionZ-5.2)},
   {x:accessX,z:a.junctionZ-8.2},{x:accessX,z:a.maxZ},
 ];
-export const airportTrailSections=[primary,approach] as const;
-const sections=[...airportTrailSections,[southEdge,northEdge]];
+// Keep pedestrian access to the hospital turnoff via a separate crossing.
+const hospitalHit=nearestCountryWestRoad(hospitalJunction.x,hospitalJunction.z,8);
+const hospitalDistance=Math.max(5,(hospitalHit?.along??35)-6);
+const hs=countryWestRoadPose(hospitalDistance);
+export const hospitalPathCrossing={x:hs.point.x,z:hs.point.z,tx:hs.tangent.x,tz:hs.tangent.z,
+  nx:-hs.tangent.z,nz:hs.tangent.x,distance:hospitalDistance,halfWidth:half};
+const hSouth=shoulder(hospitalDistance,-half),hNorth=shoulder(hospitalDistance,half);
+const hospitalSouth=[shoulder(hospitalDistance,-pathOffset(hospitalDistance)+AIRPORT_PATH_WIDTH/2),hSouth];
+const hospitalNorth=[hNorth,shoulder(hospitalDistance,4.4),
+  {x:hospitalJunction.x+2.2,z:hospitalJunction.z-8},
+  {x:hospitalJunction.x,z:hospitalJunction.z-13}];
+export const airportPathCrossings=[airportPathCrossing,hospitalPathCrossing];
+export const airportTrailSections=[primary,approach,hospitalSouth,hospitalNorth] as const;
+const sections=[...airportTrailSections,[southEdge,northEdge],[hSouth,hNorth]];
 type Segment={a:FootPoint;b:FootPoint};
 const buckets=new Map<number,Segment[]>(),cell=12;
 for(const path of sections)for(let i=1;i<path.length;i++){
@@ -55,3 +68,22 @@ export function nearAirportFootpath(x:number,z:number,padding=0){
   return false;
 }
 export function onAirportFootpath(x:number,z:number){return nearAirportFootpath(x,z,-.13)}
+
+// The main highway and airport access road are traffic-only. The trail,
+// its crossing connectors and the airport apron are separately walkable.
+export function airportHighwayRestricted(x:number,z:number){
+  if(x>=WEST_FAR_TRAIL_END_X-.8&&x<=WEST_BRIDGE_WEST_X+.05&&Math.abs(z-WEST_EXIT_Z)<=6.5)return true;
+  if(nearestCountryWestRoad(x,z,7.0))return true;
+  return z>a.maxZ&&z<=a.junctionZ+2.7&&Math.abs(x-a.junctionX)<=7;
+}
+export function airportHighwaySafeExit(x:number,z:number):FootPoint|null{
+  if(!airportHighwayRestricted(x,z))return null;
+  let best:FootPoint|null=null,min=Infinity;
+  for(const points of airportTrailSections)for(let i=1;i<points.length;i++){
+    const a=points[i-1],b=points[i],dx=b.x-a.x,dz=b.z-a.z,l=dx*dx+dz*dz;
+    const t=l?Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/l)):0;
+    const p={x:a.x+t*dx,z:a.z+t*dz},d=(x-p.x)**2+(z-p.z)**2;
+    if(d<min){min=d;best=p;}
+  }
+  return best;
+}

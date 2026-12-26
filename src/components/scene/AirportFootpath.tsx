@@ -1,7 +1,7 @@
 "use client";
 import { useEffect,useMemo } from "react";
 import { BufferGeometry,Float32BufferAttribute,DoubleSide } from "three";
-import { AIRPORT_PATH_WIDTH,airportTrailSections,airportPathCrossing } from "@/lib/airportFootpath";
+import { AIRPORT_PATH_WIDTH,airportTrailSections,airportPathCrossings } from "@/lib/airportFootpath";
 function makeTrail(){
   const pos:number[]=[],idx:number[]=[];
   for(const points of airportTrailSections){
@@ -18,11 +18,13 @@ function makeTrail(){
   const g=new BufferGeometry();g.setAttribute("position",new Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g;
 }
 function makeCrossing(){
-  const c=airportPathCrossing,pos:number[]=[];
+  const pos:number[]=[];
+  for(const c of airportPathCrossings){
   const point=(u:number,v:number)=>[c.x+c.tx*u+c.nx*v,.087,c.z+c.tz*u+c.nz*v];
   for(let v=-c.halfWidth+.27;v<=c.halfWidth-.1;v+=.55){
     const a=point(-.87,v-.15),b=point(-.87,v+.15),d=point(.87,v-.15),e=point(.87,v+.15);
     pos.push(...a,...b,...d,...b,...e,...d);
+  }
   }
   const g=new BufferGeometry();g.setAttribute("position",new Float32BufferAttribute(pos,3));g.computeVertexNormals();return g;
 }

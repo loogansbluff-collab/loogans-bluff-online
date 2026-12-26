@@ -7,6 +7,7 @@ import { onMarinaDriveRamp,marinaRampSurfaceY } from "./marina";
 import { onResortDriveSurface } from "./resortHighway";
 import { onNorthFacilityDrive,northFacilityObstacle } from "./northFacilities";
 import { bridgeSafeExit } from "./bridgePedestrian";
+import { airportHighwayRestricted,airportHighwaySafeExit,onAirportFootpath } from "./airportFootpath";
 
 export const rentalLot = { minX:43, maxX:69, minZ:20, maxZ:44.5, entranceZ:39, officeX:56, officeZ:22.6 };
 export const rentalCars = [
@@ -52,6 +53,14 @@ export function tryBoardRental(x:number,z:number,dx:number,dz:number){
   if(useGameStore.getState().mode!=="street")return false;
   for(const car of rentalCars){
     const pose=getCarPose(car),p=carLocal(pose,x,z);
+    // A parked highway rental can be boarded from its safe footpath exit.
+    // Direct the walking input toward the car; do not require entering traffic.
+    if(onAirportFootpath(x,z)&&airportHighwayRestricted(pose.x,pose.z)){
+      const vx=pose.x-x,vz=pose.z-z,d=Math.hypot(vx,vz),speed=Math.hypot(dx,dz);
+      if(d<6.5&&speed>.002&&vx*dx+vz*dz>d*speed*.93){
+        useGameStore.setState({mode:"drive",rentalCarId:car.id,selectedId:null,streetEntry:null,streetEntryYaw:null});return true;
+      }
+    }
     if(Math.abs(p.z+car.length*.10)>.85||p.x>0||-p.x<car.width/2+.09||-p.x>car.width/2+1.15)continue;
     const inward=Math.cos(pose.yaw)*dx-Math.sin(pose.yaw)*dz;
     if(inward<=.002||(doors.get(car.id)??0)<.55)continue;
@@ -79,7 +88,7 @@ export function carGroundHeight(x:number,z:number){
   return (isOnWestBridgeDeck(x,z)?westBridgeRise(x):0)+getEastBridgeDeckHeight(x,z)+.065;
 }
 export function exitCandidates(car:RentalCar,pose:CarPose) {
-  const safe=bridgeSafeExit(pose.x,pose.z);
+  const safe=bridgeSafeExit(pose.x,pose.z)??airportHighwaySafeExit(pose.x,pose.z);
   if(safe)return [safe];
   return [
     [-car.width/2-1.0,-car.length*.10],[car.width/2+1.0,-car.length*.10],

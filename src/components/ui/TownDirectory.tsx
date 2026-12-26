@@ -66,7 +66,7 @@ const DESTINATIONS: DirectoryEntry[] = [
     name: "Airport & Gyrocopter Rentals",
     displayId: "Directions only",
     search: "bluff airport gyrocopter helicopter rentals flight flying",
-    directions: "Walk across the western bridge using its pedestrian walkway, then follow the separate gravel trail alongside the highway to Bluff Airport. Use the marked crossing near the airport turn. If driving, use the vehicle deck and follow highway signs at the T-junction. Rent a car if you want to get there faster. If already flying, return to the airport’s designated aircraft landing area. Gyrocopter flights are free in the current demo; rentals are planned for the full game.",
+    directions: "Walk across the western bridge using its pedestrian walkway, then follow the separate gravel trail alongside the highway to Bluff Airport. Stay on the gravel trail: pedestrians cannot enter the highway except at marked crossings for the hospital and airport. If driving, use the vehicle deck and follow highway signs at the T-junction. Rent a car if you want to get there faster. If already flying, return to the airport’s designated aircraft landing area. Gyrocopter flights are free in the current demo; rentals are planned for the full game.",
   },
   {
     kind: "directions",

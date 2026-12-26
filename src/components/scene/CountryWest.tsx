@@ -7,7 +7,7 @@ import { useEffect, useMemo } from "react";
 import TreeScenery, {type TreePlacement} from "./TreeScenery";
 import WestAirport from "./WestAirport";
 import AirportFootpath from "./AirportFootpath";
-import { nearAirportFootpath, airportPathCrossing } from "@/lib/airportFootpath";
+import { nearAirportFootpath, airportPathCrossings } from "@/lib/airportFootpath";
 import {
   BufferGeometry,
   CanvasTexture,
@@ -161,7 +161,7 @@ function makeHighwayMarkings() {
     let last=-1;
     for(let i=0;i<=count;i++){
       const {point,tangent}=countryWestRoadPose(start+(end-start)*i/count);
-      if(Math.hypot(point.x-hospitalJunction.x,point.z-hospitalJunction.z)<4.5||Math.abs(start+(end-start)*i/count-airportPathCrossing.distance)<1.05){last=-1;continue;}
+      if(Math.hypot(point.x-hospitalJunction.x,point.z-hospitalJunction.z)<4.5||airportPathCrossings.some(c=>Math.abs(start+(end-start)*i/count-c.distance)<1.05)){last=-1;continue;}
       const nx=-tangent.z,nz=tangent.x,base=positions.length/3;
       positions.push(point.x+nx*(offset+.045),.073,point.z+nz*(offset+.045),
         point.x+nx*(offset-.045),.073,point.z+nz*(offset-.045));

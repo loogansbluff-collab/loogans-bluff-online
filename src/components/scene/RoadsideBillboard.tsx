@@ -4,11 +4,17 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { CanvasTexture, Mesh, MeshBasicMaterial, Raycaster, SRGBColorSpace, Vector2, Vector3 } from "three";
 import { useGameStore } from "@/state/gameStore";
+import { countryWestRoadPose, nearestCountryWestRoad } from "@/lib/westWorld";
+import { hospitalJunction } from "@/lib/northFacilities";
 
-// Right shoulder halfway along the route from the west bridge to the barricade.
-const X = -145, Z = -50;
-export function clearOfBillboard(x: number, z: number) {
-  return x < X - 2 || x > X + 17 || z < Z - 5.5 || z > Z + 5;
+// Place well beyond the hospital turnoff, on the trail side of the road.
+const hospitalDistance=nearestCountryWestRoad(hospitalJunction.x,hospitalJunction.z,8)?.along??35;
+const {point,tangent}=countryWestRoadPose(hospitalDistance+62);
+const nx=-tangent.z,nz=tangent.x;
+const X=point.x-nx*9.4,Z=point.z-nz*9.4;
+const YAW=Math.atan2(-tangent.x+nx,-tangent.z+nz);
+export function clearOfBillboard(x:number,z:number,padding=7.5){
+  return Math.hypot(x-X,z-Z)>padding;
 }
 
 type BillboardAd = {
@@ -150,5 +156,5 @@ export function SponsorBillboard({ ad, x, z, yaw }: {
 
 
 export default function RoadsideBillboard() {
-  return <SponsorBillboard ad={memeWarZone} x={X} z={Z} yaw={Math.PI / 2} />;
+  return <SponsorBillboard ad={memeWarZone} x={X} z={Z} yaw={YAW} />;
 }
