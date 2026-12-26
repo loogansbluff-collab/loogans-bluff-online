@@ -60,7 +60,8 @@ export default function GolfCartControls(){
     if(camera instanceof PerspectiveCamera){camera.fov=76;camera.near=.10;camera.far=OUTDOOR_VIEW_DISTANCE;camera.updateProjectionMatrix();}
     const down=(e:KeyboardEvent)=>{if(!["KeyW","KeyS","KeyA","KeyD","KeyE","Space"].includes(e.code))return;if(e.target instanceof HTMLElement&&e.target.closest("input,textarea,select,[contenteditable=true]"))return;e.preventDefault();if(e.code==="KeyE"){if(!e.repeat)exit.current=true;return;}keys.current.add(e.code);if(e.isTrusted&&!document.pointerLockElement&&window.matchMedia("(any-pointer: fine)").matches)requestGameMouseLock();};
     const up=(e:KeyboardEvent)=>keys.current.delete(e.code);
-    const move=(e:MouseEvent)=>{if(document.pointerLockElement===gl.domElement)mouse.current+=e.movementX;};
+    // Match the rental car: pointer lock belongs to the game root, not the canvas.
+    const move=(e:MouseEvent)=>{if(document.pointerLockElement&&Number.isFinite(e.movementX))mouse.current+=e.movementX;};
     const reset=()=>{keys.current.clear();speed.current=0;mouse.current=0;touch.current=null;};
     const lock=()=>{if(!document.pointerLockElement)reset();};
     const click=()=>{if(!document.pointerLockElement&&window.matchMedia("(any-pointer: fine)").matches)requestGameMouseLock();};
