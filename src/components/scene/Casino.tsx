@@ -7,6 +7,7 @@ import { casinoX, front } from "@/lib/casino";
 import { useGameStore } from "@/state/gameStore";
 import { captureEntryMouse } from "@/lib/gameMouseLock";
 import { townData } from "@/data/town";
+import { CasinoVisitors } from "./ResortPeople";
 
 const gold = "#ffc360",
   brass = "#ac6433",
@@ -93,6 +94,7 @@ export default function Casino() {
   });
   return (
     <>
+      <CasinoVisitors />
       {block(190, 0.035, -33.5, forecourtWidth, 0.04, 7, "#5a4030")}
       <group
         position={[casinoX, 0, front]}

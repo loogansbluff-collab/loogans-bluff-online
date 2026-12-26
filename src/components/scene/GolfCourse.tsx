@@ -24,6 +24,7 @@ import { onGyroPedestrianSurface } from "@/lib/gyroPads";
 import { captureEntryMouse } from "@/lib/gameMouseLock";
 import { useGameStore } from "@/state/gameStore";
 import { townData } from "@/data/town";
+import { Golfers } from "./ResortPeople";
 
 type Paint = (c: CanvasRenderingContext2D) => void;
 function canvasMap(w: number, h: number, paint: Paint) {
@@ -570,6 +571,7 @@ export default function GolfCourse() {
       ))}
       <TreeScenery trees={parts.trees}/>
       <Pins />
+      <Golfers />
       {warnings.map(([x, z, yaw, title, line], i) => (
         <group
           key={title}
