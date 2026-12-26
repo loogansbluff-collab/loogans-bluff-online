@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo,useRef } from "react";
+import { useFrame } from "@react-three/fiber";
 import { Text } from "@react-three/drei";
-import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute } from "three";
+import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Quaternion, Vector3 } from "three";
 import { trailPaths, ridgeTrail, ridgeEndBarrier, trailWidth, bridgeJunction, bridgeWalk, benches, warning, entranceSigns } from "@/lib/riverTrail";
 
 import { STREET_WIDTH } from "@/lib/streetDimensions";
@@ -157,6 +158,94 @@ function Timber({at,size,color}:{at:Triple;size:Triple;color:string}) {
   </mesh>;
 }
 
+// Lightweight, non-graphic cartoon skeleton with one hand hooked over the
+// sign's outer wooden corner. The central notice stays completely readable.
+function Bone({from,to,r=.026}:{from:Triple;to:Triple;r?:number}){
+  const pose=useMemo(()=>{
+    const a=new Vector3(...from),b=new Vector3(...to),d=b.clone().sub(a);
+    return {mid:a.clone().add(b).multiplyScalar(.5),q:new Quaternion().setFromUnitVectors(new Vector3(0,1,0),d.clone().normalize()),length:d.length()};
+  },[from,to]);
+  return <mesh position={pose.mid} quaternion={pose.q}>
+    <cylinderGeometry args={[r*.86,r,pose.length,8]}/><meshStandardMaterial color="#ddd0ab" roughness={.95}/>
+  </mesh>;
+}
+function Joint({at,r=.04}:{at:Triple;r?:number}){
+  return <mesh position={at}><sphereGeometry args={[r,8,6]}/><meshStandardMaterial color="#e2d4b2" roughness={.94}/></mesh>;
+}
+function PerchedCrow(){
+  const head=useRef<Group>(null);
+  useFrame(({clock})=>{
+    if(!head.current)return;
+    // Slow head turns with brief inquisitive tilts. One lightweight animation.
+    const t=clock.elapsedTime;
+    head.current.rotation.y=.68*Math.sin(t*.77)+.19*Math.sin(t*1.93);
+    head.current.rotation.z=.12*Math.sin(t*1.39);
+  });
+  return <group position={[.025,2.225,.005]} rotation={[0,.3,0]}>
+    {[-.04,.04].map(x=><group key={x}>
+      <mesh position={[x,.035,.007]}><cylinderGeometry args={[.008,.008,.075,5]}/><meshStandardMaterial color="#5b5448"/></mesh>
+      <mesh position={[x,.008,.031]}><boxGeometry args={[.044,.011,.065]}/><meshStandardMaterial color="#5b5448"/></mesh>
+    </group>)}
+    <mesh position={[0,.145,0]} scale={[.108,.125,.19]} rotation={[.22,0,0]}><sphereGeometry args={[1,10,8]}/><meshStandardMaterial color="#191e21" roughness={.81}/></mesh>
+    {[-1,1].map(s=><mesh key={s} position={[s*.082,.155,-.025]} rotation={[.24,0,s*.18]} scale={[.046,.103,.173]}><sphereGeometry args={[1,9,7]}/><meshStandardMaterial color="#242b30" roughness={.94}/></mesh>)}
+    <mesh position={[0,.083,-.20]} rotation={[Math.PI/2+.18,0,0]}><coneGeometry args={[.068,.195,6]}/><meshStandardMaterial color="#171b1d"/></mesh>
+    <group ref={head} position={[0,.225,.10]}>
+      <mesh position={[0,.048,.015]} scale={[.077,.081,.089]}><sphereGeometry args={[1,10,8]}/><meshStandardMaterial color="#14181b" roughness={.76}/></mesh>
+      <mesh position={[0,.038,.119]} rotation={[Math.PI/2,0,0]}><coneGeometry args={[.036,.13,5]}/><meshStandardMaterial color="#414143"/></mesh>
+      {[-1,1].map(s=><mesh key={s} position={[s*.063,.066,.052]}><sphereGeometry args={[.012,7,6]}/><meshStandardMaterial color="#86765c"/></mesh>)}
+    </group>
+  </group>;
+}
+function RidgeSkeleton(){
+  const limbs:{from:Triple;to:Triple;r?:number}[]=[
+    {from:[-.13,1.75,0],to:[-.37,2.08,.02],r:.035},{from:[-.37,2.08,.02],to:[-.61,2.59,.06],r:.026},
+    {from:[-.42,2.09,.045],to:[-.655,2.58,.08],r:.018},
+    {from:[.14,1.75,0],to:[.32,1.39,.04],r:.034},{from:[.32,1.39,.04],to:[.25,1.02,.11],r:.025},
+    {from:[.36,1.39,.04],to:[.30,1.03,.11],r:.016},
+    {from:[-.11,1.12,0],to:[-.14,.66,.045],r:.043},{from:[-.14,.66,.045],to:[-.20,.23,.07],r:.03},
+    {from:[-.10,.66,.04],to:[-.15,.24,.09],r:.018},
+    {from:[.11,1.12,0],to:[.19,.64,.025],r:.043},{from:[.19,.64,.025],to:[.24,.22,.035],r:.03},
+    {from:[.23,.64,.025],to:[.29,.23,.04],r:.018},
+    {from:[0,1.17,-.045],to:[0,1.95,-.045],r:.041},
+    {from:[-.17,1.76,0],to:[.17,1.76,0],r:.031},
+  ];
+  return <group position={[2.55,0,.21]} rotation={[0,-.09,-.025]}>
+    {/* Eyes, jaw and teeth use simplified cartoon shapes, no gore. */}
+    <group position={[0,2.015,0]}>
+      <mesh scale={[.181,.205,.156]}><sphereGeometry args={[1,12,10]}/><meshStandardMaterial color="#e3d7b8" roughness={.9}/></mesh>
+      <mesh position={[0,-.135,.047]} scale={[.122,.079,.101]}><sphereGeometry args={[1,10,7]}/><meshStandardMaterial color="#e2d4b2" roughness={.93}/></mesh>
+      {[-1,1].map(s=><mesh key={s} position={[s*.071,.015,.139]} scale={[.064,.069,.022]}><sphereGeometry args={[1,10,8]}/><meshStandardMaterial color="#3a3730"/></mesh>)}
+      <mesh position={[0,-.057,.155]} rotation={[0,0,Math.PI]} scale={[.032,.035,.018]}><coneGeometry args={[1,1,3]}/><meshStandardMaterial color="#3a3730"/></mesh>
+      <mesh position={[0,-.105,.144]}><boxGeometry args={[.171,.055,.016]}/><meshStandardMaterial color="#413b31"/></mesh>
+      {Array.from({length:5},(_,i)=><mesh key={i} position={[(i-2)*.031,-.096,.158]}><boxGeometry args={[.026,.033,.018]}/><meshStandardMaterial color="#f0e2bf"/></mesh>)}
+    </group>
+    {limbs.map((b,i)=><Bone key={i} {...b}/>)}
+    {([[-.13,1.75,0],[-.37,2.08,.02],[.14,1.75,0],[.32,1.39,.04],[-.14,.66,.045],[.19,.64,.025]] as Triple[]).map((at,i)=><Joint key={i} at={at} r={i<4?.039:.052}/>)}
+    {Array.from({length:5},(_,i)=><mesh key={i} position={[0,1.41+i*.066,-.005]} rotation={[Math.PI/2,0,0]} scale={[1.05,.64,1]}>
+      <torusGeometry args={[.105+i*.012,.018,5,14,Math.PI*1.84]}/><meshStandardMaterial color="#e2d4b2" roughness={.94}/>
+    </mesh>)}
+    <mesh position={[0,1.145,-.006]} scale={[.15,.095,.095]}><sphereGeometry args={[1,10,7]}/><meshStandardMaterial color="#d9cba8"/></mesh>
+    {/* Torn, patchy shirt remains on the shoulders and one side of the ribs. */}
+    <mesh position={[-.12,1.70,.005]} rotation={[0,0,-.2]}><boxGeometry args={[.20,.27,.18]}/><meshStandardMaterial color="#773a31" roughness={1}/></mesh>
+    <mesh position={[.11,1.60,-.035]} rotation={[0,0,.13]}><boxGeometry args={[.13,.36,.13]}/><meshStandardMaterial color="#783c34" roughness={1}/></mesh>
+    {[-.17,-.08,.06].map((x,i)=><mesh key={i} position={[x,1.54-i*.028,.10]} rotation={[0,0,(i-1)*.19]}><boxGeometry args={[.046,.23-i*.035,.024]}/><meshStandardMaterial color={i===1?"#353332":"#974a3b"} roughness={1}/></mesh>)}
+    {[-1,1].map(s=><group key={s} position={[s*.10,1.075,0]}>
+      <mesh rotation={[0,0,-s*.12]}><boxGeometry args={[.175,.20,.16]}/><meshStandardMaterial color="#3c5263" roughness={1}/></mesh>
+      <mesh position={[s*.07,-.17,.05]} rotation={[0,0,s*.18]}><boxGeometry args={[.065,.21,.05]}/><meshStandardMaterial color="#445e72" roughness={1}/></mesh>
+    </group>)}
+    {[-1,1].map((s,i)=><group key={s} position={[s*(i?.24:.20),.175,.09]}>
+      <mesh position={[0,0,.055]}><boxGeometry args={[.14,.145,.24]}/><meshStandardMaterial color="#594837" roughness={1}/></mesh>
+      <mesh position={[0,-.069,.052]}><boxGeometry args={[.15,.036,.25]}/><meshStandardMaterial color="#332e28"/></mesh>
+    </group>)}
+    {/* Hooked hand grasping the sign's top edge; the other dangles. */}
+    <Joint at={[-.63,2.605,.075]} r={.038}/>
+    {Array.from({length:4},(_,i)=><Bone key={i} from={[-.675+i*.027,2.61,.082]} to={[-.696+i*.027,2.58,.154]} r={.011}/>)}
+    <Joint at={[.27,1.02,.112]} r={.035}/>
+    {Array.from({length:4},(_,i)=><Bone key={i} from={[.233+i*.023,1.02,.112]} to={[.228+i*.025,.925,.138]} r={.011}/>)}
+    <PerchedCrow/>
+  </group>;
+}
+
 function RidgeEndBarrier(){
   const {x,z,yaw}=ridgeEndBarrier,y=gorgeHeight(x,z);
   return <group position={[x,y,z]} rotation={[0,yaw,0]}>
@@ -168,6 +257,7 @@ function RidgeEndBarrier(){
     <Timber at={[0,1.84,.18]} size={[3.72,1.45,.04]} color="#243c32"/>
     <Text position={[0,2.37,.208]} fontSize={.28} color="#ffd176" textAlign="center" anchorX="center" anchorY="middle">SEE?</Text>
     <Timber at={[0,2.14,.204]} size={[3.48,.018,.012]} color="#c79d64"/>
+    <RidgeSkeleton/>
     <Text position={[0,1.63,.209]} fontSize={.155} lineHeight={1.15} color="#fff3d8" maxWidth={3.48} textAlign="center" anchorX="center" anchorY="middle">{"We found the last player here\nat the bottom of this gorge.\nCome back and check in later.\nWe'll be building the trail further\nfor more experienced players like yourself."}</Text>
   </group>;
 }
