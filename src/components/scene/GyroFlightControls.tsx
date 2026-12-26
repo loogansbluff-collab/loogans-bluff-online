@@ -40,7 +40,7 @@ function occupiedPad(pad:GyroPad,id:string){
 function landingSite(x:number,z:number,home:FlightHome,altitude=0,heading=0):LandingSite|null {
   if(home.kind==="helicopter"){
     if((overHospitalRoofPad(x,z)||Math.hypot(x-home.x,z-home.z)<4.6)&&altitude>=HOSPITAL_ROOF_Y+3)return {x:home.x,z:home.z,yaw:home.yaw,label:"HOSPITAL ROOF",remote:false,y:HOSPITAL_ROOF_Y};
-    const y=clearMedicalLanding(x,z,altitude);
+    const y=clearMedicalLanding(x,z,altitude,heading);
     return y===null?null:{x,z,yaw:heading-Math.PI,label:"CLEAR GROUND",remote:true,y};
   }
   if(overWestAirportApron(x,z))return {x:home.x,z:home.z,yaw:home.yaw,label:"AIRPORT",remote:false};
@@ -138,7 +138,7 @@ export default function GyroFlightControls(){
   const keys=useRef(new Set<string>()),heading=useRef(0),pitch=useRef(0),roll=useRef(0),speed=useRef(0),stage=useRef<Stage>("parked"),initialized=useRef(false),panelTimer=useRef(0);
   const position=useRef(new Vector3()),target=useRef(new Vector3());
   const obstacleWarning=useRef(false),warningTimer=useRef(0);
-  const landing=useRef<LandingSite|null>(null),parkedPose=useRef<LandingSite|null>(null),launch=useRef<LandingSite|null>(null);
+  const landing=useRef<LandingSite|null>(null),parkedPose=useRef<LandingSite|null>(null);
   const landCheck=useRef<LandingSite|null>(null),landTimer=useRef(0);
   const fuelSeconds=useRef(flightFuelSeconds),fuelOut=useRef(false);
   const engineAudio=useRef<GyroEngineAudio|null>(null);
@@ -146,7 +146,7 @@ export default function GyroFlightControls(){
   useEffect(()=>{
     if(!craft){useGameStore.setState({mode:"street",flightId:null});return;}
     const pad=medical?undefined:gyroPadAt(craft.x,craft.z);
-    parkedPose.current={x:craft.x,z:craft.z,yaw:craft.yaw,label:medical?(initialMedical?.remote?"CLEAR GROUND":"HOSPITAL ROOF"):pad?.short??"AIRPORT",remote:medical?!!initialMedical?.remote:!!pad,y:medical?(initialMedical?.remote?initialMedical.y:HOSPITAL_ROOF_Y):undefined};landing.current=null;launch.current=parkedPose.current;landCheck.current=null;landTimer.current=0;
+    parkedPose.current={x:craft.x,z:craft.z,yaw:craft.yaw,label:medical?(initialMedical?.remote?"CLEAR GROUND":"HOSPITAL ROOF"):pad?.short??"AIRPORT",remote:medical?!!initialMedical?.remote:!!pad,y:medical?(initialMedical?.remote?initialMedical.y:HOSPITAL_ROOF_Y):undefined};landing.current=null;landCheck.current=null;landTimer.current=0;
     position.current.set(craft.x,medical?(parkedPose.current.y??HOSPITAL_ROOF_Y)+parkedY:parkedAltitude+(pad ? .048 : 0),craft.z);
     heading.current=craft.yaw+Math.PI;pitch.current=0;roll.current=0;speed.current=0;stage.current="parked";panelTimer.current=0;fuelSeconds.current=flightFuelSeconds;fuelOut.current=false;obstacleWarning.current=false;warningTimer.current=0;
     camera.rotation.order="YXZ";camera.position.copy(position.current);camera.rotation.set(0,heading.current,0,"YXZ");
@@ -202,7 +202,7 @@ export default function GyroFlightControls(){
     if(command.has("KeyE")){command.delete("KeyE");if(active==="parked"){exitAircraft();return;}}
     if(active==="parked"&&command.has("KeyW")&&!command.has("KeyS")){
       fuelSeconds.current=flightFuelSeconds;fuelOut.current=false;
-      stage.current="takeoff";pitch.current=.1;launch.current=parkedPose.current;
+      stage.current="takeoff";pitch.current=.1;
     }
     // Refuel on every completed touchdown; in-flight hovering also consumes fuel.
     if(stage.current!=="parked"&&!fuelOut.current){
@@ -246,9 +246,8 @@ export default function GyroFlightControls(){
         next.y=Math.min(bounds.ceiling,Math.max(next.y,floor));
         if(sweptFlightObstacle(p,next,heading.current)){
           command.clear();speed.current=0;obstacleWarning.current=false;initialized.current=false;
-          const site=launch.current,remote=!!site?.remote,y=site?.y??HOSPITAL_ROOF_Y,c=Math.cos(site?.yaw??0),s=Math.sin(site?.yaw??0);
-          const exit=remote&&site?{x:site.x+c*2.65+s*1.736,z:site.z-s*2.65+c*1.736,yaw:site.yaw+Math.PI/2}:hospitalPilotExit();
-          useGameStore.setState({mode:"street",flightId:null,medicalParked:remote&&site?{x:site.x,z:site.z,y,yaw:site.yaw,remote:true}:null,medicalExcursion:remote,streetEntry:[exit.x,townData.streetSpawn[1]+y,exit.z],streetEntryYaw:exit.yaw,fuelOutNotice:false,flightCrashNotice:true});
+          const exit=hospitalPilotExit();
+          useGameStore.setState({mode:"street",flightId:null,medicalParked:null,medicalExcursion:false,streetEntry:[exit.x,townData.streetSpawn[1]+HOSPITAL_ROOF_Y,exit.z],streetEntryYaw:exit.yaw,fuelOutNotice:false,flightCrashNotice:true});
           return;
         }
         p.set(next.x,next.y,next.z);

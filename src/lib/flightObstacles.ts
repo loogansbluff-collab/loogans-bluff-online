@@ -104,22 +104,54 @@ export function approachingFlightObstacle(p:Point,velocity:Point,heading:number)
 
 export function dryFlightGround(x:number,z:number){
   if(Math.abs(x)>WORLD_SCENERY_EDGE-10||Math.abs(z)>WORLD_SCENERY_EDGE-10)return false;
-  if(nearGorgeChannel(x,z,.65)||nearRiver(x,z,.65)||getEastLakeField(x,z,.65)<=1)return false;
-  return !isOceanWater(x,z)||flightGroundHeight(x,z)>.20;
+  const y=flightGroundHeight(x,z);
+  // Water masks describe the shoreline, not an invisible column rising above
+  // it. Dry ledges and the graded ridge trail can safely overhang the gorge.
+  if(nearGorgeChannel(x,z,.35)&&y<=gorgeWaterHeight(gorgeCoordinates(x,z).s)+.22)return false;
+  if((nearRiver(x,z,.35)||getEastLakeField(x,z,.35)<=1)&&y<=.22)return false;
+  return !isOceanWater(x,z)||y>.20;
 }
-export function clearMedicalLanding(x:number,z:number,altitude:number):number|null{
-  const y=flightGroundHeight(x,z),radius=6.8;
-  if(altitude<y+1.75||!dryFlightGround(x,z))return null;
-  for(const r of [3.4,radius])for(let i=0;i<12;i++){
-    const a=i*Math.PI/6,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;
-    if(!dryFlightGround(px,pz)||Math.abs(flightGroundHeight(px,pz)-y)>.65)return null;
+export function clearMedicalLanding(x:number,z:number,altitude:number,heading=0):number|null{
+  const center=flightGroundHeight(x,z);
+  if(!dryFlightGround(x,z))return null;
+  // Natural high mountain faces and summits are not landing sites until a
+  // future surveyed landing platform is added. Low hills and gorge ridges
+  // are allowed; the color/material of the ground is irrelevant.
+  if(center>65&&(southLandHeight(x,z)>65||ranges.some(r=>rangeHeight(r,x,z)>65)))return null;
+  const yaw=heading-Math.PI,c=Math.cos(yaw),s=Math.sin(yaw);
+  const at=(side:number,forward:number)=>({x:x+c*side+s*forward,z:z-s*side+c*forward});
+  // Only the skid footprint has to be dry and reasonably even. The much
+  // wider rotor circle may overhang lower sloping ground or the water's edge.
+  const supports=[center];
+  for(const side of [-1.2,0,1.2])for(const forward of [-2.1,0,2.1]){
+    const p=at(side,forward);if(!dryFlightGround(p.x,p.z))return null;
+    supports.push(flightGroundHeight(p.x,p.z));
   }
-  if(flightAreaBlocked(x,z,radius,y+.12,Math.max(altitude+2.2,y+25)))return null;
+  const y=Math.max(...supports);
+  if(y-Math.min(...supports)>1.35||altitude<y+1.75)return null;
+  const exit=at(2.65,1.736);
+  if(!dryFlightGround(exit.x,exit.z)||Math.abs(flightGroundHeight(exit.x,exit.z)-y)>1.65)return null;
+  // Reject terrain rising into the rotor, not ordinary grass variation
+  // beneath it. Check the real tail direction separately.
+  for(const r of [3.0,5.9])for(let i=0;i<16;i++){
+    const a=i*Math.PI/8;
+    if(flightGroundHeight(x+Math.cos(a)*r,z+Math.sin(a)*r)>y+3.0)return null;
+  }
+  for(const f of [-3.5,-5,-6.5,3]){
+    const p=at(0,f);
+    if(flightGroundHeight(p.x,p.z)>y+(f===3?.7:1.1))return null;
+  }
+  // The rotor/airframe must have a clear descent and takeoff column. Trees,
+  // signs, vessels and buildings still use the actual registered obstacles.
+  const radius=6.05,high=Math.max(altitude+2.2,y+25);
+  if(flightAreaBlocked(x,z,radius,y+.12,high))return null;
+  const tail=at(0,-6.5);
+  if(flightAreaBlocked(tail.x,tail.z,.55,y+.55,high))return null;
+  if(flightAreaBlocked(exit.x,exit.z,.38,flightGroundHeight(exit.x,exit.z)+.12,flightGroundHeight(exit.x,exit.z)+1.9))return null;
   if(x>=WEST_BRIDGE_WEST_X-radius&&x<=WEST_BRIDGE_EAST_X+radius&&Math.abs(z-WEST_EXIT_Z)<=WEST_BRIDGE_WIDTH/2+radius)return null;
   if(x>=EAST_BRIDGE_WEST_X-radius&&x<=EAST_BRIDGE_EAST_X+radius&&Math.abs(z-EAST_BRIDGE_Z)<=EAST_BRIDGE_WIDTH/2+radius)return null;
   const sky=nearestSouthRoute(x,z,radius+6);
   if(sky&&sky.z<=SKY_END_Z+radius&&sky.distance<=sky.width+radius)return null;
-  if(flightObstacleAt({x,y:y+1.78,z},0))return null;
   return y;
 }
 export function remoteFootClear(x:number,z:number,fromY:number){
