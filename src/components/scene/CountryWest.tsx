@@ -6,6 +6,7 @@ import { useEffect, useMemo } from "react";
 import TreeScenery, {type TreePlacement} from "./TreeScenery";
 import WestAirport from "./WestAirport";
 import AirportFootpath from "./AirportFootpath";
+import { returnSignTreeBlocked } from "@/lib/bullSignClearance";
 import BullHighwaySign from "./BullHighwaySign";
 import BullEncounter from "./BullEncounter";
 import { nearAirportFootpath, airportPathCrossings } from "@/lib/airportFootpath";
@@ -122,30 +123,6 @@ function makeTreeSpecs() {
     trees.push({x:px,z:pz,scaleX:.8+extensionRandom()*.5,scaleY:1+extensionRandom()*.65,rotation:extensionRandom()*Math.PI*2});
   }
   return trees;
-}
-
-// Survey a short viewing fan from the approaching return lane and footpath
-// to both edges and the centre of its warning board. Remove only trees
-// whose canopies overlap these sightlines (the surrounding forest is intact).
-const returnBullSign=bullSignPoses[1];
-const returnSignSightlines=[8,16,24,32,42].flatMap(distance=>{
-  const {point,tangent}=countryWestRoadPose(returnBullSign.distance+distance);
-  return [-4.4,-1.0,0].flatMap(lane=>{
-    const x=point.x-tangent.z*lane,z=point.z+tangent.x*lane;
-    return [-4.65,0,4.65].map(edge=>({
-      x,z,tx:returnBullSign.x+Math.cos(returnBullSign.yaw)*edge,
-      tz:returnBullSign.z-Math.sin(returnBullSign.yaw)*edge,
-    }));
-  });
-});
-function obstructsReturnSign(tree:TreeSpec){
-  if(Math.hypot(tree.x-returnBullSign.x,tree.z-returnBullSign.z)>54)return false;
-  const canopy=tree.scaleX*1.45+1.05;
-  return returnSignSightlines.some(({x,z,tx,tz})=>{
-    const dx=tx-x,dz=tz-z,lengthSq=dx*dx+dz*dz;
-    const t=Math.max(0,Math.min(1,((tree.x-x)*dx+(tree.z-z)*dz)/lengthSq));
-    return Math.hypot(tree.x-x-t*dx,tree.z-z-t*dz)<canopy;
-  });
 }
 
 function makeRoadGeometry(width: number, y: number, offset = 0) {
@@ -328,7 +305,7 @@ export default function CountryWest() {
   const edges = useMemo(() => [-1, 1].map(side =>
     makeRoadGeometry(0.055, 0.074, side * (COUNTRY_WEST_ROAD_WIDTH / 2 - EDGE_INSET))
   ), []);
-  const treeSpecs = useMemo<TreePlacement[]>(() => makeTreeSpecs().filter(t=>bullSignPoses.every(sign=>Math.hypot(t.x-sign.x,t.z-sign.z)>7.8)&&!obstructsReturnSign(t)).map(t=>({x:t.x,z:t.z,height:5.0*t.scaleY,radius:1.45*t.scaleX,kind:"fir",yaw:t.rotation,far:true})), []);
+  const treeSpecs = useMemo<TreePlacement[]>(() => makeTreeSpecs().filter(t=>bullSignPoses.every(sign=>Math.hypot(t.x-sign.x,t.z-sign.z)>7.8)&&!returnSignTreeBlocked(t.x,t.z,1.45*t.scaleX)).map(t=>({x:t.x,z:t.z,height:5.0*t.scaleY,radius:1.45*t.scaleX,kind:"fir",yaw:t.rotation,far:true})), []);
 
 
   return (

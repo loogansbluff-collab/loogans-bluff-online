@@ -14,6 +14,7 @@ export { forestMountainHeight } from "@/lib/forestTerrain";
 import { TREES } from "@/lib/townDecor";
 import { onPerimeterFootpath } from "@/lib/perimeterSidewalks";
 import { nearAirportFootpath } from "@/lib/airportFootpath";
+import { returnSignTreeBlocked } from "@/lib/bullSignClearance";
 import { facilitySceneryClear } from "@/lib/northFacilities";
 import { onGyroPedestrianSurface } from "@/lib/gyroPads";
 
@@ -147,7 +148,7 @@ export function landscape(){
       put(x+(rand()-.5)*4,z+(rand()-.5)*4,"fir",9+rand()*6,2.5+rand()*1.3,true);
     }
   }
-  return {trees,plants};
+  return {trees:trees.filter(t=>!returnSignTreeBlocked(t.x,t.z,t.radius)),plants};
 }
 
 function groundPlants(plants:Plant[]){
