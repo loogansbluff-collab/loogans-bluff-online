@@ -158,15 +158,20 @@ export function outsidePermittedTrail(x:number,z:number) {
 }
 
 
-// Large prospecting landmark on the right shoulder of the north connector.
-// Use the surveyed curve so its full width remains beside the gravel.
+// Landmark immediately AFTER the north trail junction (where the town's
+// northwest trail and west-bridge connector meet), not near the bridge.
 export const goldRushSign: Fixture = (()=>{
-  let i=1;
-  for(let j=2;j<northernLink.length-1;j++)
-    if(Math.abs(northernLink[j].z+66)<Math.abs(northernLink[i].z+66))i=j;
-  const p=northernLink[i],a=northernLink[i-1],b=northernLink[i+1];
+  let i=trail.indexOf(northJoin);
+  let distance=0;
+  while(i<trail.length-2&&distance<5.8){
+    distance+=Math.hypot(trail[i+1].x-trail[i].x,trail[i+1].z-trail[i].z);
+    i++;
+  }
+  const p=trail[i],a=trail[i-1],b=trail[i+1];
   const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
-  return {x:p.x-dz/len*3.85,z:p.z+dx/len*3.85,yaw:Math.atan2(-dx,-dz)-.30};
+  const x=p.x-dz/len*3.85,z=p.z+dx/len*3.85;
+  // Face the fork so players from either approach see the front.
+  return {x,z,yaw:Math.atan2(northJoin.x-x,northJoin.z-z)};
 })();
 
 const fixtures=[...benches,warning,...entranceSigns,goldRushSign];
