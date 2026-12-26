@@ -14,6 +14,7 @@ import { tryBoardGyro } from "@/lib/gyroBoarding";
 import { tryBoardRental } from "@/lib/carRentals";
 import { isStreetBlocked as isBlocked } from "@/lib/streetCollision";
 import { perimeterTransitionBlocked } from "@/lib/streetLayout";
+import { pedestrianTransitionBlocked } from "@/lib/townPedestrians";
 import { bridgeWalkLift } from "@/lib/bridgePedestrian";
 import { onAirportFootpath } from "@/lib/airportFootpath";
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
@@ -427,7 +428,8 @@ export default function StreetControls() {
         if (
           !jump.blocks(proposedX, camera.position.z) &&
           !isBlocked(proposedX, camera.position.z) &&
-          !perimeterTransitionBlocked(camera.position.x,camera.position.z,proposedX,camera.position.z)
+          !perimeterTransitionBlocked(camera.position.x,camera.position.z,proposedX,camera.position.z) &&
+          !pedestrianTransitionBlocked(camera.position.x,camera.position.z,proposedX,camera.position.z)
         )
           camera.position.x = proposedX;
 
@@ -439,7 +441,8 @@ export default function StreetControls() {
         if (
           !jump.blocks(camera.position.x, proposedZ) &&
           !isBlocked(camera.position.x, proposedZ) &&
-          !perimeterTransitionBlocked(camera.position.x,camera.position.z,camera.position.x,proposedZ)
+          !perimeterTransitionBlocked(camera.position.x,camera.position.z,camera.position.x,proposedZ) &&
+          !pedestrianTransitionBlocked(camera.position.x,camera.position.z,camera.position.x,proposedZ)
         ) {
           camera.position.z = proposedZ;
           if (movement.current.z>0 && atCasinoDoor(camera.position.x,proposedZ)) {

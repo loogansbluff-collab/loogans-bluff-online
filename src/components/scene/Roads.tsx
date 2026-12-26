@@ -3,6 +3,7 @@
 import { trailStart, southStart, trailWidth, bridgeJunction } from "@/lib/riverTrail";
 import StreetFurniture from "./StreetFurniture";
 import TownPromenade from "./TownPromenade";
+import TownPedestrian from "./TownPedestrian";
 import ServiceAlleys from "./ServiceAlleys";
 import { serviceAlleys } from "@/lib/serviceAlleys";
 import { crossings, crossingWidth, crossStreets } from "@/lib/streetLayout";
@@ -238,6 +239,7 @@ export default function Roads() {
     <group>
       <StreetFurniture edges={edges} />
       <TownPromenade />
+      <TownPedestrian />
       <ServiceAlleys />
       <RoundedWestCorner z={-195} direction={-1}/>
       <RoundedWestCorner z={39} direction={1}/>
