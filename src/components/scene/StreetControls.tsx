@@ -1,7 +1,9 @@
 "use client";
 
+import { OUTDOOR_VIEW_DISTANCE } from "@/lib/outdoorView";
+
 import { benches, outsidePermittedTrail, trailLimit } from "@/lib/riverTrail";
-import { ADVENTURE_END_Z, onSouthAdventure, skywalkBenches, southAdventureHeight, SKY_START_Z } from "@/lib/southAdventure";
+import { ADVENTURE_END_Z, onSouthAdventure, skywalkBenches, southAdventureHeight } from "@/lib/southAdventure";
 import {atCasinoDoor,front} from "@/lib/casino";
 import { gorgeHeight } from "@/lib/northGorge";
 import { hospitalRampHeight } from "@/lib/northFacilities";
@@ -128,7 +130,7 @@ export default function StreetControls() {
     if (camera instanceof PerspectiveCamera) {
       camera.fov = 70;
       camera.near = 0.1;
-      camera.far = 760;
+      camera.far = OUTDOOR_VIEW_DISTANCE;
       camera.updateProjectionMatrix();
     }
 
@@ -477,10 +479,6 @@ export default function StreetControls() {
       ADVENTURE_END_Z,
     );
     const { x, z } = camera.position;
-    if(camera instanceof PerspectiveCamera){
-      const far=x>270&&z>100?2000:z>SKY_START_Z-1||z<-600?1550:760;
-      if(camera.far!==far){camera.far=far;camera.updateProjectionMatrix();}
-    }
     const crossing = isOnWestBridgeDeck(x, z);
     // Apply only the change in slope, preserving mouse/touch look and jump height.
     const tilt = crossing ? westBridgePitch(x, forward.current.x) : 0;

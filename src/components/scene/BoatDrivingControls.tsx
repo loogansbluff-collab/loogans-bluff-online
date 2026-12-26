@@ -1,5 +1,7 @@
 "use client";
 
+import { OUTDOOR_VIEW_DISTANCE } from "@/lib/outdoorView";
+
 import { useFrame,useThree } from "@react-three/fiber";
 import { useEffect,useMemo,useRef } from "react";
 import { CanvasTexture,ExtrudeGeometry,Group,MathUtils,MeshBasicMaterial,PerspectiveCamera,Shape,SRGBColorSpace } from "three";
@@ -97,7 +99,7 @@ export default function BoatDrivingControls(){
     if(!boat){useGameStore.setState({mode:"street",boatId:null});return;}
     pose.current={x:boat.x,z:boat.z,yaw:boat.yaw};speed.current=0;rpm.current=780;panelTime.current=0;mouseDelta.current=0;exitRequested.current=false;message.current="READY • HOLD W";initialized.current=true;
     camera.rotation.order="YXZ";camera.position.set(boat.x,1.87,boat.z);camera.rotation.set(-.035,boat.yaw,0);
-    if(camera instanceof PerspectiveCamera){camera.fov=75;camera.near=.20;camera.far=2200;camera.updateProjectionMatrix();}
+    if(camera instanceof PerspectiveCamera){camera.fov=75;camera.near=.20;camera.far=OUTDOOR_VIEW_DISTANCE;camera.updateProjectionMatrix();}
     paintPanel(panel.ctx,boat,{speed:0,rpm:780,yaw:boat.yaw,distance:0,homeHeading:normalizeHeading(-boat.yaw*180/Math.PI),status:message.current});panel.texture.needsUpdate=true;
     const sound=createBoatEngineAudio(boat.rentalTier==="premium");engine.current=sound;sound?.resume();
     const down=(e:KeyboardEvent)=>{

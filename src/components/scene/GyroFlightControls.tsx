@@ -1,5 +1,7 @@
 "use client";
 
+import { OUTDOOR_VIEW_DISTANCE } from "@/lib/outdoorView";
+
 import { useFrame,useThree } from "@react-three/fiber";
 import { useEffect,useMemo,useRef } from "react";
 import { CanvasTexture,Group,MathUtils,PerspectiveCamera,SRGBColorSpace,Vector3 } from "three";
@@ -127,7 +129,7 @@ export default function GyroFlightControls(){
     position.current.set(craft.x,parkedY+(pad ? .048 : 0),craft.z);
     heading.current=craft.yaw+Math.PI;pitch.current=0;roll.current=0;speed.current=0;stage.current="parked";panelTimer.current=0;fuelSeconds.current=flightFuelSeconds;fuelOut.current=false;
     camera.rotation.order="YXZ";camera.position.copy(position.current);camera.rotation.set(0,heading.current,0,"YXZ");
-    if(camera instanceof PerspectiveCamera){camera.fov=76;camera.near=.22;camera.far=2200;camera.updateProjectionMatrix();}
+    if(camera instanceof PerspectiveCamera){camera.fov=76;camera.near=.22;camera.far=OUTDOOR_VIEW_DISTANCE;camera.updateProjectionMatrix();}
     initialized.current=true;
     const engine=createGyroEngineAudio();engineAudio.current=engine;
     const down=(e:KeyboardEvent)=>{

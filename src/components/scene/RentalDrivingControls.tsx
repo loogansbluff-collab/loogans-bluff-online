@@ -1,5 +1,7 @@
 "use client";
 
+import { OUTDOOR_VIEW_DISTANCE } from "@/lib/outdoorView";
+
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { CanvasTexture, Group, MathUtils, PerspectiveCamera, SRGBColorSpace } from "three";
@@ -71,7 +73,7 @@ export default function RentalDrivingControls(){
     if(!car){useGameStore.setState({mode:"street",rentalCarId:null});return;}
     pose.current={...getCarPose(car)};speed.current=0;fuel.current=1;message.current="READY";clock.current=0;exitRequested.current=false;mouseDelta.current=0;manualSteerSeconds.current=0;wheelAngle.current=0;touch.current=null;initialized.current=true;
     camera.rotation.order="YXZ";
-    if(camera instanceof PerspectiveCamera){camera.fov=76;camera.near=.075;camera.far=1000;camera.updateProjectionMatrix();}
+    if(camera instanceof PerspectiveCamera){camera.fov=76;camera.near=.075;camera.far=OUTDOOR_VIEW_DISTANCE;camera.updateProjectionMatrix();}
     paintDashboard(panel.ctx,car,{speed:0,fuel:1,steering:0,message:"READY"});panel.texture.needsUpdate=true;
     const down=(e:KeyboardEvent)=>{
       if(!commands.has(e.code))return;

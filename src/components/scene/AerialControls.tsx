@@ -1,5 +1,7 @@
 "use client";
 
+import { OUTDOOR_VIEW_DISTANCE } from "@/lib/outdoorView";
+
 import { useFrame, useThree } from "@react-three/fiber";
 import { useGameStore } from "@/state/gameStore";
 
@@ -9,7 +11,7 @@ const CAMERA_HEIGHT = 48;
 const CAMERA_SOUTH_OFFSET = 64;
 const LOOK_DISTANCE = 220;
 export const AERIAL_FOV = 60;
-export const AERIAL_FAR = 2200;
+export const AERIAL_FAR = OUTDOOR_VIEW_DISTANCE;
 export const AERIAL_START: [number, number, number] = [LANDING_TARGET[0], CAMERA_HEIGHT, LANDING_TARGET[2] + CAMERA_SOUTH_OFFSET];
 export const AERIAL_TARGET: [number, number, number] = [AERIAL_START[0], 0, AERIAL_START[2] - LOOK_DISTANCE];
 
