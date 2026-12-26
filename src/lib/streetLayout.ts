@@ -4,6 +4,7 @@ import { WEST_EXIT_Z } from "./westWorld";
 import { bridgeJunction, bridgeWalk } from "./riverTrail";
 import { EAST_BRIDGE_Z } from "./eastLake";
 import { junctionX } from "./resort";
+import { serviceAlleys,serviceAlleySign } from "./serviceAlleys";
 import { perimeterSidewalkRuns, PERIMETER_WALK_INNER, PERIMETER_WALK_OUTER, PERIMETER_NORTH, PERIMETER_SOUTH, perimeterLaneDepth, westBenchZ, eastBenchZ, northBenchX } from "./perimeterSidewalks";
 
 
@@ -141,6 +142,7 @@ export function stopPostBlocked(x: number, z: number, radius: number) {
   for (const sign of stopSigns) {
     if ((x - sign.x) ** 2 + (z - sign.z) ** 2 < (radius + 0.05) ** 2) return true;
   }
+  for(const alley of serviceAlleys){const sign=serviceAlleySign(alley);if(Math.hypot(x-sign.x,z-sign.z)<radius+.06)return true;}
   return false;
 }
 
@@ -171,6 +173,11 @@ export function streetBlocks(edges: Edge[]) {
     const gaps: [number, number][] = [];
     // Open the northeast outer curb at the new factory access road.
     if(!alongX && side===1 && Math.abs(road-outer)<.01)gaps.push([-197.1,-192.9],[36.9,41.1]);
+    // Open only the inside curb/sidewalk at each service-lane mouth. The
+    // perimeter outside sidewalk remains continuous.
+    if(!alongX&&Math.abs(Math.abs(road)-outer)<.01&&side===-Math.sign(road)){
+      for(const a of serviceAlleys.filter(a=>a.side===Math.sign(road)))gaps.push([a.z-a.width/2,a.z+a.width/2]);
+    }
     if (!alongX && Math.abs(road) < 0.01) {
       for (const b of townData.buildings) {
         if (Math.abs(b.position[0] - (edge + side * (e.sidewalk?sidewalkReach/2:.065))) < b.size[0]/2 + (e.sidewalk?sidewalkReach/2:.07))

@@ -113,7 +113,7 @@ export default function HowToPlayPage() {
           <h2 className="text-xl font-semibold">Bluff Car Rentals</h2>
           <p className="mt-3 leading-7 text-slate-300">Find Bluff Car Rentals in town. Choose a vehicle, approach its door until it opens, then walk forward into the car. Rentals are free in the demo. Use the proper lot entrance, follow roads and signs, and watch the dashboard speed and fuel gauges.</p>
           <Instructions rows={cars} />
-          <p className="mt-3 leading-7 text-slate-300">When walking through town, use the sidewalks, central cobblestone promenade and marked pedestrian crossings. Rental vehicles may use the perimeter roads and east–west cross streets, but cannot drive along the promenade. Building exits and roadside vehicle exits return you to a pedestrian area. Fuel is consumed as you drive. If you run out, stop and exit safely. Park before visiting the airport, casino or marina.</p>
+          <p className="mt-3 leading-7 text-slate-300">When walking through town, use the sidewalks, central cobblestone promenade and marked pedestrian crossings. Rental vehicles may use the perimeter roads and east–west cross streets, but cannot drive along the promenade or into Bluff Disposal’s service-only rear alleys. Explore the paved rear alleys on foot to search dumpsters. Building exits and roadside vehicle exits return you to a pedestrian area. Fuel is consumed as you drive. If you run out, stop and exit safely. Park before visiting the airport, casino or marina.</p>
         </section>
 
         <section id="flight" className="mt-10 scroll-mt-6">

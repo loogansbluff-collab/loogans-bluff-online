@@ -3,6 +3,8 @@
 import { trailStart, southStart, trailWidth, bridgeJunction } from "@/lib/riverTrail";
 import StreetFurniture from "./StreetFurniture";
 import TownPromenade from "./TownPromenade";
+import ServiceAlleys from "./ServiceAlleys";
+import { serviceAlleys } from "@/lib/serviceAlleys";
 import { crossings, crossingWidth, crossStreets } from "@/lib/streetLayout";
 import { EDGE_INSET, STREET_WIDTH } from "@/lib/streetDimensions";
 import { PERIMETER_WALK_INNER, PERIMETER_WALK_OUTER } from "@/lib/perimeterSidewalks";
@@ -49,7 +51,7 @@ function subtract(a: Footprint, b: Footprint): Footprint[] {
   ].filter(r => r.maxX - r.minX > 0.0001 && r.maxZ - r.minZ > 0.0001);
 }
 
-const orderedRoads = townData.roads.filter(road=>!isPromenadeRoad(road)).sort((a, b) => {
+const orderedRoads = townData.roads.filter(road=>!isPromenadeRoad(road)&&!road.id.startsWith("LB-ALLEY-")).sort((a, b) => {
   const priority = (id: string) => id.startsWith("LB-ALLEY-") ? 2 : id.startsWith("LB-ROAD-NS-") || id.includes("OUTER-W") || id.includes("OUTER-E") ? 0 : 1;
   return priority(a.id) - priority(b.id);
 });
@@ -85,6 +87,7 @@ const exits = [
   [southStart.x, southStart.z, trailWidth],
   [WEST_APPROACH_START_X, WEST_EXIT_Z, WEST_APPROACH_WIDTH],
   [EAST_BRIDGE_PATH_WEST_X, EAST_BRIDGE_Z, EAST_BRIDGE_PATH_WIDTH],
+  ...serviceAlleys.map(a=>[a.side*a.outer,a.z,a.width]),
 ];
 
 const edges: { alongX: boolean; start: number; end: number; edge: number; side: number; sidewalk: boolean }[] = [];
@@ -137,7 +140,7 @@ function markings(side: -1 | 0 | 1) {
     if (!alongX && side) {
       for (const [exitX, exitZ, width] of exits) {
         const edge = side < 0 ? bounds.minX : bounds.maxX;
-        if (edge !== exitX) continue;
+        if (Math.abs(edge-exitX)>.005) continue;
         strips = strips.flatMap(strip => subtract(strip, {
           ...bounds, minZ: exitZ - width / 2, maxZ: exitZ + width / 2,
         }));
@@ -235,6 +238,7 @@ export default function Roads() {
     <group>
       <StreetFurniture edges={edges} />
       <TownPromenade />
+      <ServiceAlleys />
       <RoundedWestCorner z={-195} direction={-1}/>
       <RoundedWestCorner z={39} direction={1}/>
       {surfaces.map(surface => (
