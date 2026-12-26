@@ -11,6 +11,14 @@ import { westAirport as a, westAirportAircraft, getWestAirportAircraftPose, airp
 import { gyroPadAt } from "@/lib/gyroPads";
 
 type V=[number,number,number];
+// The medical aircraft uses a dedicated painted fuselage atlas. All other models retain their existing UVs.
+type MedicalRegion="cabin"|"tail";
+export function medicalPaintUV(z:number,y:number,side:number,region:MedicalRegion):[number,number]{
+ const cabin=region==="cabin",minZ=cabin?-2.48:-6.45,maxZ=cabin?2.78:-1.60,minY=cabin?.76:1.35,maxY=cabin?2.67:3.10;
+ const u=(side>0?(maxZ-z):(z-minZ))/(maxZ-minZ);
+ const v=(maxY-y)/(maxY-minY);
+ return [(side>0?1024:0)/2048+(8+Math.max(0,Math.min(1,u))*1008)/2048,1-((cabin?8:656)+Math.max(0,Math.min(1,v))*(cabin?624:352))/1024];
+}
 type Paint="body"|"glass"|"dark"|"metal"|"white"|"accent"|"rubber"|"red"|"green";
 const Y=new Vector3(0,1,0);
 
@@ -18,20 +26,31 @@ const Y=new Vector3(0,1,0);
 // are merged. Coordinates remain usable for the later boarding mechanics.
 export function makeRotorcraft(kind:"gyro"|"helicopter",medical=false){
   const parts=new Map<Paint,BufferGeometry[]>(),dummy=new Object3D();
-  function add(g:BufferGeometry,p:V,scale:V,paint:Paint,rotation:V=[0,0,0],q?:Quaternion){
+  function add(g:BufferGeometry,p:V,scale:V,paint:Paint,rotation:V=[0,0,0],q?:Quaternion,medicalRegion?:MedicalRegion){
     dummy.position.set(...p);dummy.scale.set(...scale);
     if(q)dummy.quaternion.copy(q);else dummy.rotation.set(...rotation);
     dummy.updateMatrix();g.applyMatrix4(dummy.matrix);
     const plain=g.index?g.toNonIndexed():g;
     if(plain!==g)g.dispose();
+    if(medical&&paint==="body"){
+      const positions=plain.getAttribute("position"),uvs=new Float32Array(positions.count*2);
+      for(let i=0;i<positions.count;i+=3){
+        const side=positions.getX(i)+positions.getX(i+1)+positions.getX(i+2)>=0?1:-1;
+        for(let j=i;j<i+3;j++){
+          const [u,v]=medicalRegion?medicalPaintUV(positions.getZ(j),positions.getY(j),side,medicalRegion):[.002,.002];
+          uvs[j*2]=u;uvs[j*2+1]=v;
+        }
+      }
+      plain.setAttribute("uv",new Float32BufferAttribute(uvs,2));
+    }
     const list=parts.get(paint)??[];list.push(plain);parts.set(paint,list);
   }
-  function ellipsoid(p:V,scale:V,paint:Paint){add(new SphereGeometry(1,24,16),p,scale,paint);}
+  function ellipsoid(p:V,scale:V,paint:Paint,region?:MedicalRegion){add(new SphereGeometry(1,medical?64:24,medical?40:16),p,scale,paint,[0,0,0],undefined,region);}
   function box(p:V,size:V,paint:Paint,rot:V=[0,0,0]){add(new BoxGeometry(1,1,1),p,size,paint,rot);}
-  function rod(from:V,to:V,r0:number,r1:number,paint:Paint,n=10){
+  function rod(from:V,to:V,r0:number,r1:number,paint:Paint,n=10,region?:MedicalRegion){
     const v=new Vector3(...from),b=new Vector3(...to),delta=b.clone().sub(v);
     const q=new Quaternion().setFromUnitVectors(Y,delta.clone().normalize());
-    add(new CylinderGeometry(r1,r0,delta.length(),n),v.lerp(b,.5).toArray() as V,[1,1,1],paint,[0,0,0],q);
+    add(new CylinderGeometry(r1,r0,delta.length(),n),v.lerp(b,.5).toArray() as V,[1,1,1],paint,[0,0,0],q,region);
   }
   function rotor(y:number,z:number,radius:number,blades:number,phase:number){
     rod([0,y-.13,z],[0,y+.15,z],.12,.095,"metal");
@@ -44,11 +63,11 @@ export function makeRotorcraft(kind:"gyro"|"helicopter",medical=false){
     }
   }
   if(kind==="helicopter"){
-    ellipsoid([0,1.72,.15],[1.13,.88,2.55],"body");
+    ellipsoid([0,1.72,.15],[1.13,.88,2.55],"body",medical?"cabin":undefined);
     ellipsoid([0,1.22,.30],[1.02,.41,2.27],"dark");
-    ellipsoid([0,1.92,1.29],[.99,.69,1.17],"glass");
+    if(!medical)ellipsoid([0,1.92,1.29],[.99,.69,1.17],"glass");
     ellipsoid([0,2.46,-.54],[.74,.35,1.12],"body");
-    rod([0,1.93,-1.78],[0,2.48,-6.28],.49,.115,"body",16);
+    rod([0,1.93,-1.78],[0,2.48,-6.28],.49,.115,"body",medical?48:16,medical?"tail":undefined);
     if(medical){
       // Shrouded tail rotor and upper stabilizer distinguish the rescue model.
       add(new TorusGeometry(.53,.135,10,40),[0,2.62,-6.22],[1,1,1],"body",[0,Math.PI/2,0]);
@@ -57,9 +76,8 @@ export function makeRotorcraft(kind:"gyro"|"helicopter",medical=false){
     box([0,2.49,-5.10],[1.55,.075,.64],"body");
     box([0,2.94,-6.02],[.075,.78,.40],"body",[.21,0,0]);
     for(const side of [-1,1]){
-      ellipsoid([side*1.065,1.96,-.16],[.082,.46,.69],"glass");
+      if(!medical)ellipsoid([side*1.065,1.96,-.16],[.082,.46,.69],"glass");
       if(medical){
-        ellipsoid([side*.98,1.96,-1.12],[.09,.40,.34],"glass");
         box([side*1.045,1.17,.12],[.035,.105,2.65],"white");
         box([side*.97,1.06,.12],[.035,.055,2.30],"white");
       }else box([side*1.093,1.38,.12],[.035,.12,2.25],"white");
@@ -71,7 +89,7 @@ export function makeRotorcraft(kind:"gyro"|"helicopter",medical=false){
       ellipsoid([side*1.045,1.71,1.70],[.07,.09,.11],side<0?"red":"green");
     }
     // Windscreen divider, engine vents and rotor head.
-    rod([0,1.47,2.40],[0,2.51,1.52],.031,.032,"dark");
+    if(!medical)rod([0,1.47,2.40],[0,2.51,1.52],.031,.032,"dark");
     for(let i=0;i<5;i++)box([0,2.75,-.99+i*.17],[.58,.035,.072],"dark");
     rod([0,2.58,-.12],[0,3.42,-.12],.15,.10,"metal");
     rotor(3.43,-.12,5.25,4,.35);
