@@ -317,7 +317,8 @@ export default function GyroFlightControls(){
     camera.position.copy(p);camera.rotation.set(pitch.current,heading.current,roll.current,"YXZ");camera.updateMatrixWorld();
     if(cockpit.current){cockpit.current.position.copy(camera.position);cockpit.current.quaternion.copy(camera.quaternion);}
     if(rotor.current)rotor.current.rotation.y+=(stage.current==="parked"?9:stage.current==="landing"||stage.current==="recovery"?17:22+18*Math.max(command.has("KeyW")?.45:0,speed.current/52))*dt;
-    if(stick.current){stick.current.rotation.x=-pitch.current*.35;stick.current.rotation.z=roll.current;}
+    // Keep the cyclic below the compass, even at maximum pitch and bank.
+    if(stick.current){stick.current.rotation.x=-pitch.current*.10;stick.current.rotation.z=roll.current;}
     panelTimer.current+=dt;
     if(panelTimer.current>.095||clock.elapsedTime<.2){
       panelTimer.current=0;const headingDegrees=normalizeHeading(-heading.current*180/Math.PI);
@@ -337,7 +338,7 @@ export default function GyroFlightControls(){
     </group>)}
     <mesh position={[0,.61,-1.04]}><boxGeometry args={[.58,.056,.065]}/><meshStandardMaterial color="#374247" metalness={.3}/></mesh>
     <mesh position={[0,.04,-1.24]}><planeGeometry args={[1.62,.93]}/><meshBasicMaterial color="#b0d7e4" transparent opacity={.035} depthWrite={false}/></mesh>
-    <group ref={stick} position={[0,-.78,-.57]}>
+    <group ref={stick} position={[0,-.768,-.78]} scale={[.75,.45,.75]}>
       <mesh position={[0,.17,0]}><cylinderGeometry args={[.027,.044,.36,12]}/><meshStandardMaterial color="#9aa4a7" metalness={.5}/></mesh>
       <mesh position={[0,.36,0]}><capsuleGeometry args={[.057,.13,4,12]}/><meshStandardMaterial color="#22272a" roughness={.94}/></mesh>
       <mesh position={[0,.43,.018]}><sphereGeometry args={[.021,12,8]}/><meshBasicMaterial color="#c83d3d"/></mesh>
