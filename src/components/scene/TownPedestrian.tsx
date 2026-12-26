@@ -2,15 +2,15 @@
 
 import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
-import { useRef, useState, type RefObject } from "react";
-import { Group } from "three";
-import { advancePedestrian, pedestrianPose, pedestrianConversationActive, pedestrianDialogues } from "@/lib/townPedestrians";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { CanvasTexture, Group, RepeatWrapping, SRGBColorSpace, type Texture } from "three";
+import { advancePedestrian, pedestrianResidents, pedestrianConversationActive, pedestrianDialogues, pedestrianRouteYaw, type PedestrianId } from "@/lib/townPedestrians";
 import { useGameStore } from "@/state/gameStore";
 
 type Vec = [number,number,number];
 const PURPLE="#784597", DARK="#58346d", SKIN="#e7b58e", HAIR="#b8bac1", PANTS="#4a4653", SHOE="#343037";
-function Oval({position,scale,color}:{position:Vec;scale:Vec;color:string}){
-  return <mesh position={position} scale={scale}><sphereGeometry args={[1,12,8]}/><meshStandardMaterial color={color} roughness={.85}/></mesh>;
+function Oval({position,scale,color,map,rotation}:{position:Vec;scale:Vec;color:string;map?:Texture;rotation?:Vec}){
+  return <mesh position={position} scale={scale} rotation={rotation}><sphereGeometry args={[1,12,8]}/><meshStandardMaterial color={color} map={map} roughness={.85}/></mesh>;
 }
 function Box({position,size,color}:{position:Vec;size:Vec;color:string}){
   return <mesh position={position}><boxGeometry args={size}/><meshStandardMaterial color={color} roughness={.85}/></mesh>;
@@ -40,9 +40,79 @@ function Arm({side,limb,bag=false}:{side:number;limb:RefObject<Group|null>;bag?:
     </group>}
   </group>;
 }
-export default function TownPedestrian(){
+
+// Original worn flannel pattern. A single texture covers shirt and sleeves.
+function flannelTexture(){
+  const canvas=document.createElement("canvas");canvas.width=128;canvas.height=128;
+  const ctx=canvas.getContext("2d")!;
+  ctx.fillStyle="#855044";ctx.fillRect(0,0,128,128);
+  for(let i=0;i<128;i+=32){
+    ctx.fillStyle="#493a36b5";ctx.fillRect(i,0,13,128);ctx.fillRect(0,i,128,13);
+    ctx.fillStyle="#c3a58170";ctx.fillRect(i+19,0,3,128);ctx.fillRect(0,i+19,128,3);
+  }
+  for(let i=0;i<210;i++){
+    const x=(i*73+11)%128,y=(i*49+7)%128;
+    ctx.fillStyle=i%3?"#46352e34":"#d2b9944a";ctx.fillRect(x,y,2+i%3,1);
+  }
+  const t=new CanvasTexture(canvas);t.colorSpace=SRGBColorSpace;t.wrapS=t.wrapT=RepeatWrapping;t.repeat.set(2,2);return t;
+}
+type Limbs={leftLeg:RefObject<Group|null>;rightLeg:RefObject<Group|null>;leftArm:RefObject<Group|null>;rightArm:RefObject<Group|null>};
+const DIVER_SKIN="#b9916f",DIVER_HAIR="#838079",JEANS="#475158";
+function DiverLeg({side,limb}:{side:number;limb:RefObject<Group|null>}){
+  return <group ref={limb} position={[side*.075,.71,0]}>
+    <Oval position={[0,-.18,0]} scale={[.056,.23,.059]} color={JEANS}/>
+    <Oval position={[0,-.44,.015]} scale={[.05,.135,.055]} color="#525b5d"/>
+    <Oval position={[0,-.32,.059]} scale={[.050,.063,.012]} color={side<0?"#9b8269":"#30383c"}/>
+    <Oval position={[0,-.60,.01]} scale={[.064,.10,.067]} color={side<0?"#66503e":"#3a3730"}/>
+    <Oval position={[0,-.655,.055]} scale={[.077,.061,.133]} color={side<0?"#6f543b":"#423e35"}/>
+  </group>;
+}
+function DiverArm({side,limb,map}:{side:number;limb:RefObject<Group|null>;map:Texture}){
+  return <group ref={limb} position={[side*.163,1.225,.04]} rotation={[0,0,side*.06]}>
+    <Oval position={[side*.016,-.13,0]} scale={[.061,.174,.061]} color="#fff" map={map}/>
+    <Oval position={[side*.024,-.275,.025]} scale={[.047,.114,.052]} color="#fff" map={map}/>
+    <Oval position={[side*.026,-.376,.031]} scale={[.046,.07,.037]} color={DIVER_SKIN}/>
+    <Oval position={[side*.019,-.405,.054]} scale={[.019,.039,.020]} color="#c19a79"/>
+  </group>;
+}
+function DiverBody({leftLeg,rightLeg,leftArm,rightArm}:Limbs){
+  const plaid=useMemo(flannelTexture,[]);
+  useEffect(()=>()=>plaid.dispose(),[plaid]);
+  return <>
+    <DiverLeg side={-1} limb={leftLeg}/><DiverLeg side={1} limb={rightLeg}/>
+    <Oval position={[0,.76,0]} scale={[.125,.115,.092]} color={JEANS}/>
+    <Oval position={[0,.97,.014]} scale={[.157,.282,.104]} color="#fff" map={plaid} rotation={[.10,0,0]}/>
+    <Oval position={[0,1.17,.04]} scale={[.178,.131,.107]} color="#fff" map={plaid}/>
+    <Box position={[0,1.01,.121]} size={[.017,.31,.012]} color="#46322d"/>
+    <Box position={[-.084,1.12,.123]} size={[.067,.08,.014]} color="#765547"/>
+    <Box position={[0,.755,.093]} size={[.071,.037,.018]} color="#88735b"/>
+    {[.88,1,1.12].map(y=><Oval key={y} position={[.018,y,.126]} scale={[.012,.012,.008]} color="#ad9878"/>)}
+    <DiverArm side={-1} limb={leftArm} map={plaid}/><DiverArm side={1} limb={rightArm} map={plaid}/>
+    <Oval position={[0,1.28,.073]} scale={[.064,.102,.066]} color={DIVER_SKIN}/>
+    <Oval position={[0,1.453,.086]} scale={[.112,.167,.113]} color={DIVER_SKIN}/>
+    <Oval position={[0,1.553,.051]} scale={[.12,.093,.116]} color={DIVER_HAIR}/>
+    <Oval position={[0,1.467,-.006]} scale={[.122,.128,.062]} color="#74716d"/>
+    {[-1,1].map(side=><group key={side}>
+      <Oval position={[side*.105,1.464,.068]} scale={[.025,.041,.027]} color={DIVER_SKIN}/>
+      <Oval position={[side*.103,1.522,.025]} scale={[.033,.083,.055]} rotation={[0,0,-side*.33]} color={DIVER_HAIR}/>
+      <Oval position={[side*.052,1.472,.185]} scale={[.026,.018,.009]} color="#e6d8bc"/>
+      <Oval position={[side*.052,1.472,.194]} scale={[.009,.012,.006]} color="#443b35"/>
+      <Oval position={[side*.051,1.505,.18]} scale={[.035,.012,.009]} color="#67635e" rotation={[0,0,side*.12]}/>
+      <Oval position={[side*.083,1.402,.163]} scale={[.037,.075,.033]} color="#79766f"/>
+      <Oval position={[side*.045,1.401,.192]} scale={[.052,.024,.027]} color="#98938a" rotation={[0,0,side*.3]}/>
+      {Array.from({length:3},(_,i)=><Oval key={i} position={[side*(.054+i*.025),1.594-i*.012,.02-i*.012]} scale={[.027,.075,.04]} rotation={[.25,0,-side*(.45+i*.25)]} color={i%2?"#96928c":"#787671"}/>)}
+    </group>)}
+    <Oval position={[0,1.437,.208]} scale={[.026,.041,.035]} color="#bd9271"/>
+    <Oval position={[0,1.356,.167]} scale={[.105,.109,.069]} color="#85817a"/>
+    {[-.052,0,.05].map((x,i)=><Oval key={x} position={[x,1.29-i%2*.045,.155]} scale={[.041,.099,.04]} rotation={[.15,0,x*3]} color={i%2?"#928e83":"#716f69"}/>)}
+  </>;
+}
+
+function Resident({id}:{id:PedestrianId}){
   const root=useRef<Group>(null),body=useRef<Group>(null),leftLeg=useRef<Group>(null),rightLeg=useRef<Group>(null),leftArm=useRef<Group>(null),rightArm=useRef<Group>(null);
   const phase=useRef(0),strength=useRef(0);
+  const pose=pedestrianResidents[id];
+  const diver=id==="diver";
   const talking=useRef(false);
   const [showDialogue,setShowDialogue]=useState(false);
   const character=useGameStore(state=>state.testCharacter);
@@ -50,21 +120,22 @@ export default function TownPedestrian(){
   useFrame(({camera},delta)=>{
     if(!root.current||!body.current||!leftLeg.current||!rightLeg.current||!leftArm.current||!rightArm.current)return;
     const dt=Math.min(delta,.08),active=useGameStore.getState().mode==="street"&&!document.querySelector("#casino-lobby[open]");
-    const isTalking=pedestrianConversationActive(talking.current,active,camera.position.x,camera.position.z);
+    const isTalking=pedestrianConversationActive(id,talking.current,active,camera.position.x,camera.position.z);
     if(isTalking!==talking.current){talking.current=isTalking;setShowDialogue(isTalking);}
-    const p=advancePedestrian(dt,active&&!isTalking,camera.position.x,camera.position.z);
-    const yaw=isTalking?Math.atan2(camera.position.x-p.x,camera.position.z-p.z):(p.direction>0?0:Math.PI);
-    root.current.position.set(p.x,.105,p.z);
+    const p=advancePedestrian(id,dt,active&&!isTalking,camera.position.x,camera.position.z);
+    const yaw=isTalking?Math.atan2(camera.position.x-p.x,camera.position.z-p.z):pedestrianRouteYaw(id);
+    root.current.position.set(p.x,p.ground,p.z);
     root.current.rotation.y+=Math.atan2(Math.sin(yaw-root.current.rotation.y),Math.cos(yaw-root.current.rotation.y))*Math.min(1,dt*9);
     strength.current+=(Number(p.moving)-strength.current)*Math.min(1,dt*10);
-    if(p.moving)phase.current+=dt*7.1;
-    const swing=Math.sin(phase.current)*.43*strength.current;
+    if(p.moving)phase.current+=dt*(diver?5.1:7.1);
+    const swing=Math.sin(phase.current)*(diver ? .22 : .43)*strength.current;
     leftLeg.current.rotation.x=swing;rightLeg.current.rotation.x=-swing;
-    leftArm.current.rotation.x=-swing*.7;rightArm.current.rotation.x=swing*.3;
+    leftArm.current.rotation.x=-swing*.7;rightArm.current.rotation.x=swing*(diver ? .65 : .3);
     body.current.position.y=Math.abs(Math.sin(phase.current))*.016*strength.current;
   });
-  return <group ref={root} position={[pedestrianPose.x,.105,pedestrianPose.z]} rotation={[0,Math.PI,0]}>
+  return <group ref={root} position={[pose.x,pose.ground,pose.z]} rotation={[0,pedestrianRouteYaw(id),0]}>
     <group ref={body}>
+      {diver?<DiverBody leftLeg={leftLeg} rightLeg={rightLeg} leftArm={leftArm} rightArm={rightArm}/>:<>
       <Leg side={-1} limb={leftLeg}/><Leg side={1} limb={rightLeg}/>
       <Oval position={[0,.92,.012]} scale={[.245,.345,.15]} color={PURPLE}/>
       <Oval position={[0,.725,.012]} scale={[.263,.16,.165]} color={DARK}/>
@@ -86,12 +157,15 @@ export default function TownPedestrian(){
       <Oval position={[0,1.444,.178]} scale={[.032,.041,.037]} color={SKIN}/>
       <Oval position={[0,1.386,.158]} scale={[.035,.009,.008]} color="#995f60"/>
       <Glasses/>
+      </>}
     </group>
-    {showDialogue&&mode==="street"&&<Html center position={[0,1.89,0]} zIndexRange={[45,0]} style={{pointerEvents:"none"}}>
+    {showDialogue&&mode==="street"&&<Html center position={[0,diver?1.85:1.89,0]} zIndexRange={[45,0]} style={{pointerEvents:"none"}}>
       <div role="status" aria-live="polite" style={{width:"min(232px, 65vw)",position:"relative",padding:"9px 13px",borderRadius:12,border:"2px solid #27231f",background:"#fffdf2",color:"#27231f",fontSize:14,fontWeight:600,lineHeight:1.35,textAlign:"center",boxShadow:"0 3px 10px #0004",pointerEvents:"none"}}>
-        {pedestrianDialogues.grandma[character]}
+        {pedestrianDialogues[id][character]}
         <span aria-hidden="true" style={{position:"absolute",width:12,height:12,bottom:-7,left:"calc(50% - 6px)",background:"#fffdf2",borderRight:"2px solid #27231f",borderBottom:"2px solid #27231f",transform:"rotate(45deg)"}}/>
       </div>
     </Html>}
   </group>;
 }
+
+export default function TownPedestrian(){return <><Resident id="grandma"/><Resident id="diver"/></>;}
