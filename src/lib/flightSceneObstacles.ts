@@ -4,6 +4,7 @@ export type FlightBox={x:number;z:number;low:number;high:number;hx:number;hz:num
 type Tree={x:number;z:number;y?:number;height:number;radius:number;kind:string;far?:boolean};
 type Entry={kind:"box";box:FlightBox}|{kind:"tree";tree:Tree};
 type Point={x:number;y:number;z:number};
+export type FlightObstacleKind="helicopter"|"gyro";
 const cell=24,bins=new Map<string,Set<Entry>>();
 const key=(x:number,z:number)=>x+":"+z;
 function register(entries:Entry[]){
@@ -50,11 +51,19 @@ function diskTree(x:number,z:number,r:number,low:number,high:number,t:Tree,margi
   const at=clamp((bottom+top)/2,lo,hi),v=(at-(bottom+top)/2)/((top-bottom)/2);
   return d<=r+margin+t.radius*1.12*Math.sqrt(Math.max(0,1-v*v));
 }
-export function sceneFlightObstacleAt(p:Point,heading:number,margin=0){
-  const reach=8+margin,fx=-Math.sin(heading),fz=-Math.cos(heading);
+export function sceneFlightObstacleAt(p:Point,heading:number,margin=0,kind:FlightObstacleKind="helicopter"){
+  const reach=(kind==="gyro"?5:8)+margin,fx=-Math.sin(heading),fz=-Math.cos(heading);
   // Body and tail as overlapping volumes. The entire spinning rotor disk
   // is tested, so a narrow mast or pillar cannot slip between blade samples.
-  const shapes=[{x:p.x,z:p.z,r:1.45,low:p.y-1.35,high:p.y+1.35},
+  const shapes=kind==="gyro"?[
+    // The smaller gyro has a 3.9m rotor, a rear pusher propeller and
+    // tricycle wheels. Use its own dimensions rather than the ambulance's.
+    {x:p.x,z:p.z,r:1.02,low:p.y-1.72,high:p.y+.65},
+    {x:p.x+fx*1.45,z:p.z+fz*1.45,r:.82,low:p.y-1.45,high:p.y+.6},
+    {x:p.x-fx*1.4,z:p.z-fz*1.4,r:.75,low:p.y-1.05,high:p.y+.55},
+    ...[2.0,2.9,3.65].map(d=>({x:p.x-fx*d,z:p.z-fz*d,r:.85,low:p.y-1.1,high:p.y+.45})),
+    {x:p.x-fx*.35,z:p.z-fz*.35,r:3.95,low:p.y+1.12,high:p.y+1.38}
+  ]:[{x:p.x,z:p.z,r:1.45,low:p.y-1.35,high:p.y+1.35},
     {x:p.x+fx*2.6,z:p.z+fz*2.6,r:1.15,low:p.y-1.1,high:p.y+1.1},
     {x:p.x-fx*2.3,z:p.z-fz*2.3,r:1.15,low:p.y-1.1,high:p.y+1.1},
     ...[3.7,4.7,5.7,6.5].map(d=>({x:p.x-fx*d,z:p.z-fz*d,r:.4,low:p.y-.35,high:p.y+1.0})),

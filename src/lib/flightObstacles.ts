@@ -6,7 +6,7 @@ import { WEST_BRIDGE_WEST_X,WEST_BRIDGE_EAST_X,WEST_BRIDGE_WIDTH,WEST_EXIT_Z,wes
 import { EAST_BRIDGE_WEST_X,EAST_BRIDGE_EAST_X,EAST_BRIDGE_WIDTH,EAST_BRIDGE_Z,EAST_BRIDGE_DECK_BASE_Y,EAST_BRIDGE_ARCH_HEIGHT } from "./eastLake";
 import { BRIDGE_WALK_OUTER } from "./bridgeWalkDimensions";
 import { townData } from "@/data/town";
-import { sceneFlightObstacleAt,registerFlightBoxes,flightAreaBlocked,type FlightBox } from "./flightSceneObstacles";
+import { sceneFlightObstacleAt,registerFlightBoxes,flightAreaBlocked,type FlightBox,type FlightObstacleKind } from "./flightSceneObstacles";
 import { scenicSailboats,scenicMotorboats,isOceanWater,WORLD_SCENERY_EDGE } from "./ocean";
 import { marinaBerths } from "./marina";
 import { oceanNavigationBuoys } from "./navigationBuoys";
@@ -64,9 +64,21 @@ function probe(x:number,z:number,low:number,high:number,margin:number){
   return false;
 }
 // Conservative body, tail and rotor probes, shared with future gyro templates.
-export function flightObstacleAt(p:Point,heading:number,margin=0){
-  if(sceneFlightObstacleAt(p,heading,margin))return true;
+export function flightObstacleAt(p:Point,heading:number,margin=0,kind:FlightObstacleKind="helicopter"){
+  if(sceneFlightObstacleAt(p,heading,margin,kind))return true;
   const fx=-Math.sin(heading),fz=-Math.cos(heading),rx=fz,rz=-fx;
+  if(kind==="gyro"){
+    if(probe(p.x,p.z,p.y-1.72,p.y+.65,margin))return true;
+    for(const [forward,side,low,high] of [[1.57,0,-1.72,.6],[-.5,1,-1.72,.55],[-.5,-1,-1.72,.55],[-2.03,0,-1.3,.55],[-3.65,.8,-1.1,.45],[-3.65,-.8,-1.1,.45]]){
+      if(probe(p.x+fx*forward+rx*side,p.z+fz*forward+rz*side,p.y+low,p.y+high,margin))return true;
+    }
+    // Rotor disk has a different height and radius from the helicopter.
+    for(let i=0;i<12;i++){
+      const a=i*Math.PI/6;
+      if(probe(p.x-fx*.35+Math.cos(a)*3.95,p.z-fz*.35+Math.sin(a)*3.95,p.y+1.12,p.y+1.38,margin))return true;
+    }
+    return false;
+  }
   if(probe(p.x,p.z,p.y-1.35,p.y+1.35,margin))return true;
   for(const [forward,side] of [[3,0],[-2,0],[0,1.45],[0,-1.45],[-6.5,0]]){
     if(probe(p.x+fx*forward+rx*side,p.z+fz*forward+rz*side,p.y-(forward===-6.5?.35:1.1),p.y+1.1,margin))return true;
@@ -78,26 +90,26 @@ export function flightObstacleAt(p:Point,heading:number,margin=0){
   }
   return false;
 }
-export function sweptFlightObstacle(from:Point,to:Point,heading:number){
+export function sweptFlightObstacle(from:Point,to:Point,heading:number,kind:FlightObstacleKind="helicopter"){
   const dx=to.x-from.x,dy=to.y-from.y,dz=to.z-from.z;
   const steps=Math.max(1,Math.ceil(Math.hypot(dx,dy,dz)/1));
   for(let i=1;i<=steps;i++){
     const t=i/steps;
-    if(flightObstacleAt({x:from.x+dx*t,y:from.y+dy*t,z:from.z+dz*t},heading))return true;
+    if(flightObstacleAt({x:from.x+dx*t,y:from.y+dy*t,z:from.z+dz*t},heading,0,kind))return true;
   }
   return false;
 }
-export function approachingFlightObstacle(p:Point,velocity:Point,heading:number){
+export function approachingFlightObstacle(p:Point,velocity:Point,heading:number,kind:FlightObstacleKind="helicopter"){
   const speed=Math.hypot(velocity.x,velocity.y,velocity.z);
   // Nearby clearance and two seconds of projected travel; samples overlap
   // to avoid skipping thin bridge decks when flying at maximum speed.
-  if(flightObstacleAt(p,heading,3))return true;
+  if(flightObstacleAt(p,heading,3,kind))return true;
   if(speed<.1)return false;
   const steps=Math.max(1,Math.ceil(speed*2/5));
   for(let i=1;i<=steps;i++){
     const t=2*i/steps,x=p.x+velocity.x*t,z=p.z+velocity.z*t;
     const y=Math.max(p.y+velocity.y*t,protectedFlightFloor(x,z));
-    if(flightObstacleAt({x,y,z},heading,3))return true;
+    if(flightObstacleAt({x,y,z},heading,3,kind))return true;
   }
   return false;
 }
