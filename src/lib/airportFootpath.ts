@@ -1,0 +1,57 @@
+import { WEST_WALK_FAR_X } from "./bridgePedestrian";
+import { BRIDGE_WALK_CENTER } from "./bridgeWalkDimensions";
+import { WEST_EXIT_Z, WEST_FAR_TRAIL_END_X, WEST_AIRPORT_JUNCTION_DISTANCE, COUNTRY_WEST_ROAD_WIDTH, countryWestRoadPose, westAirport } from "./westWorld";
+export type FootPoint={x:number;z:number};
+export const AIRPORT_PATH_WIDTH=1.8;
+const half=COUNTRY_WEST_ROAD_WIDTH/2;
+const pathOffset=(d:number)=>BRIDGE_WALK_CENTER+(4.4-BRIDGE_WALK_CENTER)*Math.min(1,d/15);
+// Stay on the same side as the bridge footway using the negative road normal.
+function shoulder(d:number,offset:number):FootPoint{
+  const {point,tangent}=countryWestRoadPose(d);
+  const nx=d===0?0:-tangent.z,nz=d===0?-1:tangent.x;
+  return {x:point.x+nx*offset,z:point.z+nz*offset};
+}
+// Cross on the town side of the T-junction, not through its turning area.
+const crossDistance=WEST_AIRPORT_JUNCTION_DISTANCE-7.5;
+const survey=countryWestRoadPose(crossDistance);
+export const airportPathCrossing={
+  x:survey.point.x,z:survey.point.z,tx:survey.tangent.x,tz:survey.tangent.z,
+  nx:-survey.tangent.z,nz:survey.tangent.x,distance:crossDistance,halfWidth:half,
+};
+const southEdge=shoulder(crossDistance,-half),northEdge=shoulder(crossDistance,half),north=shoulder(crossDistance,4.4);
+const count=Math.ceil(crossDistance/.85);
+const primary:FootPoint[]=[
+  {x:WEST_WALK_FAR_X,z:WEST_EXIT_Z+BRIDGE_WALK_CENTER},
+  {x:WEST_FAR_TRAIL_END_X,z:WEST_EXIT_Z+BRIDGE_WALK_CENTER},
+  ...Array.from({length:count},(_,i)=>{const d=(i+1)*crossDistance/count;return shoulder(d,-pathOffset(d));}),
+  southEdge,
+];
+const a=westAirport,accessX=a.junctionX+4.6;
+const approach:FootPoint[]=[
+  northEdge,north,{x:accessX+.7,z:Math.min(north.z-2,a.junctionZ-5.2)},
+  {x:accessX,z:a.junctionZ-8.2},{x:accessX,z:a.maxZ},
+];
+export const airportTrailSections=[primary,approach] as const;
+const sections=[...airportTrailSections,[southEdge,northEdge]];
+type Segment={a:FootPoint;b:FootPoint};
+const buckets=new Map<number,Segment[]>(),cell=12;
+for(const path of sections)for(let i=1;i<path.length;i++){
+  const a=path[i-1],b=path[i];
+  for(let key=Math.floor(Math.min(a.x,b.x)/cell);key<=Math.floor(Math.max(a.x,b.x)/cell);key++){
+    const list=buckets.get(key)??[];list.push({a,b});buckets.set(key,list);
+  }
+}
+export function nearAirportFootpath(x:number,z:number,padding=0){
+  const r=AIRPORT_PATH_WIDTH/2+padding;
+  if(r<0||x>WEST_WALK_FAR_X+r||x<accessX-8-r||z < -80-r||z>80+r)return false;
+  for(let key=Math.floor((x-r)/cell);key<=Math.floor((x+r)/cell);key++){
+    for(const {a,b} of buckets.get(key)??[]){
+      if(z<Math.min(a.z,b.z)-r||z>Math.max(a.z,b.z)+r)continue;
+      const dx=b.x-a.x,dz=b.z-a.z,l=dx*dx+dz*dz;
+      const t=l?Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/l)):0;
+      if(Math.hypot(x-a.x-t*dx,z-a.z-t*dz)<=r)return true;
+    }
+  }
+  return false;
+}
+export function onAirportFootpath(x:number,z:number){return nearAirportFootpath(x,z,-.13)}

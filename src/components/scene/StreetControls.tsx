@@ -15,6 +15,7 @@ import { tryBoardRental } from "@/lib/carRentals";
 import { isStreetBlocked as isBlocked } from "@/lib/streetCollision";
 import { perimeterTransitionBlocked } from "@/lib/streetLayout";
 import { bridgeWalkLift } from "@/lib/bridgePedestrian";
+import { onAirportFootpath } from "@/lib/airportFootpath";
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
 import GameMouseLook from "@/components/scene/GameMouseLook";
 import { DumpsterSearch } from "./BluffDisposal";
@@ -370,7 +371,7 @@ export default function StreetControls() {
 
         // The highway gently favours the right lane in either direction.
         // Looking around, strafing and turning back still work normally.
-        if (camera.position.x < -116) {
+        if (camera.position.x < -116 && !onAirportFootpath(camera.position.x,camera.position.z)) {
           const assist = countryWestLaneAssist(camera.position.x,camera.position.z,movement.current.x,movement.current.z,step);
           if (assist) { movement.current.x += assist.x; movement.current.z += assist.z; }
         }

@@ -6,6 +6,8 @@ import RoadsideBillboard, { clearOfBillboard } from "./RoadsideBillboard";
 import { useEffect, useMemo } from "react";
 import TreeScenery, {type TreePlacement} from "./TreeScenery";
 import WestAirport from "./WestAirport";
+import AirportFootpath from "./AirportFootpath";
+import { nearAirportFootpath, airportPathCrossing } from "@/lib/airportFootpath";
 import {
   BufferGeometry,
   CanvasTexture,
@@ -90,7 +92,7 @@ function makeTreeSpecs() {
       const z = baseZ + (random() - 0.5) * 3.0;
 
       if (facilitySceneryClear(x,z,3.5)||!isSafelyWestOfRiver(x, z)) continue;
-      if (distanceToFarTrail(x, z) < FAR_TRAIL_CLEARANCE) continue;
+      if (distanceToFarTrail(x, z) < FAR_TRAIL_CLEARANCE || nearAirportFootpath(x,z,2.75)) continue;
       if (nearCountryWestRoad(x,z,ROAD_CLEARANCE-COUNTRY_WEST_ROAD_WIDTH/2)||nearWestAirport(x,z,4.3)) continue;
       // Preserve dense original woodland, with a thinner background beyond
       // the old boundary. Keep the new highway corridor richly forested.
@@ -159,7 +161,7 @@ function makeHighwayMarkings() {
     let last=-1;
     for(let i=0;i<=count;i++){
       const {point,tangent}=countryWestRoadPose(start+(end-start)*i/count);
-      if(Math.hypot(point.x-hospitalJunction.x,point.z-hospitalJunction.z)<4.5){last=-1;continue;}
+      if(Math.hypot(point.x-hospitalJunction.x,point.z-hospitalJunction.z)<4.5||Math.abs(start+(end-start)*i/count-airportPathCrossing.distance)<1.05){last=-1;continue;}
       const nx=-tangent.z,nz=tangent.x,base=positions.length/3;
       positions.push(point.x+nx*(offset+.045),.073,point.z+nz*(offset+.045),
         point.x+nx*(offset-.045),.073,point.z+nz*(offset-.045));
@@ -182,7 +184,7 @@ type HighwaySign={x:number;z:number;yaw:number;turn?:number;airport?:boolean};
 function atShoulder(distance:number,heading:number,turn?:number,airport=false):HighwaySign{
   const {point,tangent}=countryWestRoadPose(distance);
   const dx=tangent.x*heading,dz=tangent.z*heading;
-  const setback=airport?4.6:3.55;
+  const setback=heading<0?6.7:airport?4.6:3.55;
   return {x:point.x-dz*setback,z:point.z+dx*setback,
     yaw:Math.atan2(-dx,-dz),turn,airport};
 }
@@ -319,6 +321,7 @@ export default function CountryWest() {
       ))}
       <TreeScenery trees={treeSpecs}/>
 
+      <AirportFootpath />
       <RoadsideBillboard />
       <HighwaySigns />
       <WestAirport />
