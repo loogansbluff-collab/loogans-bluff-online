@@ -4,7 +4,7 @@ import { useMemo, useEffect } from "react";
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute } from "three";
 import TreeScenery, {type TreeKind,type TreePlacement} from "./TreeScenery";
 import { gorgeHeight,nearGorgeChannel,nearGorgeLookout,gorgeViewClear } from "@/lib/northGorge";
-import { benches, entranceSigns, warning, nearTrail, trailPaths, goldRushSign } from "@/lib/riverTrail";
+import { benches, entranceSigns, warning, nearTrail, trailPaths, goldRushSign, goldRushSignHalfWidth } from "@/lib/riverTrail";
 import { nearCountryWestRoad, nearWestAirport, nearRiver, riverSamples, WEST_EXIT_Z, WEST_RIVER_BANK_WIDTH } from "@/lib/westWorld";
 import { RING_EDGE_X } from "@/lib/streetDimensions";
 import { nearSkywalk } from "@/lib/southAdventure";
@@ -161,14 +161,17 @@ export function landscape(){
       put(x,pz,kind,h,kind==="fir"?h*.22:2.15,!nearTrail(x,pz,24));
     }
   }
-  // Clear only trunks immediately in front of the new sign, after the seeded
-  // forest has been generated; all other tree placements remain unchanged.
+  // The new sign is taller than the old board. Clear any intersecting
+  // canopy as well as trunks (including trees behind the sign plane).
+  // Filter after generation so the seeded forest stays otherwise intact.
   const signC=Math.cos(goldRushSign.yaw),signS=Math.sin(goldRushSign.yaw);
   return {trees:trees.filter(t=>{
     const dx=t.x-goldRushSign.x,dz=t.z-goldRushSign.z;
     const localX=signC*dx-signS*dz,localZ=signS*dx+signC*dz;
-    const obstructs=Math.abs(localX)<2.65&&localZ>-.65&&localZ<3.0;
-    return !obstructs&&!returnSignTreeBlocked(t.x,t.z,t.radius);
+    const edgeX=Math.max(0,Math.abs(localX)-goldRushSignHalfWidth);
+    const edgeZ=Math.max(0,Math.abs(localZ)-.25);
+    const intersects=Math.hypot(edgeX,edgeZ)<t.radius*(t.kind==="fir"?1.15:1.35)+.45;
+    return !intersects&&!returnSignTreeBlocked(t.x,t.z,t.radius);
   }),plants};
 }
 

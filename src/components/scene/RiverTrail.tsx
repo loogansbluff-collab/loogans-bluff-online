@@ -1,10 +1,10 @@
 "use client";
 
-import { useMemo,useRef } from "react";
+import { useMemo,useRef,useEffect } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Text } from "@react-three/drei";
-import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Quaternion, Vector3, IcosahedronGeometry, Shape } from "three";
-import { trailPaths, ridgeTrail, ridgeEndBarrier, trailWidth, bridgeJunction, bridgeWalk, benches, warning, entranceSigns, goldRushSign } from "@/lib/riverTrail";
+import { Text,useTexture } from "@react-three/drei";
+import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Quaternion, Vector3, SRGBColorSpace } from "three";
+import { trailPaths, ridgeTrail, ridgeEndBarrier, trailWidth, bridgeJunction, bridgeWalk, benches, warning, entranceSigns, goldRushSign, goldRushSignHeight } from "@/lib/riverTrail";
 
 import { STREET_WIDTH } from "@/lib/streetDimensions";
 import { GORGE_LOOKOUT,gorgeHeight } from "@/lib/northGorge";
@@ -265,46 +265,24 @@ function RidgeEndBarrier(){
 
 function GoldRushSign(){
   const {x,z,yaw}=goldRushSign;
-  // One irregular faceted nugget; no texture, external asset or extra light.
-  const nugget=useMemo(()=>{
-    const g=new IcosahedronGeometry(.71,1);
-    const p=g.getAttribute("position"), colors:number[]=[];
-    const gold=["#b97b13","#d99a21","#f1be42","#ffd863","#ffe6a0"].map(c=>new Color(c));
-    for(let i=0;i<p.count;i++){
-      const vx=p.getX(i),vy=p.getY(i),vz=p.getZ(i);
-      const f=1+.17*Math.sin(vx*9.1+vy*6.7)*Math.cos(vz*8.2-vy*3.8);
-      p.setXYZ(i,vx*f*1.27,vy*f*.82,vz*f*.87);
-      const c=gold[(Math.floor(i/3)*17+Math.floor(Math.floor(i/3)/7))%gold.length];
-      colors.push(c.r,c.g,c.b);
-    }
-    g.setAttribute("color",new Float32BufferAttribute(colors,3));
-    g.computeVertexNormals();return g;
-  },[]);
-  // Graphic highlight visible in daylight without adding a dynamic light.
-  const sparkle=useMemo(()=>{
-    const s=new Shape();
-    s.moveTo(0,1);s.lineTo(.15,.15);s.lineTo(1,0);s.lineTo(.15,-.15);
-    s.lineTo(0,-1);s.lineTo(-.15,-.15);s.lineTo(-1,0);s.lineTo(-.15,.15);s.closePath();
-    return s;
-  },[]);
+  const texture=useTexture("/assets/gold-rush-trail.webp");
+  const height=goldRushSignHeight,width=height*1409/1116;
+  useEffect(()=>{
+    texture.colorSpace=SRGBColorSpace;
+    texture.anisotropy=8;
+    texture.needsUpdate=true;
+  },[texture]);
   return <group position={[x,gorgeHeight(x,z),z]} rotation={[0,yaw,0]}>
-    {[-1.72,1.72].map(s=><Timber key={s} at={[s,1.47,0]} size={[.23,2.94,.25]} color="#704321"/>)}
-    <Timber at={[0,2.16,.055]} size={[4.45,2.06,.24]} color="#b68a45"/>
-    {[-.69,-.23,.23,.69].map((s,i)=><Timber key={i} at={[0,2.16+s,.19]} size={[4.16,.453,.055]} color={i%2?"#69462c":"#735035"}/>)}
-    <Timber at={[0,2.42,.23]} size={[3.94,.025,.025]} color="#d4ad5b"/>
-    <Text position={[0,2.76,.239]} fontSize={.40} maxWidth={4.03} color="#ffe49b" textAlign="center" anchorX="center" anchorY="middle" outlineWidth={.009} outlineColor="#322213">GOLD RUSH TRAIL</Text>
-    <Text position={[0,2.12,.239]} fontSize={.218} maxWidth={3.94} color="#fff4d7" textAlign="center" anchorX="center" anchorY="middle" lineHeight={1.18}>{"There's gold, gems and hidden\ntreasures in them thar hills!"}</Text>
-    <Text position={[0,1.47,.239]} fontSize={.221} maxWidth={3.94} color="#ffe49b" textAlign="center" anchorX="center" anchorY="middle">Finding them is your problem.</Text>
-    <Timber at={[0,3.18,0]} size={[1.65,.15,.56]} color="#825329"/>
-    <mesh geometry={nugget} position={[0,3.66,.08]} rotation={[.14,.23,-.13]}>
-      <meshStandardMaterial vertexColors flatShading metalness={.52} roughness={.25} emissive="#d8901c" emissiveIntensity={.17}/>
-    </mesh>
-    <mesh position={[.49,3.98,.53]} scale={[.18,.26,1]}>
-      <shapeGeometry args={[sparkle]}/><meshBasicMaterial color="#fff7d3" side={DoubleSide} depthWrite={false}/>
-    </mesh>
-    <mesh position={[-.65,3.55,.52]} scale={[.105,.16,1]}>
-      <shapeGeometry args={[sparkle]}/><meshBasicMaterial color="#fff0a1" side={DoubleSide} depthWrite={false}/>
-    </mesh>
+    {/* Physical wood core adds depth from the side; stays within the opaque
+        artwork on both faces. The original cutout includes both miners,
+        nugget, readable lettering and the animals on the tall posts. */}
+    {[-1.62,1.57].map(s=><Timber key={s} at={[s,.90,0]} size={[.28,1.80,.18]} color="#79502c"/>)}
+    <Timber at={[0,2.56,0]} size={[4.24,1.16,.18]} color="#694529"/>
+    <Timber at={[0,3.33,0]} size={[4.47,.18,.18]} color="#8a5b32"/>
+    {[1,-1].map(side=><mesh key={side} position={[0,height/2+.018,side*.105]} rotation={[0,side===1?0:Math.PI,0]}>
+      <planeGeometry args={[width,height]}/>
+      <meshBasicMaterial map={texture} alphaTest={.35} toneMapped={false}/>
+    </mesh>)}
   </group>;
 }
 

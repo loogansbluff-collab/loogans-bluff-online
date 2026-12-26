@@ -174,6 +174,10 @@ export const goldRushSign: Fixture = (()=>{
   return {x,z,yaw:Math.atan2(northJoin.x-x,northJoin.z-z)};
 })();
 
+// Rendered artwork height and conservative visible half-width, shared by
+// the scenery clearance and the pedestrian fixture.
+export const goldRushSignHeight=5.0;
+export const goldRushSignHalfWidth=2.50;
 const fixtures=[...benches,warning,...entranceSigns,goldRushSign];
 export function trailBlocked(x:number,z:number) {
   if(outsidePermittedTrail(x,z)) return true;
@@ -185,7 +189,7 @@ export function trailBlocked(x:number,z:number) {
     if(Math.abs(dx)>3.0||Math.abs(dz)>3.0) continue;
     const c=Math.cos(item.yaw),s=Math.sin(item.yaw);
     const sign=item===warning||entranceSigns.includes(item)||item===goldRushSign;
-    if(Math.abs(c*dx-s*dz)<(item===goldRushSign?2.48:sign?1.86:1.36)&&Math.abs(s*dx+c*dz)<(sign ? .48 : .72)) return true;
+    if(Math.abs(c*dx-s*dz)<(item===goldRushSign?goldRushSignHalfWidth+.22:sign?1.86:1.36)&&Math.abs(s*dx+c*dz)<(sign ? .48 : .72)) return true;
   }
   return false;
 }
