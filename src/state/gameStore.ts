@@ -14,6 +14,7 @@ type GameState = {
   boatId: string | null;
   golfCartId: string | null;
   fuelOutNotice: boolean;
+  flightCrashNotice: boolean;
   setMode: (mode: GameMode) => void;
   interiorId: string | null;
   interiorUnit?: number;
@@ -45,6 +46,7 @@ export const useGameStore = create<GameState>((set) => ({
   boatId: null,
   golfCartId: null,
   fuelOutNotice: false,
+  flightCrashNotice: false,
   setMode: (mode) => set({ mode }),
   interiorId: null,
   interiorExitYaw: null,

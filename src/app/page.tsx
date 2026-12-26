@@ -33,6 +33,13 @@ const PROPERTIES = [...townData.buildings, ...townData.lots.filter((lot) => !isS
 export default function HomePage() {
   const mode = useGameStore((state) => state.mode);
   const fuelOutNotice = useGameStore((state) => state.fuelOutNotice);
+  const flightCrashNotice = useGameStore((state) => state.flightCrashNotice);
+  useEffect(() => {
+    if (!flightCrashNotice) return;
+    if (mode !== "street") { useGameStore.setState({flightCrashNotice:false}); return; }
+    const timer=window.setTimeout(()=>useGameStore.setState({flightCrashNotice:false}),6500);
+    return ()=>window.clearTimeout(timer);
+  },[flightCrashNotice,mode]);
   useEffect(() => {
     if (!fuelOutNotice) return;
     if (mode !== "street") { useGameStore.setState({fuelOutNotice:false}); return; }
@@ -108,6 +115,16 @@ export default function HomePage() {
       <EconomyFooter />
       {mode === "aerial" ? <LegalLinks /> : null}
       <ModeFade />
+      {mode==="street" && flightCrashNotice && (
+        <div role="alert" className="pointer-events-none fixed inset-0 z-[85] flex items-start justify-center px-4 pt-20">
+          <div className="absolute inset-0 bg-red-600/50 motion-reduce:hidden" style={{animation:"flightCrashFlash .55s ease-out both"}} />
+          <style>{`@keyframes flightCrashFlash { from { opacity:1 } to { opacity:0 } }`}</style>
+          <div className="relative w-full max-w-lg rounded-lg border-2 border-red-500 bg-slate-950/95 px-5 py-4 text-center text-white shadow-xl">
+            <p className="text-xl font-bold text-red-300">Swift move, X-Lax.</p>
+            <p className="mt-1 text-base font-semibold">Now you get to start over again.</p>
+          </div>
+        </div>
+      )}
       {mode==="street" && fuelOutNotice && (
         <div role="status" className="pointer-events-none fixed inset-x-0 top-16 z-[80] flex justify-center px-4">
           <div className="w-full max-w-lg rounded-lg border-2 border-amber-400 bg-slate-950/95 px-5 py-4 text-center text-white shadow-xl">

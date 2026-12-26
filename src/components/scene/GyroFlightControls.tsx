@@ -19,6 +19,7 @@ import { mainlandSurfaceHeight } from "@/lib/mainlandTerrain";
 import { WORLD_SCENERY_EDGE } from "@/lib/ocean";
 import { forestMountainHeight } from "./ForestLandscape";
 import { townData } from "@/data/town";
+import { approachingFlightObstacle,protectedFlightFloor,sweptFlightObstacle } from "@/lib/flightObstacles";
 
 // Aircraft can explore the entire rendered world, including future expansions.
 // The shared scenery extent is the only horizontal aviation boundary.
@@ -29,7 +30,7 @@ const fuelCapacity=(medical:boolean)=>medical?gyroFuelSeconds*2:gyroFuelSeconds;
 const clamp=MathUtils.clamp;
 const flightKeys=new Set(["KeyW","KeyS","KeyA","KeyD","KeyE"]);
 type Stage="parked"|"takeoff"|"airborne"|"recovery"|"landing";
-type Telemetry={speed:number;heading:number;pitch:number;stage:Stage;padLabel:string;padOccupied:boolean;padRestricted:boolean;fuelSeconds:number};
+type Telemetry={speed:number;heading:number;pitch:number;stage:Stage;padLabel:string;padOccupied:boolean;padRestricted:boolean;fuelSeconds:number;obstacleWarning:boolean};
 type LandingSite={x:number;z:number;yaw:number;label:string;remote:boolean};
 const medicalHome={id:hospitalAirAmbulance.id,x:hospitalAirAmbulance.x,z:hospitalAirAmbulance.z,yaw:0,kind:"helicopter" as const,color:"#c3212b"};
 type FlightHome=typeof gyros[number]|typeof medicalHome;
@@ -43,8 +44,8 @@ function landingSite(x:number,z:number,home:FlightHome):LandingSite|null {
   return pad&&!occupiedPad(pad,home.id)?{x:pad.x,z:pad.z,yaw:pad.yaw,label:pad.short,remote:true}:null;
 }
 const floorAt=(x:number,z:number)=>Math.max(0,forestMountainHeight(x,z),southLandHeight(x,z),mainlandSurfaceHeight(x,z))+22;
-function limitFlight(x:number,z:number,y:number){
-  return {x:clamp(x,bounds.west,bounds.east),z:clamp(z,bounds.north,bounds.south),y:clamp(y,0,bounds.ceiling)};
+function limitFlight(x:number,z:number,y:number,medical=false){
+  return {x:clamp(x,bounds.west,bounds.east),z:clamp(z,bounds.north,bounds.south),y:clamp(y,medical?-55:0,bounds.ceiling)};
 }
 
 function makePanel(){
@@ -109,6 +110,10 @@ function drawPanel(ctx:CanvasRenderingContext2D,t:Telemetry,time:number,medical:
   ctx.font="bold 20px monospace";ctx.fillStyle=t.fuelSeconds<=flightFuelSeconds*.1?"#ff8474":t.fuelSeconds<=flightFuelSeconds*.25?"#f2d68c":"#dbe6de";
   ctx.fillText(String(minutes).padStart(2,"0")+":"+String(seconds).padStart(2,"0"),985,216);
   const status=t.stage==="recovery"?"FUEL EMPTY • AUTO RETURN":t.stage==="landing"?(t.fuelSeconds<=0?"FUEL EMPTY • AUTO LANDING":"LANDING • W TO ABORT"):t.stage==="parked"?"REFUELED • W TAKE OFF • E EXIT":t.stage==="takeoff"?"LIFTING OFF":t.padRestricted?"EMERGENCY ONLY • DO NOT LAND":t.padOccupied?"PAD OCCUPIED • DO NOT LAND":t.padLabel?`${t.padLabel} • HOLD S TO LAND`:t.fuelSeconds<=flightFuelSeconds*.1?"CRITICAL FUEL • FIND PAD NOW":t.fuelSeconds<=flightFuelSeconds*.25?"LOW FUEL • FIND LANDING PAD":"FLIGHT MODE";
+  if(medical&&t.obstacleWarning&&t.stage==="airborne"){
+    ctx.fillStyle=Math.floor(time*4)%2===0?"#c51b25":"#671018";ctx.fillRect(50,302,1100,60);
+    ctx.font="bold 32px Arial";ctx.fillStyle="#ffffff";ctx.textAlign="center";ctx.fillText("CRASH WARNING  •  PULL UP / TURN AWAY",600,340,1020);return;
+  }
   ctx.fillStyle="#101719";ctx.fillRect(50,302,1100,60);
   ctx.fillStyle=Math.sin(time*5)>-.25?"#93e9ac":"#34664a";ctx.beginPath();ctx.arc(83,332,10,0,Math.PI*2);ctx.fill();
   ctx.font="bold 22px Arial";ctx.fillStyle="#a9d9b1";ctx.textAlign="left";ctx.fillText(status,106,340,420);
@@ -127,6 +132,7 @@ export default function GyroFlightControls(){
   useEffect(()=>()=>panel.texture.dispose(),[panel]);
   const keys=useRef(new Set<string>()),heading=useRef(0),pitch=useRef(0),roll=useRef(0),speed=useRef(0),stage=useRef<Stage>("parked"),initialized=useRef(false),panelTimer=useRef(0);
   const position=useRef(new Vector3()),target=useRef(new Vector3());
+  const obstacleWarning=useRef(false),warningTimer=useRef(0);
   const landing=useRef<LandingSite|null>(null),parkedPose=useRef<LandingSite|null>(null);
   const fuelSeconds=useRef(flightFuelSeconds),fuelOut=useRef(false);
   const engineAudio=useRef<GyroEngineAudio|null>(null);
@@ -136,7 +142,7 @@ export default function GyroFlightControls(){
     const pad=medical?undefined:gyroPadAt(craft.x,craft.z);
     parkedPose.current={x:craft.x,z:craft.z,yaw:craft.yaw,label:medical?"HOSPITAL ROOF":pad?.short??"AIRPORT",remote:!!pad};landing.current=null;
     position.current.set(craft.x,parkedAltitude+(pad ? .048 : 0),craft.z);
-    heading.current=craft.yaw+Math.PI;pitch.current=0;roll.current=0;speed.current=0;stage.current="parked";panelTimer.current=0;fuelSeconds.current=flightFuelSeconds;fuelOut.current=false;
+    heading.current=craft.yaw+Math.PI;pitch.current=0;roll.current=0;speed.current=0;stage.current="parked";panelTimer.current=0;fuelSeconds.current=flightFuelSeconds;fuelOut.current=false;obstacleWarning.current=false;warningTimer.current=0;
     camera.rotation.order="YXZ";camera.position.copy(position.current);camera.rotation.set(0,heading.current,0,"YXZ");
     if(camera instanceof PerspectiveCamera){camera.fov=76;camera.near=.22;camera.far=OUTDOOR_VIEW_DISTANCE;camera.updateProjectionMatrix();}
     initialized.current=true;
@@ -220,11 +226,28 @@ export default function GyroFlightControls(){
       if(command.has("KeyA")){heading.current+=.85*dt;roll.current=.18;}
       if(command.has("KeyD")){heading.current-=.85*dt;roll.current=-.18;}
       const vx=-Math.sin(heading.current)*Math.cos(pitch.current),vz=-Math.cos(heading.current)*Math.cos(pitch.current);
-      const next=limitFlight(p.x+vx*speed.current*dt,p.z+vz*speed.current*dt,p.y+Math.sin(pitch.current)*speed.current*dt);
-      // Terrain-following clearance is the only internal flight safeguard.
-      // No walking/corridor checks are consulted at any point.
-      const floor=Math.max(floorAt(next.x,next.z),floorAt(next.x+vx*22,next.z+vz*22)-10,floorAt(next.x+vx*44,next.z+vz*44)-23);
-      p.set(next.x,Math.min(bounds.ceiling,Math.max(next.y,floor)),next.z);
+      const vy=Math.sin(pitch.current)*speed.current;
+      const next=limitFlight(p.x+vx*speed.current*dt,p.z+vz*speed.current*dt,p.y+vy*dt,medical);
+      if(medical){
+        const floor=Math.max(protectedFlightFloor(next.x,next.z),protectedFlightFloor(next.x+vx*22,next.z+vz*22)-10,protectedFlightFloor(next.x+vx*44,next.z+vz*44)-23);
+        next.y=Math.min(bounds.ceiling,Math.max(next.y,floor));
+        if(sweptFlightObstacle(p,next,heading.current)){
+          command.clear();speed.current=0;obstacleWarning.current=false;initialized.current=false;
+          const exit=hospitalPilotExit();
+          useGameStore.setState({mode:"street",flightId:null,streetEntry:[exit.x,townData.streetSpawn[1]+HOSPITAL_ROOF_Y,exit.z],streetEntryYaw:exit.yaw,fuelOutNotice:false,flightCrashNotice:true});
+          return;
+        }
+        p.set(next.x,next.y,next.z);
+        warningTimer.current+=dt;
+        if(warningTimer.current>=.1){
+          warningTimer.current=0;
+          obstacleWarning.current=approachingFlightObstacle(p,{x:vx*speed.current,y:vy,z:vz*speed.current},heading.current);
+        }
+      }else{
+        // Existing gyrocopter terrain-following behavior stays unchanged.
+        const floor=Math.max(floorAt(next.x,next.z),floorAt(next.x+vx*22,next.z+vz*22)-10,floorAt(next.x+vx*44,next.z+vz*44)-23);
+        p.set(next.x,Math.min(bounds.ceiling,Math.max(next.y,floor)),next.z);
+      }
     }else if(stage.current==="recovery"){
       // Arcade recovery, not simulated engine power: rise above the world and
       // return directly to the original airport with manual inputs disabled.
@@ -281,7 +304,7 @@ export default function GyroFlightControls(){
     if(panelTimer.current>.095||clock.elapsedTime<.2){
       panelTimer.current=0;const headingDegrees=normalizeHeading(-heading.current*180/Math.PI);
       const pad=medical?undefined:gyroPadAt(p.x,p.z);
-      drawPanel(panel.ctx,{speed:speed.current,heading:headingDegrees,pitch:pitch.current,stage:stage.current,padLabel:medical?(landingSite(p.x,p.z,home)?.label??""):overWestAirportApron(p.x,p.z)?"AIRPORT":pad?.short??"",padOccupied:!!pad&&occupiedPad(pad,craft.id),padRestricted:!medical&&overHospitalRoofPad(p.x,p.z),fuelSeconds:fuelSeconds.current},clock.elapsedTime,medical);panel.texture.needsUpdate=true;
+      drawPanel(panel.ctx,{speed:speed.current,heading:headingDegrees,pitch:pitch.current,stage:stage.current,padLabel:medical?(landingSite(p.x,p.z,home)?.label??""):overWestAirportApron(p.x,p.z)?"AIRPORT":pad?.short??"",padOccupied:!!pad&&occupiedPad(pad,craft.id),padRestricted:!medical&&overHospitalRoofPad(p.x,p.z),fuelSeconds:fuelSeconds.current,obstacleWarning:obstacleWarning.current},clock.elapsedTime,medical);panel.texture.needsUpdate=true;
     }
     useGameStore.getState().setPlayerPosition([p.x,p.y,p.z]);
   },-1);
