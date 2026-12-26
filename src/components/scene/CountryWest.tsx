@@ -6,6 +6,7 @@ import { useEffect, useMemo } from "react";
 import TreeScenery, {type TreePlacement} from "./TreeScenery";
 import WestAirport from "./WestAirport";
 import AirportFootpath from "./AirportFootpath";
+import BullHighwaySign from "./BullHighwaySign";
 import { nearAirportFootpath, airportPathCrossings } from "@/lib/airportFootpath";
 import {
   BufferGeometry,
@@ -23,6 +24,7 @@ import {
   nearWestAirport,
   WEST_AIRPORT_JUNCTION_DISTANCE,
   airportTurnSign,
+  bullSignPose,
   hospitalTurnSign,
   westHighwayClosurePose,
   riverSamples,
@@ -301,7 +303,7 @@ export default function CountryWest() {
   const edges = useMemo(() => [-1, 1].map(side =>
     makeRoadGeometry(0.055, 0.074, side * (COUNTRY_WEST_ROAD_WIDTH / 2 - EDGE_INSET))
   ), []);
-  const treeSpecs = useMemo<TreePlacement[]>(() => makeTreeSpecs().map(t=>({x:t.x,z:t.z,height:5.0*t.scaleY,radius:1.45*t.scaleX,kind:"fir",yaw:t.rotation,far:true})), []);
+  const treeSpecs = useMemo<TreePlacement[]>(() => makeTreeSpecs().filter(t=>Math.hypot(t.x-bullSignPose.x,t.z-bullSignPose.z)>7.8).map(t=>({x:t.x,z:t.z,height:5.0*t.scaleY,radius:1.45*t.scaleX,kind:"fir",yaw:t.rotation,far:true})), []);
 
 
   return (
@@ -323,6 +325,7 @@ export default function CountryWest() {
       <AirportFootpath />
       {/* RoadsideBillboard preserved for the future highway west of the airport. */}
       <HighwaySigns />
+      <BullHighwaySign />
       <WestAirport />
       <HighwayEndRoadblock />
     </group>
