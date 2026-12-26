@@ -119,7 +119,7 @@ export default function TownDirectory() {
       name: getDirectoryBuildingName(item.id, item.name),
       displayId: getDirectoryBuildingId(item.id),
       search: [item.name, item.id, DIRECTORY_ALIASES[item.id] ?? ""].join(" "),
-      detail: item.id === "LB-THEATER-001" ? "Shorts and full episodes" : item.id === "LB-TUNES-001" ? "Artist playlists" : item.id === "LB-HOSPITAL-001" || item.id === "LB-SOCKFACTORY-001" ? "Exterior only · Under construction" : undefined,
+      detail: item.id === "LB-THEATER-001" ? "Shorts and full episodes" : item.id === "LB-TUNES-001" ? "Artist playlists" : item.id === "LB-HOSPITAL-001" ? "Reception · rooftop elevator" : item.id === "LB-SOCKFACTORY-001" ? "Exterior only · Under construction" : undefined,
     }));
     return [...buildings, ...DESTINATIONS]
       .filter((entry) => !normalizedFilter ||

@@ -9,8 +9,9 @@ function Box({p,s,c,glow=false}:{p:V;s:V;c:string;glow?:boolean}){
  return <mesh position={p}><boxGeometry args={s}/><meshStandardMaterial color={c} roughness={.73} emissive={glow?c:"#000000"} emissiveIntensity={glow?.48:0}/></mesh>;
 }
 function Label({p,w,lines,color="#164b61",ink="#eff8f7",font=.20,rotation=0}:{p:V;w:number;lines:string[];color?:string;ink?:string;font?:number;rotation?:number}){
+ const fittedFont=Math.min(font,(w-.24)/Math.max(1,...lines.map(l=>l.length*.69)));
  return <group position={p} rotation={[0,rotation,0]}><Box p={[0,0,0]} s={[w,lines.length*font*1.35+.15,.065]} c={color}/>
- {lines.map((l,i)=><Text key={i} position={[0,((lines.length-1)/2-i)*font*1.35,.041]} fontSize={font} maxWidth={w-.15} anchorX="center" anchorY="middle" color={ink}>{l}</Text>)}</group>;
+ {lines.map((l,i)=><Text key={i} position={[0,((lines.length-1)/2-i)*font*1.35,.041]} fontSize={fittedFont} maxWidth={w-.15} whiteSpace="nowrap" textAlign="center" anchorX="center" anchorY="middle" color={ink}>{l}</Text>)}</group>;
 }
 // Independent sliding door panels, with no opaque slab behind the opening.
 function SlidingDoor({p,w,h,glass=false,roof=false,rotation=0,locked=false}:{p:V;w:number;h:number;glass?:boolean;roof?:boolean;rotation?:number;locked?:boolean}){
@@ -83,8 +84,8 @@ export function HospitalGroundInterior(){
   <Label p={[0,3.25,1.87]} w={5.1} lines={["← PATIENT SERVICES   |   DIAGNOSTICS →"]} font={.225} rotation={0}/>
   {[-1,1].map(s=><Box key={s} p={[s*1.85,3.67,-2.76]} s={[.075,.55,.075]} c="#81969b"/>)}
   <Label p={[0,3.28,-2.76]} w={5.2} lines={["ELEVATORS"]} font={.31}/>
-  <Label p={[HOSPITAL_ELEVATOR_X,2.95,HOSPITAL_ELEVATOR_FRONT+.15]} w={2.65} color="#a72f33" lines={["EMERGENCY AIR AMBULANCE","ROOFTOP"]} font={.18}/>
-  <Label p={[3.0,2.95,HOSPITAL_ELEVATOR_FRONT+.15]} w={2.9} lines={["BASEMENT • MORGUE","No appointment necessary."]} font={.18}/>
+  <Label p={[HOSPITAL_ELEVATOR_X,3.25,HOSPITAL_ELEVATOR_FRONT+.46]} w={2.85} color="#a72f33" lines={["EMERGENCY AIR","AMBULANCE • ROOFTOP"]} font={.18}/>
+  <Label p={[3.0,3.25,HOSPITAL_ELEVATOR_FRONT+.46]} w={2.9} lines={["BASEMENT • MORGUE","No appointment necessary."]} font={.18}/>
   <SlidingDoor p={[HOSPITAL_ELEVATOR_X,HOSPITAL_FLOOR_Y,HOSPITAL_ELEVATOR_FRONT+.03]} w={2.27} h={2.48}/>
   <SlidingDoor p={[3,HOSPITAL_FLOOR_Y,HOSPITAL_ELEVATOR_FRONT+.24]} w={2.27} h={2.48} locked/>
   <Label p={[3,1.16,HOSPITAL_ELEVATOR_FRONT+.38]} w={1.48} lines={["NOT IN SERVICE"]} color="#49565c" font={.15}/>
