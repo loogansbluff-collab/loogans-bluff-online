@@ -4,8 +4,9 @@ import { useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { CanvasTexture, Group, RepeatWrapping, SRGBColorSpace, type Texture } from "three";
-import { advancePedestrian, pedestrianResidents, pedestrianConversationActive, pedestrianDialogues, pedestrianRouteYaw, type PedestrianId } from "@/lib/townPedestrians";
+import { advancePedestrian, pedestrianResidents, pedestrianConversationActive, pedestrianDialogues, pedestrianRouteYaw, isBackgroundResident, backgroundIds, backgroundNames, type PedestrianId } from "@/lib/townPedestrians";
 import { useGameStore } from "@/state/gameStore";
+import BackgroundResidentBody from "./BackgroundResidentBody";
 
 type Vec = [number,number,number];
 const PURPLE="#784597", DARK="#58346d", SKIN="#e7b58e", HAIR="#b8bac1", PANTS="#4a4653", SHOE="#343037";
@@ -170,29 +171,34 @@ function Resident({id}:{id:PedestrianId}){
   const phase=useRef(0),strength=useRef(0);
   const pose=pedestrianResidents[id];
   const diver=id==="diver",pilot=id==="pilot";
+  const background=isBackgroundResident(id),cyclist=id==="cyclist",jogger=id==="jogger",drunk=id==="drunk";
   const talking=useRef(false);
   const [showDialogue,setShowDialogue]=useState(false);
   const character=useGameStore(state=>state.testCharacter);
   const mode=useGameStore(state=>state.mode);
   useFrame(({camera},delta)=>{
     if(!root.current||!body.current||!leftLeg.current||!rightLeg.current||!leftArm.current||!rightArm.current)return;
-    const dt=Math.min(delta,.08),active=useGameStore.getState().mode==="street"&&!document.querySelector("#casino-lobby[open]");
+    const dt=Math.min(delta,.08),currentMode=useGameStore.getState().mode;
+    const active=currentMode==="street"&&!document.querySelector("#casino-lobby[open]");
+    const roaming=active||(background&&currentMode!=="street"&&currentMode!=="interior");
     const isTalking=pedestrianConversationActive(id,talking.current,active,camera.position.x,camera.position.z);
     if(isTalking!==talking.current){talking.current=isTalking;setShowDialogue(isTalking);}
-    const p=advancePedestrian(id,dt,active&&!isTalking,camera.position.x,camera.position.z);
-    const yaw=isTalking?Math.atan2(camera.position.x-p.x,camera.position.z-p.z):pedestrianRouteYaw(id);
+    const p=advancePedestrian(id,dt,roaming&&!isTalking,active?camera.position.x:Infinity,active?camera.position.z:Infinity);
+    const yaw=isTalking&&!cyclist?Math.atan2(camera.position.x-p.x,camera.position.z-p.z):pedestrianRouteYaw(id);
     root.current.position.set(p.x,p.ground,p.z);
     root.current.rotation.y+=Math.atan2(Math.sin(yaw-root.current.rotation.y),Math.cos(yaw-root.current.rotation.y))*Math.min(1,dt*9);
     strength.current+=(Number(p.moving)-strength.current)*Math.min(1,dt*10);
-    if(p.moving)phase.current+=dt*(diver?5.1:pilot?5.9:7.1);
-    const swing=Math.sin(phase.current)*(diver ? .22 : pilot ? .31 : .43)*strength.current;
+    if(p.moving)phase.current+=dt*(jogger?11.5:cyclist?8.5:drunk?4.8:id==="pensioner"?4.7:diver?5.1:pilot?5.9:id==="businessman"?8.2:7.1);
+    const swing=Math.sin(phase.current)*(jogger ? .76:cyclist ? .53:drunk ? .27:id==="pensioner" ? .21:diver ? .22:pilot ? .31:.43)*strength.current;
     leftLeg.current.rotation.x=swing;rightLeg.current.rotation.x=-swing;
-    leftArm.current.rotation.x=-swing*.7;rightArm.current.rotation.x=swing*(diver ? .65 : pilot ? .75 : .3);
-    body.current.position.y=Math.abs(Math.sin(phase.current))*.016*strength.current;
+    leftArm.current.rotation.x=(cyclist?-1.06:jogger?-.64:0)-swing*(cyclist?0:.7);
+    rightArm.current.rotation.x=(cyclist?-1.06:jogger?-.64:0)+swing*(cyclist?0:(diver||pilot||background)? .65:.3);
+    body.current.position.y=cyclist?0:Math.abs(Math.sin(phase.current))*(jogger ? .045:.016)*strength.current;
+    body.current.rotation.z=drunk?Math.sin(phase.current*.6)*.075*strength.current:0;
   });
   return <group ref={root} position={[pose.x,pose.ground,pose.z]} rotation={[0,pedestrianRouteYaw(id),0]}>
     <group ref={body}>
-      {diver?<DiverBody leftLeg={leftLeg} rightLeg={rightLeg} leftArm={leftArm} rightArm={rightArm}/>:pilot?<PilotBody leftLeg={leftLeg} rightLeg={rightLeg} leftArm={leftArm} rightArm={rightArm}/>:<>
+      {background?<BackgroundResidentBody id={id} leftLeg={leftLeg} rightLeg={rightLeg} leftArm={leftArm} rightArm={rightArm}/>:diver?<DiverBody leftLeg={leftLeg} rightLeg={rightLeg} leftArm={leftArm} rightArm={rightArm}/>:pilot?<PilotBody leftLeg={leftLeg} rightLeg={rightLeg} leftArm={leftArm} rightArm={rightArm}/>:<>
       <Leg side={-1} limb={leftLeg}/><Leg side={1} limb={rightLeg}/>
       <Oval position={[0,.92,.012]} scale={[.245,.345,.15]} color={PURPLE}/>
       <Oval position={[0,.725,.012]} scale={[.263,.16,.165]} color={DARK}/>
@@ -216,8 +222,9 @@ function Resident({id}:{id:PedestrianId}){
       <Glasses/>
       </>}
     </group>
-    {showDialogue&&mode==="street"&&<Html center position={[0,diver?1.85:pilot?1.96:1.89,0]} zIndexRange={[45,0]} style={{pointerEvents:"none"}}>
+    {showDialogue&&mode==="street"&&<Html center position={[0,cyclist?2.12:diver?1.85:pilot?1.96:1.89,0]} zIndexRange={[45,0]} style={{pointerEvents:"none"}}>
       <div role="status" aria-live="polite" style={{width:"min(232px, 65vw)",position:"relative",padding:"9px 13px",borderRadius:12,border:"2px solid #27231f",background:"#fffdf2",color:"#27231f",fontSize:14,fontWeight:600,lineHeight:1.35,textAlign:"center",boxShadow:"0 3px 10px #0004",pointerEvents:"none"}}>
+        {background&&<div style={{fontSize:11,color:"#785f42",fontWeight:700,marginBottom:2}}>{backgroundNames[id]}</div>}
         {pedestrianDialogues[id][character]}
         <span aria-hidden="true" style={{position:"absolute",width:12,height:12,bottom:-7,left:"calc(50% - 6px)",background:"#fffdf2",borderRight:"2px solid #27231f",borderBottom:"2px solid #27231f",transform:"rotate(45deg)"}}/>
       </div>
@@ -225,4 +232,4 @@ function Resident({id}:{id:PedestrianId}){
   </group>;
 }
 
-export default function TownPedestrian(){return <><Resident id="grandma"/><Resident id="diver"/><Resident id="pilot"/></>;}
+export default function TownPedestrian(){return <><Resident id="grandma"/><Resident id="diver"/><Resident id="pilot"/>{backgroundIds.map(id=><Resident key={id} id={id}/>)}</>;}
