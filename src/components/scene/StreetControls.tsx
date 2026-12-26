@@ -15,6 +15,7 @@ import { enterInterior } from "@/lib/enterInterior";
 import { tryAutomaticEntry } from "@/lib/automaticDoors";
 import { tryBoardGyro } from "@/lib/gyroBoarding";
 import { tryBoardRental } from "@/lib/carRentals";
+import { tryBoardGolfCart } from "@/lib/golfCartBoarding";
 import { isStreetBlocked as isBlocked } from "@/lib/streetCollision";
 import { perimeterTransitionBlocked } from "@/lib/streetLayout";
 import { pedestrianTransitionBlocked } from "@/lib/townPedestrians";
@@ -391,6 +392,7 @@ export default function StreetControls() {
             useGameStore.setState({mode:"boat",boatId:boat.id,selectedId:null,streetEntry:null,streetEntryYaw:null});return;
           }
         }
+        if (!jump.airborne && !jump.locked && tryBoardGolfCart(camera.position.x,camera.position.z,movement.current.x,movement.current.z)) return;
         if (!jump.airborne && !jump.locked && tryBoardRental(camera.position.x,camera.position.z,movement.current.x,movement.current.z)) return;
         if (!jump.airborne && !jump.locked && tryBoardGyro(camera.position.x,camera.position.z,movement.current.x,movement.current.z)) return;
 

@@ -1,3 +1,4 @@
+import { cartObstacle } from "./golfCartPaths";
 // World coordinates. Two circuits each turn across the north end and
 // return south, so the player can finish either nine near the practice area.
 export const course = { west: 171, east: 387, north: -342, south: -109 };
@@ -59,7 +60,7 @@ export function golfBlocked(x: number, z: number) {
   )
     return true;
   if (Math.abs(x - 195.5) < 9.3 && Math.abs(z + 103) < 5.1) return true;
-  if (carts.some(([a, b]) => Math.abs(x - a) < 1.38 && Math.abs(z - b) < 1.88))
+  if (cartObstacle(x,z))
     return true;
   if (
     ponds.some(

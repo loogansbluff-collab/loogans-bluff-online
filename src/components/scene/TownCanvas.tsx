@@ -37,6 +37,7 @@ import GyroLandingPads from "./GyroLandingPads";
 import RentalCarLot from "./RentalCarLot";
 import RentalDrivingControls from "./RentalDrivingControls";
 import BoatDrivingControls from "./BoatDrivingControls";
+import GolfCartControls from "./GolfCartControls";
 import OceanNavigationBuoys from "./OceanNavigationBuoys";
 import MainlandLandscape from "./MainlandLandscape";
 import WestInletDock from "./WestInletDock";
@@ -109,6 +110,8 @@ function ModeControls() {
         <GyroFlightControls />
       ) : mode === "drive" ? (
         <RentalDrivingControls />
+      ) : mode === "golfCart" ? (
+        <GolfCartControls />
       ) : mode === "boat" ? (
         <BoatDrivingControls />
       ) : (

@@ -64,7 +64,7 @@ export default function MobileControls() {
     ? findNearestProperty(state.playerPosition, PROPERTIES, PROXIMITY_RANGE)?.id ?? null
     : null);
 
-  if ((mode === "drive" || mode === "boat") && touchCapable && !mouseLocked) {
+  if ((mode === "drive" || mode === "boat" || mode === "golfCart") && touchCapable && !mouseLocked) {
     const cls="min-h-12 min-w-12 rounded-lg border border-white/20 bg-slate-950/90 px-3 py-2 text-xs font-bold text-white shadow-lg active:bg-slate-700 touch-none";
     return <div className="pointer-events-none fixed bottom-3 inset-x-2 z-[75] flex items-end justify-between gap-2" aria-label={mode==="boat"?"Boat controls":"Driving controls"}>
       <div className="pointer-events-auto flex gap-2">

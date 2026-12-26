@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { normalizeHeading } from "@/lib/compass";
 
-type GameMode = "aerial" | "street" | "interior" | "flight" | "drive" | "boat";
+type GameMode = "aerial" | "street" | "interior" | "flight" | "drive" | "boat" | "golfCart";
 type PlayerPosition = [number, number, number];
 type FocusPosition = [number, number, number];
 
@@ -12,6 +12,7 @@ type GameState = {
   flightId: string | null;
   rentalCarId: string | null;
   boatId: string | null;
+  golfCartId: string | null;
   fuelOutNotice: boolean;
   setMode: (mode: GameMode) => void;
   interiorId: string | null;
@@ -42,6 +43,7 @@ export const useGameStore = create<GameState>((set) => ({
   flightId: null,
   rentalCarId: null,
   boatId: null,
+  golfCartId: null,
   fuelOutNotice: false,
   setMode: (mode) => set({ mode }),
   interiorId: null,

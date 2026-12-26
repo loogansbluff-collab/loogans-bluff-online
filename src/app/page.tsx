@@ -94,6 +94,11 @@ export default function HomePage() {
           Mouse: steer · Hold W: accelerate · Release W: slow · S: brake/reverse · Space: hard brake · E: exit stopped
         </div>
       )}
+      {mode === "golfCart" && (
+        <div className="pointer-events-none fixed bottom-3 left-1/2 z-[65] hidden w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 rounded-md bg-slate-950/80 px-3 py-1.5 text-center text-xs font-medium text-white shadow-md [@media(pointer:fine)]:block">
+          W: go · S: brake/reverse · A/D or mouse: turn at junctions · Space: stop · E: exit
+        </div>
+      )}
       {mode === "boat" && (
         <div className="pointer-events-none fixed bottom-3 left-1/2 z-[65] hidden w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 rounded-md bg-slate-950/80 px-3 py-1.5 text-center text-xs font-medium text-white shadow-md [@media(pointer:fine)]:block">
           Mouse: steer · Hold W: throttle · Release W: coast · S: brake/reverse · Space: stop · E: dock at your berth

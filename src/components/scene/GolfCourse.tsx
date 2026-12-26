@@ -18,13 +18,15 @@ import {
   DoubleSide,
   Group,
 } from "three";
-import { carts, course, golfHeight, groves, holes, ponds } from "@/lib/golf";
+import { course, golfHeight, groves, holes, ponds } from "@/lib/golf";
 import { facilitySceneryClear } from "@/lib/northFacilities";
 import { onGyroPedestrianSurface } from "@/lib/gyroPads";
 import { captureEntryMouse } from "@/lib/gameMouseLock";
 import { useGameStore } from "@/state/gameStore";
 import { townData } from "@/data/town";
 import { Golfers } from "./ResortPeople";
+import { cartPaths } from "@/lib/golfCartPaths";
+import { GolfCartFleet } from "./GolfCartControls";
 
 type Paint = (c: CanvasRenderingContext2D) => void;
 function canvasMap(w: number, h: number, paint: Paint) {
@@ -69,28 +71,14 @@ function grass(c: CanvasRenderingContext2D) {
     );
   c.lineCap = "round";
   c.lineJoin = "round";
-  // Continuous winding cart paths flank both loops, with shared crossovers.
-  for (const offset of [0, 106]) {
-    const p = new Path2D();
-    p.moveTo(183 + offset, -111);
-    for (let z = -112; z >= -331; z--)
-      p.lineTo(182 + offset + 1.8 * Math.sin(z * 0.112), z);
-    p.quadraticCurveTo(183 + offset, -336, 193 + offset, -336);
-    p.lineTo(256 + offset, -336);
-    p.quadraticCurveTo(264 + offset, -336, 264 + offset, -329);
-    for (let z = -329; z <= -111; z++)
-      p.lineTo(263 + offset + 1.5 * Math.sin(z * 0.14), z);
-    p.lineTo(183 + offset, -111);
-    c.strokeStyle = "#60442e";
-    c.lineWidth = 2.6;
-    c.stroke(p);
-    c.strokeStyle = "#b8a376";
-    c.lineWidth = 2.12;
-    c.stroke(p);
+  // Paint the same centreline graph used by the driveable carts.
+  for (const edge of cartPaths) {
+    c.beginPath();
+    c.moveTo(edge.points[0].x,edge.points[0].z);
+    for(const p of edge.points.slice(1))c.lineTo(p.x,p.z);
+    c.strokeStyle="#60442e";c.lineWidth=2.6;c.stroke();
+    c.strokeStyle="#b8a376";c.lineWidth=2.12;c.stroke();
   }
-  c.fillStyle = "#b8a376";
-  c.fillRect(260, -112, 31, 2.1);
-  c.fillRect(182, -112, 2, 16);
   for (const h of holes) {
     const { tx, tz, x, z, bend, n } = h;
     const horiz = n === 5 || n === 14;
@@ -376,37 +364,6 @@ function landscape() {
       cube.push([x, 2.35 + i * 0.075, -98.55, 0.11, 0.099, 0.22, "#333934"]);
     }
   }
-  for (const [i, [x, z]] of carts.entries()) {
-    const body = i % 2 ? "#e5d4aa" : "#9c3227";
-    cube.push(
-      [x, 0.46, z, 1.75, 0.28, 2.68, "#252b32"],
-      [x, 0.8, z + 0.94, 1.88, 0.51, 0.85, body],
-      [x, 0.8, z - 0.96, 1.88, 0.51, 0.83, body],
-      [x, 0.9, z - 0.34, 1.55, 0.23, 0.7, trim],
-      [x, 1.24, z - 0.66, 1.55, 0.65, 0.16, trim],
-      [x, 2.14, z, 2, 0.16, 2.75, trim],
-      [x, 2.04, z, 1.97, 0.08, 2.7, roof],
-      [x - 0.4, 1.22, z + 0.5, 0.48, 0.085, 0.24, "#151e22"],
-    );
-    for (const s of [-1, 1]) {
-      cube.push([x + s * 0.51, 0.85, z + 1.38, 0.39, 0.2, 0.045, "#fff9bd"]);
-      for (const end of [-1, 1]) {
-        cube.push([
-          x + s * 0.79,
-          1.48,
-          z + end * 0.92,
-          0.065,
-          1.13,
-          0.065,
-          "#263435",
-        ]);
-        wheel.push(
-          [x + s * 0.87, 0.365, z + end * 0.89, 0.35, 0.29, 0.35, "#131d20"],
-          [x + s * 1.02, 0.365, z + end * 0.89, 0.175, 0.04, 0.175, "#becac9"],
-        );
-      }
-    }
-  }
   // River valley and southern woodland are now handled by ForestLandscape.
   return { solids:{cube,round,pole,wheel},trees };
 }
@@ -572,6 +529,7 @@ export default function GolfCourse() {
       <TreeScenery trees={parts.trees}/>
       <Pins />
       <Golfers />
+      <GolfCartFleet />
       {warnings.map(([x, z, yaw, title, line], i) => (
         <group
           key={title}
