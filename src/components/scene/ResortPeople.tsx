@@ -2,10 +2,11 @@
 
 import { useFrame } from "@react-three/fiber";
 import { useRef, type RefObject } from "react";
-import { BoxGeometry, SphereGeometry, MeshStandardMaterial, Group, MathUtils } from "three";
+import { BoxGeometry, SphereGeometry, MeshStandardMaterial, Group } from "three";
 import { casinoFrontWalkway } from "@/lib/resortHighway";
 import { casinoX, front } from "@/lib/casino";
-import { golfHeight, holes } from "@/lib/golf";
+import { golfHeight } from "@/lib/golf";
+import { golferMotion } from "@/lib/golfNpcRoutes";
 
 type Vec = [number, number, number];
 type Look = { skin: string; hair: string; top: string; pants: string; shoes: string; cap?: string; longHair?: boolean };
@@ -109,49 +110,71 @@ export function CasinoVisitors() {
   return <>{visitors.map((_,i)=><Visitor key={i} index={i}/>)}</>;
 }
 
-function smooth(x: number){ x=MathUtils.clamp(x,0,1); return x*x*(3-2*x); }
-function Golfer({ index, holeIndex }: { index: number; holeIndex: number }) {
-  const h=holes[holeIndex], l=golfers[index], x=h.tx,z=h.tz, y=golfHeight(x,z)+.03;
-  // The player addresses the ball sideways; local +X is the shot direction.
-  const yaw=Math.atan2(h.x-x,h.z-z)-Math.PI/2;
+function Golfer({ index }: { index: number }) {
+  const l=golfers[index];
   const root=useRef<Group>(null), swing=useRef<Group>(null), upper=useRef<Group>(null), ball=useRef<Group>(null);
-  useFrame(({clock,camera})=>{
-    if(!root.current||!swing.current||!upper.current||!ball.current)return;
+  const leftLeg=useRef<Group>(null),rightLeg=useRef<Group>(null), leftArm=useRef<Group>(null), rightArm=useRef<Group>(null), walkingArms=useRef<Group>(null);
+  useFrame(({camera},dt)=>{
+    if(!root.current||!swing.current||!upper.current||!ball.current||!walkingArms.current)return;
+    const p=golferMotion(index);
+    // Position is a function of elapsed wall-clock time even when culled,
+    // so coming back to the course never restarts the golfers at their tees.
     const g=root.current;
-    g.visible=(camera.position.x-x)**2+(camera.position.z-z)**2+camera.position.y**2<145**2;
+    g.visible=(camera.position.x-p.x)**2+(camera.position.z-p.z)**2+camera.position.y**2<145**2;
+    ball.current.visible=p.ballVisible&&(camera.position.x-p.ballX)**2+(camera.position.z-p.ballZ)**2+(camera.position.y-p.ballY)**2<145**2;
+    if(ball.current.visible)ball.current.position.set(p.ballX,p.ballY,p.ballZ);
     if(!g.visible)return;
-    const t=(clock.elapsedTime+index*3.2)%10.8;
-    let angle=0;
-    if(t>=2.3&&t<4.2)angle=-1.55*smooth((t-2.3)/1.9);
-    else if(t>=4.2&&t<4.85)angle=MathUtils.lerp(-1.55,1.85,smooth((t-4.2)/.65));
-    else if(t>=4.85&&t<6.9)angle=1.85;
-    else if(t>=6.9&&t<8.6)angle=1.85*(1-smooth((t-6.9)/1.7));
-    swing.current.rotation.z=angle;
-    upper.current.rotation.y=-angle*.21;
-    ball.current.visible=t<4.53||t>9.6;
+    const stride=p.walking?Math.sin(p.stride):0;
+    g.position.set(p.x,golfHeight(p.x,p.z)+.03+.019*Math.abs(stride),p.z);
+    // Smooth turns as they walk, but line up to the ball exactly for shots.
+    if(p.walking){
+      const d=Math.atan2(Math.sin(p.yaw-g.rotation.y),Math.cos(p.yaw-g.rotation.y));
+      g.rotation.y+=d*Math.min(1,dt*10);
+    }else g.rotation.y=p.yaw;
+    if(leftLeg.current)leftLeg.current.rotation.x=stride*.47;
+    if(rightLeg.current)rightLeg.current.rotation.x=-stride*.47;
+    if(leftArm.current)leftArm.current.rotation.x=-stride*.29;
+    if(rightArm.current)rightArm.current.rotation.x=stride*.18;
+    walkingArms.current.visible=p.walking;
+    swing.current.visible=!p.walking;
+    swing.current.rotation.z=p.swing;
+    upper.current.rotation.y=p.walking?stride*.035:-p.swing*.21;
   });
-  return <group ref={root} position={[x,y,z]} rotation={[0,yaw,0]} dispose={null}>
-    {[-1,1].map(s=><group key={s}>
-      <Ball p={[s*.145,.51,0]} s={[.076,.265,.075]} c={l.pants}/>
-      <Ball p={[s*.18,.19,.025]} s={[.057,.189,.057]} c={l.pants}/>
-      <Ball p={[s*.18,.05,.085]} s={[.085,.05,.128]} c={l.shoes}/>
-    </group>)}
-    <group ref={upper}><Torso l={l}/>
-      <group ref={swing} position={[0,1.31,.13]}>
-        {[-1,1].map(s=><group key={s}>
-          <Block p={[s*.115,-.17,.105]} s={[.105,.35,.105]} r={[-.53,0,-s*.25]} c={l.top}/>
-          <Ball p={[s*.073,-.40,.23]} s={[.049,.15,.055]} c={l.skin}/>
-          <Ball p={[s*.035,-.51,.27]} s={[.056,.066,.052]} c={l.skin}/>
-        </group>)}
-        {/* Club stays attached to the two hands during the full swing. */}
-        <Block p={[.035,-.82,.35]} s={[.025,.72,.025]} r={[-.24,0,0]} c="#b7b9be"/>
-        <Block p={[.039,-.53,.28]} s={[.045,.18,.045]} r={[-.24,0,0]} c="#2e3032"/>
-        <Block p={[.10,-1.18,.435]} s={[.18,.10,.078]} c="#656b70"/>
+  return <group dispose={null}>
+    <group ref={root} visible={false}>
+      {[-1,1].map((s,i)=><group key={s} ref={i?rightLeg:leftLeg} position={[s*.105,.76,0]}>
+        <Ball p={[0,-.18,0]} s={[.071,.22,.071]} c={l.pants}/>
+        <Ball p={[0,-.49,0]} s={[.055,.22,.056]} c={l.pants}/>
+        <Ball p={[0,-.71,.045]} s={[.081,.05,.123]} c={l.shoes}/>
+      </group>)}
+      <group ref={upper}><Torso l={l}/>
+        <group ref={walkingArms} visible={false}>
+          {[-1,1].map((s,i)=><group key={s} ref={i?rightArm:leftArm} position={[s*.19,1.31,0]} rotation={[0,0,s*.12]}>
+            <Ball p={[s*.018,-.13,0]} s={[.061,.151,.062]} c={l.top}/>
+            <Ball p={[s*.025,-.29,.025]} s={[.052,.121,.051]} c={l.top}/>
+            <Ball p={[s*.027,-.39,.035]} s={[.044,.059,.044]} c={l.skin}/>
+            {i===1&&<group position={[.03,-.38,.05]} rotation={[-.64,0,-.08]}>
+              <Block p={[0,-.39,0]} s={[.025,.81,.025]} c="#b7b9be"/>
+              <Block p={[0,-.07,0]} s={[.043,.19,.043]} c="#2e3032"/>
+              <Block p={[.047,-.80,0]} s={[.15,.09,.075]} c="#656b70"/>
+            </group>}
+          </group>)}
+        </group>
+        <group ref={swing} position={[0,1.31,.13]}>
+          {[-1,1].map(s=><group key={s}>
+            <Block p={[s*.115,-.17,.105]} s={[.105,.35,.105]} r={[-.53,0,-s*.25]} c={l.top}/>
+            <Ball p={[s*.073,-.40,.23]} s={[.049,.15,.055]} c={l.skin}/>
+            <Ball p={[s*.035,-.51,.27]} s={[.056,.066,.052]} c={l.skin}/>
+          </group>)}
+          <Block p={[.035,-.82,.35]} s={[.025,.72,.025]} r={[-.24,0,0]} c="#b7b9be"/>
+          <Block p={[.039,-.53,.28]} s={[.045,.18,.045]} r={[-.24,0,0]} c="#2e3032"/>
+          <Block p={[.10,-1.18,.435]} s={[.18,.10,.078]} c="#656b70"/>
+        </group>
       </group>
     </group>
-    <group ref={ball} position={[.125,.049,.58]}><Ball p={[0,0,0]} s={[.034,.034,.034]} c="#f5f5ed"/></group>
+    <group ref={ball} visible={false}><Ball p={[0,0,0]} s={[.052,.052,.052]} c="#f5f5ed"/></group>
   </group>;
 }
 export function Golfers() {
-  return <>{[0,1,9].map((holeIndex,index)=><Golfer key={holeIndex} index={index} holeIndex={holeIndex}/>)}</>;
+  return <>{golfers.map((_,index)=><Golfer key={index} index={index}/>)}</>;
 }
