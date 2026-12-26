@@ -2,9 +2,10 @@ import {
   EAST_BRIDGE_EAST_X as start,
   EAST_BRIDGE_Z as center,
 } from "./eastLake";
-import { junctionX as mid, casinoEnd, golfEnd } from "./resort";
+import { junctionX as mid, casinoEnd, GOLF_ROAD_END_Z } from "./resort";
 import { casinoX, front } from "./casino";
 import { course } from "./golf";
+import { onGolfCartPath } from "./golfCartPaths";
 
 export const forecourtWidth = 13;
 export const warnings: [number, number, number, string, string][] = [
@@ -53,9 +54,10 @@ function bridgeApproach(x: number, z: number) {
 
 export function offResortPath(x: number, z: number) {
   if (x < start) return false;
-  if (x <= mid + 3 && x >= mid - 3 && z >= golfEnd && z <= center)
+  if (x <= mid + 3 && x >= mid - 3 && z >= GOLF_ROAD_END_Z && z <= center)
     return false;
   if (x < mid - 3 && z <= center && bridgeApproach(x, z)) return false;
+  if (x>=175&&onGolfCartPath(x,z)) return false;
   // Only the clubhouse drive crosses the strip between the road and open grounds.
   if (x >= mid + 3 && x <= 179 && z >= -94 && z <= -89) return false;
   if (

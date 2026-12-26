@@ -4,8 +4,8 @@ import { memo,useMemo,useEffect } from "react";
 import { BufferGeometry,Float32BufferAttribute,DoubleSide } from "three";
 import { Text } from "@react-three/drei";
 import { EAST_BRIDGE_EAST_X,EAST_BRIDGE_DECK_BASE_Y } from "@/lib/eastLake";
-import { casinoParking,resortRoads,casinoCrosswalk,casinoFrontWalkway,casinoRearWalkway,casinoWalkwayBollards,type ResortRoadPoint } from "@/lib/resortHighway";
-import { junctionX } from "@/lib/resort";
+import { casinoParking,resortRoads,casinoCrosswalk,casinoFrontWalkway,casinoRearWalkway,casinoWalkwayBollards,golfEndWalkway,golfEndBollards,type ResortRoadPoint } from "@/lib/resortHighway";
+import { junctionX,GOLF_ROAD_END_Z } from "@/lib/resort";
 
 const asphalt="#53575a";
 const roadY=(x:number)=>.06+(EAST_BRIDGE_DECK_BASE_Y-.06)*Math.max(0,1-Math.max(0,x-EAST_BRIDGE_EAST_X)/4);
@@ -94,6 +94,31 @@ function CasinoSidewalk({rear=false}:{rear?:boolean}){
    </>}
  </group>;
 }
+function GolfRoadEnd(){
+ const [a,b]=golfEndWalkway;
+ const concrete="#c5c2b9",curb="#a8aaa5";
+ return <group>
+   {/* Two curb shoulders finish the asphalt, leaving an accessible central opening. */}
+   {[-1,1].map(s=><Box key={s} at={[junctionX+s*2.25,.105,GOLF_ROAD_END_Z]} size={[1.7,.21,.24]} color={curb}/>)}
+   {golfEndWalkway.map((p,i)=>{
+     const alongX=i===1,len=alongX?p.maxX-p.minX:p.maxZ-p.minZ,n=Math.ceil(len/1.2),step=len/n;
+     return <group key={i}>
+       <Box at={[(p.minX+p.maxX)/2,.039,(p.minZ+p.maxZ)/2]} size={[p.maxX-p.minX,.078,p.maxZ-p.minZ]} color="#98968c"/>
+       {Array.from({length:n},(_,j)=><Box key={j} at={[alongX?p.minX+(j+.5)*step:(p.minX+p.maxX)/2,.083,alongX?(p.minZ+p.maxZ)/2:p.minZ+(j+.5)*step]} size={[alongX?step-.016:p.maxX-p.minX-.10,.026,alongX?p.maxZ-p.minZ-.10:step-.016]} color={j%2?concrete:"#c8c5bc"}/>)}
+     </group>;
+   })}
+   {/* Low outside edges only, no stacked curb at the internal corner. */}
+   <Box at={[a.minX+.04,.066,(a.minZ+a.maxZ)/2]} size={[.08,.132,a.maxZ-a.minZ]} color="#cfccc2"/>
+   <Box at={[a.maxX-.04,.066,(b.maxZ+a.maxZ)/2]} size={[.08,.132,a.maxZ-b.maxZ]} color="#cfccc2"/>
+   <Box at={[(a.minX+b.maxX)/2,.066,a.minZ+.04]} size={[b.maxX-a.minX,.132,.08]} color="#cfccc2"/>
+   <Box at={[(b.minX+b.maxX)/2,.066,b.maxZ-.04]} size={[b.maxX-b.minX,.132,.08]} color="#cfccc2"/>
+   {golfEndBollards.map((p,i)=><group key={i} position={[p.x,.10,p.z]}>
+     <mesh position={[0,.46,0]} raycast={()=>null}><cylinderGeometry args={[.12,.14,.92,12]}/><meshStandardMaterial color="#eec037" roughness={.76}/></mesh>
+     <mesh position={[0,.76,0]} raycast={()=>null}><cylinderGeometry args={[.124,.124,.16,12]}/><meshStandardMaterial color="#3b413d" roughness={.8}/></mesh>
+     <mesh position={[0,.93,0]} raycast={()=>null}><sphereGeometry args={[.12,10,6]}/><meshStandardMaterial color="#eec037"/></mesh>
+   </group>)}
+ </group>;
+}
 function Sign({at,yaw,heading,sub,width=5.8}:{at:Vec;yaw:number;heading:string;sub:string;width?:number}){
  return <group position={at} rotation={[0,yaw,0]}>
   {[-1,1].map(s=><Box key={s} at={[s*width*.36,1,0]} size={[.12,2,.12]} color="#76817e"/>)}
@@ -113,6 +138,7 @@ export default memo(function ResortHighways(){
   {/* Zebra crossing links the golf-side junction to a concrete-only casino footpath. */}
   {Array.from({length:8},(_,i)=><Box key={i} at={[c.x,.077,c.z-2.8+i*.8]} size={[c.halfWidth*2-.24,.012,.42]} color="#f5f3e6"/>)}
   <CasinoSidewalk/>
+  <GolfRoadEnd/>
   {casinoWalkwayBollards.map((p,i)=><group key={i} position={[p.x,0,p.z]}>
    <mesh position={[0,.41,0]} raycast={()=>null}><cylinderGeometry args={[.12,.14,.82,10]}/><meshStandardMaterial color="#535a5c" roughness={.8}/></mesh>
    <mesh position={[0,.63,0]} raycast={()=>null}><cylinderGeometry args={[.125,.125,.15,10]}/><meshStandardMaterial color="#e5b948" roughness={.8}/></mesh>

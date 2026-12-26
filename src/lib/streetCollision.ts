@@ -12,7 +12,7 @@ import { EAST_BRIDGE_EAST_X, EAST_BRIDGE_Z, EAST_BRIDGE_WALK_HALF_WIDTH, isInEas
 import { SOUTH_WALK_MAX_Z, westAirportAircraftBlocked, westHighwayEndBlocked, isInWestBridgeRailZone, isInWestRiverChannel, isOutsideWestRuralTravelCorridor } from "./westWorld";
 import { rentalLot, rentalSolidsBlocked } from "./carRentals";
 import { onMarinaSurface,marinaObstacle } from "./marina";
-import { onResortRoadWalk,resortParkingObstacle,casinoWalkwayObstacle } from "./resortHighway";
+import { onResortRoadWalk,resortParkingObstacle,casinoWalkwayObstacle,golfEndBollardObstacle } from "./resortHighway";
 
 import { onNorthFacilityWalk } from "./northFacilities";
 import { onGyroPedestrianSurface } from "./gyroPads";
@@ -41,7 +41,7 @@ export function isStreetBlocked(x: number, z: number, ignoreRentalId?: string) {
   }
   if (onNorthFacilityWalk(x,z)||onGyroPedestrianSurface(x,z,.10)) return false;
   if (onMarinaSurface(x,z)) return marinaObstacle(x,z)||resortParkingObstacle(x,z,.05);
-  if (onResortRoadWalk(x,z)) return casinoBlocked(x,z)||resortParkingObstacle(x,z,.05)||casinoWalkwayObstacle(x,z);
+  if (onResortRoadWalk(x,z)) return casinoBlocked(x,z)||resortParkingObstacle(x,z,.05)||casinoWalkwayObstacle(x,z)||golfEndBollardObstacle(x,z);
   if (onSouthAdventure(x,z)) return skywalkBenchBlocked(x,z);
   if (ignoreRentalId===undefined && offEastTownFootpath(x,z)) return true;
   // Extending the global walk bounds must never unlock the lake or mountains.

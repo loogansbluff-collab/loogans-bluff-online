@@ -11,6 +11,8 @@ export const resortPlots = {
 
 export const junctionX = 167.5;
 export const golfEnd = EAST_BRIDGE_Z - 35;
+// The golf access road ends after the clubhouse parking entrance.
+export const GOLF_ROAD_END_Z = golfEnd + 6;
 export const casinoEnd = EAST_BRIDGE_Z + 24;
 export const islandX = junctionX + 6;
 export const islandRadius = [2.25, 6.2] as const;

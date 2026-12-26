@@ -1,6 +1,6 @@
 import { CatmullRomCurve3, Vector3 } from "three";
 import { EAST_BRIDGE_EAST_X,EAST_BRIDGE_Z } from "./eastLake";
-import { junctionX,golfEnd,casinoEnd } from "./resort";
+import { junctionX,GOLF_ROAD_END_Z,casinoEnd } from "./resort";
 import { marinaLot,marinaCars } from "./marina";
 
 // All road positions are shared by the meshes, drive corridor and walk corridor.
@@ -31,11 +31,27 @@ export const resortMain=sample(mainKnots,true);
 // Keep the golf access and the separate casino parking lane. The casino
 // front entrance is a pedestrian connection, never a vehicle spur.
 export const resortSpurs=[
- sample([[junctionX,golfEnd],[junctionX,-70.0]]),
+ sample([[junctionX,GOLF_ROAD_END_Z],[junctionX,-70.0]]),
  sample([[218,-64.0],[218,-7.6]]),
 ];
 export const resortRoads=[resortMain,...resortSpurs];
 const inRect=(x:number,z:number,a:{minX:number;maxX:number;minZ:number;maxZ:number},pad=0)=>x>=a.minX-pad&&x<=a.maxX+pad&&z>=a.minZ-pad&&z<=a.maxZ+pad;
+// The old abrupt golf-road tip is a finished curb and pedestrian connector.
+const golfA={minX:junctionX-1.4,maxX:junctionX+1.4,minZ:-103.4,maxZ:GOLF_ROAD_END_Z};
+const golfB={minX:golfA.maxX,maxX:175.35,minZ:golfA.minZ,maxZ:-100.6};
+export const golfEndWalkway=[golfA,golfB] as const;
+export const golfEndBollards=[-1.05,1.05].map(o=>({x:junctionX+o,z:GOLF_ROAD_END_Z-.65}));
+export function nearGolfEndWalkway(x:number,z:number){
+ return inRect(x,z,{...golfA,maxZ:golfA.maxZ+.35},-.12)
+  ||inRect(x,z,{...golfB,minX:golfB.minX-.3,maxX:golfB.maxX+.45},-.12);
+}
+export function golfEndBollardObstacle(x:number,z:number){
+ return golfEndBollards.some(p=>Math.hypot(x-p.x,z-p.z)<.48);
+}
+// Car nose/tail checks stop at the curb even though people can walk through.
+export function golfRoadEndVehicleObstacle(x:number,z:number,margin=0){
+ return Math.abs(x-junctionX)<3.22+margin&&z<=GOLF_ROAD_END_Z+.12+margin&&z>=GOLF_ROAD_END_Z-.5-margin;
+}
 // Match the visible walkway rectangles with the pedestrian-only corridor.
 export const casinoCrosswalk={x:junctionX,z:EAST_BRIDGE_Z,halfWidth:1.4,roadHalfWidth:3.1};
 const walkA={minX:junctionX-casinoCrosswalk.halfWidth,maxX:junctionX+casinoCrosswalk.halfWidth,minZ:EAST_BRIDGE_Z+3.1,maxZ:casinoEnd+6};
@@ -63,7 +79,8 @@ export function casinoWalkwayObstacle(x:number,z:number){
 }
 export function nearResortRoad(x:number,z:number,pad=0){
  if(x<144-pad||x>301+pad||z<-107-pad||z>154+pad)return false;
- for(const road of resortRoads)for(let i=1;i<road.length;i++){
+ for(const [roadIndex,road] of resortRoads.entries())for(let i=1;i<road.length;i++){
+  if(roadIndex===1&&z<GOLF_ROAD_END_Z-Math.max(pad,0))continue;
   const a=road[i-1],b=road[i],r=Math.max(a.half,b.half)+pad;
   if(Math.abs(x-a.x)>r+1.2||Math.abs(z-a.z)>r+1.2)continue;
   const dx=b.x-a.x,dz=b.z-a.z,l=dx*dx+dz*dz;
@@ -76,7 +93,7 @@ export function onResortDriveSurface(x:number,z:number){
  return (x>=EAST_BRIDGE_EAST_X&&nearResortRoad(x,z,-.55))||inRect(x,z,casinoParking,-.45)||inRect(x,z,marinaLot,-.45);
 }
 export function onResortRoadWalk(x:number,z:number){
- return (x>=EAST_BRIDGE_EAST_X&&nearResortRoad(x,z,-.24))||inRect(x,z,casinoParking,-.34)||nearCasinoFrontWalkway(x,z)||nearCasinoRearWalkway(x,z);
+ return (x>=EAST_BRIDGE_EAST_X&&nearResortRoad(x,z,-.24))||inRect(x,z,casinoParking,-.34)||nearCasinoFrontWalkway(x,z)||nearCasinoRearWalkway(x,z)||nearGolfEndWalkway(x,z);
 }
 export function resortParkingObstacle(x:number,z:number,margin=0){
  if(x<165||x>360||z<-11||z>178)return false;
@@ -84,5 +101,5 @@ export function resortParkingObstacle(x:number,z:number,margin=0){
   ||[217.02,220.98].some(sx=>Math.hypot(x-sx,z-28.8)<.48+margin);
 }
 export function resortRoadSceneryClear(x:number,z:number,pad=0){
- return nearResortRoad(x,z,pad+.7)||[...casinoFrontWalkway,...casinoRearWalkway].some(a=>inRect(x,z,a,pad+1.0))||inRect(x,z,casinoParking,pad+1.0)||Math.hypot(x-213,z+73.6)<4+pad||Math.hypot(x-187,z+60.2)<3.7+pad;
+ return nearResortRoad(x,z,pad+.7)||[...casinoFrontWalkway,...casinoRearWalkway,...golfEndWalkway].some(a=>inRect(x,z,a,pad+1.0))||inRect(x,z,casinoParking,pad+1.0)||Math.hypot(x-213,z+73.6)<4+pad||Math.hypot(x-187,z+60.2)<3.7+pad;
 }

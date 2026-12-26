@@ -530,8 +530,8 @@ export default function GolfCourse() {
           position={[x, golfHeight(x, z), z]}
           rotation={[0, yaw, 0]}
         >
-          <mesh position={[0, 0.69, 0]}>
-            <boxGeometry args={[0.14, 1.4, 0.14]} />
+          <mesh position={[0, (1.58-(i<2?.92:1.3)/2+.12)/2, -.12]}>
+            <boxGeometry args={[0.14, 1.58-(i<2?.92:1.3)/2+.12, 0.14]} />
             <meshStandardMaterial color="#85532d" />
           </mesh>
           <Board
@@ -570,19 +570,14 @@ export default function GolfCourse() {
         h={1.85}
         lines={["BACK NINE    ←", "→    FRONT NINE"]}
       />
-      <Board
-        at={[GOLF_CLUB_SIGN.x, 2.04, GOLF_CLUB_SIGN.z]}
-        yaw={GOLF_CLUB_SIGN.yaw}
-        w={5}
-        h={1.64}
-        lines={["GOLF CLUB  →", "No refunds for lost balls."]}
-      />
-      {[-1, 1].map((s) => (
-        <mesh key={s} position={[GOLF_CLUB_SIGN.x + s * 1.22, 1, GOLF_CLUB_SIGN.z + s * 1.16]}>
-          <boxGeometry args={[0.16, 2, 0.16]} />
-          <meshStandardMaterial color="#805133" />
-        </mesh>
-      ))}
+      <group position={[GOLF_CLUB_SIGN.x,0,GOLF_CLUB_SIGN.z]} rotation={[0,GOLF_CLUB_SIGN.yaw,0]}>
+        <Board at={[0,2.04,0]} w={5} h={1.64}
+          lines={["GOLF CLUB  →", "No refunds for lost balls."]}/>
+        {[-1,1].map(s=><mesh key={s} position={[s*1.7,.68,-.13]}>
+          <boxGeometry args={[.16,1.36,.16]}/>
+          <meshStandardMaterial color="#805133"/>
+        </mesh>)}
+      </group>
       <Board
         at={[241, 1.9, -104.7]}
         yaw={-1.16}
