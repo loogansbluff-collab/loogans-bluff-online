@@ -1,7 +1,7 @@
 "use client";
 import { useEffect,useMemo } from "react";
 import { BufferGeometry,Float32BufferAttribute,DoubleSide } from "three";
-import { cartPaths,CART_PATH_RADIUS } from "@/lib/golfCartPaths";
+import { cartPaths,CART_PATH_RADIUS,cartManeuverPads,cartTurnouts } from "@/lib/golfCartPaths";
 import { golfHeight } from "@/lib/golf";
 
 // Actual geometry, instead of blurred marks in the grass colour texture.
@@ -12,8 +12,8 @@ function makePath(){
   function tri(a:number[],b:number[],c:number[]){pos.push(...a,...b,...c);}
   const r=CART_PATH_RADIUS;
   const joints=new Set<string>();
-  function disk(x:number,z:number){
-    const k=x.toFixed(4)+":"+z.toFixed(4);if(joints.has(k))return;joints.add(k);
+  function disk(x:number,z:number,r=CART_PATH_RADIUS){
+    const k=x.toFixed(4)+":"+z.toFixed(4)+":"+r;if(joints.has(k))return;joints.add(k);
     const center=v(x,z),n=16;
     for(let i=0;i<n;i++){
       const a=i*Math.PI*2/n,b=(i+1)*Math.PI*2/n;
@@ -35,6 +35,15 @@ function makePath(){
           C=v(a.x+dx*u+nx*m,a.z+dz*u+nz*m),D=v(a.x+dx*t+nx*m,a.z+dz*t+nz*m);
         tri(A,D,B);tri(B,D,C);
       }
+    }
+  }
+  for(const p of cartTurnouts)disk(p.x,p.z,p.r);
+  for(const p of cartManeuverPads){
+    const nx=Math.ceil((p.maxX-p.minX)/.7),nz=Math.ceil((p.maxZ-p.minZ)/.7);
+    for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
+      const x=p.minX+(p.maxX-p.minX)*i/nx,x2=p.minX+(p.maxX-p.minX)*(i+1)/nx,z=p.minZ+(p.maxZ-p.minZ)*j/nz,z2=p.minZ+(p.maxZ-p.minZ)*(j+1)/nz;
+      const a=v(x,z),b=v(x2,z),c=v(x2,z2),d=v(x,z2);
+      tri(a,d,b);tri(b,d,c);
     }
   }
   const g=new BufferGeometry();g.setAttribute("position",new Float32BufferAttribute(pos,3));g.computeVertexNormals();g.computeBoundingSphere();return g;

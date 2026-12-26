@@ -2,7 +2,7 @@
 import { useFrame,useThree } from "@react-three/fiber";
 import { useEffect,useRef } from "react";
 import { BoxGeometry,CylinderGeometry,MeshStandardMaterial,Group,MathUtils,PerspectiveCamera } from "three";
-import { cartClear,cartPosition,cartPose,golfCarts,setCartPosition } from "@/lib/golfCartPaths";
+import { cartCanRotate,cartClear,cartPosition,cartPose,golfCarts,setCartPosition } from "@/lib/golfCartPaths";
 import { golfHeight } from "@/lib/golf";
 import { isStreetBlocked } from "@/lib/streetCollision";
 import { OUTDOOR_VIEW_DISTANCE } from "@/lib/outdoorView";
@@ -87,11 +87,11 @@ export default function GolfCartControls(){
     speed.current+=MathUtils.clamp(target-speed.current,-rate*dt,rate*dt);
     if(Math.abs(speed.current)<.025)speed.current=0;
     const turn=mouseTurn+steer*(speed.current<-.08?-1:1)*Math.min(2.5,1.2+Math.abs(speed.current)*.18)*dt;
-    // Direct mouse yaw just like the road cars, constrained by the wheel footprint.
+    // Direct mouse yaw just like the road cars, with movement blocked at the pathway boundary.
     const n=Math.max(1,Math.ceil(Math.abs(turn)/.05));
     for(let i=0;i<n;i++){
       const next={...pos,yaw:pos.yaw+turn/n};
-      if(!cartClear(next,id))break;
+      if(!cartCanRotate(next,id))break;
       pos=next;
     }
     const count=Math.max(1,Math.ceil(Math.abs(speed.current)*dt/.10));

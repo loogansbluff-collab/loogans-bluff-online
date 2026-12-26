@@ -26,6 +26,7 @@ import { useGameStore } from "@/state/gameStore";
 import { townData } from "@/data/town";
 import { Golfers } from "./ResortPeople";
 import GolfCartPathSurface from "./GolfCartPathSurface";
+import { GOLF_CLUB_SIGN } from "@/lib/golfCartPaths";
 import { GolfCartFleet } from "./GolfCartControls";
 
 type Paint = (c: CanvasRenderingContext2D) => void;
@@ -570,14 +571,14 @@ export default function GolfCourse() {
         lines={["BACK NINE    ←", "→    FRONT NINE"]}
       />
       <Board
-        at={[175, 2.04, -96.37]}
-        yaw={-0.76}
+        at={[GOLF_CLUB_SIGN.x, 2.04, GOLF_CLUB_SIGN.z]}
+        yaw={GOLF_CLUB_SIGN.yaw}
         w={5}
         h={1.64}
         lines={["GOLF CLUB  →", "No refunds for lost balls."]}
       />
       {[-1, 1].map((s) => (
-        <mesh key={s} position={[175 + s * 1.22, 1, -96.37 + s * 1.16]}>
+        <mesh key={s} position={[GOLF_CLUB_SIGN.x + s * 1.22, 1, GOLF_CLUB_SIGN.z + s * 1.16]}>
           <boxGeometry args={[0.16, 2, 0.16]} />
           <meshStandardMaterial color="#805133" />
         </mesh>
