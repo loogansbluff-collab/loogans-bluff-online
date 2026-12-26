@@ -265,13 +265,15 @@ function RidgeEndBarrier(){
 
 function GoldRushSign(){
   const {x,z,yaw}=goldRushSign;
-  const texture=useTexture("/assets/gold-rush-trail.webp");
+  const [outbound,returning]=useTexture(["/assets/gold-rush-trail.webp","/assets/gold-rush-trail-return.webp"]);
   const height=goldRushSignHeight,width=height*1409/1116;
   useEffect(()=>{
-    texture.colorSpace=SRGBColorSpace;
-    texture.anisotropy=8;
-    texture.needsUpdate=true;
-  },[texture]);
+    for(const texture of [outbound,returning]){
+      texture.colorSpace=SRGBColorSpace;
+      texture.anisotropy=8;
+      texture.needsUpdate=true;
+    }
+  },[outbound,returning]);
   return <group position={[x,gorgeHeight(x,z),z]} rotation={[0,yaw,0]}>
     {/* Physical wood core adds depth from the side; stays within the opaque
         artwork on both faces. The original cutout includes both miners,
@@ -281,7 +283,7 @@ function GoldRushSign(){
     <Timber at={[0,3.33,0]} size={[4.47,.18,.18]} color="#8a5b32"/>
     {[1,-1].map(side=><mesh key={side} position={[0,height/2+.018,side*.105]} rotation={[0,side===1?0:Math.PI,0]}>
       <planeGeometry args={[width,height]}/>
-      <meshBasicMaterial map={texture} alphaTest={.35} toneMapped={false}/>
+      <meshBasicMaterial map={side===1?outbound:returning} alphaTest={.35} toneMapped={false}/>
     </mesh>)}
   </group>;
 }
