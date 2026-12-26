@@ -157,7 +157,19 @@ export function outsidePermittedTrail(x:number,z:number) {
   return false;
 }
 
-const fixtures=[...benches,warning,...entranceSigns];
+
+// Large prospecting landmark on the right shoulder of the north connector.
+// Use the surveyed curve so its full width remains beside the gravel.
+export const goldRushSign: Fixture = (()=>{
+  let i=1;
+  for(let j=2;j<northernLink.length-1;j++)
+    if(Math.abs(northernLink[j].z+66)<Math.abs(northernLink[i].z+66))i=j;
+  const p=northernLink[i],a=northernLink[i-1],b=northernLink[i+1];
+  const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);
+  return {x:p.x-dz/len*3.85,z:p.z+dx/len*3.85,yaw:Math.atan2(-dx,-dz)-.30};
+})();
+
+const fixtures=[...benches,warning,...entranceSigns,goldRushSign];
 export function trailBlocked(x:number,z:number) {
   if(outsidePermittedTrail(x,z)) return true;
   const dxEnd=x-ridgeEndBarrier.x,dzEnd=z-ridgeEndBarrier.z;
@@ -165,10 +177,10 @@ export function trailBlocked(x:number,z:number) {
   if(Math.abs(cEnd*dxEnd-sEnd*dzEnd)<2.18&&Math.abs(sEnd*dxEnd+cEnd*dzEnd)<.56)return true;
   for (const item of fixtures) {
     const dx=x-item.x,dz=z-item.z;
-    if(Math.abs(dx)>2.6||Math.abs(dz)>2.6) continue;
+    if(Math.abs(dx)>3.0||Math.abs(dz)>3.0) continue;
     const c=Math.cos(item.yaw),s=Math.sin(item.yaw);
-    const sign=item===warning||entranceSigns.includes(item);
-    if(Math.abs(c*dx-s*dz)<(sign?1.86:1.36)&&Math.abs(s*dx+c*dz)<(sign ? .48 : .72)) return true;
+    const sign=item===warning||entranceSigns.includes(item)||item===goldRushSign;
+    if(Math.abs(c*dx-s*dz)<(item===goldRushSign?2.48:sign?1.86:1.36)&&Math.abs(s*dx+c*dz)<(sign ? .48 : .72)) return true;
   }
   return false;
 }
