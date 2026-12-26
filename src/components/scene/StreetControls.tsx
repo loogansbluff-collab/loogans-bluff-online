@@ -40,8 +40,9 @@ import {
   isOnWestBridgeDeck,
   westBridgeRise,
   westBridgePitch,
+  westAirportAircraftBlocked,
 } from "@/lib/westWorld";
-import { useGameStore } from "@/state/gameStore";
+import { useGameStore, type MedicalParkedPose } from "@/state/gameStore";
 
 const BARBER = townData.buildings.find(
   (building) => building.id === "LB-BARBER-001",
@@ -56,6 +57,24 @@ function clamp(value: number, min: number, max: number) {
 }
 
 
+
+function remoteMedicalLocal(site:MedicalParkedPose,x:number,z:number){
+  const c=Math.cos(site.yaw),s=Math.sin(site.yaw);
+  return {x:c*(x-site.x)-s*(z-site.z),z:s*(x-site.x)+c*(z-site.z)};
+}
+function tryBoardRemoteMedical(site:MedicalParkedPose|null,x:number,z:number,dx:number,dz:number,groundY:number){
+  if(!site?.remote||Math.abs(groundY-site.y)>1.8||useGameStore.getState().mode!=="street")return false;
+  const here=remoteMedicalLocal(site,x,z);
+  const inward=Math.cos(site.yaw)*dx-Math.sin(site.yaw)*dz;
+  if(here.x<1.98||here.x>3.35||Math.abs(here.z-1.736)>=1.0||inward>=-.003)return false;
+  useGameStore.setState({flightId:hospitalAirAmbulance.id,mode:"flight",medicalExcursion:false,selectedId:null,streetEntry:null,streetEntryYaw:null,fuelOutNotice:false,flightCrashNotice:false});
+  return true;
+}
+function remoteMedicalBlocked(site:MedicalParkedPose|null,x:number,z:number,groundY:number){
+  if(!site?.remote||Math.abs(groundY-site.y)>1.8)return false;
+  const l=remoteMedicalLocal(site,x,z);
+  return Math.abs(l.x)<1.95&&l.z>-6.5&&l.z<3.1;
+}
 
 export default function StreetControls() {
   const { camera, gl } = useThree();
@@ -374,13 +393,15 @@ export default function StreetControls() {
     if(medicalExcursion.current){
       const site=useGameStore.getState().medicalParked;
       if(!site?.remote){medicalExcursion.current=false;return;}
-      const c=Math.cos(site.yaw),s=Math.sin(site.yaw),local=(x:number,z:number)=>({x:c*(x-site.x)-s*(z-site.z),z:s*(x-site.x)+c*(z-site.z)});
       for(let i=0;i<steps;i++){
-        const p=camera.position,here=local(p.x,p.z),mx=directionX*SPEED*step,mz=directionZ*SPEED*step;
-        if(here.x>=1.98&&here.x<=3.35&&Math.abs(here.z-1.736)<1.0&&c*mx-s*mz<-.003){
-          useGameStore.setState({flightId:hospitalAirAmbulance.id,mode:"flight",medicalExcursion:false,selectedId:null,streetEntry:null,streetEntryYaw:null,fuelOutNotice:false,flightCrashNotice:false});return;
+        const p=camera.position,mx=directionX*SPEED*step,mz=directionZ*SPEED*step;
+        const groundY=flightGroundHeight(p.x,p.z);
+        if(!jump.airborne&&!jump.locked){
+          if(tryBoardRemoteMedical(site,p.x,p.z,mx,mz,groundY))return;
+          // A remote helicopter arrival must not bypass normal gyro boarding.
+          if(Math.abs(groundY)<1.8&&tryBoardGyro(p.x,p.z,mx,mz))return;
         }
-        const clear=(x:number,z:number)=>{const l=local(x,z);return !(Math.abs(l.x)<1.95&&l.z>-6.5&&l.z<3.1)&&remoteFootClear(x,z,flightGroundHeight(p.x,p.z));};
+        const clear=(x:number,z:number)=>!remoteMedicalBlocked(site,x,z,groundY)&&!westAirportAircraftBlocked(x,z)&&remoteFootClear(x,z,groundY);
         if(mx&&clear(p.x+mx,p.z))p.x+=mx;if(mz&&clear(p.x,p.z+mz))p.z+=mz;
         jump.advance(p.x,p.z,step);
       }
@@ -443,6 +464,10 @@ export default function StreetControls() {
         if (!jump.airborne && !jump.locked && tryBoardGolfCart(camera.position.x,camera.position.z,movement.current.x,movement.current.z)) return;
         if (!jump.airborne && !jump.locked && tryBoardRental(camera.position.x,camera.position.z,movement.current.x,movement.current.z)) return;
         if (!jump.airborne && !jump.locked && tryBoardGyro(camera.position.x,camera.position.z,movement.current.x,movement.current.z)) return;
+        // The ambulance can still be boarded after returning from a gyro flight.
+        const remoteSite=useGameStore.getState().medicalParked;
+        const groundY=camera.position.y-townData.streetSpawn[1]-jump.height;
+        if(!jump.airborne&&!jump.locked&&tryBoardRemoteMedical(remoteSite,camera.position.x,camera.position.z,movement.current.x,movement.current.z,groundY))return;
 
         // Trigger at the centered barber door before the solid wall.
         if (
@@ -481,6 +506,7 @@ export default function StreetControls() {
         if (
           !jump.blocks(proposedX, camera.position.z) &&
           !isBlocked(proposedX, camera.position.z) &&
+          !remoteMedicalBlocked(remoteSite,proposedX,camera.position.z,groundY) &&
           !perimeterTransitionBlocked(camera.position.x,camera.position.z,proposedX,camera.position.z) &&
           !pedestrianTransitionBlocked(camera.position.x,camera.position.z,proposedX,camera.position.z)
         )
@@ -494,6 +520,7 @@ export default function StreetControls() {
         if (
           !jump.blocks(camera.position.x, proposedZ) &&
           !isBlocked(camera.position.x, proposedZ) &&
+          !remoteMedicalBlocked(remoteSite,camera.position.x,proposedZ,groundY) &&
           !perimeterTransitionBlocked(camera.position.x,camera.position.z,camera.position.x,proposedZ) &&
           !pedestrianTransitionBlocked(camera.position.x,camera.position.z,camera.position.x,proposedZ)
         ) {
