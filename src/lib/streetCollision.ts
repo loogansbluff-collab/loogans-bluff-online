@@ -15,6 +15,7 @@ import { onMarinaSurface,marinaObstacle } from "./marina";
 import { onResortRoadWalk,resortParkingObstacle,casinoWalkwayObstacle,golfEndBollardObstacle } from "./resortHighway";
 
 import { onNorthFacilityWalk } from "./northFacilities";
+import { hospitalGroundSurface } from "./hospitalInterior";
 import { onGyroPedestrianSurface } from "./gyroPads";
 import { onBridgePedestrianRoute, onBridgeTrafficSpan } from "./bridgePedestrian";
 import { onAirportFootpath, airportHighwayRestricted } from "./airportFootpath";
@@ -39,6 +40,8 @@ export function isStreetBlocked(x: number, z: number, ignoreRentalId?: string) {
     if(onBridgePedestrianRoute(x,z)||onAirportFootpath(x,z))return false;
     if(onBridgeTrafficSpan(x,z)||airportHighwayRestricted(x,z))return true;
   }
+  const hospital=hospitalGroundSurface(x,z);
+  if(hospital!==null)return ignoreRentalId!==undefined||!hospital;
   if (onNorthFacilityWalk(x,z)||onGyroPedestrianSurface(x,z,.10)) return false;
   if (onMarinaSurface(x,z)) return marinaObstacle(x,z)||resortParkingObstacle(x,z,.05);
   if (onResortRoadWalk(x,z)) return casinoBlocked(x,z)||resortParkingObstacle(x,z,.05)||casinoWalkwayObstacle(x,z)||golfEndBollardObstacle(x,z);

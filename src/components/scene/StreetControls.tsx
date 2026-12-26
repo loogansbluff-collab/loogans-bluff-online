@@ -7,6 +7,7 @@ import { ADVENTURE_END_Z, onSouthAdventure, skywalkBenches, southAdventureHeight
 import {atCasinoDoor,front} from "@/lib/casino";
 import { gorgeHeight } from "@/lib/northGorge";
 import { hospitalRampHeight } from "@/lib/northFacilities";
+import { hospitalGroundHeight,hospitalGroundLiftTrigger,hospitalRoofWalk,hospitalRoofLiftTrigger,HOSPITAL_ROOF_Y,HOSPITAL_ROOF_ARRIVAL,HOSPITAL_GROUND_ARRIVAL } from "@/lib/hospitalInterior";
 import { golfHeight } from "@/lib/golf";
 import { marinaHeight } from "@/lib/marina";
 import { boardingBoat } from "@/lib/boatNavigation";
@@ -63,6 +64,7 @@ export default function StreetControls() {
   const setStreetEntry = useGameStore((state) => state.setStreetEntry);
   const setStreetEntryYaw = useGameStore((state) => state.setStreetEntryYaw);
   const bridgeTilt = useRef(0);
+  const hospitalRooftop = useRef(false);
   const standing = useRef<Vector3 | null>(null);
   const [jump] = useState(() => new StreetJump());
   const exitButton = useRef<HTMLButtonElement | null>(null);
@@ -98,6 +100,7 @@ export default function StreetControls() {
   }, [gl, jump]);
 
   useEffect(() => {
+    hospitalRooftop.current=false;
     const streetY = townData.streetSpawn[1];
     const oneShotEntry = useGameStore.getState().streetEntry;
     const oneShotEntryYaw = useGameStore.getState().streetEntryYaw;
@@ -116,7 +119,7 @@ export default function StreetControls() {
       entryX = bin.x + bin.nx * (bin.depth / 2 + 0.5);
       entryZ = bin.z + bin.nz * (bin.depth / 2 + 0.5);
     }
-    const entryHeight=streetY+gorgeHeight(entryX,entryZ)+southAdventureHeight(entryX,entryZ)+marinaHeight(entryX,entryZ)+hospitalRampHeight(entryX,entryZ)+bridgeWalkLift(entryX,entryZ)+(isOnWestBridgeDeck(entryX,entryZ)?westBridgeRise(entryX):0)+getEastBridgeDeckHeight(entryX,entryZ);
+    const entryHeight=streetY+gorgeHeight(entryX,entryZ)+southAdventureHeight(entryX,entryZ)+marinaHeight(entryX,entryZ)+hospitalRampHeight(entryX,entryZ)+hospitalGroundHeight(entryX,entryZ)+bridgeWalkLift(entryX,entryZ)+(isOnWestBridgeDeck(entryX,entryZ)?westBridgeRise(entryX):0)+getEastBridgeDeckHeight(entryX,entryZ);
     camera.position.set(entryX, entryHeight, entryZ);
     bridgeTilt.current = 0;
     camera.rotation.order = "YXZ";
@@ -201,7 +204,7 @@ export default function StreetControls() {
           return;
         event.preventDefault();
         if (standing.current) { stand(); return; }
-        if (!event.repeat) jump.jump();
+        if (!event.repeat && !hospitalRooftop.current) jump.jump();
         return;
       }
       if (MOVE_KEYS.has(event.code)) {
@@ -363,6 +366,27 @@ export default function StreetControls() {
     // Small steps keep doors, railings and the lid solid even after slow frames.
     const directionX = movement.current.x,
       directionZ = movement.current.z;
+    // The hospital roof is a separate walking level at the same world coordinates.
+    // Keep street collisions and vehicle boarding out of this level entirely.
+    if(hospitalRooftop.current){
+      for(let i=0;i<steps;i++){
+        const nx=camera.position.x+directionX*SPEED*step,nz=camera.position.z+directionZ*SPEED*step;
+        if(hospitalRoofWalk(nx,camera.position.z))camera.position.x=nx;
+        if(hospitalRoofWalk(camera.position.x,nz))camera.position.z=nz;
+        if((directionX||directionZ)&&hospitalRoofLiftTrigger(camera.position.x,camera.position.z)){
+          hospitalRooftop.current=false;
+          const a=HOSPITAL_GROUND_ARRIVAL;
+          camera.position.set(a.x,townData.streetSpawn[1]+hospitalGroundHeight(a.x,a.z),a.z);
+          camera.rotation.set(0,a.yaw,0);
+          pressedKeys.current.clear();
+          setPlayerPosition([camera.position.x,camera.position.y,camera.position.z]);
+          return;
+        }
+      }
+      camera.position.y=townData.streetSpawn[1]+HOSPITAL_ROOF_Y;
+      setPlayerPosition([camera.position.x,camera.position.y,camera.position.z]);
+      return;
+    }
     for (let i = 0; i < steps; i++) {
       if (jump.locked) {
         pressedKeys.current.clear();
@@ -458,6 +482,15 @@ export default function StreetControls() {
             break;
           }
         }
+        if(!jump.airborne&&!jump.locked&&hospitalGroundLiftTrigger(camera.position.x,camera.position.z)){
+          hospitalRooftop.current=true;
+          const a=HOSPITAL_ROOF_ARRIVAL;
+          camera.position.set(a.x,townData.streetSpawn[1]+HOSPITAL_ROOF_Y,a.z);
+          camera.rotation.set(0,a.yaw,0);
+          pressedKeys.current.clear();
+          setPlayerPosition([camera.position.x,camera.position.y,camera.position.z]);
+          return;
+        }
         const walkedX=camera.position.x-prevX,walkedZ=camera.position.z-prevZ;
         if(Math.abs(walkedX)>.003&&Math.abs(walkedX)>=Math.abs(walkedZ)*.8)lastWalkX.current=Math.sign(walkedX);
         if(Math.abs(walkedZ)>.003&&Math.abs(walkedZ)>=Math.abs(walkedX)*.8)lastWalkZ.current=Math.sign(walkedZ);
@@ -499,7 +532,7 @@ export default function StreetControls() {
       bridgeWalkLift(x,z) +
       golfHeight(camera.position.x,camera.position.z) +
       marinaHeight(x,z) +
-      hospitalRampHeight(x,z) +
+      hospitalRampHeight(x,z) + hospitalGroundHeight(x,z) +
       getEastBridgeDeckHeight(camera.position.x, camera.position.z);
 
     setPlayerPosition([

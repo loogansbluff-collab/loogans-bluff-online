@@ -1,6 +1,7 @@
 "use client";
 import { Text } from "@react-three/drei";
 import HospitalAirAmbulance from "./HospitalAirAmbulance";
+import { HospitalGroundInterior,HospitalRoofAccess } from "./HospitalInterior";
 import type { ThreeEvent } from "@react-three/fiber";
 import type { BuildingData } from "@/data/town";
 import { BufferGeometry,Float32BufferAttribute,DoubleSide } from "three";
@@ -114,8 +115,7 @@ function HospitalRoofElevators(){
   const buildingZ=northFacilityLots[0].doorZ-9;
   return <group>
     {[
-      {z:buildingZ+6.57,emergency:true,label:["EMERGENCY ELEVATOR","For the living."],color:"#a72f33"},
-      {z:buildingZ-6.57,emergency:false,label:["NON-EMERGENCY","ELEVATOR","For those no longer","in a hurry."],color:"#283d50"},
+      {z:buildingZ-6.57,emergency:false,label:["STAFF ONLY","ELEVATOR","Not in service."],color:"#283d50"},
     ].map(e=><group key={e.z} position={[buildingX-14.20,p.y,e.z]}>
       <Block at={[0,1.75,0]} size={[2.2,3.5,3.05]} color="#a1aaa9"/>
       <Block at={[0,3.51,0]} size={[2.28,.12,3.12]} color="#58666b"/>
@@ -139,8 +139,7 @@ function HospitalRoofElevators(){
 }
 function Hospital(){
   return <>
-    <Block at={[0,5.15,0]} size={[16,10.3,10]} color="#d9dedb"/>
-    <Block at={[0,1.35,5.035]} size={[16,2.7,.12]} color="#b8b0a6"/>
+    <Block at={[0,6.825,0]} size={[16,6.95,10]} color="#d9dedb"/>
     {[3.55,6.7,9.95].map(y=><Block key={y} at={[0,y,0]} size={[16.16,.18,10.16]} color="#a1aaac"/>)}
     {[-6.15,-3.9,-1.65,1.65,3.9,6.15].flatMap(x=>[4.9,7.9].map(y=><Window key={x+":"+y} at={[x,y,5.11]}/>))}
     {/* Widen the two ground-floor window pairs to accommodate service doors. */}
@@ -148,10 +147,8 @@ function Hospital(){
     {[-3.1,0,3.1].flatMap(z=>[2.0,4.9,7.9].map(y=><Window key={z+":"+y} side at={[8.06,y,z]}/>))}
     <Block at={[0,10.44,0]} size={[16.15,.28,10.15]} color="#61727b"/>
     <Sign at={[0,9.53,5.15]} w={14.7} h={.85} font={.48} lines={["BLUFF GENERAL HOSPITAL"]}/>
-    <GlassDoor x={0} w={3.0} h={2.98} double/>
     <GlassDoor x={-5} w={1.6} h={2.65}/>
     <GlassDoor x={5} w={2.35} h={2.50} bottom={.28} double/>
-    <Sign at={[0,1.68,5.38]} w={2.76} h={1.35} font={.19} depth={.13} spacing={1.65} bg="#f5df80" ink="#272b2c" lines={["UNDER CONSTRUCTION","Check back if you're","still living in a few","days."]}/>
     <Block at={[0,3.30,5.60]} size={[4.6,.22,1.15]} color="#3d5663"/>
     <Sign at={[0,3.48,6.21]} w={4.4} h={.42} font={.23} lines={["MAIN ENTRANCE"]}/>
     <Sign at={[5,3.10,5.15]} w={4.3} h={.54} font={.33} bg="#aa3736" lines={["EMERGENCY"]}/>
@@ -186,7 +183,7 @@ export default function NorthFacilityBuilding({building,onPointerDown,onPointerU
     <group position={[x,0,z]} scale={hospital?[2,1.25,1.8]:[1.625,1.2,1.6]} onPointerDown={onPointerDown} onPointerUp={onPointerUp}>
       {hospital?<Hospital/>:<Factory/>}
     </group>
-    {hospital&&<><HospitalRoofLanding/><HospitalAirAmbulance/><HospitalRoofElevators/></>}
+    {hospital&&<><HospitalGroundInterior/><HospitalRoofLanding/><HospitalAirAmbulance/><HospitalRoofElevators/><HospitalRoofAccess/></>}
     <Parking hospital={hospital}/>
   </group>;
 }
