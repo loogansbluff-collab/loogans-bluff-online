@@ -24,7 +24,8 @@ import { townData } from "@/data/town";
 // The shared scenery extent is the only horizontal aviation boundary.
 const bounds={west:-WORLD_SCENERY_EDGE,east:WORLD_SCENERY_EDGE,north:-WORLD_SCENERY_EDGE,south:WORLD_SCENERY_EDGE,ceiling:340};
 const takeoffAltitude=22,parkedY=1.78,landingRate=60;
-const flightFuelSeconds=2*60+50;
+const gyroFuelSeconds=2*60+50;
+const fuelCapacity=(medical:boolean)=>medical?gyroFuelSeconds*2:gyroFuelSeconds;
 const clamp=MathUtils.clamp;
 const flightKeys=new Set(["KeyW","KeyS","KeyA","KeyD","KeyE"]);
 type Stage="parked"|"takeoff"|"airborne"|"recovery"|"landing";
@@ -53,6 +54,7 @@ function makePanel(){
   return {canvas,ctx,texture};
 }
 function drawPanel(ctx:CanvasRenderingContext2D,t:Telemetry,time:number,medical:boolean){
+  const flightFuelSeconds=fuelCapacity(medical);
   const w=1200,h=390;
   ctx.fillStyle="#20282c";ctx.fillRect(0,0,w,h);
   const gradient=ctx.createLinearGradient(0,0,0,h);gradient.addColorStop(0,"#485359");gradient.addColorStop(.13,"#22292d");gradient.addColorStop(1,"#12181b");ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);
@@ -116,6 +118,7 @@ export default function GyroFlightControls(){
   const {camera,gl}=useThree();
   const id=useGameStore(state=>state.flightId);
   const medical=id===medicalHome.id;
+  const flightFuelSeconds=fuelCapacity(medical);
   const home=useMemo(()=>medical?medicalHome:gyros.find(c=>c.id===id),[id,medical]);
   const craft=useMemo(()=>home?(home.kind==="helicopter"?home:getWestAirportAircraftPose(home)):undefined,[home]);
   const liftAltitude=takeoffAltitude+(medical?HOSPITAL_ROOF_Y:0),parkedAltitude=parkedY+(medical?HOSPITAL_ROOF_Y:0);
@@ -161,7 +164,7 @@ export default function GyroFlightControls(){
     window.addEventListener("keydown",down);window.addEventListener("keyup",up);window.addEventListener("mousemove",mouse);window.addEventListener("blur",reset);
     document.addEventListener("pointerlockchange",lock);gl.domElement.addEventListener("click",click);gl.domElement.addEventListener("touchstart",ts,{passive:true});gl.domElement.addEventListener("touchmove",tm,{passive:false});gl.domElement.addEventListener("touchend",te);gl.domElement.addEventListener("touchcancel",te);
     return ()=>{engine?.stop();engineAudio.current=null;initialized.current=false;keys.current.clear();window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);window.removeEventListener("mousemove",mouse);window.removeEventListener("blur",reset);document.removeEventListener("pointerlockchange",lock);gl.domElement.removeEventListener("click",click);gl.domElement.removeEventListener("touchstart",ts);gl.domElement.removeEventListener("touchmove",tm);gl.domElement.removeEventListener("touchend",te);gl.domElement.removeEventListener("touchcancel",te);};
-  },[craft,camera,gl,medical,parkedAltitude]);
+  },[craft,camera,gl,medical,parkedAltitude,flightFuelSeconds]);
   useFrame(({clock},delta)=>{
     if(!initialized.current||!craft||!home)return;
     const dt=Math.min(delta,.05),p=position.current,command=keys.current,active=stage.current;
