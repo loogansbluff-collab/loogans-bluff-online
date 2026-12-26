@@ -25,7 +25,7 @@ import { captureEntryMouse } from "@/lib/gameMouseLock";
 import { useGameStore } from "@/state/gameStore";
 import { townData } from "@/data/town";
 import { Golfers } from "./ResortPeople";
-import { cartPaths } from "@/lib/golfCartPaths";
+import GolfCartPathSurface from "./GolfCartPathSurface";
 import { GolfCartFleet } from "./GolfCartControls";
 
 type Paint = (c: CanvasRenderingContext2D) => void;
@@ -71,14 +71,6 @@ function grass(c: CanvasRenderingContext2D) {
     );
   c.lineCap = "round";
   c.lineJoin = "round";
-  // Paint the same centreline graph used by the driveable carts.
-  for (const edge of cartPaths) {
-    c.beginPath();
-    c.moveTo(edge.points[0].x,edge.points[0].z);
-    for(const p of edge.points.slice(1))c.lineTo(p.x,p.z);
-    c.strokeStyle="#60442e";c.lineWidth=2.6;c.stroke();
-    c.strokeStyle="#b8a376";c.lineWidth=2.12;c.stroke();
-  }
   for (const h of holes) {
     const { tx, tz, x, z, bend, n } = h;
     const horiz = n === 5 || n === 14;
@@ -519,6 +511,7 @@ export default function GolfCourse() {
         <meshStandardMaterial color="#314a35" />
       </mesh>
       <Turf />
+      <GolfCartPathSurface />
       <mesh position={[196.75, 0.055, -91.5]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[52.5, 5]} />
         <meshStandardMaterial color="#5a4030" roughness={0.95} />

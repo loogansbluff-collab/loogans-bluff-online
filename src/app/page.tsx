@@ -96,7 +96,7 @@ export default function HomePage() {
       )}
       {mode === "golfCart" && (
         <div className="pointer-events-none fixed bottom-3 left-1/2 z-[65] hidden w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 rounded-md bg-slate-950/80 px-3 py-1.5 text-center text-xs font-medium text-white shadow-md [@media(pointer:fine)]:block">
-          W: go · S: brake/reverse · A/D or mouse: turn at junctions · Space: stop · E: exit
+          Mouse: steer · W: accelerate · S: brake/reverse · Space: stop · E: exit
         </div>
       )}
       {mode === "boat" && (

@@ -2,7 +2,7 @@
 import { useFrame,useThree } from "@react-three/fiber";
 import { useEffect,useRef } from "react";
 import { BoxGeometry,CylinderGeometry,MeshStandardMaterial,Group,MathUtils,PerspectiveCamera } from "three";
-import { advanceCart,cartClear,cartPosition,cartPose,golfCarts,setCartPosition } from "@/lib/golfCartPaths";
+import { cartClear,cartPosition,cartPose,golfCarts,setCartPosition } from "@/lib/golfCartPaths";
 import { golfHeight } from "@/lib/golf";
 import { isStreetBlocked } from "@/lib/streetCollision";
 import { OUTDOOR_VIEW_DISTANCE } from "@/lib/outdoorView";
@@ -20,7 +20,7 @@ function Cart({id,color}:{id:string;color:string}){
   useFrame(({camera})=>{
     if(!root.current)return;
     const p=cartPose(cartPosition(id)),g=root.current;
-    g.position.set(p.x,golfHeight(p.x,p.z)+.025,p.z);g.rotation.y=p.yaw;
+    g.position.set(p.x,golfHeight(p.x,p.z)+.10,p.z);g.rotation.y=p.yaw;
     g.visible=(camera.position.x-p.x)**2+(camera.position.z-p.z)**2+camera.position.y**2<150**2;
     if(previous.current&&wheels.current){const d=Math.hypot(p.x-previous.current.x,p.z-previous.current.z);if(d<2)wheels.current.children.forEach(w=>w.rotateY(d/.35));}
     previous.current=p;
@@ -52,11 +52,11 @@ function Cart({id,color}:{id:string;color:string}){
 export function GolfCartFleet(){return <>{golfCarts.map(c=><Cart key={c.id} id={c.id} color={c.color}/>)}</>;}
 export default function GolfCartControls(){
   const {camera,gl}=useThree(),id=useGameStore(s=>s.golfCartId);
-  const keys=useRef(new Set<string>()),speed=useRef(0),exit=useRef(false),mouse=useRef(0),turnTime=useRef(0),turn=useRef(0),touch=useRef<{id:number;x:number}|null>(null),ready=useRef(false);
+  const keys=useRef(new Set<string>()),speed=useRef(0),exit=useRef(false),mouse=useRef(0),touch=useRef<{id:number;x:number}|null>(null),ready=useRef(false);
   useEffect(()=>{
     if(!id){useGameStore.setState({mode:"street",golfCartId:null});return;}
-    ready.current=true;speed.current=0;exit.current=false;mouse.current=0;turnTime.current=0;
-    const p=cartPose(cartPosition(id));camera.position.set(p.x,golfHeight(p.x,p.z)+1.68,p.z);camera.rotation.set(0,p.yaw,0,"YXZ");
+    ready.current=true;speed.current=0;exit.current=false;mouse.current=0;
+    const p=cartPose(cartPosition(id));camera.position.set(p.x,golfHeight(p.x,p.z)+1.76,p.z);camera.rotation.set(0,p.yaw,0,"YXZ");
     if(camera instanceof PerspectiveCamera){camera.fov=76;camera.near=.10;camera.far=OUTDOOR_VIEW_DISTANCE;camera.updateProjectionMatrix();}
     const down=(e:KeyboardEvent)=>{if(!["KeyW","KeyS","KeyA","KeyD","KeyE","Space"].includes(e.code))return;if(e.target instanceof HTMLElement&&e.target.closest("input,textarea,select,[contenteditable=true]"))return;e.preventDefault();if(e.code==="KeyE"){if(!e.repeat)exit.current=true;return;}keys.current.add(e.code);if(e.isTrusted&&!document.pointerLockElement&&window.matchMedia("(any-pointer: fine)").matches)requestGameMouseLock();};
     const up=(e:KeyboardEvent)=>keys.current.delete(e.code);
@@ -79,24 +79,31 @@ export default function GolfCartControls(){
       const q=[2.15,-2.15,2.65,-2.65].map(s=>({x:p.x+s*Math.cos(p.yaw),z:p.z-s*Math.sin(p.yaw)})).find(q=>!isStreetBlocked(q.x,q.z));
       if(q){useGameStore.setState({mode:"street",golfCartId:null,streetEntry:[q.x,townData.streetSpawn[1],q.z],streetEntryYaw:Math.atan2(q.x-p.x,q.z-p.z)});return;}
     }
-    if(Math.abs(mouse.current)>5){turn.current=mouse.current<0?1:-1;turnTime.current=2;}mouse.current=0;
-    turnTime.current=Math.max(0,turnTime.current-dt);
-    const steer=(k.has("KeyA")?1:0)-(k.has("KeyD")?1:0)|| (turnTime.current>0?turn.current:0);
-    const target=k.has("Space")?0:k.has("KeyW")&&!k.has("KeyS")?6:k.has("KeyS")&&!k.has("KeyW")?(speed.current>.2?0:-2.8):0;
-    speed.current=MathUtils.damp(speed.current,target,target===0?12:5,dt);
+    const steer=(k.has("KeyA")?1:0)-(k.has("KeyD")?1:0);
+    const mouseTurn=MathUtils.clamp(-mouse.current*.0026,-.6,.6);mouse.current=0;
+    const target=k.has("Space")?0:k.has("KeyW")&&!k.has("KeyS")?7.8:k.has("KeyS")&&!k.has("KeyW")?(speed.current>.35?0:-3):0;
+    const rate=k.has("Space")?22:target===0?15:target>0?4.5:6;
+    speed.current+=MathUtils.clamp(target-speed.current,-rate*dt,rate*dt);
     if(Math.abs(speed.current)<.025)speed.current=0;
-    const count=Math.max(1,Math.ceil(Math.abs(speed.current)*dt/.12));
-    for(let i=0;i<count&&speed.current!==0;i++){
-      const next=advanceCart(pos,speed.current*dt/count,steer);
-      if(!cartClear(next,id)){speed.current=0;break;}
-      if(next.edge!==pos.edge){turnTime.current=0;}
-      if(next.edge===pos.edge&&Math.abs(next.d-pos.d)<1e-7){speed.current=0;break;}
-      pos=next;setCartPosition(id,pos);
+    const turn=mouseTurn+steer*(speed.current<-.08?-1:1)*Math.min(2.5,1.2+Math.abs(speed.current)*.18)*dt;
+    // Direct mouse yaw just like the road cars, constrained by the wheel footprint.
+    const n=Math.max(1,Math.ceil(Math.abs(turn)/.05));
+    for(let i=0;i<n;i++){
+      const next={...pos,yaw:pos.yaw+turn/n};
+      if(!cartClear(next,id))break;
+      pos=next;
     }
-    const q=cartPose(pos),y=golfHeight(q.x,q.z)+1.68;
-    const a=Math.atan2(Math.sin(q.yaw-camera.rotation.y),Math.cos(q.yaw-camera.rotation.y));
+    const count=Math.max(1,Math.ceil(Math.abs(speed.current)*dt/.10));
+    for(let i=0;i<count&&speed.current!==0;i++){
+      const d=speed.current*dt/count;
+      const next={x:pos.x-Math.sin(pos.yaw)*d,z:pos.z-Math.cos(pos.yaw)*d,yaw:pos.yaw};
+      if(!cartClear(next,id)){speed.current=0;break;}
+      pos=next;
+    }
+    setCartPosition(id,pos);
+    const q=cartPose(pos),y=golfHeight(q.x,q.z)+1.76;
     camera.position.set(q.x-.25*Math.cos(q.yaw),y,q.z+.25*Math.sin(q.yaw));
-    camera.rotation.set(0,camera.rotation.y+a*Math.min(1,dt*14),0,"YXZ");camera.updateMatrixWorld();
+    camera.rotation.set(0,q.yaw,0,"YXZ");camera.updateMatrixWorld();
     useGameStore.getState().setPlayerPosition([q.x,y,q.z]);
   },-1);
   return null;
