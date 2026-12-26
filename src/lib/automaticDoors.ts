@@ -1,11 +1,11 @@
-import { rowFacesNorth, MOTEL_DEPTH } from "@/lib/buildingFacing";
-export { rowFacesNorth, MOTEL_DEPTH };
+import { rowFacesNorth, MOTEL_DEPTH, MOTEL_UNIT_XS, MAIN_STREET_IDS, standardDoorX } from "@/lib/buildingFacing";
+export { rowFacesNorth, MOTEL_DEPTH, MOTEL_UNIT_XS, standardDoorX };
 import { bluffTunes, townData, tunesDoorWidth, tunesFront } from "@/data/town";
 import { useGameStore } from "@/state/gameStore";
 import { enterInterior, exitInterior, isInteriorShopId } from "@/lib/enterInterior";
 
 export type AutomaticDoorSpec = { id: string; x: number; z: number; direction: 1 | -1; width: number; height: number; unit?: number };
-const MAIN_STREET = new Set(["LB-LIQUOR-001", "LB-HARDWARE-001", "LB-GAS-001", "LB-TAVERN-001", "LB-REPAIR-001"]);
+const MAIN_STREET = new Set([...MAIN_STREET_IDS].filter(id=>id!=="LB-BARBER-001"));
 const STANDARD_BUSINESSES = new Set([
   "LB-COPSHOP-001",
   "LB-JAIL-001",
@@ -74,9 +74,6 @@ const STANDARD_BUSINESSES = new Set([
   "LB-CHICKEN-001",
   "LB-FISH-001"
 ]);
-export function standardDoorX(width: number) {
-  return width > 4.5 ? width * 0.28 : width * 0.25;
-}
 export const automaticDoors: AutomaticDoorSpec[] = townData.buildings.filter(b => (MAIN_STREET.has(b.id) || STANDARD_BUSINESSES.has(b.id)) && isInteriorShopId(b.id)).map(b => {
   const main = MAIN_STREET.has(b.id);
   const direction: 1 | -1 = main || !rowFacesNorth(b.position[2]) ? 1 : -1;
@@ -85,7 +82,6 @@ export const automaticDoors: AutomaticDoorSpec[] = townData.buildings.filter(b =
   }
   return { id: b.id, x: b.position[0] + (main ? 0 : direction * standardDoorX(b.size[0])), z: b.position[2] + direction * b.size[2] / 2, direction, width: main ? 1.1 : 0.92, height: 2.3 };
 });
-export const MOTEL_UNIT_XS = [-4.66, -2.66, -0.66, 1.34, 3.34, 5.34] as const;
 
 const motel = townData.buildings.find(b => b.id === "LB-HOME-004");
 if (motel) {

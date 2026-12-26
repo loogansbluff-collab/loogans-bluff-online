@@ -7,7 +7,7 @@ import { junctionX } from "./resort";
 import { perimeterSidewalkRuns, PERIMETER_WALK_INNER, PERIMETER_WALK_OUTER, PERIMETER_NORTH, PERIMETER_SOUTH, perimeterLaneDepth, westBenchZ, eastBenchZ, northBenchX } from "./perimeterSidewalks";
 
 
-const sidewalkCentre = 0.55;
+export const sidewalkCentre = 0.55;
 const sidewalkWidth = 0.84;
 export const sidewalkReach = sidewalkCentre + sidewalkWidth / 2;
 export const sidewalkHeight = 0.11;
@@ -78,10 +78,37 @@ addCrossing(outer+half+.72,PERIMETER_SOUTH,true);
 addCrossing(outer,EAST_BRIDGE_Z-3.0,false);
 addCrossing(outer,EAST_BRIDGE_Z+3.0,false);
 
-// Keep through traffic lanes clear, while letting a player spawned or exiting
-// a vehicle in the road retreat to its nearest edge instead of becoming trapped.
+// Same paved road footprints as Roads.tsx and the rental drive surface.
+const townPavedLanes=townData.roads.filter(r=>r.id.startsWith("LB-ROAD-")).map(r=>{
+  const [x,,originalZ]=r.position,[w,,d]=r.size;
+  const alongX=w>d,z=r.id==="LB-ROAD-NS-001"?-3.5:originalZ;
+  const width=alongX?w:STREET_WIDTH,depth=alongX?STREET_WIDTH:r.id==="LB-ROAD-NS-001"?85:d;
+  return {alongX,x,z,minX:r.id==="LB-ROAD-EW-001"?-34:x-width/2,maxX:x+width/2,minZ:z-depth/2,maxZ:z+depth/2};
+});
+export function townTrafficDepth(x:number,z:number){
+  let depth=perimeterLaneDepth(x,z);
+  for(const r of townPavedLanes)depth=Math.max(depth,Math.min(x-r.minX,r.maxX-x,z-r.minZ,r.maxZ-z));
+  return depth;
+}
+// Build roadside exits on either side of the same surveyed traffic lane,
+// excluding intersections. Drivers can stop anywhere without trapping walkers.
+export function townRoadSafeExits(x:number,z:number){
+  if(townTrafficDepth(x,z)<=.015)return [];
+  const options:{x:number;z:number}[]=[];
+  for(const r of townPavedLanes){
+    if(x<r.minX-.1||x>r.maxX+.1||z<r.minZ-.1||z>r.maxZ+.1)continue;
+    for(const side of [-1,1])for(const shift of [0,.65,-.65,1.3,-1.3,2.7,-2.7,3.4,-3.4]){
+      const offset=half+sidewalkCentre;
+      const p=r.alongX?{x:x+shift,z:r.z+side*offset}:{x:r.x+side*offset,z:z+shift};
+      if(townTrafficDepth(p.x,p.z)<=.015)options.push(p);
+    }
+  }
+  return options.sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z));
+}
+// All paved town traffic lanes are now pedestrian-restricted. A character
+// already on asphalt can retreat toward the edge, but cannot go deeper.
 export function perimeterTransitionBlocked(x:number,z:number,nx:number,nz:number){
-  const depth=perimeterLaneDepth(nx,nz);
+  const depth=townTrafficDepth(nx,nz);
   if(depth<=.015)return false;
   if(crossings.some(c=>c.alongX ?
     Math.abs(nx-c.x)<=crossingWidth/2+.27&&Math.abs(nz-c.z)<=half+.18:
@@ -89,7 +116,7 @@ export function perimeterTransitionBlocked(x:number,z:number,nx:number,nz:number
   // Existing bridge and rural-road entrance corridors remain open.
   if((nx< -outer+half&&Math.abs(nz-WEST_EXIT_Z)<=1.55)||
      (nx>outer-half&&Math.abs(nz-EAST_BRIDGE_Z)<=1.55))return false;
-  return depth>=perimeterLaneDepth(x,z)-.0001;
+  return depth>=townTrafficDepth(x,z)-.0001;
 }
 
 // Three-way stop where the east bridge meets the resort highway and golf spur.
@@ -137,7 +164,7 @@ export function streetBlocks(edges: Edge[]) {
     if(!alongX && side===1 && Math.abs(road-outer)<.01)gaps.push([-197.1,-192.9],[36.9,41.1]);
     if (!alongX && Math.abs(road) < 0.01) {
       for (const b of townData.buildings) {
-        if (Math.abs(b.position[0] - (edge + side * 0.065)) < b.size[0]/2 + 0.07)
+        if (Math.abs(b.position[0] - (edge + side * (e.sidewalk?sidewalkReach/2:.065))) < b.size[0]/2 + (e.sidewalk?sidewalkReach/2:.07))
           gaps.push([b.position[2] - b.size[2]/2 - 0.02, b.position[2] + b.size[2]/2 + 0.02]);
       }
       for (const r of townData.roads) {
@@ -163,9 +190,10 @@ export function streetBlocks(edges: Edge[]) {
         if (e.sidewalk) {
           // Lower only the kerb side of a ramp. The building edge stays flush.
           const drop = lowered ? sidewalkHeight - h : 0;
-          blocks.push([at, (sidewalkHeight - drop)/2, edge + side * sidewalkCentre,
-            length - 0.018, sidewalkHeight, sidewalkWidth,
-            n % 2 ? "#bcbab1" : "#c2bfb5", side * drop]);
+          const slabHeight=alongX?sidewalkHeight:sidewalkHeight-drop;
+          blocks.push([alongX?at:edge+side*sidewalkCentre, (sidewalkHeight-drop)/2, alongX?edge+side*sidewalkCentre:at,
+            alongX?length-.018:sidewalkWidth, slabHeight, alongX?sidewalkWidth:length-.018,
+            n % 2 ? "#bcbab1" : "#c2bfb5", alongX?side*drop:0]);
         }
       }
     }

@@ -1,16 +1,9 @@
 import { townData } from "@/data/town";
-import { MOTEL_UNIT_XS, MOTEL_DEPTH, rowFacesNorth, standardDoorX } from "@/lib/automaticDoors";
+import { MOTEL_UNIT_XS, MOTEL_DEPTH, rowFacesNorth, standardDoorX, MAIN_STREET_IDS } from "@/lib/buildingFacing";
 import { STREET_WIDTH } from "@/lib/streetDimensions";
 import { crossStreets, sidewalkReach } from "@/lib/streetLayout";
 
-export const MAIN_STREET_IDS = new Set([
-  "LB-BARBER-001",
-  "LB-LIQUOR-001",
-  "LB-HARDWARE-001",
-  "LB-GAS-001",
-  "LB-TAVERN-001",
-  "LB-REPAIR-001",
-]);
+export { MAIN_STREET_IDS };
 
 // The west-facing music hall, aquatics parking aisle and remote hospital and factory have custom paving.
 export function doorWalkways() {

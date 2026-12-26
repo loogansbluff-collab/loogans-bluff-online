@@ -4,70 +4,48 @@ import { captureEntryMouse } from "@/lib/gameMouseLock";
 import { bluffTunes, townData, tunesFront } from "@/data/town";
 import { isSouthTreeLotId } from "@/lib/southDecor";
 import { useGameStore } from "@/state/gameStore";
+import { MAIN_STREET_IDS,MOTEL_DEPTH,MOTEL_UNIT_XS,rowFacesNorth,standardDoorX } from "./buildingFacing";
+import { crossStreets,sidewalkCentre,townTrafficDepth } from "./streetLayout";
+import { STREET_WIDTH } from "./streetDimensions";
+import { isStreetBlocked } from "./streetCollision";
 
-const FRONT_CLEARANCE = 3.2;
-const PLAYER_RADIUS = 0.4;
-
-function isBlocked(x: number, z: number) {
-  return townData.buildings.some((building) => {
-    const [buildingX, , buildingZ] = building.position;
-    const [width, , depth] = building.size;
-    return Math.abs(x - buildingX) < width / 2 + PLAYER_RADIUS && Math.abs(z - buildingZ) < depth / 2 + PLAYER_RADIUS;
-  });
-}
-
-function rowFacesNorth(z: number) {
-  if (z < 0) {
-    const phase = ((-z - 12) % 32 + 32) % 32;
-    return phase < 8 || phase > 24;
+// Shared by aerial/directory entry and every interior exit. Use the same
+// door alignment and street survey as DoorWalkway, not a fixed street offset.
+export function enterStreetInFront(propertyId:string,source:"directory"|"exit"="directory",event?:MouseEvent,unit?:number){
+  if(isSouthTreeLotId(propertyId))return false;
+  const building=townData.buildings.find(b=>b.id===propertyId);
+  if(!building)return false;
+  const [x,,z]=building.position,[width,,depth]=building.size;
+  const main=MAIN_STREET_IDS.has(propertyId),motel=propertyId==="LB-HOME-004";
+  const pool=propertyId==="LB-COMMUNITY-001",tunes=propertyId===bluffTunes.id;
+  const remote=propertyId==="LB-HOSPITAL-001"||propertyId==="LB-SOCKFACTORY-001";
+  const dir=main||pool||remote||!rowFacesNorth(z)?1:-1;
+  const frontZ=z+dir*(motel?MOTEL_DEPTH:depth)/2;
+  const road=crossStreets.filter(r=>dir*(r-frontZ)>0).sort((a,b)=>dir*(a-b))[0];
+  const offset=motel?(MOTEL_UNIT_XS[Math.max(0,Math.min(5,(unit??3)-1))]):main||propertyId==="LB-THEATER-001"?0:standardDoorX(width);
+  let sx=x+dir*offset,sz=frontZ+dir*1.3,yaw=dir===1?0:Math.PI;
+  if(tunes){sx=tunesFront-2.0;sz=z;yaw=-Math.PI/2;}
+  else if(pool||remote){sx=x;sz=frontZ+1.3;}
+  else if(road!==undefined){
+    const sidewalkZ=road-dir*(STREET_WIDTH/2+sidewalkCentre);
+    // A close doorway can leave only a narrow apron; never cross the facade.
+    sz=dir*(sidewalkZ-frontZ)>.45?sidewalkZ:frontZ+dir*.65;
   }
-  const rowIndex = Math.round((32 - z) / 16);
-  return Math.abs(rowIndex) % 2 === 1;
-}
-
-export function enterStreetInFront(propertyId: string, source: "directory" | "exit" = "directory", event?: MouseEvent) {
-  if (isSouthTreeLotId(propertyId)) return false;
-
-  const building = townData.buildings.find((item) => item.id === propertyId);
-  const property = building ?? townData.lots.find((item) => item.id === propertyId);
-
-  if (!property) return false;
-
-  const [x, , z] = property.position;
-  const [, , depth] = property.size;
-  const remote = propertyId === "LB-HOSPITAL-001" || propertyId === "LB-SOCKFACTORY-001";
-  const mapLimit = remote ? 355 : townData.groundSize / 2 - 1;
-  // The aquatics centre faces south regardless of the surrounding row.
-  const exiting = source === "exit";
-  const pool = exiting && propertyId === "LB-COMMUNITY-001";
-  const motel = exiting && propertyId === "LB-HOME-004";
-  const closedFacility = propertyId === "LB-HOSPITAL-001" || propertyId === "LB-SOCKFACTORY-001";
-  const faceNorth = !!building && !pool && !closedFacility && rowFacesNorth(z);
-  const clearance = !exiting ? (closedFacility ? 1.3 : FRONT_CLEARANCE) : pool ? 9 : motel ? 7 : 5.5;
-  const halfDepth = motel ? 2.4 : depth / 2;
-  const direction = faceNorth ? -1 : 1;
-  let spawnZ = Math.max(
-    -mapLimit,
-    Math.min(mapLimit, z + direction * (halfDepth + clearance)),
-  );
-
-  while (spawnZ > -mapLimit && spawnZ < mapLimit && isBlocked(x, spawnZ)) {
-    spawnZ = Math.max(-mapLimit, Math.min(mapLimit, spawnZ + direction));
+  const usable=(px:number,pz:number)=>townTrafficDepth(px,pz)<=.015&&!isStreetBlocked(px,pz);
+  if(!usable(sx,sz)){
+    // Parked rentals or street fixtures can obstruct one point. Try nearby
+    // positions on the same sidewalk, then the building's paved approach.
+    const options=[.6,-.6,1.2,-1.2,2,-2].map(d=>tunes?{x:sx,z:sz+d}:{x:sx+d,z:sz});
+    if(!tunes)options.push({x:sx,z:frontZ+dir*.8},{x:x,z:frontZ+dir*1.3});
+    const clear=options.find(p=>usable(p.x,p.z));
+    if(clear){sx=clear.x;sz=clear.z;}else return false;
   }
-
-  if (typeof document !== "undefined" && document.pointerLockElement && document.pointerLockElement.id !== "loogans-game-root") {
-    document.exitPointerLock();
-  }
-
-  const state = useGameStore.getState();
-  const tunes = propertyId === bluffTunes.id;
-  const entry: [number, number, number] = tunes
-    ? [tunesFront - 8.5, townData.streetSpawn[1], z]
-    : [x, townData.streetSpawn[1], spawnZ];
+  if(typeof document!=="undefined"&&document.pointerLockElement&&document.pointerLockElement.id!=="loogans-game-root")document.exitPointerLock();
+  const state=useGameStore.getState();
   state.setSelectedId(null);
-  state.setStreetEntry(entry);
-  state.setStreetEntryYaw(tunes ? -Math.PI / 2 : faceNorth ? Math.PI : 0);
-  if (event) captureEntryMouse(event);
+  state.setStreetEntry([sx,townData.streetSpawn[1],sz]);
+  state.setStreetEntryYaw(yaw);
+  if(event)captureEntryMouse(event);
   state.setMode("street");
   return true;
 }

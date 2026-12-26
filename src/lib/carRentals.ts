@@ -8,6 +8,7 @@ import { onResortDriveSurface } from "./resortHighway";
 import { onNorthFacilityDrive,northFacilityObstacle,onHospitalAccessRoad } from "./northFacilities";
 import { bridgeSafeExit } from "./bridgePedestrian";
 import { airportHighwayRestricted,airportHighwaySafeExit,onAirportFootpath } from "./airportFootpath";
+import { townRoadSafeExits,townTrafficDepth } from "./streetLayout";
 
 export const rentalLot = { minX:43, maxX:69, minZ:20, maxZ:44.5, entranceZ:39, officeX:56, officeZ:22.6 };
 export const rentalCars = [
@@ -55,9 +56,10 @@ export function tryBoardRental(x:number,z:number,dx:number,dz:number){
     const pose=getCarPose(car),p=carLocal(pose,x,z);
     // A parked highway rental can be boarded from its safe footpath exit.
     // Direct the walking input toward the car; do not require entering traffic.
-    if(onAirportFootpath(x,z)&&airportHighwayRestricted(pose.x,pose.z)){
+    const roadside=townTrafficDepth(pose.x,pose.z)>.015&&townTrafficDepth(x,z)<=.015;
+    if(roadside||(onAirportFootpath(x,z)&&airportHighwayRestricted(pose.x,pose.z))){
       const vx=pose.x-x,vz=pose.z-z,d=Math.hypot(vx,vz),speed=Math.hypot(dx,dz);
-      if(d<(onHospitalAccessRoad(pose.x,pose.z)?8:6.5)&&speed>.002&&vx*dx+vz*dz>d*speed*.93){
+      if(d<(roadside?5:onHospitalAccessRoad(pose.x,pose.z)?8:6.5)&&speed>.002&&vx*dx+vz*dz>d*speed*.93){
         useGameStore.setState({mode:"drive",rentalCarId:car.id,selectedId:null,streetEntry:null,streetEntryYaw:null});return true;
       }
     }
@@ -90,6 +92,8 @@ export function carGroundHeight(x:number,z:number){
 export function exitCandidates(car:RentalCar,pose:CarPose) {
   const safe=bridgeSafeExit(pose.x,pose.z)??airportHighwaySafeExit(pose.x,pose.z);
   if(safe)return [safe];
+  const sidewalk=townRoadSafeExits(pose.x,pose.z);
+  if(sidewalk.length)return sidewalk;
   return [
     [-car.width/2-1.0,-car.length*.10],[car.width/2+1.0,-car.length*.10],
     [-car.width/2-.75,car.length*.33],[car.width/2+.75,car.length*.33],

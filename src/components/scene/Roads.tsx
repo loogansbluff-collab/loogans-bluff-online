@@ -150,7 +150,9 @@ function markings(side: -1 | 0 | 1) {
           alongX, edge, side,
           start: alongX ? strip.minX : strip.minZ,
           end: alongX ? strip.maxX : strip.maxZ,
-          sidewalk: alongX && crossStreets.includes(z) && (z !== south || side < 0),
+          sidewalk: alongX
+            ? (crossStreets.includes(z)&&(z!==south||side<0))||(z===-195&&side>0)
+            : (Math.abs(x)<.01||(Math.abs(x-34)<.01&&side<0)||(Math.abs(x+34)<.01&&side>0)),
         });
       }
     }

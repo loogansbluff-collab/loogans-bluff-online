@@ -104,6 +104,8 @@ export function exitInterior() {
   const interiorId = state.interiorId;
   if (state.mode !== "interior" || !interiorId || !isInteriorShopId(interiorId)) return false;
 
+  const unit=state.interiorUnit;
+  if(!enterStreetInFront(interiorId,"exit",undefined,unit))return false;
   state.setInteriorId(null);
-  return enterStreetInFront(interiorId, "exit");
+  return true;
 }
