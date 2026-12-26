@@ -148,6 +148,18 @@ export function landscape(){
       put(x+(rand()-.5)*4,z+(rand()-.5)*4,"fir",9+rand()*6,2.5+rand()*1.3,true);
     }
   }
+  // Fill the approach to the future gorge with mixed mature woodland.
+  // The existing clearance and instanced tree models keep the river and
+  // gravel walk open without adding new mesh types.
+  for(let z=-445;z>=-655;z-=6.8){
+    const p=bankAt(z);
+    for(const side of [-1,1])for(let d=13;d<=39;d+=7.2){
+      const x=p.x+side*(d+(rand()-.5)*3.5),pz=z+(rand()-.5)*3.2;
+      if(x<-644||pz<-675||rand()<.12)continue;
+      const kind=rand()<.88?"fir":"birch",h=8+rand()*6;
+      put(x,pz,kind,h,kind==="fir"?h*.22:2.15,!nearTrail(x,pz,24));
+    }
+  }
   return {trees:trees.filter(t=>!returnSignTreeBlocked(t.x,t.z,t.radius)),plants};
 }
 

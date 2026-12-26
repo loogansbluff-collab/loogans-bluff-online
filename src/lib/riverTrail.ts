@@ -28,12 +28,17 @@ const knots = [
   {x:-59,z:-209}, {x:-62,z:-219}, {x:-68,z:-224},
 ];
 // Follow the east bank, turning northwest with the existing river.
-const bank = riverSamples.filter(p => p.z <= -233 && p.z >= -432).reverse();
+const bank = riverSamples.filter(p => p.z <= -233 && p.z >= -642).reverse();
+const originalBankCount = bank.filter(p=>p.z>=-432).length;
+let originalEndZ = -432;
+// Same survey and gravel profile continue past the old trail head.
 for (let i = 0; i < bank.length; i += 3) {
   const p = bank[i], a = bank[Math.max(0,i-1)], b = bank[Math.min(bank.length-1,i+1)];
   const dx = b.x-a.x, dz = b.z-a.z;
   const offset = (p.radius + 6.6 + Math.sin(i * 0.56) * 1.35) / Math.hypot(dx,dz);
-  knots.push({x:p.x-dz*offset,z:p.z+dx*offset});
+  const knot={x:p.x-dz*offset,z:p.z+dx*offset};
+  knots.push(knot);
+  if(i<originalBankCount) originalEndZ=knot.z;
 }
 export const trail = smooth(knots);
 const end = trail[trail.length-1];
@@ -62,21 +67,34 @@ const southwestLink = smooth([
 ]);
 export const trailPaths = [trail,northernLink,southernLink,southwestLink];
 
-function nearPath(path: Point[], x: number, z: number, radius: number) {
-  for (let i = 1; i < path.length; i++) {
-    const a = path[i-1], b = path[i];
-    if (z < Math.min(a.z,b.z)-radius || z > Math.max(a.z,b.z)+radius ||
-        x < Math.min(a.x,b.x)-radius || x > Math.max(a.x,b.x)+radius) continue;
-    const dx = b.x-a.x, dz = b.z-a.z;
-    const len=dx*dx+dz*dz;
-    if (!len) continue;
-    const t = Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/len));
-    if ((x-a.x-t*dx)**2 + (z-a.z-t*dz)**2 <= radius*radius) return true;
+// Index surveyed segments once; the longer river walk must not add a full
+// path scan to every walking collision and forest clearance check.
+const trailCell=16;
+const trailSegments=new Map<string,Array<[Point,Point]>>();
+const trailKey=(x:number,z:number)=>x+","+z;
+for(const path of trailPaths)for(let i=1;i<path.length;i++){
+  const a=path[i-1],b=path[i];
+  for(let ix=Math.floor(Math.min(a.x,b.x)/trailCell);ix<=Math.floor(Math.max(a.x,b.x)/trailCell);ix++){
+    for(let iz=Math.floor(Math.min(a.z,b.z)/trailCell);iz<=Math.floor(Math.max(a.z,b.z)/trailCell);iz++){
+      const key=trailKey(ix,iz),bucket=trailSegments.get(key)??[];
+      bucket.push([a,b]);trailSegments.set(key,bucket);
+    }
   }
-  return false;
 }
 export function nearTrail(x: number,z: number,radius: number) {
-  return trailPaths.some(path=>nearPath(path,x,z,radius));
+  for(let ix=Math.floor((x-radius)/trailCell);ix<=Math.floor((x+radius)/trailCell);ix++){
+    for(let iz=Math.floor((z-radius)/trailCell);iz<=Math.floor((z+radius)/trailCell);iz++){
+      for(const [a,b] of trailSegments.get(trailKey(ix,iz))??[]){
+        if(z<Math.min(a.z,b.z)-radius||z>Math.max(a.z,b.z)+radius||
+           x<Math.min(a.x,b.x)-radius||x>Math.max(a.x,b.x)+radius)continue;
+        const dx=b.x-a.x,dz=b.z-a.z,len=dx*dx+dz*dz;
+        if(!len)continue;
+        const t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/len));
+        if((x-a.x-t*dx)**2+(z-a.z-t*dz)**2<=radius*radius)return true;
+      }
+    }
+  }
+  return false;
 }
 function beside(path: Point[],z: number,distance: number): Fixture {
   let i=1;
@@ -87,7 +105,7 @@ function beside(path: Point[],z: number,distance: number): Fixture {
   return { x:p.x-Math.sin(yaw)*distance,z:p.z-Math.cos(yaw)*distance,yaw };
 }
 export const benches = [
-  ...[-216,-249,-295,-337,-384,end.z+4].map(z=>beside(trail,z,2.12)),
+  ...[-216,-249,-295,-337,-384,originalEndZ+4,-500,-565,end.z+4].map(z=>beside(trail,z,2.12)),
   ...[-79,-111,-143,-177,-202].map(z=>beside(northernLink,z,2.12)),
   ...[-21,5,26,60,90,120,151].map(z=>beside(southernLink,z,2.12)),
 ];

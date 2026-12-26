@@ -70,6 +70,7 @@ const COUNTRY_WEST_ROADBLOCK_COLLISION_PADDING = 0.55;
 
 // The original reach retains its knot spacing and width phase under the bridge.
 const northernReach = [
+  [-626, -657], [-606, -645], [-583, -625],
   [-555, -605], [-488, -577], [-420, -549], [-352, -521],
   [-284, -493], [-220, -468], [-158, -447], [-108, -421],
   [-82, -386], [-80, -347], [-77, -302], [-85, -258],
