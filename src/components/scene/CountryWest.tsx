@@ -7,6 +7,7 @@ import TreeScenery, {type TreePlacement} from "./TreeScenery";
 import WestAirport from "./WestAirport";
 import AirportFootpath from "./AirportFootpath";
 import BullHighwaySign from "./BullHighwaySign";
+import BullEncounter from "./BullEncounter";
 import { nearAirportFootpath, airportPathCrossings } from "@/lib/airportFootpath";
 import {
   BufferGeometry,
@@ -326,6 +327,7 @@ export default function CountryWest() {
       {/* RoadsideBillboard preserved for the future highway west of the airport. */}
       <HighwaySigns />
       <BullHighwaySign />
+      <BullEncounter />
       <WestAirport />
       <HighwayEndRoadblock />
     </group>

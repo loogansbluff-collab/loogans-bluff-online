@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useEffect } from "react";
-import { BufferGeometry, CanvasTexture, CatmullRomCurve3, Float32BufferAttribute, Quaternion, SRGBColorSpace, Vector3 } from "three";
+import { useMemo, useEffect, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import { BufferGeometry, CanvasTexture, CatmullRomCurve3, Float32BufferAttribute, Quaternion, SRGBColorSpace, Vector3, Group, Mesh, MeshBasicMaterial } from "three";
 import { bullSignPoses, bullSignWidth } from "@/lib/westWorld";
 type P=[number,number,number];
 type Ring=[number,number,number,number];
@@ -45,7 +46,36 @@ function Muscle({a,b,width,depth=width,color=coat}:{a:P;b:P;width:number;depth?:
   const v=new Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]),mid=new Vector3(...a).addScaledVector(v,.5),q=new Quaternion().setFromUnitVectors(new Vector3(0,1,0),v.clone().normalize());
   return <mesh position={mid} quaternion={q} scale={[width,v.length()*.67,depth]}><sphereGeometry args={[1,18,12]}/><meshStandardMaterial color={color} roughness={.92}/></mesh>;
 }
-function BullSculpture(){
+export type BullMotion={phase:"idle"|"snort"|"run";time:number};
+export function BullModel({motion}:{motion?:{current:BullMotion}}={}){
+  const headPivot=useRef<Group>(null),tailPivot=useRef<Group>(null);
+  const legs=useRef<(Group|null)[]>([]),puffs=useRef<(Mesh|null)[]>([]);
+  useFrame(()=>{
+    if(!motion)return;
+    const {phase,time}=motion.current,run=phase==="run",snort=phase==="snort";
+    const stride=time*13.5;
+    for(let i=0;i<4;i++){
+      const leg=legs.current[i];if(leg)leg.rotation.z=run?Math.sin(stride+(i%2)*.95+(i>=2?Math.PI:0))*(i>=2?.71:.83):snort&&i===1?Math.sin(time*18)*.13:0;
+    }
+    if(headPivot.current){
+      headPivot.current.rotation.z=run?Math.sin(stride)*.075:snort?-.105+Math.sin(time*15)*.045:0;
+      headPivot.current.rotation.y=snort?Math.sin(time*8)*.07:0;
+    }
+    if(tailPivot.current)tailPivot.current.rotation.y=Math.sin(time*7)*(run?.48:.14);
+    for(let i=0;i<puffs.current.length;i++){
+      const mesh=puffs.current[i];if(!mesh)continue;
+      const side=i<4?-1:1,j=i%4;
+      const age=time-(j<2?.06:.48)-(j%2)*.095;
+      const visible=snort&&age>=0&&age<.48;
+      mesh.visible=visible;
+      if(visible){
+        const t=age/.48;
+        mesh.position.set(-3.87-t*.95,1.48+t*.29,side*(.25+t*.14));
+        mesh.scale.setScalar(.075+t*.23);
+        (mesh.material as MeshBasicMaterial).opacity=.60*(1-t);
+      }
+    }
+  });
   const body=useMemo(()=>loft([
     [-2.75,2.03,.02,.02],[-2.5,2.10,.43,.46],[-2.2,2.20,.70,.60],[-1.65,2.35,.95,.78],
     [-1.0,2.40,.98,.83],[-.40,2.29,.87,.81],[.38,2.20,.77,.75],[1.1,2.20,.82,.73],
@@ -61,8 +91,9 @@ function BullSculpture(){
   ],.19,.012)),[]);
   const tail=useMemo(()=>taperedTube([[2.51,2.57,0],[2.91,2.67,0],[3.35,2.42,.05],[3.75,1.94,.12],[4.12,1.76,.2]],.13,.05,22,10),[]);
   useEffect(()=>()=>{body.dispose();head.dispose();horns.forEach(g=>g.dispose());tail.dispose();},[body,head,horns,tail]);
-  return <group position={[0,top+.035,0]}>
+  return <group>
     <mesh geometry={body}><meshStandardMaterial color={coat} roughness={.92}/></mesh>
+    <group ref={headPivot} position={[-2.35,2.13,0]}><group position={[2.35,-2.13,0]}>
     <mesh geometry={head}><meshStandardMaterial color={coat} roughness={.94}/></mesh>
     <Oval p={[-3.74,1.40,0]} s={[.33,.24,.35]} color={muzzle} rot={[0,0,.49]}/>
     <Oval p={[-2.35,1.67,0]} s={[.55,.53,.43]} color={dark} rot={[0,0,.35]}/>
@@ -74,6 +105,10 @@ function BullSculpture(){
       <Oval p={[-3.20,1.981,side*.44]} s={[.033,.029,.017]} color="#d6b18b"/>
       <Oval p={[-3.88,1.48,side*.24]} s={[.085,.045,.048]} color={dark}/>
     </group>)}
+    {motion&&Array.from({length:8},(_,i)=><mesh key={i} ref={m=>{puffs.current[i]=m;}} visible={false}>
+      <sphereGeometry args={[1,9,7]}/><meshBasicMaterial color="#e1ded1" transparent opacity={0} depthWrite={false}/>
+    </mesh>)}
+    </group></group>
     {/* All four feet rest on the sculpture's top platform. The far legs
         are staggered to give a recognizable, muscular charging profile. */}
     {([-1,1] as const).map(side=>{
@@ -81,16 +116,22 @@ function BullSculpture(){
       const f:P=side===-1?[-1.94,.11,z]:[-2.44,.11,z],fk:P=side===-1?[-1.54,.90,z]:[-1.87,.87,z];
       const h:P=side===-1?[2.92,.11,z]:[2.18,.11,z],hk:P=side===-1?[2.54,.90,z]:[1.87,.90,z];
       return <group key={side}>
-        <Muscle a={[-1.60,2.24,z*.87]} b={fk} width={.32} depth={.31}/>
-        <Muscle a={fk} b={f} width={.14} depth={.14} color={dark}/>
-        <Oval p={f} s={[.25,.12,.18]} color={hoof}/>
-        <Muscle a={[1.94,2.31,z*.87]} b={hk} width={.40} depth={.34}/>
-        <Muscle a={hk} b={h} width={.15} depth={.14} color={dark}/>
-        <Oval p={h} s={[.25,.12,.18]} color={hoof}/>
+        <group ref={g=>{legs.current[side===-1?0:1]=g;}} position={[-1.60,2.24,z*.87]}><group position={[1.60,-2.24,-z*.87]}>
+          <Muscle a={[-1.60,2.24,z*.87]} b={fk} width={.32} depth={.31}/>
+          <Muscle a={fk} b={f} width={.14} depth={.14} color={dark}/>
+          <Oval p={f} s={[.25,.12,.18]} color={hoof}/>
+        </group></group>
+        <group ref={g=>{legs.current[side===-1?2:3]=g;}} position={[1.94,2.31,z*.87]}><group position={[-1.94,-2.31,-z*.87]}>
+          <Muscle a={[1.94,2.31,z*.87]} b={hk} width={.40} depth={.34}/>
+          <Muscle a={hk} b={h} width={.15} depth={.14} color={dark}/>
+          <Oval p={h} s={[.25,.12,.18]} color={hoof}/>
+        </group></group>
       </group>;
     })}
+    <group ref={tailPivot} position={[2.51,2.57,0]}><group position={[-2.51,-2.57,0]}>
     <mesh geometry={tail}><meshStandardMaterial color={dark} roughness={.92}/></mesh>
     <Oval p={[4.08,1.72,.2]} s={[.29,.13,.12]} color={dark} rot={[0,0,-.32]}/>
+    </group></group>
   </group>;
 }
 function signTexture(){
@@ -128,6 +169,6 @@ export default function BullHighwaySign(){
       <mesh><boxGeometry args={[.50,.24,.42]}/><meshStandardMaterial color="#49483d"/></mesh>
       <mesh position={[0,-.100,.02]}><boxGeometry args={[.40,.035,.34]}/><meshBasicMaterial color="#fff0b4" toneMapped={false}/></mesh>
     </group>)}
-    <BullSculpture/>
+    <group position={[0,top+.035,0]}><BullModel/></group>
   </group>)}</group>;
 }
