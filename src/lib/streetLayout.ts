@@ -191,8 +191,13 @@ export function streetBlocks(edges: Edge[]) {
           // Lower only the kerb side of a ramp. The building edge stays flush.
           const drop = lowered ? sidewalkHeight - h : 0;
           const slabHeight=alongX?sidewalkHeight:sidewalkHeight-drop;
-          blocks.push([alongX?at:edge+side*sidewalkCentre, (sidewalkHeight-drop)/2, alongX?edge+side*sidewalkCentre:at,
-            alongX?length-.018:sidewalkWidth, slabHeight, alongX?sidewalkWidth:length-.018,
+          // The longitudinal sidewalk owns the corner square. Trim only the
+          // horizontal concrete slab there so no coplanar faces can flicker.
+          const walkLo=Math.max(lo+n*length,alongX&&corner(e.start)?e.start+sidewalkReach:start);
+          const walkHi=Math.min(lo+(n+1)*length,alongX&&corner(e.end)?e.end-sidewalkReach:end);
+          const walkLength=walkHi-walkLo,walkAt=(walkLo+walkHi)/2;
+          if(walkLength>.03)blocks.push([alongX?walkAt:edge+side*sidewalkCentre, (sidewalkHeight-drop)/2, alongX?edge+side*sidewalkCentre:walkAt,
+            alongX?walkLength-.018:sidewalkWidth, slabHeight, alongX?sidewalkWidth:walkLength-.018,
             n % 2 ? "#bcbab1" : "#c2bfb5", alongX?side*drop:0]);
         }
       }
