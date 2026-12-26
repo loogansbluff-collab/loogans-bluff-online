@@ -3,6 +3,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { BufferGeometry, Color, CylinderGeometry, Float32BufferAttribute, IcosahedronGeometry, InstancedMesh, Matrix4, Object3D, Quaternion, Vector3 } from "three";
 
+import { registerFlightTrees } from "@/lib/flightSceneObstacles";
+
 export type TreeKind = "linden" | "oak" | "birch" | "fir";
 export type TreePlacement = {x:number;z:number;y?:number;height:number;radius:number;kind:TreeKind;yaw?:number;far?:boolean;variant?:number};
 
@@ -157,6 +159,7 @@ export default function TreeScenery({trees,tileSize=128,groundShade=false}:{tree
     }
     return {models,tiles};
   },[trees,tileSize]);
+  useLayoutEffect(()=>registerFlightTrees(trees),[trees]);
   const shade=useMemo(()=>groundShade?canopyShade(trees):null,[groundShade,trees]);
   useEffect(()=>()=>models.forEach(g=>g.dispose()),[models]);
   useEffect(()=>()=>shade?.dispose(),[shade]);

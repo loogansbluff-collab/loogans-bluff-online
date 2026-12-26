@@ -1,4 +1,5 @@
 "use client";
+import FlightObstacleGroup from "./FlightObstacleGroup";
 
 import { useMemo,useRef,useEffect } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -274,7 +275,7 @@ function GoldRushSign(){
       texture.needsUpdate=true;
     }
   },[outbound,returning]);
-  return <group position={[x,gorgeHeight(x,z),z]} rotation={[0,yaw,0]}>
+  return <FlightObstacleGroup><group position={[x,gorgeHeight(x,z),z]} rotation={[0,yaw,0]}>
     {/* Physical wood core adds depth from the side; stays within the opaque
         artwork on both faces. The original cutout includes both miners,
         nugget, readable lettering and the animals on the tall posts. */}
@@ -285,7 +286,7 @@ function GoldRushSign(){
       <planeGeometry args={[width,height]}/>
       <meshBasicMaterial map={side===1?outbound:returning} alphaTest={.35} toneMapped={false}/>
     </mesh>)}
-  </group>;
+  </group></FlightObstacleGroup>;
 }
 
 const northClipZ=Math.min(...trailPaths[0].map(p=>p.z),...ridgeTrail.map(p=>p.z))-1.3;

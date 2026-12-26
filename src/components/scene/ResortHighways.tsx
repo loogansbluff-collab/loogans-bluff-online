@@ -1,4 +1,5 @@
 "use client";
+import FlightObstacleGroup from "./FlightObstacleGroup";
 
 import { memo,useMemo,useEffect } from "react";
 import { BufferGeometry,Float32BufferAttribute,DoubleSide } from "three";
@@ -120,12 +121,12 @@ function GolfRoadEnd(){
  </group>;
 }
 function Sign({at,yaw,heading,sub,width=5.8}:{at:Vec;yaw:number;heading:string;sub:string;width?:number}){
- return <group position={at} rotation={[0,yaw,0]}>
+ return <FlightObstacleGroup><group position={at} rotation={[0,yaw,0]}>
   {[-1,1].map(s=><Box key={s} at={[s*width*.36,1,0]} size={[.12,2,.12]} color="#76817e"/>)}
   <Box at={[0,1.90,0]} size={[width,1.24,.14]} color="#244538"/>
   <Text position={[0,2.08,.08]} fontSize={.36} color="#f3f1e2" anchorX="center" anchorY="middle" maxWidth={width-.24}>{heading}</Text>
   <Text position={[0,1.63,.08]} fontSize={.23} color="#f5d889" anchorX="center" anchorY="middle">{sub}</Text>
- </group>;
+ </group></FlightObstacleGroup>;
 }
 export default memo(function ResortHighways(){
  const geometries=useMemo(()=>({road:roadGeometry("road"),edge:roadGeometry("edge"),center:roadGeometry("center")}),[]);

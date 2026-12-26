@@ -1,4 +1,5 @@
 "use client";
+import FlightObstacleGroup from "./FlightObstacleGroup";
 
 import { facilitySceneryClear,hospitalJunction,nearFacilityRoad } from "@/lib/northFacilities";
 import { EDGE_INSET } from "@/lib/streetDimensions";
@@ -253,7 +254,7 @@ function signMap(kind:"airport"|"fine"|"left"|"right"){
 function HighwaySigns(){
   const maps=useMemo(()=>({airport:signMap("airport"),fine:signMap("fine"),left:signMap("left"),right:signMap("right")}),[]);
   useEffect(()=>()=>Object.values(maps).forEach(t=>t.dispose()),[maps]);
-  return <group>{highwaySigns.map((sign,i)=><group key={i} position={[sign.x,0,sign.z]} rotation={[0,sign.yaw,0]}>
+  return <FlightObstacleGroup><group>{highwaySigns.map((sign,i)=><group key={i} position={[sign.x,0,sign.z]} rotation={[0,sign.yaw,0]}>
     {sign.airport?<><mesh position={[0,1.45,0]}><boxGeometry args={[.13,2.9,.13]}/><meshStandardMaterial color="#84918f"/></mesh>
       <mesh position={[0,2.35,.13]}><boxGeometry args={[2.85,1.425,.085]}/><meshStandardMaterial color="#62736f"/></mesh>
       <mesh position={[0,2.35,.19]}><planeGeometry args={[2.85,1.425]}/><meshBasicMaterial map={maps.airport} toneMapped={false}/></mesh>
@@ -264,7 +265,7 @@ function HighwaySigns(){
       <mesh position={[0,1.48,.1]}><boxGeometry args={[1.48,.83,.07]}/><meshStandardMaterial color="#8a8b7e"/></mesh>
       <mesh position={[0,1.48,.15]}><planeGeometry args={[1.48,.83]}/><meshBasicMaterial map={maps.fine} toneMapped={false}/></mesh>
     </>}
-  </group>)}</group>;
+  </group>)}</group></FlightObstacleGroup>;
 }
 
 function closureSignTexture(){
@@ -289,14 +290,14 @@ function HighwayEndRoadblock(){
   const map=useMemo(closureSignTexture,[]);
   useEffect(()=>()=>map.dispose(),[map]);
   const {point,tangent}=westHighwayClosurePose;
-  return <group position={[point.x,0,point.z]} rotation={[0,Math.atan2(-tangent.x,-tangent.z),0]}>
+  return <FlightObstacleGroup><group position={[point.x,0,point.z]} rotation={[0,Math.atan2(-tangent.x,-tangent.z),0]}>
     {[-2.20,2.20].map(x=><group key={x}>
       <mesh position={[x,.78,0]}><boxGeometry args={[.16,1.56,.16]}/><meshStandardMaterial color="#805c36" roughness={.96}/></mesh>
       <mesh position={[x,.1,0]}><boxGeometry args={[.58,.18,.83]}/><meshStandardMaterial color="#51463b" roughness={.96}/></mesh>
     </group>)}
     <mesh position={[0,1.49,0]}><boxGeometry args={[5.50,2.29,.15]}/><meshStandardMaterial color="#c98b36" roughness={.94}/></mesh>
     <mesh position={[0,1.49,.100]}><planeGeometry args={[5.50,2.29]}/><meshBasicMaterial map={map} toneMapped={false} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-2}/></mesh>
-  </group>;
+  </group></FlightObstacleGroup>;
 }
 
 export default function CountryWest() {

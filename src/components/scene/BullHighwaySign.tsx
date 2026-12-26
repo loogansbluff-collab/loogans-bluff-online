@@ -1,4 +1,5 @@
 "use client";
+import FlightObstacleGroup from "./FlightObstacleGroup";
 
 import { useMemo, useEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -152,7 +153,7 @@ function signTexture(){
 
 export default function BullHighwaySign(){
   const map=useMemo(signTexture,[]);useEffect(()=>()=>map.dispose(),[map]);
-  return <group>{bullSignPoses.map((pose,i)=><group key={i} position={[pose.x,0,pose.z]} rotation={[0,pose.yaw,0]}>
+  return <FlightObstacleGroup><group>{bullSignPoses.map((pose,i)=><group key={i} position={[pose.x,0,pose.z]} rotation={[0,pose.yaw,0]}>
     {/* Support legs deliberately behind the board. Their front edges never
         cross the lettering plane; only the lower legs show below the frame. */}
     {[-3.42,3.42].map(x=><group key={x}>
@@ -170,5 +171,5 @@ export default function BullHighwaySign(){
       <mesh position={[0,-.100,.02]}><boxGeometry args={[.40,.035,.34]}/><meshBasicMaterial color="#fff0b4" toneMapped={false}/></mesh>
     </group>)}
     <group position={[0,top+.035,0]}><BullModel/></group>
-  </group>)}</group>;
+  </group>)}</group></FlightObstacleGroup>;
 }

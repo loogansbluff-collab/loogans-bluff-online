@@ -4,6 +4,7 @@ import { useEffect,useMemo,useRef,useLayoutEffect } from "react";
 import { useFrame } from "@react-three/fiber";
 import { BufferGeometry,CanvasTexture,Color,DoubleSide,ExtrudeGeometry,Float32BufferAttribute,Group,InstancedMesh,Object3D,DataTexture,LinearFilter,LinearMipmapLinearFilter,RepeatWrapping,Shape,SRGBColorSpace } from "three";
 import { Text } from "@react-three/drei";
+import { registerFlightBoxes } from "@/lib/flightSceneObstacles";
 import TreeScenery,{type TreePlacement, type TreeKind} from "./TreeScenery";
 import { clipRaisedTriangles } from "@/lib/coastalMesh";
 import { riverLakeSections } from "@/lib/westWorld";
@@ -409,6 +410,7 @@ export default function SouthAdventure(){
     rails:[-1,1].flatMap(side=>[edgeStrip(deck.filter(p=>p.z>=SKY_START_Z+4),side,1.18,.095,.10,.10),edgeStrip(deck.filter(p=>p.z>=SKY_START_Z+4),side,.58,.065,.065,.10)]),
   }),[]);
   const parts=useMemo(bridgeParts,[]),trees=useMemo(mountainTrees,[]);
+  useLayoutEffect(()=>registerFlightBoxes([...parts.piers,...parts.caps,...parts.posts].map(b=>({x:b.x,z:b.z,low:b.y-b.h/2,high:b.y+b.h/2,hx:b.w/2,hz:b.d/2,yaw:b.yaw??0}))),[parts]);
   useEffect(()=>()=>{geometries.deck.dispose();geometries.underside.dispose();geometries.path.dispose();geometries.terrain.dispose();[...geometries.edges,...geometries.rails].forEach(g=>g.dispose());},[geometries]);
   const end=routeAtZ(ADVENTURE_END_Z-0.48);
   return <group>

@@ -1,4 +1,5 @@
 "use client";
+import FlightObstacleGroup from "./FlightObstacleGroup";
 
 import { memo,useEffect,useLayoutEffect,useMemo,useRef } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -115,18 +116,18 @@ function staticParts(){
   return {boxes,wheels,posts};
 }
 function Sign({at,title,subtitle,yaw=Math.PI,width=5.6}:{at:Vec;title:string;subtitle:string;yaw?:number;width?:number}){
-  return <group position={at} rotation={[0,yaw,0]}>
+  return <FlightObstacleGroup><group position={at} rotation={[0,yaw,0]}>
     {[-1,1].map(s=><Block key={s} at={[s*(width*.39),1.02,0]} size={[.15,2.04,.15]} color="#675740"/>)}
     <Block at={[0,1.84,0]} size={[width,1.24,.15]} color="#173d4b"/>
     <Text position={[0,2.04,.084]} fontSize={.36} color="#f5d982" anchorX="center" anchorY="middle" maxWidth={width-.25}>{title}</Text>
     <Text position={[0,1.59,.084]} fontSize={.235} color="#f6f2e7" anchorX="center" anchorY="middle" maxWidth={width-.3}>{subtitle}</Text>
-  </group>;
+  </group></FlightObstacleGroup>;
 }
 // A taller dedicated board retains the same dock-side posts and their
 // collision positions. Its readable face is toward the arriving pedestrian.
 function BoatRentalSign(){
   const width=5.4;
-  return <group position={[344,.60,239.6]} rotation={[0,Math.PI,0]}>
+  return <FlightObstacleGroup><group position={[344,.60,239.6]} rotation={[0,Math.PI,0]}>
     {[-1,1].map(side=><Block key={side} at={[side*width*.39,1.40,0]} size={[.15,2.80,.15]} color="#675740"/>)}
     <Block at={[0,1.91,0]} size={[width,2.06,.15]} color="#173d4b"/>
     <Text position={[0,2.65,.088]} fontSize={.39} color="#f5d982" anchorX="center" anchorY="middle">BOAT RENTALS</Text>
@@ -134,7 +135,7 @@ function BoatRentalSign(){
     <Text position={[0,1.86,.088]} fontSize={.215} color="#f6f2e7" anchorX="center" anchorY="middle" maxWidth={5.1}>You must return the boat in order to exit.</Text>
     <Text position={[0,1.49,.088]} fontSize={.215} color="#f6f2e7" anchorX="center" anchorY="middle" maxWidth={5.1}>Stay inside the perimeter buoys,</Text>
     <Text position={[0,1.18,.088]} fontSize={.215} color="#f6f2e7" anchorX="center" anchorY="middle" maxWidth={5.1}>or you might get lost and never make it back.</Text>
-  </group>;
+  </group></FlightObstacleGroup>;
 }
 const berths=marinaBerths;
 function BoatModels(){

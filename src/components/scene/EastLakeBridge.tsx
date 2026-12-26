@@ -1,4 +1,5 @@
 "use client";
+import FlightObstacleGroup from "./FlightObstacleGroup";
 
 import { useEffect, useMemo, useState } from "react";
 import { useCursor } from "@react-three/drei";
@@ -161,7 +162,7 @@ export default function EastLakeBridge() {
         ));
       })}
 
-      <group position={[EAST_BRIDGE_WEST_X - 0.35, 0, EAST_BRIDGE_Z]}>
+      <FlightObstacleGroup><group position={[EAST_BRIDGE_WEST_X - 0.35, 0, EAST_BRIDGE_Z]}>
         {/* A little extra depth keeps the sign tappable edge-on from above. */}
         {aerial && (
           <mesh
@@ -207,7 +208,7 @@ export default function EastLakeBridge() {
             <meshBasicMaterial map={side > 0 ? farewell : sign} toneMapped={false} />
           </mesh>
         ))}
-      </group>
+      </group></FlightObstacleGroup>
     </group>
   );
 }

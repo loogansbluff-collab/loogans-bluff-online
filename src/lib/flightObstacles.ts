@@ -6,13 +6,32 @@ import { WEST_BRIDGE_WEST_X,WEST_BRIDGE_EAST_X,WEST_BRIDGE_WIDTH,WEST_EXIT_Z,wes
 import { EAST_BRIDGE_WEST_X,EAST_BRIDGE_EAST_X,EAST_BRIDGE_WIDTH,EAST_BRIDGE_Z,EAST_BRIDGE_DECK_BASE_Y,EAST_BRIDGE_ARCH_HEIGHT } from "./eastLake";
 import { BRIDGE_WALK_OUTER } from "./bridgeWalkDimensions";
 import { townData } from "@/data/town";
+import { sceneFlightObstacleAt,registerFlightBoxes,type FlightBox } from "./flightSceneObstacles";
+import { scenicSailboats,scenicMotorboats } from "./ocean";
+import { marinaBerths } from "./marina";
+import { oceanNavigationBuoys } from "./navigationBuoys";
 
 type Point={x:number;y:number;z:number};
+// Anchored vessels and navigation buoys use the rendered survey. Vertical
+// allowances absorb their small visual bob. Sails are narrow above the hull.
+const marineBoxes:FlightBox[]=[];
+for(const b of scenicSailboats){
+  marineBoxes.push({x:b.x,z:b.z,yaw:b.yaw,hx:4.52*b.scale,hz:1.42*b.scale,low:-.7,high:1.05*b.scale},
+    {x:b.x,z:b.z,yaw:b.yaw,hx:3.55*b.scale,hz:.48*b.scale,low:.8*b.scale,high:6.95*b.scale});
+}
+for(const b of scenicMotorboats)marineBoxes.push({x:b.x,z:b.z,yaw:b.yaw,hx:4.02*b.scale,hz:1.43*b.scale,low:-.6,high:1.45*b.scale});
+for(const b of marinaBerths){
+  marineBoxes.push({x:b.x,z:b.z,yaw:b.yaw,hx:b.sail?1.5:1.4,hz:b.sail?4.5:3.7,low:-.65,high:b.sail?1.1:1.65});
+  if(b.sail)marineBoxes.push({x:b.x,z:b.z,yaw:b.yaw,hx:.5,hz:3.75,low:.8,high:7.55});
+}
+for(const b of oceanNavigationBuoys)marineBoxes.push({x:b.x,z:b.z,hx:1.14,hz:1.14,low:-.5,high:3.5});
+registerFlightBoxes(marineBoxes);
+
 // Camera/aircraft clearance above protected buildings is independent of terrain
 // collision. The canyon is intentionally flyable below the town's ground level.
 const buildings=townData.buildings.map(b=>({x:b.position[0],z:b.position[2],hx:b.size[0]/2+13,hz:b.size[2]/2+13,top:b.position[1]+b.size[1]+(b.id==="LB-HOSPITAL-001"?4:0)+10}));
 export function protectedFlightFloor(x:number,z:number){
-  let floor=x>=-55&&x<=55&&z>=-210&&z<=50?22:8;
+  let floor=x>=-55&&x<=55&&z>=-210&&z<=50?22:2.6;
   if(inGorgeBounds(x,z)){
     const {s}=gorgeCoordinates(x,z);
     if(s>=31&&s<=GORGE_RIVER_END)floor=Math.min(floor,gorgeWaterHeight(s)+8);
@@ -34,7 +53,7 @@ function overlaps(yMin:number,yMax:number,deck:number,margin:number,rail=1.45){
   return yMin<=deck+rail+margin&&yMax>=deck-.45-margin;
 }
 function probe(x:number,z:number,low:number,high:number,margin:number){
-  if(surface(x,z)>=low-margin)return true;
+  if(surface(x,z)>=low-Math.min(margin,.8))return true;
   if(x>=WEST_BRIDGE_WEST_X-margin&&x<=WEST_BRIDGE_EAST_X+margin&&Math.abs(z-WEST_EXIT_Z)<=Math.max(WEST_BRIDGE_WIDTH/2,BRIDGE_WALK_OUTER)+margin&&overlaps(low,high,.22+westBridgeRise(x),margin))return true;
   if(x>=EAST_BRIDGE_WEST_X-margin&&x<=EAST_BRIDGE_EAST_X+margin&&Math.abs(z-EAST_BRIDGE_Z)<=Math.max(EAST_BRIDGE_WIDTH/2,BRIDGE_WALK_OUTER)+margin){
     const t=Math.max(0,Math.min(1,(x-EAST_BRIDGE_WEST_X)/(EAST_BRIDGE_EAST_X-EAST_BRIDGE_WEST_X)));
@@ -48,6 +67,7 @@ function probe(x:number,z:number,low:number,high:number,margin:number){
 }
 // Conservative body, tail and rotor probes, shared with future gyro templates.
 export function flightObstacleAt(p:Point,heading:number,margin=0){
+  if(sceneFlightObstacleAt(p,heading,margin))return true;
   const fx=-Math.sin(heading),fz=-Math.cos(heading),rx=fz,rz=-fx;
   if(probe(p.x,p.z,p.y-1.35,p.y+1.35,margin))return true;
   for(const [forward,side] of [[3,0],[-2,0],[0,1.45],[0,-1.45],[-6.5,0]]){

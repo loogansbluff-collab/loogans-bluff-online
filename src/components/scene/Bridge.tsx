@@ -1,4 +1,5 @@
 "use client";
+import FlightObstacleGroup from "./FlightObstacleGroup";
 
 import { useEffect, useMemo } from "react";
 import { BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, SRGBColorSpace } from "three";
@@ -190,7 +191,7 @@ function EntranceSigns() {
   return (
     <>
       {[-1, 1].map((end) => (
-        <group key={end} position={[end > 0 ? WEST_BRIDGE_EAST_X : WEST_BRIDGE_WEST_X, 0, 0]}
+        <FlightObstacleGroup key={end}><group position={[end > 0 ? WEST_BRIDGE_EAST_X : WEST_BRIDGE_WEST_X, 0, 0]}
                rotation={[0, end * Math.PI / 2, 0]}>
           {signs.map(({ map, width, height, y, offset }, index) => (
             <group key={index} position={[(index === 0 ? 1 : -1) * ((index === 0 ? 1 : -1) === -end ? BRIDGE_WALK_OUTER-.12 : half-.12), 0, 0]}>
@@ -230,7 +231,7 @@ function EntranceSigns() {
               </mesh>
             </group>
           )}
-        </group>
+        </group></FlightObstacleGroup>
       ))}
     </>
   );
