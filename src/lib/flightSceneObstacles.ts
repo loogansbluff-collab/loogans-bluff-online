@@ -69,3 +69,11 @@ export function sceneFlightObstacleAt(p:Point,heading:number,margin=0){
   }
   return false;
 }
+
+export function flightAreaBlocked(x:number,z:number,r:number,low:number,high:number){
+  for(let ix=Math.floor((x-r)/cell);ix<=Math.floor((x+r)/cell);ix++)for(let iz=Math.floor((z-r)/cell);iz<=Math.floor((z+r)/cell);iz++){
+    const entries=bins.get(key(ix,iz));if(!entries)continue;
+    for(const e of entries)if(e.kind==="box"?diskBox(x,z,r,low,high,e.box,0):diskTree(x,z,r,low,high,e.tree,0))return true;
+  }
+  return false;
+}

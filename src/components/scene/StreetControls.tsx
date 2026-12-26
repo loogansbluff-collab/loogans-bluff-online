@@ -6,6 +6,7 @@ import { benches, outsidePermittedTrail, trailLimit } from "@/lib/riverTrail";
 import { ADVENTURE_END_Z, onSouthAdventure, skywalkBenches, southAdventureHeight } from "@/lib/southAdventure";
 import {atCasinoDoor,front} from "@/lib/casino";
 import { gorgeHeight } from "@/lib/northGorge";
+import { flightGroundHeight,remoteFootClear } from "@/lib/flightObstacles";
 import { hospitalRampHeight,hospitalAirAmbulance } from "@/lib/northFacilities";
 import { hospitalGroundHeight,hospitalGroundLiftTrigger,hospitalRoofWalk,hospitalRoofLiftTrigger,HOSPITAL_ROOF_Y,HOSPITAL_ROOF_ARRIVAL,HOSPITAL_GROUND_ARRIVAL,hospitalPilotBoarding } from "@/lib/hospitalInterior";
 import { golfHeight } from "@/lib/golf";
@@ -65,6 +66,7 @@ export default function StreetControls() {
   const setStreetEntryYaw = useGameStore((state) => state.setStreetEntryYaw);
   const bridgeTilt = useRef(0);
   const hospitalRooftop = useRef(false);
+  const medicalExcursion = useRef(false);
   const standing = useRef<Vector3 | null>(null);
   const [jump] = useState(() => new StreetJump());
   const exitButton = useRef<HTMLButtonElement | null>(null);
@@ -101,6 +103,7 @@ export default function StreetControls() {
 
   useEffect(() => {
     hospitalRooftop.current=false;
+    medicalExcursion.current=useGameStore.getState().medicalExcursion&&!!useGameStore.getState().medicalParked?.remote;
     const streetY = townData.streetSpawn[1];
     const oneShotEntry = useGameStore.getState().streetEntry;
     const oneShotEntryYaw = useGameStore.getState().streetEntryYaw;
@@ -119,8 +122,8 @@ export default function StreetControls() {
       entryX = bin.x + bin.nx * (bin.depth / 2 + 0.5);
       entryZ = bin.z + bin.nz * (bin.depth / 2 + 0.5);
     }
-    hospitalRooftop.current=!!oneShotEntry&&oneShotEntry[1]>=HOSPITAL_ROOF_Y&&hospitalRoofWalk(entryX,entryZ);
-    const entryHeight=hospitalRooftop.current?streetY+HOSPITAL_ROOF_Y:streetY+gorgeHeight(entryX,entryZ)+southAdventureHeight(entryX,entryZ)+marinaHeight(entryX,entryZ)+hospitalRampHeight(entryX,entryZ)+hospitalGroundHeight(entryX,entryZ)+bridgeWalkLift(entryX,entryZ)+(isOnWestBridgeDeck(entryX,entryZ)?westBridgeRise(entryX):0)+getEastBridgeDeckHeight(entryX,entryZ);
+    hospitalRooftop.current=!medicalExcursion.current&&!!oneShotEntry&&oneShotEntry[1]>=HOSPITAL_ROOF_Y&&hospitalRoofWalk(entryX,entryZ,!useGameStore.getState().medicalParked?.remote);
+    const entryHeight=medicalExcursion.current?streetY+flightGroundHeight(entryX,entryZ):hospitalRooftop.current?streetY+HOSPITAL_ROOF_Y:streetY+gorgeHeight(entryX,entryZ)+southAdventureHeight(entryX,entryZ)+marinaHeight(entryX,entryZ)+hospitalRampHeight(entryX,entryZ)+hospitalGroundHeight(entryX,entryZ)+bridgeWalkLift(entryX,entryZ)+(isOnWestBridgeDeck(entryX,entryZ)?westBridgeRise(entryX):0)+getEastBridgeDeckHeight(entryX,entryZ);
     camera.position.set(entryX, entryHeight, entryZ);
     bridgeTilt.current = 0;
     camera.rotation.order = "YXZ";
@@ -367,16 +370,33 @@ export default function StreetControls() {
     // Small steps keep doors, railings and the lid solid even after slow frames.
     const directionX = movement.current.x,
       directionZ = movement.current.z;
+    // Remote excursions use terrain and real scenery instead of town bounds.
+    if(medicalExcursion.current){
+      const site=useGameStore.getState().medicalParked;
+      if(!site?.remote){medicalExcursion.current=false;return;}
+      const c=Math.cos(site.yaw),s=Math.sin(site.yaw),local=(x:number,z:number)=>({x:c*(x-site.x)-s*(z-site.z),z:s*(x-site.x)+c*(z-site.z)});
+      for(let i=0;i<steps;i++){
+        const p=camera.position,here=local(p.x,p.z),mx=directionX*SPEED*step,mz=directionZ*SPEED*step;
+        if(here.x>=1.98&&here.x<=3.35&&Math.abs(here.z-1.736)<1.0&&c*mx-s*mz<-.003){
+          useGameStore.setState({flightId:hospitalAirAmbulance.id,mode:"flight",medicalExcursion:false,selectedId:null,streetEntry:null,streetEntryYaw:null,fuelOutNotice:false,flightCrashNotice:false});return;
+        }
+        const clear=(x:number,z:number)=>{const l=local(x,z);return !(Math.abs(l.x)<1.95&&l.z>-6.5&&l.z<3.1)&&remoteFootClear(x,z,flightGroundHeight(p.x,p.z));};
+        if(mx&&clear(p.x+mx,p.z))p.x+=mx;if(mz&&clear(p.x,p.z+mz))p.z+=mz;
+        jump.advance(p.x,p.z,step);
+      }
+      camera.position.y=townData.streetSpawn[1]+flightGroundHeight(camera.position.x,camera.position.z)+jump.height;
+      setPlayerPosition([camera.position.x,camera.position.y,camera.position.z]);return;
+    }
     // The hospital roof is a separate walking level at the same world coordinates.
     // Keep street collisions and vehicle boarding out of this level entirely.
     if(hospitalRooftop.current){
       for(let i=0;i<steps;i++){
-        if(hospitalPilotBoarding(camera.position.x,camera.position.z,directionX*SPEED*step)){
+        if(!useGameStore.getState().medicalParked?.remote&&hospitalPilotBoarding(camera.position.x,camera.position.z,directionX*SPEED*step)){
           useGameStore.setState({flightId:hospitalAirAmbulance.id,mode:"flight",selectedId:null,streetEntry:null,streetEntryYaw:null,fuelOutNotice:false});return;
         }
         const nx=camera.position.x+directionX*SPEED*step,nz=camera.position.z+directionZ*SPEED*step;
-        if(hospitalRoofWalk(nx,camera.position.z))camera.position.x=nx;
-        if(hospitalRoofWalk(camera.position.x,nz))camera.position.z=nz;
+        if(hospitalRoofWalk(nx,camera.position.z,!useGameStore.getState().medicalParked?.remote))camera.position.x=nx;
+        if(hospitalRoofWalk(camera.position.x,nz,!useGameStore.getState().medicalParked?.remote))camera.position.z=nz;
         if((directionX||directionZ)&&hospitalRoofLiftTrigger(camera.position.x,camera.position.z)){
           hospitalRooftop.current=false;
           const a=HOSPITAL_GROUND_ARRIVAL;

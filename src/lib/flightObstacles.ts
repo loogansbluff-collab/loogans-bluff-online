@@ -6,10 +6,13 @@ import { WEST_BRIDGE_WEST_X,WEST_BRIDGE_EAST_X,WEST_BRIDGE_WIDTH,WEST_EXIT_Z,wes
 import { EAST_BRIDGE_WEST_X,EAST_BRIDGE_EAST_X,EAST_BRIDGE_WIDTH,EAST_BRIDGE_Z,EAST_BRIDGE_DECK_BASE_Y,EAST_BRIDGE_ARCH_HEIGHT } from "./eastLake";
 import { BRIDGE_WALK_OUTER } from "./bridgeWalkDimensions";
 import { townData } from "@/data/town";
-import { sceneFlightObstacleAt,registerFlightBoxes,type FlightBox } from "./flightSceneObstacles";
-import { scenicSailboats,scenicMotorboats } from "./ocean";
+import { sceneFlightObstacleAt,registerFlightBoxes,flightAreaBlocked,type FlightBox } from "./flightSceneObstacles";
+import { scenicSailboats,scenicMotorboats,isOceanWater,WORLD_SCENERY_EDGE } from "./ocean";
 import { marinaBerths } from "./marina";
 import { oceanNavigationBuoys } from "./navigationBuoys";
+import { getEastLakeField } from "./eastLake";
+import { nearRiver } from "./westWorld";
+import { HOSPITAL_ROOF_Y } from "./hospitalInterior";
 
 type Point={x:number;y:number;z:number};
 // Anchored vessels and navigation buoys use the rendered survey. Vertical
@@ -27,19 +30,14 @@ for(const b of marinaBerths){
 for(const b of oceanNavigationBuoys)marineBoxes.push({x:b.x,z:b.z,hx:1.14,hz:1.14,low:-.5,high:3.5});
 registerFlightBoxes(marineBoxes);
 
-// Camera/aircraft clearance above protected buildings is independent of terrain
-// collision. The canyon is intentionally flyable below the town's ground level.
-const buildings=townData.buildings.map(b=>({x:b.position[0],z:b.position[2],hx:b.size[0]/2+13,hz:b.size[2]/2+13,top:b.position[1]+b.size[1]+(b.id==="LB-HOSPITAL-001"?4:0)+10}));
+// Ordinary building collision, independent of the special rooftop landing.
+registerFlightBoxes(townData.buildings.map(b=>({x:b.position[0],z:b.position[2],hx:(b.id==="LB-HOME-004"?12:b.size[0])/2,hz:(b.id==="LB-HOME-004"?4.8:b.size[2])/2,low:b.position[1],high:b.position[1]+(b.id==="LB-HOSPITAL-001"?HOSPITAL_ROOF_Y:b.size[1]+.35)})));
 export function protectedFlightFloor(x:number,z:number){
-  let floor=x>=-55&&x<=55&&z>=-210&&z<=50?22:2.6;
-  if(inGorgeBounds(x,z)){
-    const {s}=gorgeCoordinates(x,z);
-    if(s>=31&&s<=GORGE_RIVER_END)floor=Math.min(floor,gorgeWaterHeight(s)+8);
-  }
-  for(const b of buildings)if(Math.abs(x-b.x)<=b.hx&&Math.abs(z-b.z)<=b.hz)floor=Math.max(floor,b.top);
+  let floor=2.6;
+  if(inGorgeBounds(x,z)){const {s}=gorgeCoordinates(x,z);if(s>=31&&s<=GORGE_RIVER_END)floor=Math.min(floor,gorgeWaterHeight(s)+8);}
   return floor;
 }
-function surface(x:number,z:number){
+export function flightGroundHeight(x:number,z:number){
   if(inGorgeBounds(x,z)){
     // Do not fill the excavated gorge with sea-level or original mainland terrain.
     let h=gorgeHeight(x,z);
@@ -53,7 +51,7 @@ function overlaps(yMin:number,yMax:number,deck:number,margin:number,rail=1.45){
   return yMin<=deck+rail+margin&&yMax>=deck-.45-margin;
 }
 function probe(x:number,z:number,low:number,high:number,margin:number){
-  if(surface(x,z)>=low-Math.min(margin,.8))return true;
+  if(flightGroundHeight(x,z)>=low-Math.min(margin,.8))return true;
   if(x>=WEST_BRIDGE_WEST_X-margin&&x<=WEST_BRIDGE_EAST_X+margin&&Math.abs(z-WEST_EXIT_Z)<=Math.max(WEST_BRIDGE_WIDTH/2,BRIDGE_WALK_OUTER)+margin&&overlaps(low,high,.22+westBridgeRise(x),margin))return true;
   if(x>=EAST_BRIDGE_WEST_X-margin&&x<=EAST_BRIDGE_EAST_X+margin&&Math.abs(z-EAST_BRIDGE_Z)<=Math.max(EAST_BRIDGE_WIDTH/2,BRIDGE_WALK_OUTER)+margin){
     const t=Math.max(0,Math.min(1,(x-EAST_BRIDGE_WEST_X)/(EAST_BRIDGE_EAST_X-EAST_BRIDGE_WEST_X)));
@@ -102,4 +100,30 @@ export function approachingFlightObstacle(p:Point,velocity:Point,heading:number)
     if(flightObstacleAt({x,y,z},heading,3))return true;
   }
   return false;
+}
+
+export function dryFlightGround(x:number,z:number){
+  if(Math.abs(x)>WORLD_SCENERY_EDGE-10||Math.abs(z)>WORLD_SCENERY_EDGE-10)return false;
+  if(nearGorgeChannel(x,z,.65)||nearRiver(x,z,.65)||getEastLakeField(x,z,.65)<=1)return false;
+  return !isOceanWater(x,z)||flightGroundHeight(x,z)>.20;
+}
+export function clearMedicalLanding(x:number,z:number,altitude:number):number|null{
+  const y=flightGroundHeight(x,z),radius=6.8;
+  if(altitude<y+1.75||!dryFlightGround(x,z))return null;
+  for(const r of [3.4,radius])for(let i=0;i<12;i++){
+    const a=i*Math.PI/6,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;
+    if(!dryFlightGround(px,pz)||Math.abs(flightGroundHeight(px,pz)-y)>.65)return null;
+  }
+  if(flightAreaBlocked(x,z,radius,y+.12,Math.max(altitude+2.2,y+25)))return null;
+  if(x>=WEST_BRIDGE_WEST_X-radius&&x<=WEST_BRIDGE_EAST_X+radius&&Math.abs(z-WEST_EXIT_Z)<=WEST_BRIDGE_WIDTH/2+radius)return null;
+  if(x>=EAST_BRIDGE_WEST_X-radius&&x<=EAST_BRIDGE_EAST_X+radius&&Math.abs(z-EAST_BRIDGE_Z)<=EAST_BRIDGE_WIDTH/2+radius)return null;
+  const sky=nearestSouthRoute(x,z,radius+6);
+  if(sky&&sky.z<=SKY_END_Z+radius&&sky.distance<=sky.width+radius)return null;
+  if(flightObstacleAt({x,y:y+1.78,z},0))return null;
+  return y;
+}
+export function remoteFootClear(x:number,z:number,fromY:number){
+  if(!dryFlightGround(x,z))return false;
+  const y=flightGroundHeight(x,z);
+  return Math.abs(y-fromY)<.55&&!flightAreaBlocked(x,z,.37,y+.12,y+1.9);
 }

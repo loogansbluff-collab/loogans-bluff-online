@@ -52,7 +52,7 @@ export function hospitalPilotBoarding(x:number,z:number,dx:number){
  const a=hospitalPilotPosition;
  return x-a.x>=1.98&&x-a.x<=3.25&&Math.abs(z-a.z-1.55*1.12)<1.0&&dx<-.003;
 }
-export function hospitalRoofWalk(x:number,z:number){
+export function hospitalRoofWalk(x:number,z:number,aircraftParked=true){
  if(Math.abs(x-HOSPITAL_X)>15.55||Math.abs(z-HOSPITAL_Z)>8.5)return false;
  const e=HOSPITAL_ROOF_LIFT;
  const sign=airAmbulanceBillboard;
@@ -63,7 +63,7 @@ export function hospitalRoofWalk(x:number,z:number){
    if(x<e.x-.70||Math.abs(z-e.z)>.90)return false;
  }
  // Helicopter remains parked, with clearance to walk around its body.
- if(Math.abs(x+210.45)<2.0&&Math.abs(z+274.6)<5.4)return false;
+ if(aircraftParked&&Math.abs(x+210.45)<2.0&&Math.abs(z+274.6)<5.4)return false;
  return true;
 }
 export function hospitalRoofLiftTrigger(x:number,z:number){

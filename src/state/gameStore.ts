@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { normalizeHeading } from "@/lib/compass";
 
+export type MedicalParkedPose={x:number;z:number;y:number;yaw:number;remote:boolean};
+
 type GameMode = "aerial" | "street" | "interior" | "flight" | "drive" | "boat" | "golfCart";
 type PlayerPosition = [number, number, number];
 type FocusPosition = [number, number, number];
@@ -15,6 +17,8 @@ type GameState = {
   golfCartId: string | null;
   fuelOutNotice: boolean;
   flightCrashNotice: boolean;
+  medicalParked: MedicalParkedPose | null;
+  medicalExcursion: boolean;
   setMode: (mode: GameMode) => void;
   interiorId: string | null;
   interiorUnit?: number;
@@ -47,7 +51,9 @@ export const useGameStore = create<GameState>((set) => ({
   golfCartId: null,
   fuelOutNotice: false,
   flightCrashNotice: false,
-  setMode: (mode) => set({ mode }),
+  medicalParked: null,
+  medicalExcursion: false,
+  setMode: (mode) => set((state)=>({mode,medicalExcursion:mode==="street"?state.medicalExcursion:false})),
   interiorId: null,
   interiorExitYaw: null,
   setInteriorId: (id, unit, exitYaw) => set((state)=>({ interiorId:id,interiorUnit:unit,interiorExitYaw:id?(exitYaw??(state.interiorId===id?state.interiorExitYaw:null)):null })),

@@ -90,6 +90,7 @@ function PilotStep(){
 }
 export default function HospitalAirAmbulance(){
   const occupied=useGameStore(s=>s.mode==="flight"&&s.flightId===aircraft.id);
+  const parked=useGameStore(s=>s.medicalParked);
   const parts=useMemo(()=>makeRotorcraft("helicopter",true),[]);
   const maps=useMemo(medicalPaint,[]);
   useEffect(()=>()=>{parts.forEach(p=>p.geometry.dispose());maps.map.dispose();maps.roughnessMap.dispose();},[parts,maps]);
@@ -102,7 +103,7 @@ export default function HospitalAirAmbulance(){
         <mesh position={[0,0,-end*.65]} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[.10,1.4]}/><meshBasicMaterial color="#e9c54b"/></mesh>
       </group>))}
     </group>
-    <group name={aircraft.id} visible={!occupied} position={[aircraft.x,aircraft.y,aircraft.z]} scale={aircraft.scale}>
+    <group name={aircraft.id} visible={!occupied} position={parked?.remote?[parked.x,parked.y-.172*aircraft.scale+.008,parked.z]:[aircraft.x,aircraft.y,aircraft.z]} rotation={[0,parked?.yaw??0,0]} scale={aircraft.scale}>
       <PilotStep/>
       {parts.map(({paint:finish,geometry})=><mesh key={finish} geometry={geometry}>
         <meshStandardMaterial color={finish==="body"?"#ffffff":paint[finish]} map={finish==="body"?maps.map:undefined} roughnessMap={finish==="body"?maps.roughnessMap:undefined} roughness={finish==="glass"?.18:finish==="body"?.60:finish==="metal"?.35:.72} metalness={finish==="metal"?.52:finish==="body"?.18:finish==="glass"?.12:0}/>
