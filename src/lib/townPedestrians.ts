@@ -1,6 +1,5 @@
-import { serviceAlleys } from "./serviceAlleys";
+import { navigationNodes,navigationEdges,opposite,routePosition,type NavEdge } from "./townNavigation";
 
-// Shared lightweight pedestrian routes, with no physics engine or per-frame store writes.
 export type DialogueCharacter = "larry" | "barry" | "garry";
 export type BackgroundId = "jogger" | "drunk" | "dogWalker" | "cyclist" | "businessman" | "pensioner" | "shopper";
 export type PedestrianId = "grandma" | "diver" | "pilot" | BackgroundId;
@@ -10,56 +9,107 @@ export const backgroundNames:Record<BackgroundId,string> = {
 };
 export const backgroundIds=Object.keys(backgroundNames) as BackgroundId[];
 export function isBackgroundResident(id:PedestrianId):id is BackgroundId {return id in backgroundNames;}
-type Pedestrian = {
-  x:number; z:number; direction:number; moving:boolean;
-  axis:"x"|"z"; min:number; max:number; speed:number; ground:number; radius?:number; longRadius?:number;
+
+type Pedestrian={
+  x:number;z:number;ground:number;yaw:number;moving:boolean;
+  speed:number;radius?:number;longRadius?:number;
+  edge:number;from:number;distance:number;blockedFor:number;
 };
-const lane=serviceAlleys.find(a=>a.id==="LB-ALLEY-001-W");
-const diverMin=-(lane?.outer??31.9)+2.0;
-const diverMax=-(lane?.inner??6.3)-.8;
-export const pedestrianResidents:Record<PedestrianId,Pedestrian> = {
-  grandma:{x:.65,z:34,direction:-1,moving:false,axis:"z",min:15.2,max:34.8,speed:1.25,ground:.105},
-  pilot:{x:-.65,z:6.4,direction:-1,moving:false,axis:"z",min:-15.1,max:7.0,speed:1.08,ground:.105},
-  // Stagger the non-clue residents across independent, traffic-free paths.
-  jogger:{x:-37.05,z:22,direction:-1,moving:false,axis:"z",min:-42,max:34,speed:2.8,ground:.117},
-  drunk:{x:-17,z:36.35,direction:1,moving:false,axis:"x",min:-26,max:-7,speed:.68,ground:.11},
-  dogWalker:{x:.15,z:-28,direction:-1,moving:false,axis:"z",min:-47,max:-23,speed:1.1,ground:.105,radius:1.03},
-  cyclist:{x:37.02,z:-90,direction:-1,moving:false,axis:"z",min:-142,max:-77,speed:3.2,ground:.117,radius:.71,longRadius:1.22},
-  businessman:{x:-.55,z:-60,direction:-1,moving:false,axis:"z",min:-79,max:-55,speed:1.65,ground:.105},
-  pensioner:{x:.65,z:-97,direction:1,moving:false,axis:"z",min:-111,max:-87,speed:.67,ground:.105},
-  shopper:{x:-.55,z:-131,direction:-1,moving:false,axis:"z",min:-143,max:-119,speed:1.02,ground:.105},
-  diver:{x:Math.max(diverMin,Math.min(diverMax,-24)),z:lane?.z??25,direction:1,moving:false,axis:"x",min:diverMin,max:diverMax,speed:.88,ground:.04},
+const profiles:Record<PedestrianId,{speed:number;radius?:number;longRadius?:number}>={
+  grandma:{speed:1.25},pilot:{speed:1.08},diver:{speed:.88},jogger:{speed:2.8},
+  drunk:{speed:.68},dogWalker:{speed:1.1,radius:1.03},
+  cyclist:{speed:3.2,radius:.71,longRadius:1.22},businessman:{speed:1.65},
+  pensioner:{speed:.67},shopper:{speed:1.02},
 };
+const ids=Object.keys(profiles) as PedestrianId[];
+const isAlley=(e:NavEdge)=>e.kind==="alley";
+function allowed(id:PedestrianId,e:NavEdge){
+  return !(isAlley(e)&&(id==="cyclist"||id==="dogWalker"||id==="jogger"));
+}
+const allEdges=navigationEdges.map((_,i)=>i);
+const choose=<T,>(items:T[])=>items[Math.floor(Math.random()*items.length)];
+function weighted(edges:number[]){
+  const sum=edges.reduce((v,i)=>v+navigationEdges[i].length,0);
+  let n=Math.random()*sum;
+  for(const i of edges){n-=navigationEdges[i].length;if(n<=0)return i;}
+  return edges[edges.length-1];
+}
+export const pedestrianResidents={} as Record<PedestrianId,Pedestrian>;
+// A page session owns one set of positions. Component mounts, aerial/walk 
+// switches and camera changes never recreate this table.
+for(const id of ids){
+  let candidates=allEdges.filter(i=>allowed(id,navigationEdges[i])&&navigationEdges[i].length>2);
+  if(id==="diver"){const alleys=candidates.filter(i=>isAlley(navigationEdges[i]));if(alleys.length)candidates=alleys;}
+  else if(id==="drunk"){const shopWalks=candidates.filter(i=>navigationEdges[i].kind==="sidewalk"&&[navigationNodes[navigationEdges[i].a],navigationNodes[navigationEdges[i].b]].every(n=>n.z>5));if(shopWalks.length&&Math.random()<.5)candidates=shopWalks;}
+  let edge=weighted(candidates),from=navigationEdges[edge].a,distance=0,pose=routePosition(edge,from,0);
+  // Avoid overlapping or clustering residents when the initial town scene appears.
+  for(let i=0;i<45;i++){
+    edge=weighted(candidates);const e=navigationEdges[edge];
+    from=Math.random()<.5?e.a:e.b;distance=e.length*(.13+.74*Math.random());
+    pose=routePosition(edge,from,distance);
+    if(Object.values(pedestrianResidents).every(p=>Math.hypot(p.x-pose.x,p.z-pose.z)>5))break;
+  }
+  pedestrianResidents[id]={...pose,...profiles[id],edge,from,distance,moving:false,blockedFor:0};
+}
 const residents=Object.values(pedestrianResidents);
-const COLLISION_RADIUS=.76, STOP_RADIUS=1.12;
+const COLLISION_RADIUS=.76,STOP_RADIUS=1.12;
 export function pedestrianTransitionBlocked(x:number,z:number,nx:number,nz:number){
   return residents.some(p=>{
-    const radius=p.radius??COLLISION_RADIUS;
-    const rx=p.axis==="x"?(p.longRadius??radius):radius;
-    const rz=p.axis==="z"?(p.longRadius??radius):radius;
-    const before=((x-p.x)/rx)**2+((z-p.z)/rz)**2,after=((nx-p.x)/rx)**2+((nz-p.z)/rz)**2;
-    return after<1 && after<=before+1e-9;
+    const r=p.radius??COLLISION_RADIUS,long=p.longRadius??r;
+    const sin=Math.sin(p.yaw),cos=Math.cos(p.yaw);
+    const depth=(px:number,pz:number)=>{
+      const dx=px-p.x,dz=pz-p.z;
+      return ((dx*cos-dz*sin)/r)**2+((dx*sin+dz*cos)/long)**2;
+    };
+    const before=depth(x,z),after=depth(nx,nz);
+    return after<1&&after<=before+1e-9;
   });
 }
+function nextEdge(id:PedestrianId,p:Pedestrian){
+  const at=opposite(p.edge,p.from),links=navigationNodes[at].links.filter(i=>allowed(id,navigationEdges[i]));
+  const choices=links.filter(i=>i!==p.edge);
+  let options=choices.length?choices:links;
+  if(id==="diver"&&Math.random()<.72){
+    const alley=options.filter(i=>isAlley(navigationEdges[i]));if(alley.length)options=alley;
+  }
+  if((id==="cyclist"||id==="jogger")&&Math.random()<.60){
+    const longer=options.filter(i=>navigationEdges[i].length>7);if(longer.length)options=longer;
+  }
+  if(!options.length)return;
+  p.edge=choose(options);p.from=at;p.distance=0;
+  const start=routePosition(p.edge,p.from,0);p.yaw=start.yaw;
+}
+function reverse(p:Pedestrian){
+  p.from=opposite(p.edge,p.from);
+  p.distance=navigationEdges[p.edge].length-p.distance;
+  p.yaw=routePosition(p.edge,p.from,p.distance).yaw;
+}
 export function advancePedestrian(id:PedestrianId,delta:number,active:boolean,playerX:number,playerZ:number){
-  const p=pedestrianResidents[id];
-  p.moving=false;
-  if(!active)return p;
-  const target=p.direction<0?p.min:p.max;
-  const step=Math.min(Math.abs(target-p[p.axis]),Math.min(delta,.08)*p.speed);
-  const next=p[p.axis]+p.direction*step;
-  const nx=p.axis==="x"?next:p.x,nz=p.axis==="z"?next:p.z;
+  const p=pedestrianResidents[id];p.moving=false;
+  if(!active){p.blockedFor=0;return p;}
+  const dt=Math.min(delta,.08);
   const stop=Math.max(STOP_RADIUS,(p.longRadius??p.radius??COLLISION_RADIUS)+.27);
-  if(Math.hypot(playerX-p.x,playerZ-p.z)<stop ||
-    Math.hypot(playerX-nx,playerZ-nz)<stop)return p;
-  p[p.axis]=next;p.moving=step>0;
-  if(Math.abs(next-target)<.001)p.direction*=-1;
+  if(Math.hypot(playerX-p.x,playerZ-p.z)<stop){p.blockedFor=0;return p;}
+  const e=navigationEdges[p.edge];
+  const distance=Math.min(e.length,p.distance+dt*p.speed);
+  const next=routePosition(p.edge,p.from,distance);
+  if(Math.hypot(playerX-next.x,playerZ-next.z)<stop){p.blockedFor=0;return p;}
+  // Residents yield to one another. If a narrow lane produces a face-to-face
+  // standoff, reverse along the same edge rather than walking through a model.
+  const other=residents.find(q=>q!==p&&Math.hypot(next.x-q.x,next.z-q.z)<
+    ((p.longRadius??p.radius??COLLISION_RADIUS)+(q.longRadius??q.radius??COLLISION_RADIUS))*.61&&
+    Math.hypot(next.x-q.x,next.z-q.z)<=Math.hypot(p.x-q.x,p.z-q.z)+.001);
+  if(other){
+    p.blockedFor+=dt;
+    if(p.blockedFor>.65+ids.indexOf(id)*.095){reverse(p);p.blockedFor=0;}
+    return p;
+  }
+  p.blockedFor=0;p.distance=distance;
+  p.x=next.x;p.z=next.z;p.ground=next.ground;p.yaw=next.yaw;p.moving=true;
+  if(distance>=e.length)nextEdge(id,p);
   return p;
 }
-export function pedestrianRouteYaw(id:PedestrianId){
-  const p=pedestrianResidents[id];
-  return Math.atan2(p.axis==="x"?p.direction:0,p.axis==="z"?p.direction:0);
-}
+export function pedestrianRouteYaw(id:PedestrianId){return pedestrianResidents[id].yaw;}
 export const pedestrianDialogues = {
   grandma: {
     larry: "Hey Larry! Rent a car at the rental lot and explore the countryside.",
@@ -119,3 +169,4 @@ export function pedestrianConversationActive(id:PedestrianId,wasTalking:boolean,
   const extra=Math.max(0,(p.longRadius??p.radius??COLLISION_RADIUS)-COLLISION_RADIUS);
   return Math.hypot(playerX-p.x,playerZ-p.z)<=(wasTalking?TALK_LEAVE:TALK_ENTER)+extra;
 }
+

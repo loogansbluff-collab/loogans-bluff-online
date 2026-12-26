@@ -180,7 +180,7 @@ function Resident({id}:{id:PedestrianId}){
     if(!root.current||!body.current||!leftLeg.current||!rightLeg.current||!leftArm.current||!rightArm.current)return;
     const dt=Math.min(delta,.08),currentMode=useGameStore.getState().mode;
     const active=currentMode==="street"&&!document.querySelector("#casino-lobby[open]");
-    const roaming=active||(background&&currentMode!=="street"&&currentMode!=="interior");
+    const roaming=active||(currentMode!=="street"&&currentMode!=="interior");
     const isTalking=pedestrianConversationActive(id,talking.current,active,camera.position.x,camera.position.z);
     if(isTalking!==talking.current){talking.current=isTalking;setShowDialogue(isTalking);}
     const p=advancePedestrian(id,dt,roaming&&!isTalking,active?camera.position.x:Infinity,active?camera.position.z:Infinity);
