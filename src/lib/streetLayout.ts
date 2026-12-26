@@ -17,7 +17,8 @@ const outer = RING_EDGE_X - half;
 export const crossStreets = townData.roads
   .filter(road => road.id.startsWith("LB-ROAD-EW-"))
   .map(road => road.position[2]);
-export const crossings: { x: number; z: number; alongX: boolean; stop: number }[] = [];
+export const PROMENADE_WIDTH=STREET_WIDTH;
+export const crossings: { x: number; z: number; alongX: boolean; stop: number; width?:number }[] = [];
 export const stopSigns: { x: number; z: number; yaw: number }[] = [];
 export const crossingWidth = 1.04;
 
@@ -41,12 +42,20 @@ function approach(x: number, z: number, alongX: boolean, direction: number, stop
 
 const south = Math.max(...crossStreets);
 for (const z of crossStreets) {
+  // One full-width zebra crossing continues the promenade across each
+  // uninterrupted east-west vehicle street. No centre-road stop signs.
+  crossings.push({x:0,z,alongX:true,stop:0,width:PROMENADE_WIDTH});
   for (const side of [-1, 1]) {
-    approach(0, z, true, side, true);
     approach(side * outer, z, true, -side, z !== south);
-    if (z !== south || side < 0) approach(0, z, false, side, z === south);
   }
 }
+// Leave the existing concrete sidewalk at each crossing as a level transition
+// between the stones and the asphalt. The aquatics aisle begins beyond -147.
+const promenadeStreets=[...crossStreets].sort((a,b)=>a-b);
+export const promenadeSections=promenadeStreets.slice(1).map((z,i)=>({
+  from:promenadeStreets[i]+half+sidewalkReach,to:z-half-sidewalkReach,
+}));
+
 // Traffic joining the ring road from either bridge yields to the through street.
 approach(-outer, WEST_EXIT_Z, true, -1, true);
 // Move the original bridge stop post clear of the new south sidewalk.
@@ -111,8 +120,8 @@ export function perimeterTransitionBlocked(x:number,z:number,nx:number,nz:number
   const depth=townTrafficDepth(nx,nz);
   if(depth<=.015)return false;
   if(crossings.some(c=>c.alongX ?
-    Math.abs(nx-c.x)<=crossingWidth/2+.27&&Math.abs(nz-c.z)<=half+.18:
-    Math.abs(nz-c.z)<=crossingWidth/2+.27&&Math.abs(nx-c.x)<=half+.18))return false;
+    Math.abs(nx-c.x)<=(c.width??crossingWidth)/2+.27&&Math.abs(nz-c.z)<=half+.18:
+    Math.abs(nz-c.z)<=(c.width??crossingWidth)/2+.27&&Math.abs(nx-c.x)<=half+.18))return false;
   // Existing bridge and rural-road entrance corridors remain open.
   if((nx< -outer+half&&Math.abs(nz-WEST_EXIT_Z)<=1.55)||
      (nx>outer-half&&Math.abs(nz-EAST_BRIDGE_Z)<=1.55))return false;
@@ -149,7 +158,7 @@ export function streetBlocks(edges: Edge[]) {
   for (const e of [...edges,...approachEdges]) {
     const { alongX, edge, side } = e;
     // Leave the corner square to the north-south curb.
-    const corner = (x: number) => [0, outer, -outer].some(axis =>
+    const corner = (x: number) => [outer, -outer].some(axis =>
       Math.abs(Math.abs(axis - x) - half) < 0.001);
     const start = e.start + (alongX && corner(e.start) ? 0.13 : 0);
     const end = e.end - (alongX && corner(e.end) ? 0.13 : 0);
@@ -157,7 +166,7 @@ export function streetBlocks(edges: Edge[]) {
     const road = edge - side * half;
     const cuts = crossings.filter(c => c.alongX === alongX &&
       Math.abs((alongX ? c.z : c.x) - road) < 0.01)
-      .map(c => alongX ? c.x : c.z);
+      .map(c => ({at:alongX?c.x:c.z,reach:(c.width??crossingWidth)/2+.10}));
     // Some buildings are flush against the central north-south pavement.
     const gaps: [number, number][] = [];
     // Open the northeast outer curb at the new factory access road.
@@ -172,12 +181,12 @@ export function streetBlocks(edges: Edge[]) {
           gaps.push([r.position[2] - r.size[2]/2, r.position[2] + r.size[2]/2]);
       }
     }
-    const breaks = [start, ...[...gaps.flat(), ...cuts.flatMap(p => [p - 0.62, p + 0.62])]
+    const breaks = [start, ...[...gaps.flat(), ...cuts.flatMap(p => [p.at-p.reach,p.at+p.reach])]
       .filter(p => p > start && p < end), end].sort((a,b) => a-b);
     for (let i = 1; i < breaks.length; i++) {
       const lo = breaks[i - 1], hi = breaks[i];
       if (gaps.some(([a,b]) => lo >= a && hi <= b)) continue;
-      const lowered = cuts.some(p => Math.abs((lo + hi) / 2 - p) < 0.62);
+      const lowered = cuts.some(p => Math.abs((lo + hi) / 2 - p.at) < p.reach);
       const count = Math.ceil((hi - lo) / 1.55);
       const length = (hi - lo) / count;
       if (length < 0.03) continue;
@@ -208,8 +217,8 @@ export function streetBlocks(edges: Edge[]) {
   for(const r of perimeterSidewalkRuns){
     const road=r.edge-r.side*half;
     const cuts=crossings.filter(c=>c.alongX===r.alongX&&Math.abs((r.alongX?c.z:c.x)-road)<.02)
-      .map(c=>r.alongX?c.x:c.z);
-    const split=[r.from,...cuts.flatMap(c=>[c-.62,c+.62]).filter(v=>v>r.from&&v<r.to),r.to].sort((a,b)=>a-b);
+      .map(c=>({at:r.alongX?c.x:c.z,reach:(c.width??crossingWidth)/2+.10}));
+    const split=[r.from,...cuts.flatMap(c=>[c.at-c.reach,c.at+c.reach]).filter(v=>v>r.from&&v<r.to),r.to].sort((a,b)=>a-b);
     const centre=r.edge+r.side*(PERIMETER_WALK_INNER+PERIMETER_WALK_OUTER)/2;
     const width=PERIMETER_WALK_OUTER-PERIMETER_WALK_INNER;
     // The west already has a landscaped gradient; the other three edges get a narrow maintained grass verge.
@@ -220,7 +229,7 @@ export function streetBlocks(edges: Edge[]) {
     for(let k=1;k<split.length;k++){
       const lo=split[k-1],hi=split[k];if(hi-lo<.02)continue;
       const count=Math.ceil((hi-lo)/1.6),length=(hi-lo)/count;
-      const raised=!cuts.some(c=>Math.abs((lo+hi)/2-c)<.62),h=raised?sidewalkHeight:.048;
+      const raised=!cuts.some(c=>Math.abs((lo+hi)/2-c.at)<c.reach),h=raised?sidewalkHeight:.048;
       for(let i=0;i<count;i++){
         const at=lo+length*(i+.5);
         blocks.push([r.alongX?at:centre,h/2,r.alongX?centre:at,
@@ -244,8 +253,17 @@ export function streetBlocks(edges: Edge[]) {
     blocks.push([-outer+half+sidewalkCentre, .048/2,
       WEST_EXIT_Z+side*crossingOffset,sidewalkWidth,.048,1.24,"#c2bfb5"]);
   }
-  for (const { x, z, alongX, stop } of crossings) {
+  for (const { x, z, alongX, stop,width } of crossings) {
     const paintY = x > outer ? 0.075 : 0.058;
+    if(width!==undefined&&alongX){
+      // Zebra bars aligned with the north-south walking direction.
+      const count=Math.floor(width/.43);
+      for(let n=0;n<count;n++){
+        const shift=(n-(count-1)/2)*.43;
+        blocks.push([x+shift,paintY,z,.25,.012,STREET_WIDTH-.14,"#fffdf2"]);
+      }
+      continue;
+    }
     for (let i = -3; i <= 3; i++) {
       const shift = i * 0.53;
       blocks.push([x + (alongX ? 0 : shift), paintY, z + (alongX ? shift : 0),

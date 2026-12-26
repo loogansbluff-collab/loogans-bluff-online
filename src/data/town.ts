@@ -155,7 +155,9 @@ const rawTown = townJson as TownData;
 export const townData: TownData = {
   ...rawTown,
   groundSize: 396,
-  roads: [...rawTown.roads, ...NORTH_EXPANSION_ROADS, ...OUTER_RING_ROADS],
+  // The former north-south centre road is a pedestrian promenade. Keep its
+  // historical survey in the source, but remove it from the vehicle/road list.
+  roads: [...rawTown.roads, ...NORTH_EXPANSION_ROADS, ...OUTER_RING_ROADS].filter(road=>!road.id.startsWith("LB-ROAD-NS-")),
   buildings: [
     ...rawTown.buildings.map((building) => {
       const override = BUSINESS_OVERRIDES[building.id];

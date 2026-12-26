@@ -2,6 +2,7 @@
 
 import { trailStart, southStart, trailWidth, bridgeJunction } from "@/lib/riverTrail";
 import StreetFurniture from "./StreetFurniture";
+import TownPromenade from "./TownPromenade";
 import { crossings, crossingWidth, crossStreets } from "@/lib/streetLayout";
 import { EDGE_INSET, STREET_WIDTH } from "@/lib/streetDimensions";
 import { PERIMETER_WALK_INNER, PERIMETER_WALK_OUTER } from "@/lib/perimeterSidewalks";
@@ -15,8 +16,7 @@ import { EAST_BRIDGE_PATH_WEST_X, EAST_BRIDGE_WEST_X, EAST_BRIDGE_PATH_WIDTH, EA
 type TrailPoint = [number, number];
 
 const SOUTH_PATH_POINTS: TrailPoint[] = [
-  [0, 39],
-  [0.25, 41.5],
+  [0.20, 42.55],
   [-0.25, 44],
   [0.2, 46.5],
 ];
@@ -93,7 +93,7 @@ const south = Math.max(...crossStreets);
 function clearCrossings(parts: Footprint[], alongX: boolean) {
   for (const c of crossings) {
     if (c.alongX !== alongX) continue;
-    const gap = crossingWidth / 2 + 0.07;
+    const gap = (c.width??crossingWidth) / 2 + 0.07;
     const dx = alongX ? gap : STREET_WIDTH / 2;
     const dz = alongX ? STREET_WIDTH / 2 : gap;
     parts = parts.flatMap(p => subtract(p, {
@@ -152,7 +152,7 @@ function markings(side: -1 | 0 | 1) {
           end: alongX ? strip.maxX : strip.maxZ,
           sidewalk: alongX
             ? (crossStreets.includes(z)&&(z!==south||side<0))||(z===-195&&side>0)
-            : (Math.abs(x)<.01||(Math.abs(x-34)<.01&&side<0)||(Math.abs(x+34)<.01&&side>0)),
+            : ((Math.abs(x-34)<.01&&side<0)||(Math.abs(x+34)<.01&&side>0)),
         });
       }
     }
@@ -234,6 +234,7 @@ export default function Roads() {
   return (
     <group>
       <StreetFurniture edges={edges} />
+      <TownPromenade />
       <RoundedWestCorner z={-195} direction={-1}/>
       <RoundedWestCorner z={39} direction={1}/>
       {surfaces.map(surface => (
