@@ -30,7 +30,8 @@ export default function ServiceAlleys(){
         {/* Maintain pedestrian continuity across the inside ring sidewalk. */}
         {Array.from({length:Math.floor(a.width/.42)},(_,i)=><mesh key={i} position={[a.side*(a.outer-.55),.052,a.z+(i-(Math.floor(a.width/.42)-1)/2)*.42]}><boxGeometry args={[.78,.012,.24]}/><meshBasicMaterial color="#f7f1df"/></mesh>)}
         <group position={[marker.x,0,marker.z]} rotation={[0,marker.yaw,0]}>
-          <mesh position={[0,.9,0]}><boxGeometry args={[.095,1.8,.095]}/><meshStandardMaterial color="#81908b"/></mesh>
+          {/* Post meets the bottom of the board, recessed behind its printed face. */}
+          <mesh position={[0,.6325,-.06]}><boxGeometry args={[.095,1.265,.095]}/><meshStandardMaterial color="#81908b"/></mesh>
           <mesh position={[0,1.65,0]}><boxGeometry args={[1.62,.81,.07]}/><meshStandardMaterial color="#203a2d"/></mesh>
           <mesh position={[0,1.65,.041]}><planeGeometry args={[1.6,.8]}/><meshBasicMaterial map={sign} toneMapped={false}/></mesh>
         </group>
