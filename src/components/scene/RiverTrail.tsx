@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { Text } from "@react-three/drei";
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute } from "three";
-import { trailPaths, trailWidth, bridgeJunction, bridgeWalk, benches, warning, entranceSigns } from "@/lib/riverTrail";
+import { trailPaths, ridgeTrail, trailWidth, bridgeJunction, bridgeWalk, benches, warning, entranceSigns } from "@/lib/riverTrail";
 
 import { STREET_WIDTH } from "@/lib/streetDimensions";
 import { GORGE_LOOKOUT,gorgeHeight } from "@/lib/northGorge";
@@ -19,9 +19,9 @@ function visiblePath(path: TrailPoint[], index: number): TrailPoint[] {
 // union eliminates their internal edges rather than stacking two ribbons.
 function joinedGravel(main: TrailPoint[], connector: TrailPoint[], clip: (x:number,z:number)=>number,lookout=false) {
   const radius=trailWidth/2, step=.24, blend=.56, padding=radius+blend+step*2;
-  const grid=new Map<string,{x:number;z:number;dist:[number,number]}>();
+  const grid=new Map<string,{x:number;z:number;dist:[number,number,number]}>();
   const key=(x:number,z:number)=>x+","+z;
-  [main,connector].forEach((path,route)=>{
+  [main,connector,...(lookout?[ridgeTrail]:[])].forEach((path,route)=>{
     for(let i=1;i<path.length;i++){
       const a=path[i-1], b=path[i], dx=b.x-a.x, dz=b.z-a.z, len=dx*dx+dz*dz;
       if(!len) continue;
@@ -33,7 +33,7 @@ function joinedGravel(main: TrailPoint[], connector: TrailPoint[], clip: (x:numb
           if(d>padding) continue;
           const id=key(x,z);
           let entry=grid.get(id);
-          if(!entry){entry={x,z,dist:[padding,padding]};grid.set(id,entry);}
+          if(!entry){entry={x,z,dist:[padding,padding,padding]};grid.set(id,entry);}
           entry.dist[route]=Math.min(entry.dist[route],d);
         }
       }
@@ -47,7 +47,7 @@ function joinedGravel(main: TrailPoint[], connector: TrailPoint[], clip: (x:numb
       for(let iz=Math.floor((z-reach)/step);iz<=Math.ceil((z+reach)/step);iz++){
         if(Math.hypot(ix*step-x,iz*step-z)>reach)continue;
         const id=key(ix,iz);
-        if(!grid.has(id))grid.set(id,{x:ix,z:iz,dist:[padding,padding]});
+        if(!grid.has(id))grid.set(id,{x:ix,z:iz,dist:[padding,padding,padding]});
       }
     }
   }
@@ -56,11 +56,12 @@ function joinedGravel(main: TrailPoint[], connector: TrailPoint[], clip: (x:numb
   const sample=(x:number,z:number):Sample=>{
     const id=key(x,z), cached=samples.get(id);
     if(cached) return cached;
-    const [a,b]=grid.get(id)?.dist??[padding,padding];
+    const [a,b,c]=grid.get(id)?.dist??[padding,padding,padding];
     const h=Math.max(0,blend-Math.abs(a-b))/blend;
     const worldX=x*step, worldZ=z*step;
     const rough=.025*Math.sin(worldX*1.9+worldZ*.8)+.015*Math.sin(worldZ*3.1-worldX*.7);
     let shade=Math.min(a,b)-h*h*blend*.25-radius+rough;
+    if(lookout){const branch=c-radius+rough,k=Math.max(0,blend-Math.abs(shade-branch))/blend;shade=Math.min(shade,branch)-k*k*blend*.25;}
     if(lookout){
       const disc=Math.hypot(worldX-GORGE_LOOKOUT.x,worldZ-GORGE_LOOKOUT.z)-GORGE_LOOKOUT.radius+rough;
       const join=.85,h=Math.max(0,join-Math.abs(shade-disc))/join;
@@ -156,7 +157,7 @@ function Timber({at,size,color}:{at:Triple;size:Triple;color:string}) {
   </mesh>;
 }
 
-const northClipZ=Math.min(...trailPaths[0].map(p=>p.z))-1.3;
+const northClipZ=Math.min(...trailPaths[0].map(p=>p.z),...ridgeTrail.map(p=>p.z))-1.3;
 export default function RiverTrail() {
   const paths = useMemo(() => [
     joinedGravel(trailPaths[0],visiblePath(trailPaths[1],1),(x,z)=>Math.max(

@@ -29,6 +29,69 @@ export function gorgeChannel(s:number,side=0){
   const lateral=bend(s)+side;
   return {x:GORGE_HEAD.x+dirX*s-dirZ*lateral,z:GORGE_HEAD.z+dirZ*s+dirX*lateral};
 }
+// Right-side crest survey. The first few bends form a broad, gently graded
+// saddle between the lookout approach and the natural rim of the lower valley.
+export const GORGE_RIDGE_JOIN={x:-620,z:-694,y:28};
+const ridgeKnots=[GORGE_RIDGE_JOIN,...([
+  [18,47,27],
+  [32,62,24],
+  [52,73,24],
+  [74,77,26],
+  [96,76,31],
+  [120,75,36],
+  [145,77,40],
+  [170,74,42],
+  [195,76,45],
+  [220,76,46],
+  [246,77,45],
+  [270,74,44],
+  [296,76,46],
+  [321,77,51],
+  [347,76,54],
+  [373,74,53],
+  [398,76,52],
+  [425,78,50],
+  [450,74,48],
+  [475,74,45],
+  [500,72,44],
+  [510,70,44],
+] as const).map(([s,side,y])=>({...gorgeChannel(s,side),y}))];
+function catmull(a:number,b:number,c:number,d:number,t:number){
+  return (2*b+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t)/2;
+}
+const ridgeCount=(ridgeKnots.length-1)*16;
+export const GORGE_RIDGE_POINTS=Array.from({length:ridgeCount+1},(_,i)=>{
+  const j=Math.min(ridgeKnots.length-2,Math.floor(i/16)),t=i/16-j,b=ridgeKnots[j],c=ridgeKnots[j+1];
+  const a=j?ridgeKnots[j-1]:{x:2*b.x-c.x,z:2*b.z-c.z,y:2*b.y-c.y};
+  const d=j+2<ridgeKnots.length?ridgeKnots[j+2]:{x:2*c.x-b.x,z:2*c.z-b.z,y:2*c.y-b.y};
+  return {x:catmull(a.x,b.x,c.x,d.x,t),z:catmull(a.z,b.z,c.z,d.z,t),y:catmull(a.y,b.y,c.y,d.y,t)};
+});
+// Index only the segments that can affect a terrain cell. The 500m route
+// doesn't introduce a full-length scan for each vertex of the valley mesh.
+type RidgePoint=typeof GORGE_RIDGE_POINTS[number];
+const ridgeCells=new Map<string,Array<{a:RidgePoint;b:RidgePoint;reach:number}>>();
+const ridgeCellSize=20;
+for(let i=1;i<GORGE_RIDGE_POINTS.length;i++){
+  const a=GORGE_RIDGE_POINTS[i-1],b=GORGE_RIDGE_POINTS[i];
+  const reach=12+17*(1-ease((i-32)/48));
+  const seg={a,b,reach};
+  for(let ix=Math.floor((Math.min(a.x,b.x)-reach)/ridgeCellSize);ix<=Math.floor((Math.max(a.x,b.x)+reach)/ridgeCellSize);ix++){
+    for(let iz=Math.floor((Math.min(a.z,b.z)-reach)/ridgeCellSize);iz<=Math.floor((Math.max(a.z,b.z)+reach)/ridgeCellSize);iz++){
+      const key=ix+","+iz,bucket=ridgeCells.get(key)??[];bucket.push(seg);ridgeCells.set(key,bucket);
+    }
+  }
+}
+function ridgeGrade(x:number,z:number,y:number){
+  let best=Infinity,level=y,reach=0;
+  const key=Math.floor(x/ridgeCellSize)+","+Math.floor(z/ridgeCellSize);
+  for(const seg of ridgeCells.get(key)??[]){
+    const {a,b}=seg,dx=b.x-a.x,dz=b.z-a.z,len=dx*dx+dz*dz;
+    if(!len)continue;
+    const t=clamp(((x-a.x)*dx+(z-a.z)*dz)/len),d=Math.hypot(x-a.x-dx*t,z-a.z-dz*t);
+    if(d<best){best=d;level=mix(a.y,b.y,t);reach=seg.reach;}
+  }
+  return best<reach?mix(level,y,ease((best-3.2)/(reach-3.2))):y;
+}
 export function gorgeCoordinates(x:number,z:number){
   const dx=x-GORGE_HEAD.x,dz=z-GORGE_HEAD.z,s=dx*dirX+dz*dirZ;
   return {s,side:-dx*dirZ+dz*dirX-bend(s)};
@@ -93,6 +156,7 @@ function rawHeight(x:number,z:number){
     const channelInfluence=ease((s+27)/13)*ease((565-s)/39);
     y=mix(y,shoulders,channelInfluence);
   }
+  y=ridgeGrade(x,z,y);
   // The approach is a graded trail cut; keep the summit level for the railing.
   let best=Infinity,level=0;
   for(let i=1;i<grade.length;i++){

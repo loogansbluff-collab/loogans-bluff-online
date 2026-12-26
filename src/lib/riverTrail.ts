@@ -1,5 +1,5 @@
 import { CatmullRomCurve3, Vector3 } from "three";
-import { GORGE_CLIMB,nearGorgeLookout } from "./northGorge";
+import { GORGE_CLIMB,GORGE_RIDGE_POINTS,nearGorgeLookout } from "./northGorge";
 import { RING_EDGE_X, STREET_WIDTH } from "./streetDimensions";
 import { onPerimeterFootpath } from "./perimeterSidewalks";
 import { riverSamples, WEST_EXIT_Z, WEST_APPROACH_END_X, WEST_BRIDGE_WEST_X } from "./westWorld";
@@ -45,7 +45,10 @@ const stageOneEndZ=knots[knots.length-1].z;
 // Same smooth survey continues up the right-hand gorge ridge.
 knots.push(...GORGE_CLIMB.map(({x,z})=>({x,z})));
 export const trail = smooth(knots);
-export const trailLimit = Math.min(...trail.map(p=>p.z)) - 4;
+// The fork starts on an exact existing lookout approach knot. Reuse the
+// same surveyed crest points for walking collision, terrain and gravel.
+export const ridgeTrail=GORGE_RIDGE_POINTS.map(p=>new Vector3(p.x,0,p.z));
+export const trailLimit = Math.min(...trail.map(p=>p.z),...ridgeTrail.map(p=>p.z)) - 4;
 
 function bankPoint(z: number): Point {
   let p = riverSamples[0];
@@ -68,7 +71,7 @@ const southwestLink = smooth([
   southStart,{x:-40,z:37.5},{x:-45,z:40.2},{x:-51,z:37.1},
   {x:southJoin.x+5,z:southJoin.z+1.4},{x:southJoin.x,z:southJoin.z},
 ]);
-export const trailPaths = [trail,northernLink,southernLink,southwestLink];
+export const trailPaths = [trail,northernLink,southernLink,southwestLink,ridgeTrail];
 
 // Index surveyed segments once; the longer river walk must not add a full
 // path scan to every walking collision and forest clearance check.
