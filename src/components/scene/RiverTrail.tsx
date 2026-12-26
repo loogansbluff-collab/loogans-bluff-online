@@ -6,7 +6,7 @@ import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute } from "three
 import { trailPaths, trailWidth, bridgeJunction, bridgeWalk, benches, warning, entranceSigns } from "@/lib/riverTrail";
 
 import { STREET_WIDTH } from "@/lib/streetDimensions";
-import { gorgeHeight } from "@/lib/northGorge";
+import { GORGE_LOOKOUT,gorgeHeight } from "@/lib/northGorge";
 
 type TrailPoint = { x:number; z:number };
 function visiblePath(path: TrailPoint[], index: number): TrailPoint[] {
@@ -17,7 +17,7 @@ function visiblePath(path: TrailPoint[], index: number): TrailPoint[] {
 }
 // Build each pair of connected gravel routes as one surface. A softly rounded distance
 // union eliminates their internal edges rather than stacking two ribbons.
-function joinedGravel(main: TrailPoint[], connector: TrailPoint[], clip: (x:number,z:number)=>number) {
+function joinedGravel(main: TrailPoint[], connector: TrailPoint[], clip: (x:number,z:number)=>number,lookout=false) {
   const radius=trailWidth/2, step=.24, blend=.56, padding=radius+blend+step*2;
   const grid=new Map<string,{x:number;z:number;dist:[number,number]}>();
   const key=(x:number,z:number)=>x+","+z;
@@ -39,6 +39,18 @@ function joinedGravel(main: TrailPoint[], connector: TrailPoint[], clip: (x:numb
       }
     }
   });
+  // The circular lookout and trail are a SINGLE gravel surface. Reserve
+  // samples around the full disk instead of overlaying a separate circle.
+  if(lookout){
+    const {x,z,radius}=GORGE_LOOKOUT,reach=radius+padding;
+    for(let ix=Math.floor((x-reach)/step);ix<=Math.ceil((x+reach)/step);ix++){
+      for(let iz=Math.floor((z-reach)/step);iz<=Math.ceil((z+reach)/step);iz++){
+        if(Math.hypot(ix*step-x,iz*step-z)>reach)continue;
+        const id=key(ix,iz);
+        if(!grid.has(id))grid.set(id,{x:ix,z:iz,dist:[padding,padding]});
+      }
+    }
+  }
   type Sample={x:number;z:number;sdf:number;shade:number};
   const samples=new Map<string,Sample>();
   const sample=(x:number,z:number):Sample=>{
@@ -48,7 +60,12 @@ function joinedGravel(main: TrailPoint[], connector: TrailPoint[], clip: (x:numb
     const h=Math.max(0,blend-Math.abs(a-b))/blend;
     const worldX=x*step, worldZ=z*step;
     const rough=.025*Math.sin(worldX*1.9+worldZ*.8)+.015*Math.sin(worldZ*3.1-worldX*.7);
-    const shade=Math.min(a,b)-h*h*blend*.25-radius+rough;
+    let shade=Math.min(a,b)-h*h*blend*.25-radius+rough;
+    if(lookout){
+      const disc=Math.hypot(worldX-GORGE_LOOKOUT.x,worldZ-GORGE_LOOKOUT.z)-GORGE_LOOKOUT.radius+rough;
+      const join=.85,h=Math.max(0,join-Math.abs(shade-disc))/join;
+      shade=Math.min(shade,disc)-h*h*join*.25;
+    }
     // Keep the same flat road and town entrances, with no gravel on asphalt.
     const sdf=Math.max(shade,clip(worldX,worldZ));
     const result={x:worldX,z:worldZ,sdf,shade};
@@ -67,7 +84,7 @@ function joinedGravel(main: TrailPoint[], connector: TrailPoint[], clip: (x:numb
     else color.copy(palette[2]).lerp(palette[3],(depth-.43)/.57);
     color.multiplyScalar(1+.035*Math.sin(p.x*2.3+p.z*1.7)*Math.cos(p.z*2.1-p.x*.6));
     const n=pos.length/3;
-    pos.push(p.x,gorgeHeight(p.x,p.z)+.04,p.z);colors.push(color.r,color.g,color.b);vertexIds.set(id,n);return n;
+    pos.push(p.x,gorgeHeight(p.x,p.z)+(p.z<-640&&p.x<-550?.095:.04),p.z);colors.push(color.r,color.g,color.b);vertexIds.set(id,n);return n;
   }
   function triangle(a:Sample,b:Sample,c:Sample){
     const input=[a,b,c], output:Sample[]=[];
@@ -95,9 +112,7 @@ function joinedGravel(main: TrailPoint[], connector: TrailPoint[], clip: (x:numb
   geo.setAttribute("position",new Float32BufferAttribute(pos,3));
   geo.setAttribute("color",new Float32BufferAttribute(colors,3));
   geo.setIndex(indices);
-  const normals=new Float32Array(pos.length);
-  for(let i=1;i<normals.length;i+=3)normals[i]=1;
-  geo.setAttribute("normal",new Float32BufferAttribute(normals,3));return geo;
+  geo.computeVertexNormals();return geo;
 }
 
 // Closed, smoothly sloping concrete-to-gravel wedges. Both the walkway and
@@ -148,7 +163,7 @@ export default function RiverTrail() {
       x-trailPaths[0][0].x,
       z-(bridgeJunction.z-STREET_WIDTH/2),
       northClipZ-z,
-    )),
+    ),true),
     joinedGravel(visiblePath(trailPaths[2],2),trailPaths[3],(x,z)=>Math.max(
       bridgeJunction.z+STREET_WIDTH/2-z,
       x-trailPaths[3][0].x,

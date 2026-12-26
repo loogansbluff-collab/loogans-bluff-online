@@ -2,11 +2,12 @@
 
 import { useEffect,useLayoutEffect,useMemo,useRef } from "react";
 import { useFrame } from "@react-three/fiber";
+import { Text } from "@react-three/drei";
 import { BufferGeometry,Color,DoubleSide,Float32BufferAttribute,IcosahedronGeometry,InstancedMesh,Object3D,ShaderMaterial } from "three";
 import { GORGE_LOOKOUT,GORGE_FALL_END,GORGE_RIVER_END,gorgeX,gorgeZ,gorgeChannel,gorgeHeight,gorgeWaterHeight,gorgeWaterHalfWidth,nearGorgeLookout,nearGorgeChannel,gorgeViewClear } from "@/lib/northGorge";
 import { isMainlandExtension,mainlandWoodland,mainlandBlend } from "@/lib/mainlandTerrain";
 import TreeScenery,{type TreePlacement} from "./TreeScenery";
-import { nearTrail } from "@/lib/riverTrail";
+import { nearTrail,trail } from "@/lib/riverTrail";
 import { riverSamples } from "@/lib/westWorld";
 import { useGameStore } from "@/state/gameStore";
 
@@ -198,12 +199,34 @@ function WaterMist(){
   </points>;
 }
 
+function LookoutSign(){
+  const pose=useMemo(()=>{
+    // On the left verge, about 10 metres before the platform. The face
+    // looks back toward arriving walkers; the valley view stays unobstructed.
+    let i=trail.length-2;
+    while(i>1&&Math.hypot(trail[i].x-GORGE_LOOKOUT.x,trail[i].z-GORGE_LOOKOUT.z)<9.8)i--;
+    const p=trail[i],a=trail[i-1],b=trail[i+1],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz)||1;
+    const x=p.x+dz/len*3.45,z=p.z-dx/len*3.45,yaw=Math.atan2(-dx,-dz);
+    const y=gorgeHeight(x,z);
+    return {x,y,z,yaw};
+  },[]);
+  return <group position={[pose.x,pose.y,pose.z]} rotation={[0,pose.yaw,0]}>
+    {[-1.34,1.34].map(x=><mesh key={x} position={[x,.94,0]}><boxGeometry args={[.15,2.45,.15]}/><meshStandardMaterial color="#67492e" roughness={1}/></mesh>)}
+    <mesh position={[0,1.86,.06]}><boxGeometry args={[3.38,1.62,.17]}/><meshStandardMaterial color="#a8814a" roughness={1}/></mesh>
+    <mesh position={[0,1.86,.155]}><boxGeometry args={[3.19,1.43,.035]}/><meshStandardMaterial color="#204138" roughness={.94}/></mesh>
+    <Text position={[0,2.34,.184]} fontSize={.26} color="#ffd176" textAlign="center" anchorX="center" anchorY="middle">BROKE ASS JUMP</Text>
+    <mesh position={[0,2.12,.182]}><boxGeometry args={[2.95,.018,.012]}/><meshStandardMaterial color="#c79a59"/></mesh>
+    <Text position={[0,1.74,.184]} fontSize={.176} lineHeight={1.26} color="#fff2d0" textAlign="center" maxWidth={3.0} anchorX="center" anchorY="middle">{"Seriously, the last crypto trader\nwho jumped from here\nnever came back."}</Text>
+  </group>;
+}
+
 function Lookout(){
   const {x,z,radius,height}=GORGE_LOOKOUT;
   const rail=useMemo(()=>Array.from({length:24},(_,i)=>i*Math.PI*2/24).filter(a=>Math.cos(a-.0)<.60||Math.sin(a)>.22),[]);
   // Opening faces the climbing trail on the northeast side.
   return <group>
-    <mesh position={[x,height+.045,z]} rotation={[-Math.PI/2,0,0]} raycast={()=>null}><circleGeometry args={[radius,40]}/><meshStandardMaterial color="#af9871" roughness={1}/></mesh>
+    {/* The disk is integrated into RiverTrail's single gravel mesh. */}
+    <LookoutSign/>
     {rail.map((a,i)=><group key={i} position={[x+Math.cos(a)*radius,height,z+Math.sin(a)*radius]} rotation={[0,-a,0]}>
       <mesh position={[0,.58,0]}><boxGeometry args={[.15,1.16,.15]}/><meshStandardMaterial color="#60452b"/></mesh>
       <mesh position={[0,1.02,0]}><boxGeometry args={[.14,.12,1.22]}/><meshStandardMaterial color="#60452b"/></mesh>
