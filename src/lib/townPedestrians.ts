@@ -24,7 +24,11 @@ const profiles:Record<PedestrianId,{speed:number;radius?:number;longRadius?:numb
 const ids=Object.keys(profiles) as PedestrianId[];
 const isAlley=(e:NavEdge)=>e.kind==="alley";
 function allowed(id:PedestrianId,e:NavEdge){
-  return !(isAlley(e)&&(id==="cyclist"||id==="dogWalker"||id==="jogger"));
+  // The cyclist spawns on asphalt and may only choose road edges thereafter.
+  // Walking residents retain their old paths and never join the road graph.
+  if(id==="cyclist")return e.kind==="road";
+  if(e.kind==="road")return false;
+  return !(isAlley(e)&&(id==="dogWalker"||id==="jogger"));
 }
 const allEdges=navigationEdges.map((_,i)=>i);
 const choose=<T,>(items:T[])=>items[Math.floor(Math.random()*items.length)];

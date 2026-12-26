@@ -6,9 +6,9 @@ import { serviceAlleys } from "./serviceAlleys";
 import { STREET_WIDTH } from "./streetDimensions";
 import { WEST_EXIT_Z } from "./westWorld";
 import { EAST_BRIDGE_Z } from "./eastLake";
-import { PERIMETER_NORTH, PERIMETER_SOUTH } from "./perimeterSidewalks";
+import { PERIMETER_AXIS, PERIMETER_NORTH, PERIMETER_SOUTH } from "./perimeterSidewalks";
 
-export type RouteKind="promenade"|"sidewalk"|"crossing"|"alley";
+export type RouteKind="promenade"|"sidewalk"|"crossing"|"alley"|"road";
 export type NavNode={x:number;z:number;y:number;links:number[]};
 export type NavEdge={a:number;b:number;kind:RouteKind;length:number};
 export const navigationNodes:NavNode[]=[];
@@ -90,6 +90,24 @@ for(const side of [-1,1] as const){
 // The inner north walk joins both sides behind the community centre.
 // Leave the road's north/south lanes untouched.
 link(node(-inner,PERIMETER_NORTH+offset,.11),node(inner,PERIMETER_NORTH+offset,.11),"sidewalk");
+
+// Separate asphalt-only graph for the cyclist. The perimeter and cross
+// streets are actual vehicle roads; no links to the promenade, alleys,
+// sidewalks or external bridge/highway approaches. Stay off the curbs
+// and slightly inside the road centreline at the perimeter corners.
+const bicycleX=PERIMETER_AXIS-.78;
+const bicycleRows=[...new Set([
+  PERIMETER_NORTH+.78,
+  ...streets.filter(z=>z>PERIMETER_NORTH+2&&z<PERIMETER_SOUTH-2).map(z=>z+.72),
+  PERIMETER_SOUTH-.78,
+])].sort((a,b)=>a-b);
+for(const side of [-1,1]){
+  for(let i=1;i<bicycleRows.length;i++)
+    link(node(side*bicycleX,bicycleRows[i-1],.045),node(side*bicycleX,bicycleRows[i],.045),"road");
+}
+for(const z of bicycleRows)
+  link(node(-bicycleX,z,.045),node(bicycleX,z,.045),"road");
+
 export function routePosition(edge:number,from:number,distance:number){
   const e=navigationEdges[edge],a=navigationNodes[from],b=navigationNodes[opposite(edge,from)];
   const t=Math.max(0,Math.min(1,distance/e.length));

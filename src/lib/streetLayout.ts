@@ -115,9 +115,8 @@ export function townRoadSafeExits(x:number,z:number){
   }
   return options.sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z));
 }
-// A crosswalk or permitted entrance is part of the pedestrian network, even
-// while its surface is asphalt. Never let a normal walking step leave that
-// network for a restricted traffic lane.
+// Retain the original crossing rules beyond the town's street ring.
+// Inside the ring, walking players may cross normal traffic lanes freely.
 export function townTrafficRestricted(x:number,z:number){
   if(townTrafficDepth(x,z)<=.015)return false;
   if(crossings.some(c=>c.alongX ?
@@ -129,6 +128,11 @@ export function townTrafficRestricted(x:number,z:number){
   return true;
 }
 export function perimeterTransitionBlocked(x:number,z:number,nx:number,nz:number){
+  // Freedom to walk across streets, alleys and ordinary open ground within
+  // town. The separate streetCollision checks still protect buildings,
+  // vehicles, NPCs, river/bridge rails and the designated routes outside town.
+  if(Math.abs(nx)<=RING_EDGE_X+.001 &&
+    nz>=PERIMETER_NORTH-half-.001 && nz<=PERIMETER_SOUTH+half+.001)return false;
   if(!townTrafficRestricted(nx,nz))return false;
   if(!townTrafficRestricted(x,z))return true;
   // A player already on restricted pavement may retreat. At overlapping
