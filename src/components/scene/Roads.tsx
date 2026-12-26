@@ -7,7 +7,7 @@ import { crossings, crossingWidth, crossStreets } from "@/lib/streetLayout";
 import { EDGE_INSET, STREET_WIDTH } from "@/lib/streetDimensions";
 import { PERIMETER_WALK_INNER, PERIMETER_WALK_OUTER } from "@/lib/perimeterSidewalks";
 import { DoubleSide } from "three";
-import { townData } from "@/data/town";
+import { townData,isPromenadeRoad } from "@/data/town";
 
 import { WEST_APPROACH_START_X, WEST_APPROACH_END_X, WEST_APPROACH_WIDTH, WEST_EXIT_Z,
   WEST_FAR_TRAIL_START_X, WEST_FAR_TRAIL_END_X, WEST_FAR_TRAIL_WIDTH } from "@/lib/westWorld";
@@ -49,7 +49,7 @@ function subtract(a: Footprint, b: Footprint): Footprint[] {
   ].filter(r => r.maxX - r.minX > 0.0001 && r.maxZ - r.minZ > 0.0001);
 }
 
-const orderedRoads = [...townData.roads].sort((a, b) => {
+const orderedRoads = townData.roads.filter(road=>!isPromenadeRoad(road)).sort((a, b) => {
   const priority = (id: string) => id.startsWith("LB-ALLEY-") ? 2 : id.startsWith("LB-ROAD-NS-") || id.includes("OUTER-W") || id.includes("OUTER-E") ? 0 : 1;
   return priority(a.id) - priority(b.id);
 });

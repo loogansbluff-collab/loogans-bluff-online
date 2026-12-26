@@ -1,4 +1,4 @@
-import { townData } from "@/data/town";
+import { townData,isVehicleRoad } from "@/data/town";
 import { STREET_WIDTH, RING_EDGE_X } from "./streetDimensions";
 import { WEST_EXIT_Z } from "./westWorld";
 import { bridgeJunction, bridgeWalk } from "./riverTrail";
@@ -88,7 +88,7 @@ addCrossing(outer,EAST_BRIDGE_Z-3.0,false);
 addCrossing(outer,EAST_BRIDGE_Z+3.0,false);
 
 // Same paved road footprints as Roads.tsx and the rental drive surface.
-const townPavedLanes=townData.roads.filter(r=>r.id.startsWith("LB-ROAD-")).map(r=>{
+const townPavedLanes=townData.roads.filter(isVehicleRoad).map(r=>{
   const [x,,originalZ]=r.position,[w,,d]=r.size;
   const alongX=w>d,z=r.id==="LB-ROAD-NS-001"?-3.5:originalZ;
   const width=alongX?w:STREET_WIDTH,depth=alongX?STREET_WIDTH:r.id==="LB-ROAD-NS-001"?85:d;

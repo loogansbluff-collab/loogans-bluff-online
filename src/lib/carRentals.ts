@@ -1,4 +1,4 @@
-import { townData } from "@/data/town";
+import { townData,isVehicleRoad } from "@/data/town";
 import { useGameStore } from "@/state/gameStore";
 import { STREET_WIDTH, RING_EDGE_X } from "./streetDimensions";
 import { WEST_EXIT_Z, WEST_BRIDGE_EAST_X, WEST_BRIDGE_WEST_X, WEST_FAR_TRAIL_END_X, nearCountryWestRoad, nearWestAirport, westBridgeRise, isOnWestBridgeDeck } from "./westWorld";
@@ -71,7 +71,7 @@ export function tryBoardRental(x:number,z:number,dx:number,dz:number){
   }
   return false;
 }
-const roads = townData.roads.filter(r=>r.id.startsWith("LB-ROAD-")).map(r=>{
+const roads = townData.roads.filter(isVehicleRoad).map(r=>{
   const [x,,originalZ]=r.position,[w,,d]=r.size;
   const alongX=w>d,z=r.id==="LB-ROAD-NS-001"?-3.5:originalZ;
   const width=alongX?w:STREET_WIDTH,depth=alongX?STREET_WIDTH:r.id==="LB-ROAD-NS-001"?85:d;

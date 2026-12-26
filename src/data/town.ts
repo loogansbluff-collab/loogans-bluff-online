@@ -155,9 +155,9 @@ const rawTown = townJson as TownData;
 export const townData: TownData = {
   ...rawTown,
   groundSize: 396,
-  // The former north-south centre road is a pedestrian promenade. Keep its
-  // historical survey in the source, but remove it from the vehicle/road list.
-  roads: [...rawTown.roads, ...NORTH_EXPANSION_ROADS, ...OUTER_RING_ROADS].filter(road=>!road.id.startsWith("LB-ROAD-NS-")),
+  // Keep the original survey records for legacy scene layout references.
+  // Rendering and vehicle movement use the filtered road lists below.
+  roads: [...rawTown.roads, ...NORTH_EXPANSION_ROADS, ...OUTER_RING_ROADS],
   buildings: [
     ...rawTown.buildings.map((building) => {
       const override = BUSINESS_OVERRIDES[building.id];
@@ -167,3 +167,8 @@ export const townData: TownData = {
   ],
   lots: rawTown.lots.filter((lot) => isSouthTreeLotId(lot.id)),
 };
+
+// One shared classification for all road rendering and travel collision.
+// Retain the source survey for legacy building/scenery positions.
+export const isPromenadeRoad=(road:RoadData)=>road.id.startsWith("LB-ROAD-NS-");
+export const isVehicleRoad=(road:RoadData)=>road.id.startsWith("LB-ROAD-")&&!isPromenadeRoad(road);
