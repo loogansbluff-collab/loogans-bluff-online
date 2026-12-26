@@ -1,7 +1,7 @@
 import { townData } from "@/data/town";
 import { onRiverTrail, trailBlocked } from "./riverTrail";
 import { onSouthAdventure, skywalkBenchBlocked } from "./southAdventure";
-import { RING_EDGE_X } from "./streetDimensions";
+import { RING_EDGE_X,EAST_TOWN_WALK_EDGE } from "./streetDimensions";
 import { stopPostBlocked } from "./streetLayout";
 import { townDecorBlocked } from "./townDecor";
 import { offResortPath } from "./resortPaths";
@@ -18,25 +18,18 @@ import { onNorthFacilityWalk } from "./northFacilities";
 import { onGyroPedestrianSurface } from "./gyroPads";
 import { onBridgePedestrianRoute, onBridgeTrafficSpan } from "./bridgePedestrian";
 import { onAirportFootpath, airportHighwayRestricted } from "./airportFootpath";
-import { onPerimeterFootpath, PERIMETER_WALK_OUTER, PERIMETER_NORTH, PERIMETER_SOUTH } from "./perimeterSidewalks";
 
 const PLAYER_RADIUS=.4;
-// Include the east boulevard and the west-facing Bluff Tunes doorway,
-// but never allow a pedestrian to shortcut across the eastern countryside.
-const EAST_TOWN_WALK_EDGE=RING_EDGE_X+4.5;
-// The only pedestrian opening in the existing curbs is the west driveway.
-function onRentalPedestrianSurface(x:number,z:number) {
-  const a=rentalLot, inset=.25;
-  return (x>=a.minX+inset&&x<=a.maxX-inset&&z>=a.minZ+inset&&z<=a.maxZ-inset) ||
-    (x>=37.55&&x<=a.minX+.5&&Math.abs(z-a.entranceZ)<=2.1-inset);
+// Walk freely across the full commercial forecourt from the eastern
+// perimeter street to the lot, including a narrow verge around every edge.
+// This is deliberately independent of onRentalLot (the vehicle surface).
+export function onRentalPedestrianSurface(x:number,z:number) {
+  const a=rentalLot, verge=1.25;
+  return x>=RING_EDGE_X && x<=a.maxX+verge &&
+    z>=a.minZ-verge && z<=a.maxZ+verge;
 }
 function offEastTownFootpath(x:number,z:number) {
-  if(x>=EAST_BRIDGE_EAST_X)return false;
-  if(x<=EAST_TOWN_WALK_EDGE){
-    if(x<=RING_EDGE_X+PERIMETER_WALK_OUTER||z<PERIMETER_NORTH||z>PERIMETER_SOUTH)return false;
-    if(onPerimeterFootpath(x,z)||Math.abs(z+157)<2.0||onRentalPedestrianSurface(x,z))return false;
-    return Math.abs(z-EAST_BRIDGE_Z)>EAST_BRIDGE_WALK_HALF_WIDTH;
-  }
+  if(x<=EAST_TOWN_WALK_EDGE||x>=EAST_BRIDGE_EAST_X)return false;
   if(onRentalPedestrianSurface(x,z))return false;
   return Math.abs(z-EAST_BRIDGE_Z)>EAST_BRIDGE_WALK_HALF_WIDTH;
 }

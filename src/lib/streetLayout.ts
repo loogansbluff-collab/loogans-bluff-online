@@ -1,5 +1,5 @@
 import { townData,isVehicleRoad } from "@/data/town";
-import { STREET_WIDTH, RING_EDGE_X } from "./streetDimensions";
+import { STREET_WIDTH, RING_EDGE_X, EAST_TOWN_WALK_EDGE } from "./streetDimensions";
 import { WEST_EXIT_Z } from "./westWorld";
 import { bridgeJunction, bridgeWalk } from "./riverTrail";
 import { EAST_BRIDGE_Z } from "./eastLake";
@@ -131,7 +131,7 @@ export function perimeterTransitionBlocked(x:number,z:number,nx:number,nz:number
   // Freedom to walk across streets, alleys and ordinary open ground within
   // town. The separate streetCollision checks still protect buildings,
   // vehicles, NPCs, river/bridge rails and the designated routes outside town.
-  if(Math.abs(nx)<=RING_EDGE_X+.001 &&
+  if(nx>=-RING_EDGE_X-.001 && nx<=EAST_TOWN_WALK_EDGE+.001 &&
     nz>=PERIMETER_NORTH-half-.001 && nz<=PERIMETER_SOUTH+half+.001)return false;
   if(!townTrafficRestricted(nx,nz))return false;
   if(!townTrafficRestricted(x,z))return true;
