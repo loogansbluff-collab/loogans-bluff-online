@@ -96,17 +96,18 @@ if (aquatics) automaticDoors.push({
   id: aquatics.id, x: aquatics.position[0], z: aquatics.position[2] + aquatics.size[2] / 2,
   direction: 1, width: 2.4, height: 2.9,
 });
-export function tryAutomaticEntry(x: number, z: number, dx: number, dz: number) {
+export function tryAutomaticEntry(x: number, z: number, dx: number, dz: number, lastWalkX=0,lastWalkZ=0) {
   // The lakeside venue faces west, unlike the north/south storefronts.
   if (dx > 0 && x <= tunesFront - 0.39 && x + dx >= tunesFront - 0.75 &&
       Math.abs(z + dz - bluffTunes.position[2]) <= tunesDoorWidth / 2) {
-    return enterInterior(bluffTunes.id);
+    return enterInterior(bluffTunes.id,undefined,lastWalkZ===0?null:lastWalkZ>0?Math.PI:0);
   }
   for (const door of automaticDoors) {
     const distance = (z - door.z) * door.direction;
     const nextDistance = (z + dz - door.z) * door.direction;
     if (dz * door.direction < -0.001 && distance >= 0.39 && nextDistance <= 0.75 && Math.abs(x + dx - door.x) <= door.width / 2) {
-      if (enterInterior(door.id, door.unit)) return true;
+      const exitYaw=lastWalkX===0?null:lastWalkX>0?-Math.PI/2:Math.PI/2;
+      if (enterInterior(door.id, door.unit,exitYaw)) return true;
     }
   }
   return false;

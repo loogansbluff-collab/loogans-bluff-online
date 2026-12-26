@@ -6,12 +6,13 @@ import { isSouthTreeLotId } from "@/lib/southDecor";
 import { useGameStore } from "@/state/gameStore";
 import { MAIN_STREET_IDS,MOTEL_DEPTH,MOTEL_UNIT_XS,rowFacesNorth,standardDoorX } from "./buildingFacing";
 import { crossStreets,sidewalkCentre,townTrafficDepth } from "./streetLayout";
-import { STREET_WIDTH } from "./streetDimensions";
+import { STREET_WIDTH,RING_EDGE_X } from "./streetDimensions";
+import { PERIMETER_WALK_INNER,PERIMETER_WALK_OUTER } from "./perimeterSidewalks";
 import { isStreetBlocked } from "./streetCollision";
 
 // Shared by aerial/directory entry and every interior exit. Use the same
 // door alignment and street survey as DoorWalkway, not a fixed street offset.
-export function enterStreetInFront(propertyId:string,source:"directory"|"exit"="directory",event?:MouseEvent,unit?:number){
+export function enterStreetInFront(propertyId:string,source:"directory"|"exit"="directory",event?:MouseEvent,unit?:number,exitYaw?:number|null){
   if(isSouthTreeLotId(propertyId))return false;
   const building=townData.buildings.find(b=>b.id===propertyId);
   if(!building)return false;
@@ -30,6 +31,13 @@ export function enterStreetInFront(propertyId:string,source:"directory"|"exit"="
     const sidewalkZ=road-dir*(STREET_WIDTH/2+sidewalkCentre);
     // A close doorway can leave only a narrow apron; never cross the facade.
     sz=dir*(sidewalkZ-frontZ)>.45?sidewalkZ:frontZ+dir*.65;
+  }
+  // Directory arrivals face the entrance; returning pedestrians instead face
+  // along the walkway, using their last parallel travel before entering.
+  if(source==="exit"){
+    if(tunes){sx=RING_EDGE_X+(PERIMETER_WALK_INNER+PERIMETER_WALK_OUTER)/2;yaw=exitYaw??0;}
+    else if(pool||remote)yaw=Math.PI; // Central pedestrian aisle runs away from the building.
+    else yaw=exitYaw??(dir===1?Math.PI/2:-Math.PI/2);
   }
   const usable=(px:number,pz:number)=>townTrafficDepth(px,pz)<=.015&&!isStreetBlocked(px,pz);
   if(!usable(sx,sz)){

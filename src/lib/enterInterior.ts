@@ -85,7 +85,7 @@ export function isInteriorShopId(id: string) {
   return INTERIOR_SHOP_IDS.has(id);
 }
 
-export function enterInterior(id: string, unit?: number) {
+export function enterInterior(id: string, unit?: number, exitYaw?: number|null) {
   const state = useGameStore.getState();
   if (state.mode !== "street" || !isInteriorShopId(id)) return false;
 
@@ -94,7 +94,7 @@ export function enterInterior(id: string, unit?: number) {
   }
 
   state.setSelectedId(null);
-  state.setInteriorId(id, unit);
+  state.setInteriorId(id, unit, exitYaw);
   state.setMode("interior");
   return true;
 }
@@ -105,7 +105,7 @@ export function exitInterior() {
   if (state.mode !== "interior" || !interiorId || !isInteriorShopId(interiorId)) return false;
 
   const unit=state.interiorUnit;
-  if(!enterStreetInFront(interiorId,"exit",undefined,unit))return false;
+  if(!enterStreetInFront(interiorId,"exit",undefined,unit,state.interiorExitYaw))return false;
   state.setInteriorId(null);
   return true;
 }

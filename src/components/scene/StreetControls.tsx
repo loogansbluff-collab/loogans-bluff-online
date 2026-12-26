@@ -65,6 +65,8 @@ export default function StreetControls() {
   const forward = useRef(new Vector3());
   const right = useRef(new Vector3());
   const movement = useRef(new Vector3());
+  // Remember parallel travel, not the final turn through a storefront door.
+  const lastWalkX=useRef(0),lastWalkZ=useRef(0);
   const returningToAerial = useRef(false);
   const wasPointerLocked = useRef(false);
   const touchLook = useRef<{ id: number; x: number; y: number } | null>(null);
@@ -114,6 +116,9 @@ export default function StreetControls() {
     bridgeTilt.current = 0;
     camera.rotation.order = "YXZ";
     camera.rotation.set(0, oneShotEntryYaw ?? 0, 0);
+    const headingX=-Math.sin(oneShotEntryYaw??0),headingZ=-Math.cos(oneShotEntryYaw??0);
+    lastWalkX.current=Math.abs(headingX)>.8?Math.sign(headingX):0;
+    lastWalkZ.current=Math.abs(headingZ)>.8?Math.sign(headingZ):0;
     setPlayerPosition([entryX, entryHeight, entryZ]);
     setStreetEntry(null);
     setStreetEntryYaw(null);
@@ -400,7 +405,7 @@ export default function StreetControls() {
             nextZ <= threshold &&
             Math.abs(nextX - bx) <= 0.55
           ) {
-            if (enterInterior(BARBER.id)) return;
+            if (enterInterior(BARBER.id,undefined,lastWalkX.current===0?null:lastWalkX.current>0?-Math.PI/2:Math.PI/2)) return;
           }
         }
         if (
@@ -409,9 +414,11 @@ export default function StreetControls() {
             camera.position.z,
             movement.current.x,
             movement.current.z,
+            lastWalkX.current,lastWalkZ.current,
           )
         )
           return;
+        const prevX=camera.position.x,prevZ=camera.position.z;
         const proposedX = clamp(
           camera.position.x + movement.current.x,
           WEST_WALK_MIN_X,
@@ -443,6 +450,9 @@ export default function StreetControls() {
             break;
           }
         }
+        const walkedX=camera.position.x-prevX,walkedZ=camera.position.z-prevZ;
+        if(Math.abs(walkedX)>.003&&Math.abs(walkedX)>=Math.abs(walkedZ)*.8)lastWalkX.current=Math.sign(walkedX);
+        if(Math.abs(walkedZ)>.003&&Math.abs(walkedZ)>=Math.abs(walkedX)*.8)lastWalkZ.current=Math.sign(walkedZ);
       }
       jump.advance(camera.position.x, camera.position.z, step);
     }

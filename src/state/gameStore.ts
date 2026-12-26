@@ -16,7 +16,8 @@ type GameState = {
   setMode: (mode: GameMode) => void;
   interiorId: string | null;
   interiorUnit?: number;
-  setInteriorId: (id: string | null, unit?: number) => void;
+  interiorExitYaw: number | null;
+  setInteriorId: (id: string | null, unit?: number, exitYaw?: number|null) => void;
   selectedId: string | null;
   setSelectedId: (id: string | null) => void;
   playerPosition: PlayerPosition;
@@ -44,7 +45,8 @@ export const useGameStore = create<GameState>((set) => ({
   fuelOutNotice: false,
   setMode: (mode) => set({ mode }),
   interiorId: null,
-  setInteriorId: (id, unit) => set({ interiorId: id, interiorUnit: unit }),
+  interiorExitYaw: null,
+  setInteriorId: (id, unit, exitYaw) => set((state)=>({ interiorId:id,interiorUnit:unit,interiorExitYaw:id?(exitYaw??(state.interiorId===id?state.interiorExitYaw:null)):null })),
   selectedId: null,
   setSelectedId: (id) => set({ selectedId: id }),
   playerPosition: [0, 0, 0],
