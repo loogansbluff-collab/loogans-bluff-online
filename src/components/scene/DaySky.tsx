@@ -1,6 +1,6 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
+import { useWorldFrame } from "@/lib/useWorldFrame";
 import { useMemo, useRef } from "react";
 import { forestWeather } from "@/lib/southAdventure";
 import { useGameStore } from "@/state/gameStore";
@@ -153,7 +153,7 @@ export default function DaySky() {
   const uniforms = useMemo(() => ({uTime:{value:0},uForest:{value:0}}),[]);
   const cloudUniforms=useMemo(()=>({uForest:{value:0},uTime:{value:0}}),[]);
   const clouds = useMemo(cloudBank, []);
-  useFrame(({ camera, clock }, delta) => {
+  useWorldFrame(({ camera, clock }, delta) => {
     if (!sky.current) return;
     sky.current.position.copy(camera.position);
     // R3F copies uniform objects into ShaderMaterial. Always update the
@@ -163,7 +163,8 @@ export default function DaySky() {
       ? forestWeather(camera.position.x,camera.position.z) : 0;
     // Let the overcast settle ahead of the heaviest rainfall.
     const wanted=Math.min(1,weather*2);
-    forestBlend.current+=(wanted-forestBlend.current)*Math.min(1,delta*3);
+    if(gameMode==="aerial")forestBlend.current=0;
+    else forestBlend.current+=(wanted-forestBlend.current)*Math.min(1,delta*3);
     const blend=forestBlend.current;
     for (const material of [stormMaterial.current,daylightCloudMaterial.current]) {
       if (!material) continue;

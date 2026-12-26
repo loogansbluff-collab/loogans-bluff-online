@@ -1,6 +1,6 @@
 "use client";
 import { Text } from "@react-three/drei";
-import { useFrame } from "@react-three/fiber";
+import { useWorldFrame } from "@/lib/useWorldFrame";
 import { useRef } from "react";
 import { Group,MathUtils } from "three";
 import { HOSPITAL_X,HOSPITAL_Z,HOSPITAL_FLOOR_Y,HOSPITAL_ROOF_Y,HOSPITAL_ELEVATOR_X,HOSPITAL_ELEVATOR_FRONT,HOSPITAL_ROOF_LIFT,hospitalWalls,hospitalDesk } from "@/lib/hospitalInterior";
@@ -16,7 +16,7 @@ function Label({p,w,lines,color="#164b61",ink="#eff8f7",font=.20,rotation=0}:{p:
 // Independent sliding door panels, with no opaque slab behind the opening.
 function SlidingDoor({p,w,h,glass=false,roof=false,rotation=0,locked=false}:{p:V;w:number;h:number;glass?:boolean;roof?:boolean;rotation?:number;locked?:boolean}){
  const left=useRef<Group>(null),right=useRef<Group>(null),root=useRef<Group>(null),open=useRef(0);
- useFrame(({camera},dt)=>{
+ useWorldFrame(({camera},dt)=>{
   if(!root.current||!left.current||!right.current)return;
   const pos=root.current.getWorldPosition(root.current.position.clone());
   const level=roof?camera.position.y>12:camera.position.y<5.5;
@@ -39,7 +39,7 @@ function SlidingDoor({p,w,h,glass=false,roof=false,rotation=0,locked=false}:{p:V
 }
 function Receptionist(){
  const body=useRef<Group>(null),torso=useRef<Group>(null),legL=useRef<Group>(null),legR=useRef<Group>(null),armL=useRef<Group>(null),armR=useRef<Group>(null);
- useFrame(({clock,camera})=>{
+ useWorldFrame(({clock,camera})=>{
   if(!body.current||!torso.current||!legL.current||!legR.current||!armL.current||!armR.current)return;
   if(Math.hypot(camera.position.x-HOSPITAL_X,camera.position.z-HOSPITAL_Z)>95)return;
   const t=clock.getElapsedTime(),phase=t%14;

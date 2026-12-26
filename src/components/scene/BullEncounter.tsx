@@ -1,6 +1,6 @@
 "use client";
 import { useEffect,useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useWorldFrame } from "@/lib/useWorldFrame";
 import { Group } from "three";
 import { BullModel,type BullMotion } from "./BullHighwaySign";
 import { bullSignPoses,countryWestRoadPose,nearestCountryWestRoad } from "@/lib/westWorld";
@@ -37,7 +37,7 @@ export default function BullEncounter(){
     window.addEventListener("pointerdown",unlock);window.addEventListener("keydown",unlock);
     return ()=>{clip.pause();sound.current=null;window.removeEventListener("pointerdown",unlock);window.removeEventListener("keydown",unlock);};
   },[]);
-  useFrame((_,delta)=>{
+  useWorldFrame((_,delta)=>{
     const group=root.current;if(!group)return;
     const s=state.current,{mode,playerPosition}=useGameStore.getState();
     const [px,,pz]=playerPosition,dt=Math.min(delta,.10),radius=Math.hypot(px-point.x,pz-point.z);

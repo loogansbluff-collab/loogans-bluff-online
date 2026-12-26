@@ -1,6 +1,7 @@
 "use client";
 
-import { useFrame, useThree } from "@react-three/fiber";
+import { useThree } from "@react-three/fiber";
+import { useWorldFrame } from "@/lib/useWorldFrame";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { CanvasTexture, Mesh, MeshBasicMaterial, Raycaster, SRGBColorSpace, Vector2, Vector3 } from "three";
 import { useGameStore } from "@/state/gameStore";
@@ -102,7 +103,7 @@ export function SponsorBillboard({ ad, x, z, yaw }: {
     return alignment > distance * Math.hypot(forward.x, forward.z) * Math.cos(tolerance * Math.PI / 180);
   }, [camera, forward, x, z, yaw]);
 
-  useFrame(() => {
+  useWorldFrame(() => {
     if (!face.current || !rim.current || !panel.current) return;
     const focused = useGameStore.getState().mode === "street" && facingSign();
     panel.current.map = textures[focused ? 1 : 0];

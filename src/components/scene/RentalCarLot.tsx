@@ -1,6 +1,6 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
+import { useWorldFrame } from "@/lib/useWorldFrame";
 import { memo, useEffect, useMemo, useRef } from "react";
 import { CanvasTexture, FrontSide, Group, MathUtils, SRGBColorSpace } from "three";
 import { carGroundHeight, carLocal, getCarPose, rentalCars, rentalLot, setRentalDoor, type RentalCar } from "@/lib/carRentals";
@@ -38,7 +38,7 @@ function RentalVehicle({car}:{car:RentalCar}){
   const cabinL=l*(limo?.62:suv?.57:sport?.45:.50);
   const cabinZ=suv?.17:limo?.12:sport?.27:.12,cabinW=w*(sport?.74:.84);
   const frontZ=-l*.33,rearZ=l*.34,doorH=hoodH-base;
-  useFrame((_,delta)=>{
+  useWorldFrame((_,delta)=>{
     const state=useGameStore.getState(),pose=getCarPose(car);
     if(root.current){root.current.visible=state.rentalCarId!==car.id||state.mode!=="drive";root.current.position.set(pose.x,carGroundHeight(pose.x,pose.z),pose.z);root.current.rotation.y=pose.yaw;}
     const [px,,pz]=state.playerPosition,p=carLocal(pose,px,pz);

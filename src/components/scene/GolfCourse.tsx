@@ -4,7 +4,7 @@ import { warnings } from "@/lib/resortPaths";
 import { marinaSceneryClear } from "@/lib/marina";
 import { resortRoadSceneryClear } from "@/lib/resortHighway";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useWorldFrame } from "@/lib/useWorldFrame";
 import {
   CanvasTexture,
   Color,
@@ -450,7 +450,7 @@ function Pins() {
     },
     [atlas, boards],
   );
-  useFrame(({ clock }) => {
+  useWorldFrame(({ clock }) => {
     if (!flags.current?.visible) return;
     const time = clock.elapsedTime;
     boards.forEach((g, j) => {

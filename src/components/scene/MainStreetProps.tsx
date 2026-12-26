@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { useFrame, useThree } from "@react-three/fiber";
+import { useThree } from "@react-three/fiber";
+import { useWorldFrame } from "@/lib/useWorldFrame";
 import { Group, Raycaster, Vector2, Vector3 } from "three";
 import { useGameStore } from "@/state/gameStore";
 
@@ -249,7 +250,7 @@ export default function MainStreetProps() {
     window.addEventListener("loogans-tool-impact", onImpact);
     return () => window.removeEventListener("loogans-tool-impact", onImpact);
   }, [camera, scene]);
-  useFrame((_, delta) => {
+  useWorldFrame((_, delta) => {
     for (const [group, elapsed] of shaking.current) {
       const t = elapsed + Math.min(delta, 0.1);
       const fade = Math.max(0, 1 - t / 0.65);

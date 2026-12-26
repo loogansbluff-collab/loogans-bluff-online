@@ -7,7 +7,8 @@ import AutomaticDoor from "@/components/scene/AutomaticDoor";
 import { automaticDoors } from "@/lib/automaticDoors";
 import { Text } from "@react-three/drei";
 import { useEffect, useMemo, useRef } from "react";
-import { useFrame, type ThreeEvent } from "@react-three/fiber";
+import { type ThreeEvent } from "@react-three/fiber";
+import { useWorldFrame } from "@/lib/useWorldFrame";
 import { CanvasTexture, RepeatWrapping, type Group, type MeshStandardMaterial } from "three";
 import type { BuildingData, Vec3 } from "@/data/town";
 import StorefrontSign from "@/components/scene/buildings/StorefrontSign";
@@ -55,7 +56,7 @@ function WarmWindow({
 function PulsingNeonSign({ x, z }: { x: number; z: number }) {
   const glowRef = useRef<MeshStandardMaterial>(null);
 
-  useFrame(({ clock }) => {
+  useWorldFrame(({ clock }) => {
     if (!glowRef.current) return;
     const pulse = (Math.sin(clock.elapsedTime * Math.PI * 2) + 1) / 2;
     glowRef.current.emissiveIntensity = 0.35 + pulse * 3.65;
@@ -93,7 +94,7 @@ function PulsingNeonSign({ x, z }: { x: number; z: number }) {
 function HardwareJokeSign({ x, z }: { x: number; z: number }) {
   const textGlowRef = useRef<MeshStandardMaterial>(null);
 
-  useFrame(({ clock }) => {
+  useWorldFrame(({ clock }) => {
     if (!textGlowRef.current) return;
     const slowPulse = (Math.sin(clock.elapsedTime * Math.PI * 2.2) + 1) / 2;
     const flicker = Math.sin(clock.elapsedTime * 22) > 0.9 ? 0.35 : 1;
@@ -134,7 +135,7 @@ function PawnHeartSign({ x, z }: { x: number; z: number }) {
   const heartRef = useRef<Group>(null);
   const heartGlowRef = useRef<MeshStandardMaterial>(null);
 
-  useFrame(({ clock }) => {
+  useWorldFrame(({ clock }) => {
     const pulse = (Math.sin(clock.elapsedTime * Math.PI * 2.4) + 1) / 2;
 
     if (heartRef.current) {
@@ -277,7 +278,7 @@ function SportsBarSigns({ width, frontZ, backZ, height }: {
 function TavernJokeSign({ x, z }: { x: number; z: number }) {
   const textGlowRef = useRef<MeshStandardMaterial>(null);
 
-  useFrame(({ clock }) => {
+  useWorldFrame(({ clock }) => {
     if (!textGlowRef.current) return;
     const slowPulse = (Math.sin(clock.elapsedTime * Math.PI * 0.9) + 1) / 2;
     const softFlicker = Math.sin(clock.elapsedTime * 4.2) > 0.72 ? 0.62 : 1;
@@ -319,7 +320,7 @@ function GasWindowSign({ x, z }: { x: number; z: number }) {
   const topTextGroupRef = useRef<Group>(null);
   const bottomTextGroupRef = useRef<Group>(null);
 
-  useFrame(({ clock }) => {
+  useWorldFrame(({ clock }) => {
     const pulse = (Math.sin(clock.elapsedTime * Math.PI * 1.8) + 1) / 2;
     const intensity = 0.2 + pulse * 4.8;
     const scale = 0.96 + pulse * 0.08;
@@ -443,7 +444,7 @@ function BarberPole({ x, z }: { x: number; z: number }) {
     return texture;
   }, []);
 
-  useFrame((_, delta) => {
+  useWorldFrame((_, delta) => {
     if (poleRef.current) {
       poleRef.current.rotation.y += delta * ((Math.PI * 2) / 2.5);
     }
@@ -471,7 +472,7 @@ function BarberPole({ x, z }: { x: number; z: number }) {
 
 function BarberDoor({ z, worldX, worldZ }: { z: number; worldX: number; worldZ: number }) {
   const hinge = useRef<Group>(null);
-  useFrame((_, delta) => {
+  useWorldFrame((_, delta) => {
     if (!hinge.current) return;
     const { mode, playerPosition } = useGameStore.getState();
     const dx = playerPosition[0] - worldX;

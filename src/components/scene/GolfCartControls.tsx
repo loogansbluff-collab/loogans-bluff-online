@@ -1,5 +1,6 @@
 "use client";
-import { useFrame,useThree } from "@react-three/fiber";
+import { useThree } from "@react-three/fiber";
+import { useWorldFrame } from "@/lib/useWorldFrame";
 import { useEffect,useRef } from "react";
 import { BoxGeometry,CylinderGeometry,MeshStandardMaterial,Group,MathUtils,PerspectiveCamera } from "three";
 import { cartCanRotate,cartClear,cartPosition,cartPose,golfCarts,setCartPosition } from "@/lib/golfCartPaths";
@@ -17,7 +18,7 @@ function mat(color:string){let m=materials.get(color);if(!m){m=new MeshStandardM
 function Part({p,s,c,r}:{p:Vec;s:Vec;c:string;r?:Vec}){return <mesh geometry={box} material={mat(c)} position={p} scale={s} rotation={r}/>;}
 function Cart({id,color}:{id:string;color:string}){
   const root=useRef<Group>(null), wheels=useRef<Group>(null),previous=useRef<{x:number;z:number}|null>(null);
-  useFrame(({camera})=>{
+  useWorldFrame(({camera})=>{
     if(!root.current)return;
     const p=cartPose(cartPosition(id)),g=root.current;
     g.position.set(p.x,golfHeight(p.x,p.z)+.10,p.z);g.rotation.y=p.yaw;
@@ -72,7 +73,7 @@ export default function GolfCartControls(){
     gl.domElement.addEventListener("click",click);gl.domElement.addEventListener("touchstart",start,{passive:true});gl.domElement.addEventListener("touchmove",drag,{passive:false});gl.domElement.addEventListener("touchend",end);gl.domElement.addEventListener("touchcancel",end);
     return ()=>{ready.current=false;reset();window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);window.removeEventListener("mousemove",move);window.removeEventListener("blur",reset);document.removeEventListener("pointerlockchange",lock);gl.domElement.removeEventListener("click",click);gl.domElement.removeEventListener("touchstart",start);gl.domElement.removeEventListener("touchmove",drag);gl.domElement.removeEventListener("touchend",end);gl.domElement.removeEventListener("touchcancel",end);};
   },[id,camera,gl]);
-  useFrame((_,delta)=>{
+  useWorldFrame((_,delta)=>{
     if(!id||!ready.current)return;
     const dt=Math.min(delta,.09),k=keys.current;let pos=cartPosition(id);
     const p=cartPose(pos);

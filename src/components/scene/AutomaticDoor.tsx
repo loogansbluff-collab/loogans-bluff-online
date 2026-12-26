@@ -1,7 +1,7 @@
 "use client";
 import { doorMessageId } from "@/data/doorwayJokes";
 import { useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useWorldFrame } from "@/lib/useWorldFrame";
 import { MathUtils, type Group } from "three";
 import { useGameStore } from "@/state/gameStore";
 import DoorwayMessage from "@/components/scene/DoorwayMessage";
@@ -11,7 +11,7 @@ import type { AutomaticDoorSpec } from "@/lib/automaticDoors";
 export default function AutomaticDoor({ door, position, rotation = 0, children }: { door: AutomaticDoorSpec; position: [number, number, number]; rotation?: number; children?: React.ReactNode }) {
   const hinge = useRef<Group>(null);
   const { width, height } = door;
-  useFrame((_, delta) => {
+  useWorldFrame((_, delta) => {
     if (!hinge.current) return;
     const { mode, playerPosition } = useGameStore.getState();
     const distance = (playerPosition[2] - door.z) * door.direction;

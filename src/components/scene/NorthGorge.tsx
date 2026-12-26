@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect,useLayoutEffect,useMemo,useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useWorldFrame } from "@/lib/useWorldFrame";
 import { Text } from "@react-three/drei";
 import { BufferGeometry,Color,DoubleSide,Float32BufferAttribute,IcosahedronGeometry,InstancedMesh,Object3D,ShaderMaterial } from "three";
 import { GORGE_LOOKOUT,GORGE_FALL_END,GORGE_RIVER_END,gorgeX,gorgeZ,gorgeChannel,gorgeHeight,gorgeWaterHeight,gorgeWaterHalfWidth,nearGorgeLookout,nearGorgeChannel,gorgeViewClear } from "@/lib/northGorge";
@@ -180,7 +180,7 @@ function WaterMist(){
     g.setAttribute("opacity",new Float32BufferAttribute(new Float32Array(count),1));g.setAttribute("size",new Float32BufferAttribute(new Float32Array(count),1));return g;
   },[]);
   useEffect(()=>()=>geometry.dispose(),[geometry]);
-  useFrame(({clock})=>{
+  useWorldFrame(({clock})=>{
     const time=clock.elapsedTime,p=geometry.attributes.position,a=geometry.attributes.opacity,size=geometry.attributes.size;
     for(let i=0;i<count;i++){
       const [r,q,d,e,f]=seeds[i],spray=i<24,t=(time*(spray?.75+r*.65:.19+r*.15)+q)%1;
@@ -261,8 +261,11 @@ function GorgeAudio(){
     window.addEventListener("pointerdown",unlock);window.addEventListener("keydown",unlock);
     return()=>{window.removeEventListener("pointerdown",unlock);window.removeEventListener("keydown",unlock);const a=audio.current;if(a){a.source.stop();void a.ctx.close().catch(()=>{});audio.current=null;}};
   },[]);
-  useFrame(({camera,clock})=>{
-    const a=audio.current;if(!a||clock.elapsedTime-last.current<.12)return;last.current=clock.elapsedTime;
+  useWorldFrame(({camera,clock})=>{
+    const a=audio.current;if(!a)return;
+    const preview=useGameStore.getState().mode==="aerial";
+    if(!preview&&clock.elapsedTime>=last.current&&clock.elapsedTime-last.current<.12)return;
+    last.current=clock.elapsedTime;
     const mode=useGameStore.getState().mode,source=gorgeChannel(GORGE_FALL_END),d=Math.hypot(camera.position.x-source.x,camera.position.z-source.z,(camera.position.y+10)*.65);
     const vol=mode==="street"||mode==="flight"?Math.pow(clamp((145-d)/126),1.8)*.56:0;
     const t=a.ctx.currentTime;
@@ -276,7 +279,7 @@ function GorgeAudio(){
 export default function NorthGorge(){
   const land=useMemo(terrain,[]),cascade=useMemo(water,[]),trees=useMemo(valleyTrees,[]),material=useRef<ShaderMaterial>(null);
   useEffect(()=>()=>{land.dispose();cascade.dispose();},[land,cascade]);
-  useFrame(({clock})=>{if(material.current)material.current.uniforms.uTime.value=clock.elapsedTime;});
+  useWorldFrame(({clock})=>{if(material.current)material.current.uniforms.uTime.value=clock.elapsedTime;});
   return <group>
     <mesh geometry={land} raycast={()=>null}><meshStandardMaterial vertexColors roughness={1}/></mesh>
     <mesh geometry={cascade} raycast={()=>null}>

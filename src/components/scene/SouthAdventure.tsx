@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect,useMemo,useRef,useLayoutEffect } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useWorldFrame } from "@/lib/useWorldFrame";
 import { BufferGeometry,CanvasTexture,Color,DoubleSide,ExtrudeGeometry,Float32BufferAttribute,Group,InstancedMesh,Object3D,DataTexture,LinearFilter,LinearMipmapLinearFilter,RepeatWrapping,Shape,SRGBColorSpace } from "three";
 import { Text } from "@react-three/drei";
 import { registerFlightBoxes } from "@/lib/flightSceneObstacles";
@@ -253,7 +253,7 @@ function oceanGeometry(){
 function Lake(){
   const texture=useMemo(waterTexture,[]),ocean=useMemo(oceanGeometry,[]);
   useEffect(()=>()=>{texture.dispose();ocean.dispose();},[texture,ocean]);
-  useFrame(({clock})=>{
+  useWorldFrame(({clock})=>{
     texture.offset.y=-(clock.elapsedTime*2.8/WATER_TILE)%1;
   });
   return <mesh geometry={ocean} frustumCulled={false} raycast={()=>null}>
@@ -343,7 +343,7 @@ function LakeSpeedboats(){
     g.rotateX(-Math.PI/2);return g;
   },[]);
   useEffect(()=>()=>hull.dispose(),[hull]);
-  useFrame(({clock})=>{
+  useWorldFrame(({clock})=>{
     const t=clock.elapsedTime;
     scenicMotorboats.forEach((boat,i)=>{
       const g=refs.current[i];if(!g)return;
@@ -384,7 +384,7 @@ function LakeSailboats(){
     return {hull,main,jib};
   },[]);
   useEffect(()=>()=>Object.values(models).forEach(g=>g.dispose()),[models]);
-  useFrame(({clock})=>{
+  useWorldFrame(({clock})=>{
     const t=clock.elapsedTime;
     sailboats.forEach((boat,i)=>{
       const group=refs.current[i];if(!group)return;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useWorldFrame } from "@/lib/useWorldFrame";
 import { ShaderMaterial } from "three";
 import {
   EAST_LAKE_CENTER_X,
@@ -156,7 +156,7 @@ const SHORE_FRAGMENT_SHADER = `
 export default function EastLake() {
   const waterMaterialRef = useRef<ShaderMaterial>(null);
 
-  useFrame((state) => {
+  useWorldFrame((state) => {
     if (waterMaterialRef.current) {
       waterMaterialRef.current.uniforms.uTime.value = state.clock.elapsedTime;
     }

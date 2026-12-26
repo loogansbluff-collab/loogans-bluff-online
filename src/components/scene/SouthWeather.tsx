@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect,useMemo,useRef } from "react";
-import { useFrame,useThree } from "@react-three/fiber";
+import { useThree } from "@react-three/fiber";
+import { useWorldFrame } from "@/lib/useWorldFrame";
 import { AmbientLight,BufferGeometry,DirectionalLight,Float32BufferAttribute,FogExp2,LineBasicMaterial,LineSegments,Object3D,SpotLight,Vector3 } from "three";
 import { forestWeather } from "@/lib/southAdventure";
 import { useGameStore } from "@/state/gameStore";
@@ -54,10 +55,11 @@ export default function SouthWeather(){
       if(audio.current){try{audio.current.source.stop();void audio.current.context.close().catch(()=>{});}catch{}audio.current=null;}
     };
   },[scene,fog,streaks]);
-  useFrame(({camera,clock},delta)=>{
+  useWorldFrame(({camera,clock},delta)=>{
     const dt=Math.min(.08,delta),mode=useGameStore.getState().mode,active=mode==="street"||mode==="flight";
     const wanted=active?forestWeather(camera.position.x,camera.position.z):0;
-    weather.current+=(wanted-weather.current)*Math.min(1,dt*3);
+    if(mode==="aerial")weather.current=0;
+    else weather.current+=(wanted-weather.current)*Math.min(1,dt*3);
     const w=weather.current,time=clock.elapsedTime,cycle=time%23;
     const lightning=cycle<.23?Math.sin(Math.PI*cycle/.23)*.40:0;
     if(ambient.current)ambient.current.intensity=.8*(1-w)+.105*w+lightning*w;

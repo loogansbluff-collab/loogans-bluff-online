@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useWorldFrame } from "@/lib/useWorldFrame";
 import { BufferGeometry, Float32BufferAttribute, ShaderMaterial, Vector3 } from "three";
 import Bridge from "@/components/scene/Bridge";
 import CountryWest from "@/components/scene/CountryWest";
@@ -145,7 +145,7 @@ export default function WestWorld() {
     };
   }, []);
 
-  useFrame((state) => {
+  useWorldFrame((state) => {
     if (waterMaterialRef.current) {
       waterMaterialRef.current.uniforms.uTime.value = state.clock.elapsedTime;
     }

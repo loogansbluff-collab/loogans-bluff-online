@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useWorldFrame } from "@/lib/useWorldFrame";
 import { useGameStore } from "@/state/gameStore";
 import { gyroDoorWanted, setGyroDoorProgress, type GyroCraft, type GyroDoorSide } from "@/lib/gyroBoarding";
 import { BoxGeometry, BufferGeometry, CanvasTexture, CylinderGeometry, Float32BufferAttribute,
@@ -180,7 +180,7 @@ function GyroDoor({craft,side}:{craft:GyroCraft;side:GyroDoorSide}){
   const hinge=useRef<Group>(null),opening=useRef<Mesh>(null),warning=useRef<Mesh>(null);
   const progress=useRef(0),map=useMemo(()=>{const texture=gyroDoorSign();if(side===1){texture.repeat.x=-1;texture.offset.x=1;}return texture;},[side]);
   useEffect(()=>()=>{map.dispose();setGyroDoorProgress(craft.id,0,side);},[map,craft.id,side]);
-  useFrame(({camera},delta)=>{
+  useWorldFrame(({camera},delta)=>{
     const mode=useGameStore.getState().mode;
     const wanted=mode==="street"&&gyroDoorWanted(craft,camera.position.x,camera.position.z,side)?1:0;
     progress.current+=(wanted-progress.current)*Math.min(1,delta*6);

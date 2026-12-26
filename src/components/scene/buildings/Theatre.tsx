@@ -3,7 +3,7 @@
 import DoorwayMessage from "@/components/scene/DoorwayMessage";
 
 import { useEffect, useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useWorldFrame } from "@/lib/useWorldFrame";
 import { CanvasTexture, MathUtils, SRGBColorSpace, type Group } from "three";
 import type { BuildingData, Vec3 } from "@/data/town";
 import type { AutomaticDoorSpec } from "@/lib/automaticDoors";
@@ -64,7 +64,7 @@ function GlassDoor({ door, side }: { door: AutomaticDoorSpec; side: number }) {
   const panel = useRef<Group>(null);
   const w = door.width / 2;
   const h = door.height;
-  useFrame((_, dt) => {
+  useWorldFrame((_, dt) => {
     if (!panel.current) return;
     const { mode, playerPosition: [x, , z] } = useGameStore.getState();
     const distance = (z - door.z) * door.direction;

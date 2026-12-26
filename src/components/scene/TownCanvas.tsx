@@ -128,10 +128,13 @@ function TownScene() {
   return <><StaticTown /><ModeControls /></>;
 }
 
+const TOWN_CAMERA={position:AERIAL_START,fov:AERIAL_FOV,near:1,far:AERIAL_FAR};
 const TownCanvas = memo(function TownCanvas() {
+  const preview=useGameStore(state=>state.mode==="aerial");
   return (
     <Canvas
-      camera={{ position: AERIAL_START, fov: AERIAL_FOV, near: 1, far: AERIAL_FAR }}
+      camera={TOWN_CAMERA}
+      frameloop={preview?"demand":"always"}
       style={{ width: "100%", height: "100%" }}
     >
       <TownScene />

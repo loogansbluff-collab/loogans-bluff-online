@@ -2,7 +2,7 @@
 import FlightObstacleGroup from "./FlightObstacleGroup";
 
 import { memo,useEffect,useLayoutEffect,useMemo,useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useWorldFrame } from "@/lib/useWorldFrame";
 import { Text } from "@react-three/drei";
 import { BufferGeometry,Color,DoubleSide,ExtrudeGeometry,Float32BufferAttribute,Group,InstancedMesh,Object3D,Quaternion,Shape,Vector3 } from "three";
 import TreeScenery,{type TreePlacement} from "./TreeScenery";
@@ -153,7 +153,7 @@ function BoatModels(){
     return {hull,main,jib};
   },[]);
   useEffect(()=>()=>Object.values(models).forEach(g=>g.dispose()),[models]);
-  useFrame(({clock})=>berths.forEach((b,i)=>{
+  useWorldFrame(({clock})=>berths.forEach((b,i)=>{
     const g=refs.current[i];if(g){g.position.y=.012+.035*Math.sin(clock.elapsedTime*.8+i);g.rotation.z=.018*Math.sin(clock.elapsedTime*.6+i);}
   }));
   return <group>

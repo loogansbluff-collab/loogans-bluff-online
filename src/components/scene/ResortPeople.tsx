@@ -1,6 +1,6 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
+import { useWorldFrame } from "@/lib/useWorldFrame";
 import { useRef, type RefObject } from "react";
 import { BoxGeometry, SphereGeometry, MeshStandardMaterial, Group } from "three";
 import { casinoFrontWalkway } from "@/lib/resortHighway";
@@ -86,7 +86,7 @@ function samplePath(d: number) {
 function Visitor({ index }: { index: number }) {
   const root=useRef<Group>(null), body=useRef<Group>(null), leftLeg=useRef<Group>(null), rightLeg=useRef<Group>(null), leftArm=useRef<Group>(null), rightArm=useRef<Group>(null);
   const initial=samplePath(index*total/3);
-  useFrame(({clock,camera},dt)=>{
+  useWorldFrame(({clock,camera},dt)=>{
     if(!root.current) return;
     const t=clock.elapsedTime, p=samplePath((index*total/3+t*1.13)%total);
     const g=root.current;
@@ -114,7 +114,7 @@ function Golfer({ index }: { index: number }) {
   const l=golfers[index];
   const root=useRef<Group>(null), swing=useRef<Group>(null), upper=useRef<Group>(null), ball=useRef<Group>(null);
   const leftLeg=useRef<Group>(null),rightLeg=useRef<Group>(null), leftArm=useRef<Group>(null), rightArm=useRef<Group>(null), walkingArms=useRef<Group>(null);
-  useFrame(({camera},dt)=>{
+  useWorldFrame(({camera},dt)=>{
     if(!root.current||!swing.current||!upper.current||!ball.current||!walkingArms.current)return;
     const p=golferMotion(index);
     // Position is a function of elapsed wall-clock time even when culled,

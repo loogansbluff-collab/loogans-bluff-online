@@ -2,7 +2,7 @@
 import FlightObstacleGroup from "./FlightObstacleGroup";
 
 import { useMemo,useRef,useEffect } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useWorldFrame } from "@/lib/useWorldFrame";
 import { Text,useTexture } from "@react-three/drei";
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Quaternion, Vector3, SRGBColorSpace } from "three";
 import { trailPaths, ridgeTrail, ridgeEndBarrier, trailWidth, bridgeJunction, bridgeWalk, benches, warning, entranceSigns, goldRushSign, goldRushSignHeight } from "@/lib/riverTrail";
@@ -175,7 +175,7 @@ function Joint({at,r=.04}:{at:Triple;r?:number}){
 }
 function PerchedCrow(){
   const head=useRef<Group>(null);
-  useFrame(({clock})=>{
+  useWorldFrame(({clock})=>{
     if(!head.current)return;
     // Slow head turns with brief inquisitive tilts. One lightweight animation.
     const t=clock.elapsedTime;

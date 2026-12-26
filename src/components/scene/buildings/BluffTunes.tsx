@@ -4,7 +4,7 @@ import { RING_EDGE_X } from "@/lib/streetDimensions";
 import { curbWidth } from "@/lib/streetLayout";
 import DoorwayMessage from "@/components/scene/DoorwayMessage";
 
-import { useFrame } from "@react-three/fiber";
+import { useWorldFrame } from "@/lib/useWorldFrame";
 import { useEffect, useMemo, useRef } from "react";
 import { CanvasTexture, MathUtils, SRGBColorSpace, type Group } from "three";
 import { bluffTunes, tunesDoorWidth, tunesFront, type Vec3 } from "@/data/town";
@@ -83,7 +83,7 @@ function Panel({ kind, p, w, h, yaw = 0 }: { kind: Art; p: Vec3; w: number; h: n
 
 function SlidingGlass({ side }: { side: number }) {
   const panel = useRef<Group>(null);
-  useFrame((_,dt) => {
+  useWorldFrame((_,dt) => {
     if (!panel.current) return;
     const { mode, playerPosition: [x,,z] } = useGameStore.getState();
     const open = mode === "street" && x <= tunesFront && x > tunesFront-3.6 &&

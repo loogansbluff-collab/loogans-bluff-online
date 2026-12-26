@@ -1,6 +1,6 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
+import { useWorldFrame } from "@/lib/useWorldFrame";
 import { Html } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { CanvasTexture, Group, RepeatWrapping, SRGBColorSpace, type Texture } from "three";
@@ -176,7 +176,7 @@ function Resident({id}:{id:PedestrianId}){
   const [showDialogue,setShowDialogue]=useState(false);
   const character=useGameStore(state=>state.testCharacter);
   const mode=useGameStore(state=>state.mode);
-  useFrame(({camera},delta)=>{
+  useWorldFrame(({camera},delta)=>{
     if(!root.current||!body.current||!leftLeg.current||!rightLeg.current||!leftArm.current||!rightArm.current)return;
     const dt=Math.min(delta,.08),currentMode=useGameStore.getState().mode;
     const active=currentMode==="street"&&!document.querySelector("#casino-lobby[open]");

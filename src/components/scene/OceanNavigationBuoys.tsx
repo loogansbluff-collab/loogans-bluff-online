@@ -1,7 +1,7 @@
 "use client";
 
 import { memo,useLayoutEffect,useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useWorldFrame } from "@/lib/useWorldFrame";
 import { Color,InstancedMesh,Object3D } from "three";
 import { OCEAN_LEVEL } from "@/lib/ocean";
 import { oceanNavigationBuoys } from "@/lib/navigationBuoys";
@@ -37,10 +37,10 @@ export default memo(function OceanNavigationBuoys(){
     }
   }
   useLayoutEffect(()=>{place(0,true);},[]);
-  useFrame(({clock})=>{
+  useWorldFrame(({clock})=>{
     const t=clock.elapsedTime;
     // 30 Hz is plenty for gentle wave movement. No React state updates.
-    if(t-last.current<1/30)return;last.current=t;place(t);
+    if(t>=last.current&&t-last.current<1/30)return;last.current=t;place(t);
   });
   return <group>
     <instancedMesh ref={body} args={[undefined,undefined,count]} frustumCulled={false} raycast={()=>null}>

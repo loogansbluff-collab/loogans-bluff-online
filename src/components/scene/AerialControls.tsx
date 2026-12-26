@@ -3,6 +3,7 @@
 import { OUTDOOR_VIEW_DISTANCE } from "@/lib/outdoorView";
 
 import { useFrame, useThree } from "@react-three/fiber";
+import { useEffect } from "react";
 import { useGameStore } from "@/state/gameStore";
 
 const LANDING_TARGET: [number, number, number] = [0, 0, 32];
@@ -17,7 +18,15 @@ export const AERIAL_TARGET: [number, number, number] = [AERIAL_START[0], 0, AERI
 
 // Visitor panorama: the compass rotates the view, but the camera never translates.
 export default function AerialControls() {
-  const { camera } = useThree();
+  const { camera, invalidate } = useThree();
+  // The DOM compass updates Zustand, not the Canvas. In demand mode
+  // explicitly request a new frame for each heading change.
+  useEffect(()=>{
+    invalidate();
+    return useGameStore.subscribe((state,prev)=>{
+      if(state.aerialHeading!==prev.aerialHeading||state.resetNonce!==prev.resetNonce)invalidate();
+    });
+  },[invalidate]);
 
   useFrame(() => {
     const [x, y, z] = AERIAL_START;

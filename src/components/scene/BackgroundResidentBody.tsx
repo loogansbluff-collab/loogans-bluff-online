@@ -1,6 +1,6 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
+import { useWorldFrame } from "@/lib/useWorldFrame";
 import { useRef, type RefObject } from "react";
 import { BoxGeometry, SphereGeometry, TorusGeometry, CylinderGeometry, MeshStandardMaterial, Group, Vector3, Quaternion } from "three";
 import { pedestrianResidents, type BackgroundId } from "@/lib/townPedestrians";
@@ -38,7 +38,7 @@ const looks:Record<BackgroundId,{skin:string;hair:string;shirt:string;pants:stri
 };
 function Bike(){
   const fw=useRef<Group>(null),bw=useRef<Group>(null);
-  useFrame((_,dt)=>{
+  useWorldFrame((_,dt)=>{
     if(!pedestrianResidents.cyclist.moving)return;
     const spin=3.2*Math.min(dt,.08)/.31;
     if(fw.current)fw.current.rotation.x+=spin;
@@ -64,7 +64,7 @@ function Bike(){
 }
 function Dog(){
   const legs=useRef<Group>(null),phase=useRef(0);
-  useFrame((_,dt)=>{
+  useWorldFrame((_,dt)=>{
     if(pedestrianResidents.dogWalker.moving)phase.current+=Math.min(dt,.08)*9;
     if(legs.current)legs.current.children.forEach((leg,i)=>{leg.rotation.x=pedestrianResidents.dogWalker.moving?Math.sin(phase.current+(i%2?Math.PI:0))*.4:0;});
   });

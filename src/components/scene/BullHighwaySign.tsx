@@ -2,7 +2,7 @@
 import FlightObstacleGroup from "./FlightObstacleGroup";
 
 import { useMemo, useEffect, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useWorldFrame } from "@/lib/useWorldFrame";
 import { BufferGeometry, CanvasTexture, CatmullRomCurve3, Float32BufferAttribute, Quaternion, SRGBColorSpace, Vector3, Group, Mesh, MeshBasicMaterial } from "three";
 import { bullSignPoses, bullSignWidth } from "@/lib/westWorld";
 type P=[number,number,number];
@@ -51,7 +51,7 @@ export type BullMotion={phase:"idle"|"snort"|"run";time:number};
 export function BullModel({motion}:{motion?:{current:BullMotion}}={}){
   const headPivot=useRef<Group>(null),tailPivot=useRef<Group>(null);
   const legs=useRef<(Group|null)[]>([]),puffs=useRef<(Mesh|null)[]>([]);
-  useFrame(()=>{
+  useWorldFrame(()=>{
     if(!motion)return;
     const {phase,time}=motion.current,run=phase==="run",snort=phase==="snort";
     const stride=time*13.5;

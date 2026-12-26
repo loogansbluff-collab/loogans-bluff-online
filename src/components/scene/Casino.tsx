@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef } from "react";
 import {forecourtWidth} from "@/lib/resortPaths";
-import { useFrame } from "@react-three/fiber";
+import { useWorldFrame } from "@/lib/useWorldFrame";
 import { CanvasTexture, SRGBColorSpace, Group } from "three";
 import { casinoX, front } from "@/lib/casino";
 import { useGameStore } from "@/state/gameStore";
@@ -80,7 +80,7 @@ function Marquee({ small = false }) {
 }
 export default function Casino() {
   const doors = useRef<Group>(null);
-  useFrame(({ camera }, dt) => {
+  useWorldFrame(({ camera }, dt) => {
     if (!doors.current) return;
     const open =
       useGameStore.getState().mode !== "aerial" &&

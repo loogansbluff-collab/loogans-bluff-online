@@ -47,7 +47,9 @@ export default function HomePage() {
     return ()=>window.clearTimeout(timeout);
   }, [fuelOutNotice,mode]);
 
+  const playing=mode!=="aerial";
   useEffect(() => {
+    if(!playing)return;
     const preload = () => { void import("@/components/interior/InteriorCanvas").catch(() => {}); };
     if (typeof window.requestIdleCallback === "function") {
       const id = window.requestIdleCallback(preload);
@@ -55,7 +57,7 @@ export default function HomePage() {
     }
     const id = window.setTimeout(preload, 2500);
     return () => window.clearTimeout(id);
-  }, []);
+  }, [playing]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {

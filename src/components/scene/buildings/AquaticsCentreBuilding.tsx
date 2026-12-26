@@ -4,7 +4,7 @@ import AutomaticDoor from "@/components/scene/AutomaticDoor";
 import { automaticDoors } from "@/lib/automaticDoors";
 
 import { Text } from "@react-three/drei";
-import { useFrame } from "@react-three/fiber";
+import { useWorldFrame } from "@/lib/useWorldFrame";
 import type { ThreeEvent } from "@react-three/fiber";
 import { useRef } from "react";
 import type { Group } from "three";
@@ -35,7 +35,7 @@ export default function AquaticsCentreBuilding({
   const automaticDoor = automaticDoors.find(door => door.id === building.id);
   const warningTextRef = useRef<Group>(null);
 
-  useFrame(({ clock }) => {
+  useWorldFrame(({ clock }) => {
     if (!warningTextRef.current) return;
     const pulse = 1 + Math.sin(clock.elapsedTime * 3.2) * 0.035;
     warningTextRef.current.scale.set(pulse, pulse, 1);
