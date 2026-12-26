@@ -33,22 +33,6 @@ const PROPERTIES = [...townData.buildings, ...townData.lots.filter((lot) => !isS
 export default function HomePage() {
   const mode = useGameStore((state) => state.mode);
   const fuelOutNotice = useGameStore((state) => state.fuelOutNotice);
-
-  // Preview-only airport shortcut. Never active on the production hostname.
-  useEffect(() => {
-    if (window.location.hostname !== "loogans-bluff-online-git-test-gyro-ref-c258be-loogansbluff-1886.vercel.app" ||
-        new URLSearchParams(window.location.search).get("spawn") !== "airport") return;
-    let active=true;
-    void import("@/lib/gyroBoarding").then(({gyros,gyroExitPoint})=>{
-      if (!active || useGameStore.getState().mode !== "aerial") return;
-      const craft=gyros[0];
-      if (!craft) return;
-      const point=gyroExitPoint(craft);
-      useGameStore.setState({testCharacter:"larry",mode:"street",streetEntry:[point.x,townData.streetSpawn[1],point.z],streetEntryYaw:point.yaw+Math.PI});
-    });
-    return ()=>{active=false;};
-  }, []);
-
   useEffect(() => {
     if (!fuelOutNotice) return;
     if (mode !== "street") { useGameStore.setState({fuelOutNotice:false}); return; }
