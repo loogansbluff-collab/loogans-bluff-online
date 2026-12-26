@@ -64,9 +64,8 @@ function pilotBoardTexture(){
  ctx.fillStyle="#fff8ec";ctx.font="600 47px Arial, sans-serif";ctx.fillText("before you can fly this helicopter.",800,441);
  ctx.fillStyle="#c5e5e7";ctx.font="600 45px Arial, sans-serif";ctx.fillText("Earn points by completing search and rescue missions.",800,531,1460);
  ctx.fillStyle="#e4bc58";ctx.fillRect(35,604,1530,258);
- ctx.fillStyle="#142f3b";ctx.font="bold 55px Arial, sans-serif";ctx.fillText("BETA TEST PILOTS",800,666);
- ctx.font="600 43px Arial, sans-serif";ctx.fillText("Once test flights are enabled,",800,745);
- ctx.fillText("fly anywhere you want in the game.",800,803);
+ ctx.fillStyle="#142f3b";ctx.font="bold 55px Arial, sans-serif";ctx.fillText("PLAYER TEST FLIGHTS ARE ENABLED",800,666,1450);
+ ctx.font="600 43px Arial, sans-serif";ctx.fillText("Go ahead and try not to crash!",800,774,1450);
  const t=new CanvasTexture(canvas);t.colorSpace=SRGBColorSpace;t.anisotropy=8;return t;
 }
 function PilotBillboard(){
