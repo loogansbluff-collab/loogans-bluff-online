@@ -13,10 +13,13 @@ import { createGyroEngineAudio,type GyroEngineAudio } from "@/lib/gyroEngineAudi
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
 import { southLandHeight } from "@/lib/southAdventure";
 import { mainlandSurfaceHeight } from "@/lib/mainlandTerrain";
+import { WORLD_SCENERY_EDGE } from "@/lib/ocean";
 import { forestMountainHeight } from "./ForestLandscape";
 import { townData } from "@/data/town";
 
-const bounds={west:-635,east:638,north:-700,south:850,ceiling:340};
+// Aircraft can explore the entire rendered world, including future expansions.
+// The shared scenery extent is the only horizontal aviation boundary.
+const bounds={west:-WORLD_SCENERY_EDGE,east:WORLD_SCENERY_EDGE,north:-WORLD_SCENERY_EDGE,south:WORLD_SCENERY_EDGE,ceiling:340};
 const takeoffAltitude=22,parkedY=1.78,landingRate=60;
 const flightFuelSeconds=2*60+50;
 const clamp=MathUtils.clamp;
