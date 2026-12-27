@@ -23,7 +23,19 @@ export function westRoadCenter(d:number){
 }
 export function westRoadGrade(d:number){
   const u=Math.max(0,d-108);
-  return ease(u/330)*(15+11*Math.sin(u/620)+5*Math.sin(u/233)+3*Math.cos(u/91));
+  const rolling=ease(u/330)*(15+11*Math.sin(u/620)+5*Math.sin(u/233)+3*Math.cos(u/91));
+  const base=mix(rolling,8,westFarmWeight(d));
+  // Three deliberately surveyed crests, each with a long climb and steep
+  // west-facing descent. Fade the smaller rolling grades during the pass.
+  for(const crest of westMountainCrests){
+    const t=d-crest;
+    if(t>=-1100&&t<=1450){
+      const profile= t<0?ease((t+1100)/1100):1-ease(t/850);
+      const blend=ease((t+1100)/250)*(1-ease((t-1000)/450));
+      return mix(base,8+88*profile,blend);
+    }
+  }
+  return base;
 }
 type RoadPose={x:number;z:number;tx:number;tz:number;d:number};
 export function westRoadPose(d:number):RoadPose{
@@ -49,6 +61,13 @@ for(let i=1;i<=WEST_LOT_COUNT;i++){
     tx:p.tx,tz:p.tz,nx,nz,side,markerX:p.x+nx*6.4,markerZ:p.z+nz*6.4,chunk:Math.floor((WEST_TERRAIN_START_X-p.x)/WEST_CHUNK_LENGTH)});
 }
 export const westLots:readonly WestLot[]=lotList;
+export const westMountainCrests=[105,210,420].map(id=>westLots[id-1].d);
+export const WEST_FARM_CENTER=westMountainCrests[1]+1520;
+export function westFarmWeight(d:number){return 1-ease((Math.abs(d-WEST_FARM_CENTER)-720)/420);}
+export const WEST_OPEN_LOTS=612;
+export const WEST_ROADBLOCK_D=westLots[WEST_OPEN_LOTS-1].d+38;
+export const WEST_ROADBLOCK_X=WEST_HIGHWAY_START_X-WEST_ROADBLOCK_D;
+export const WEST_ROADBLOCK_CHUNK=Math.floor((WEST_TERRAIN_START_X-WEST_ROADBLOCK_X)/WEST_CHUNK_LENGTH);
 export const WEST_HIGHWAY_LENGTH=lastD+55;
 export const WEST_HIGHWAY_END_X=WEST_HIGHWAY_START_X-WEST_HIGHWAY_LENGTH;
 export const WEST_LAST_CHUNK=Math.floor((WEST_TERRAIN_START_X-WEST_HIGHWAY_END_X)/WEST_CHUNK_LENGTH);
@@ -88,8 +107,8 @@ export function westLotSurface(x:number,z:number,vehicle=false){
   }
   return false;
 }
-export function westHighwayDrive(x:number,z:number){return nearWestHighway(x,z,-.40)||westLotSurface(x,z,true);}
-export function westHighwayWalk(x:number,z:number){return nearWestHighway(x,z,3.15)||westLotSurface(x,z);}
+export function westHighwayDrive(x:number,z:number){return x>=WEST_ROADBLOCK_X+2.4&&(nearWestHighway(x,z,-.40)||westLotSurface(x,z,true));}
+export function westHighwayWalk(x:number,z:number){return x>=WEST_ROADBLOCK_X+.65&&(nearWestHighway(x,z,3.15)||westLotSurface(x,z));}
 export function westHighwaySignBlocked(x:number,z:number){
   if(x>WEST_HIGHWAY_START_X||x<WEST_HIGHWAY_END_X)return false;
   return nearbyLots(x).some(l=>Math.hypot(x-l.markerX+l.tx*2.5,z-l.markerZ+l.tz*2.5)<.48);
@@ -101,7 +120,7 @@ export function westHighwayExit(x:number,z:number){
   return {x:p.x-p.tz*side*4.1,z:p.z+p.tx*side*4.1};
 }
 export function westHighwayHeading(x:number,z:number,yaw:number,speed:number){
-  const hit=westRoadHit(x,z);if(!hit||hit.distance>3||hit.d>WEST_HIGHWAY_LENGTH-4)return null;
+  const hit=westRoadHit(x,z);if(!hit||hit.distance>3||hit.d>WEST_ROADBLOCK_D-4)return null;
   const dot=-Math.sin(yaw)*hit.tx-Math.cos(yaw)*hit.tz;
   if(Math.abs(dot)<.45)return null;
   const p=westRoadPose(clamp(hit.d+Math.sign(dot)*clamp(speed*.32,2.5,8),0,WEST_HIGHWAY_LENGTH));
@@ -122,7 +141,7 @@ export function westLakeAt(d:number){
 }
 export function westLakeField(x:number,z:number){
   const lake=westLakeAt(WEST_HIGHWAY_START_X-x);
-  if(lake.n<0||lake.d>WEST_HIGHWAY_LENGTH)return {lake,field:Infinity};
+  if(lake.n<0||lake.d>WEST_HIGHWAY_LENGTH||westFarmWeight(lake.d)>.05)return {lake,field:Infinity};
   const dx=(x-lake.x)/lake.rx,dz=(z-lake.z)/lake.rz;
   const a=Math.atan2(dz,dx),r=1+.055*Math.sin(a*5+lake.n)+.035*Math.cos(a*8-lake.n);
   return {lake,field:Math.hypot(dx,dz)/r};
@@ -144,6 +163,9 @@ export function westTerrainHeight(x:number,z:number){
   const folds=.5+.5*Math.sin(d*.041+z*.059+Math.sin(z*.07)*1.5);
   const peaks=(20+88*rocky)*(.32+.68*wave)*(.7+.3*folds);
   let y=grade+ridge*(peaks+7*Math.sin(z*.054+d*.015));
+  const farm=westFarmWeight(d);
+  // Prairie basin on both sides of the road, fading to mountains at its edges.
+  y=mix(y,grade+1.2*Math.sin(z*.024+d*.009),farm);
   // Grade every drive and future building pad to a common, gently sloped surface.
   const {lake,field}=westLakeField(x,z);
   if(field<1.32){
@@ -176,7 +198,7 @@ export function westTerrainSurface(x:number,z:number){
 export function westGroundHeight(x:number,z:number){return inWestTerrain(x,z)?westTerrainSurface(x,z):0;}
 export function westHighwayTreeClear(x:number,z:number){
   const d=WEST_HIGHWAY_START_X-x;
-  if(d<0)return false;
+  if(d<0||westFarmWeight(d)>.15)return false;
   if(Math.abs(z-westRoadCenter(d))<9)return false;
   for(const lot of nearbyLots(x)){
     if(Math.hypot(x-lot.x,z-lot.z)<16)return false;
@@ -196,8 +218,15 @@ export function westWingHeight(x:number,z:number){
   const newY=mix(near,hills,ease(r/145));
   return mix(mainlandSurfaceHeight(-6200,z),newY,ease((-6200-x)/220));
 }
-export function westCloudCover(x:number,z:number){
-  if(x>WEST_TERRAIN_START_X||x<WEST_HIGHWAY_END_X||z<WEST_TERRAIN_NORTH||z>WEST_TERRAIN_SOUTH)return 1;
+// Geographical weather, not camera-relative storm objects. Each 35 km
+// region fades in/out over several km; alternating regions are sunny.
+export function westWeather(x:number){
   const d=WEST_HIGHWAY_START_X-x;
-  return .18+.82*ease((Math.sin(d/490+Math.cos(d/1700))+.75)/1.45);
+  const west=ease((d-180)/800);
+  const km=Math.max(0,d/WEST_UNITS_PER_KM);
+  const band=Math.floor(km/35),local=km-band*35;
+  const envelope=ease(local/5)*(1-ease((local-30)/5));
+  const overcast=band%2===1?envelope:band%4===2?.32*envelope:0;
+  const rain=band%4===3?ease((local-7)/5)*(1-ease((local-22)/5))*.55:0;
+  return {west,overcast:overcast*west,rain:rain*west};
 }

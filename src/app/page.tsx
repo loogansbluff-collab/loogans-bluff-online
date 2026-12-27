@@ -66,8 +66,8 @@ export default function HomePage() {
     const raw=new URLSearchParams(window.location.search).get("westLot");
     if(!raw)return;
     const id=Number(raw);
-    void import("@/lib/westHighway").then(async ({westLotById})=>{
-      const lot=westLotById(id);if(!lot)return;
+    void import("@/lib/westHighway").then(async ({westLotById,WEST_OPEN_LOTS})=>{
+      const lot=westLotById(id);if(!lot||id>WEST_OPEN_LOTS)return;
       const state=useGameStore.getState();
       if(new URLSearchParams(window.location.search).get("drive")==="1"){
         const {setCarPose}=await import("@/lib/carRentals");

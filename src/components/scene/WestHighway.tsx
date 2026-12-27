@@ -6,13 +6,13 @@ import TreeScenery,{type TreePlacement} from "./TreeScenery";
 import FlightObstacleGroup from "./FlightObstacleGroup";
 import { STREET_WIDTH } from "@/lib/streetDimensions";
 import { useGameStore } from "@/state/gameStore";
-import { WEST_CHUNK_LENGTH,WEST_TERRAIN_START_X,WEST_HIGHWAY_START_X,WEST_HIGHWAY_LENGTH,WEST_TERRAIN_STEP,WEST_TERRAIN_NORTH,WEST_TERRAIN_SOUTH,WEST_LAST_CHUNK,westTerrainHeight,westTerrainSurface,westRoadPose,westRoadCenter,westLakeAt,westLakeField,westLotsInChunk,westRandom,westHighwayTreeClear,westWingHeight,type WestLot } from "@/lib/westHighway";
+import { WEST_CHUNK_LENGTH,WEST_TERRAIN_START_X,WEST_HIGHWAY_START_X,WEST_HIGHWAY_LENGTH,WEST_TERRAIN_STEP,WEST_TERRAIN_NORTH,WEST_TERRAIN_SOUTH,WEST_LAST_CHUNK,WEST_ROADBLOCK_D,WEST_ROADBLOCK_CHUNK,WEST_OPEN_LOTS,WEST_FARM_CENTER,westFarmWeight,westTerrainHeight,westTerrainSurface,westRoadPose,westRoadCenter,westLakeAt,westLakeField,westLotsInChunk,westRandom,westHighwayTreeClear,westWingHeight,type WestLot } from "@/lib/westHighway";
 
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
 function span(chunk:number){
   const east=chunk<0?WEST_HIGHWAY_START_X:WEST_TERRAIN_START_X-chunk*WEST_CHUNK_LENGTH;
   const west=chunk<0?WEST_TERRAIN_START_X:east-WEST_CHUNK_LENGTH;
-  return {east,west,start:WEST_HIGHWAY_START_X-east,end:Math.min(WEST_HIGHWAY_LENGTH,WEST_HIGHWAY_START_X-west)};
+  return {east,west,start:WEST_HIGHWAY_START_X-east,end:Math.min(WEST_ROADBLOCK_D,WEST_HIGHWAY_START_X-west)};
 }
 function meshGeometry(pos:number[],indices:number[],colors?:number[]){
   const g=new BufferGeometry();g.setAttribute("position",new Float32BufferAttribute(pos,3));
@@ -22,7 +22,7 @@ function meshGeometry(pos:number[],indices:number[],colors?:number[]){
 function terrain(chunk:number){
   const {east,west}=span(chunk),pos:number[]=[],idx:number[]=[],colors:number[]=[];
   const nx=Math.round((east-west)/WEST_TERRAIN_STEP),nz=Math.round((WEST_TERRAIN_SOUTH-WEST_TERRAIN_NORTH)/WEST_TERRAIN_STEP);
-  const grass=new Color("#567c43"),pine=new Color("#34513c"),stone=new Color("#676d69"),light=new Color("#8a8a7c"),sand=new Color("#a29575"),col=new Color();
+  const prairie=new Color("#9b984d"),grass=new Color("#567c43"),pine=new Color("#34513c"),stone=new Color("#676d69"),light=new Color("#8a8a7c"),sand=new Color("#a29575"),col=new Color();
   for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){
     const x=east-i*WEST_TERRAIN_STEP,z=WEST_TERRAIN_NORTH+j*WEST_TERRAIN_STEP,y=westTerrainHeight(x,z);
     const slope=Math.hypot(westTerrainHeight(x+1,z)-westTerrainHeight(x-1,z),westTerrainHeight(x,z+1)-westTerrainHeight(x,z-1))*.5;
@@ -32,6 +32,7 @@ function terrain(chunk:number){
     col.lerp(light,clamp((y-58)/65)*.45);
     const {lake,field}=westLakeField(x,z);
     if(field<1.23&&Math.abs(y-lake.level)<2.9)col.lerp(sand,.64);
+    col.lerp(prairie,westFarmWeight(WEST_HIGHWAY_START_X-x)*.9);
     col.multiplyScalar(.9+.17*patch);
     pos.push(x,y,z);colors.push(col.r,col.g,col.b);
     if(i&&j){const d=j*(nx+1)+i,a=d-(nx+1)-1,b=a+1,c=d-1;idx.push(a,b,c,b,d,c);}
@@ -143,8 +144,8 @@ function treesFor(chunk:number){
   return trees;
 }
 function Lake({chunk}:{chunk:number}){
-  const {start,end}=span(chunk),lake=westLakeAt((start+end)/2);
-  if(lake.n<0||lake.d<start||lake.d>=end)return null;
+  const {start,west}=span(chunk),end=WEST_HIGHWAY_START_X-west,lake=westLakeAt((start+end)/2);
+  if(lake.n<0||lake.d<start||lake.d>=end||westFarmWeight(lake.d)>.05)return null;
   // Water only shows where the surrounding surveyed basin falls below it.
   return <mesh position={[lake.x,lake.level,lake.z]} rotation={[-Math.PI/2,0,0]} scale={[lake.rx*1.12,lake.rz*1.12,1]} raycast={()=>null}>
     <circleGeometry args={[1,72]}/><meshStandardMaterial color="#276a86" roughness={.34} metalness={.12}/>
@@ -152,7 +153,7 @@ function Lake({chunk}:{chunk:number}){
 }
 function Segment({chunk,detail}:{chunk:number;detail:boolean}){
   const land=useMemo(()=>chunk>=0?terrain(chunk):null,[chunk]);
-  const roads=useMemo(()=>road(chunk),[chunk]);
+  const roads=useMemo(()=>span(chunk).start<WEST_ROADBLOCK_D?road(chunk):[],[chunk]);
   const flank=useMemo(()=>wings(chunk),[chunk]);
   const trees=useMemo(()=>detail?treesFor(chunk):[],[chunk,detail]);
   useEffect(()=>()=>{land?.dispose();flank?.dispose();roads.forEach(g=>g.dispose());},[land,roads,flank]);
@@ -163,18 +164,107 @@ function Segment({chunk,detail}:{chunk:number;detail:boolean}){
     {roads.map((g,i)=><mesh key={i} geometry={g} raycast={()=>null}><meshStandardMaterial color={paints[i]} roughness={.96} polygonOffset={i>0} polygonOffsetFactor={-i}/></mesh>)}
     <Lake chunk={chunk}/>
     {detail&&<TreeScenery trees={trees} tileSize={160}/>}
-    {detail&&westLotsInChunk(chunk).map(lot=><LotMarker key={lot.id} lot={lot}/>)}
-    {chunk===WEST_LAST_CHUNK&&<EndMarker/>}
+    {detail&&westLotsInChunk(chunk).filter(lot=>lot.id<=WEST_OPEN_LOTS).map(lot=><LotMarker key={lot.id} lot={lot}/>)}
+    {chunk===WEST_ROADBLOCK_CHUNK&&<EndMarker/>}
+    {detail&&westFarmWeight((span(chunk).start+WEST_HIGHWAY_START_X-span(chunk).west)/2)>.05&&<FarmScenery chunk={chunk}/>}
+  </group>;
+}
+// Separate fields on either side, with clear lots and access roads retained.
+function farmGeometry(chunk:number){
+  const {start,west}=span(chunk),end=WEST_HIGHWAY_START_X-west;
+  const grass:number[]=[],crop:number[]=[],gi:number[]=[],ci:number[]=[],soil:number[]=[],si:number[]=[];
+  let seed=chunk*1717;
+  const rand=()=>westRandom(++seed);
+  const blade=(p:number[],idx:number[],x:number,z:number,h:number,w:number)=>{
+    const y=westTerrainSurface(x,z)+.025,i=p.length/3;
+    p.push(x-w,y,z,x+w,y,z,x+.08,y+h,z+.10,x,y,z-w,x,y,z+w,x+.09,y+h,z+.08);
+    idx.push(i,i+1,i+2,i+3,i+4,i+5);
+  };
+  for(let d=start+2;d<end;d+=3.5){
+    if(westFarmWeight(d)<.7)continue;
+    const x=WEST_HIGHWAY_START_X-d,center=westRoadCenter(d);
+    for(let offset=44;offset<133;offset+=3.3){
+      const px=x+(rand()-.5)*2,z=center+offset+(rand()-.5)*2;
+      blade(grass,gi,px,z,.65+rand()*.85,.16);
+    }
+    // Parallel rows of plants on the opposite side. Offset leaves house lots free.
+    for(let offset=53;offset<134;offset+=3.8){
+      const z=center-offset;
+      blade(crop,ci,x,z,.70+rand()*.30,.37);
+    }
+  }
+  for(let d=start;d<end;d+=7){
+    if(westFarmWeight(d)<.7||westFarmWeight(d+7)<.7)continue;
+    for(let off=53;off<134;off+=3.8){
+      const i=soil.length/3;
+      for(const [along,side] of [[d,-1],[d,1],[Math.min(end,d+7),-1],[Math.min(end,d+7),1]]){
+        const x=WEST_HIGHWAY_START_X-along,z=westRoadCenter(along)-off+side*.95;
+        soil.push(x,westTerrainSurface(x,z)+.065,z);
+      }
+      si.push(i,i+1,i+2,i+1,i+3,i+2);
+    }
+  }
+  return [meshGeometry(grass,gi),meshGeometry(crop,ci),meshGeometry(soil,si)];
+}
+function Cow({x,z,n}:{x:number;z:number;n:number}){
+  const y=westTerrainSurface(x,z),yaw=westRandom(n)*Math.PI*2;
+  return <group position={[x,y,z]} rotation={[0,yaw,0]}>
+    <mesh position={[0,1.1,0]}><boxGeometry args={[.85,.77,1.65]}/><meshStandardMaterial color="#eee7d7"/></mesh>
+    <mesh position={[.43,1.16,-.23]}><boxGeometry args={[.025,.65,.65]}/><meshStandardMaterial color="#292525"/></mesh>
+    <mesh position={[-.43,1.04,.27]}><boxGeometry args={[.025,.5,.58]}/><meshStandardMaterial color="#292525"/></mesh>
+    <mesh position={[0,1.1,-1.04]}><boxGeometry args={[.55,.55,.59]}/><meshStandardMaterial color="#332d2a"/></mesh>
+    <mesh position={[0,.97,-1.34]}><boxGeometry args={[.43,.23,.2]}/><meshStandardMaterial color="#b78d82"/></mesh>
+    {[-1,1].flatMap(a=>[-1,1].map(b=><mesh key={a+":"+b} position={[a*.30,.39,b*.58]}><boxGeometry args={[.15,.78,.15]}/><meshStandardMaterial color="#41382d"/></mesh>))}
+  </group>;
+}
+function FarmScenery({chunk}:{chunk:number}){
+  const geometries=useMemo(()=>farmGeometry(chunk),[chunk]);
+  useEffect(()=>()=>geometries.forEach(g=>g.dispose()),[geometries]);
+  const farmChunk=Math.floor((WEST_TERRAIN_START_X-(WEST_HIGHWAY_START_X-WEST_FARM_CENTER))/WEST_CHUNK_LENGTH);
+  const d=WEST_FARM_CENTER,x=WEST_HIGHWAY_START_X-d,z=westRoadCenter(d)-88,y=westTerrainSurface(x,z);
+  return <group>
+    {geometries.map((g,i)=><mesh key={i} geometry={g} raycast={()=>null}><meshStandardMaterial color={["#b1a65b","#77912e","#706039"][i]} side={2} roughness={1}/></mesh>)}
+    {chunk===farmChunk&&<>
+      <FlightObstacleGroup><group position={[x,y,z]}>
+        <mesh position={[0,3.2,0]}><boxGeometry args={[12,6.4,18]}/><meshStandardMaterial color="#9d352b"/></mesh>
+        <mesh position={[-3.05,8.05,0]} rotation={[0,0,Math.PI/6]}><boxGeometry args={[7.35,.25,18.8]}/><meshStandardMaterial color="#5a5047"/></mesh>
+        <mesh position={[3.05,8.05,0]} rotation={[0,0,-Math.PI/6]}><boxGeometry args={[7.35,.25,18.8]}/><meshStandardMaterial color="#5a5047"/></mesh>
+        {[-1,1].map(side=><mesh key={side} position={[0,6.4,side*9.01]}>
+          <bufferGeometry><bufferAttribute attach="attributes-position" args={[new Float32Array([-6,0,0,6,0,0,0,3.47,0]),3]}/></bufferGeometry>
+          <meshStandardMaterial color="#9d352b" side={2}/>
+        </mesh>)}
+        <mesh position={[0,2.25,9.04]}><boxGeometry args={[5,4.5,.12]}/><meshStandardMaterial color="#57342b"/></mesh>
+        {[-1,1].map(v=><mesh key={v} position={[v*4,3.7,9.05]}><boxGeometry args={[1.2,1.25,.08]}/><meshStandardMaterial color="#e5dfc9"/></mesh>)}
+        <mesh position={[10,4.4,-4]}><cylinderGeometry args={[2.7,2.7,8.8,16]}/><meshStandardMaterial color="#c1c5c0"/></mesh>
+        <mesh position={[10,9.65,-4]}><coneGeometry args={[2.8,1.7,16]}/><meshStandardMaterial color="#807f78"/></mesh>
+      </group></FlightObstacleGroup>
+      {Array.from({length:18},(_,i)=>{
+        const px=x+(westRandom(i+6834)-.5)*130,pz=westRoadCenter(WEST_HIGHWAY_START_X-px)+62+westRandom(i+321)*52;
+        return <Cow key={i} x={px} z={pz} n={i+834}/>;
+      })}
+    </>}
   </group>;
 }
 function EndMarker(){
-  const p=westRoadPose(WEST_HIGHWAY_LENGTH),y=westTerrainSurface(p.x,p.z);
-  const t=useMemo(()=>lotTexture("END"),[]);
+  const p=westRoadPose(WEST_ROADBLOCK_D),y=westTerrainSurface(p.x,p.z);
+  const t=useMemo(()=>{
+    const c=document.createElement("canvas");c.width=1024;c.height=600;
+    const g=c.getContext("2d")!;g.fillStyle="#f7ae3b";g.fillRect(0,0,1024,600);
+    g.strokeStyle="#27241f";g.lineWidth=20;g.strokeRect(22,22,980,556);
+    g.textAlign="center";g.fillStyle="#24221c";g.font="bold 87px Arial";g.fillText("WEST HIGHWAY",512,120);
+    g.font="bold 50px Arial";g.fillText("We are still building the road west.",512,240,930);
+    g.font="bold 49px Arial";g.fillText("Go have a glass of milk",512,350);g.fillText("and some cookies, and",512,420);g.fillText("check back tomorrow.",512,490);
+    const map=new CanvasTexture(c);map.colorSpace=SRGBColorSpace;return map;
+  },[]);
   useEffect(()=>()=>t.dispose(),[t]);
-  return <group position={[p.x,y,p.z]} rotation={[0,Math.atan2(-p.tx,-p.tz),0]}>
-    <mesh position={[0,1.15,0]}><boxGeometry args={[4.45,.85,.14]}/><meshStandardMaterial color="#d08b36"/></mesh>
-    <mesh position={[0,1.15,.08]}><planeGeometry args={[1.85,.83]}/><meshBasicMaterial map={t}/></mesh>
-  </group>;
+  return <FlightObstacleGroup><group position={[p.x,y,p.z]} rotation={[0,Math.atan2(-p.tx,-p.tz),0]}>
+    <mesh position={[0,1.2,0]}><boxGeometry args={[10.4,.6,.24]}/><meshStandardMaterial color="#f6aa35"/></mesh>
+    {[-4,-2,0,2,4].map(x=><mesh key={x} position={[x,1.2,.13]} rotation={[0,0,-.55]}><boxGeometry args={[.32,.67,.045]}/><meshStandardMaterial color="#f5f1e6"/></mesh>)}
+    {[-3.8,3.8].map(x=><mesh key={x} position={[x,.7,0]}><boxGeometry args={[.19,1.4,.30]}/><meshStandardMaterial color="#615a52"/></mesh>)}
+    <mesh position={[0,3.1,0]}><boxGeometry args={[7,4.1,.20]}/><meshStandardMaterial color="#5e4f37"/></mesh>
+    <mesh position={[0,3.1,.112]}><planeGeometry args={[7,4.1]}/><meshBasicMaterial map={t} toneMapped={false}/></mesh>
+    {[-4.8,4.8].map(x=><group key={x} position={[x,0,2]}><mesh position={[0,.4,0]}><coneGeometry args={[.29,.8,12]}/><meshStandardMaterial color="#ed8030"/></mesh><mesh position={[0,.34,0]}><cylinderGeometry args={[.15,.19,.15,12]}/><meshStandardMaterial color="#ffffff"/></mesh></group>)}
+  </group></FlightObstacleGroup>;
 }
 export default function WestHighway(){
   const initial=useGameStore.getState().streetEntry?.[0]??0;

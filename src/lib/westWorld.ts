@@ -3,7 +3,7 @@ import { RING_EDGE_X, STREET_WIDTH } from "./streetDimensions";
 import { bridgeWalkOffset } from "./bridgeWalkDimensions";
 import { CatmullRomCurve3, Vector3 } from "three";
 import { OCEAN_NORTH_SHORE } from "./ocean";
-import { WEST_HIGHWAY_END_X,nearWestHighway,westRoadHit,westHighwayHeading,westHighwayLaneAssist,westHighwayWalk } from "./westHighway";
+import { WEST_HIGHWAY_END_X,WEST_ROADBLOCK_X,nearWestHighway,westRoadHit,westHighwayHeading,westHighwayLaneAssist,westHighwayWalk } from "./westHighway";
 
 export const WEST_GROUND_MIN_X = -260;
 export const WEST_GROUND_MAX_X = -198;
@@ -215,7 +215,7 @@ export const bullSignPoses=[bullLandmark(bullZoneStart,false),bullLandmark(bullZ
 // Removable closure on the unfinished stub, beyond the airport turnoff.
 export const westHighwayClosurePose=countryWestRoadPose(countryWestRoadLength-1.0);
 export function westHighwayEndBlocked(x:number,z:number){
-  return x<WEST_HIGHWAY_END_X;
+  return x<WEST_ROADBLOCK_X+.6;
 }
 export const WEST_AIRPORT_JUNCTION_DISTANCE=countryWestRoadLength-13.5;
 const airportJunctionPoint=countryWestRoadPose(WEST_AIRPORT_JUNCTION_DISTANCE).point;

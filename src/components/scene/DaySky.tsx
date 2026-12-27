@@ -3,7 +3,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import { forestWeather } from "@/lib/southAdventure";
-import { westCloudCover } from "@/lib/westHighway";
+import { westWeather } from "@/lib/westHighway";
 import { useGameStore } from "@/state/gameStore";
 import { BackSide, BufferGeometry, Color, Float32BufferAttribute, Group, IcosahedronGeometry, ShaderMaterial } from "three";
 
@@ -12,6 +12,7 @@ const gradient = `
   void main() {
     skyRay = mat3(modelMatrix) * position;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+    gl_Position.z=gl_Position.w*.999999;
   }`;
 const mountainClouds = `
   float mountainHash(vec2 p){return fract(sin(dot(p,vec2(137.4,271.9)))*43758.5453);}
@@ -47,6 +48,7 @@ const skyColor = `
   varying vec3 skyRay;
   uniform float uTime;
   uniform float uForest;
+  uniform float uWest; uniform float uOvercast;
   float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
   float noise2(vec2 p){
     vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
@@ -76,7 +78,7 @@ const skyColor = `
     sky = mix(sky, vec3(1.,.94,.63), 1. - smoothstep(.032-aa,.032+aa,d));
     // A distant storm stays fixed on the southern horizon; the northwest
     // sunset and ordinary daytime sky remain untouched.
-    float south=smoothstep(.32,.86,ray.z)*(1.-smoothstep(.47,.8,h));
+    float south=smoothstep(.32,.86,ray.z)*(1.-smoothstep(.47,.8,h))*(1.-uWest);
     vec2 uv=vec2(atan(ray.x, max(.001,ray.z)),h);
     float cloud=fbm(uv*vec2(7.,12.)+vec2(uTime*.015,0.));
     float bank=smoothstep(.26,.58,cloud+.24*(1.-h));
@@ -92,6 +94,8 @@ const skyColor = `
     float fork=1.-smoothstep(.001,.003,abs(uv.x-zig-(.24-h)*.4));
     fork*=smoothstep(.05,.085,h)*(1.-smoothstep(.19,.23,h));
     sky+=south*flash*(vec3(.19,.21,.28)*exp(-11.*abs(uv.x-boltX))+vec3(.85,.89,1.)*max(bolt,fork*.8));
+    vec3 grey=mix(vec3(.43,.48,.53),vec3(.72,.76,.79),mountainFbm(ray.xz*5.+vec2(uTime*.005,0.)));
+    sky=mix(sky,grey,uOvercast);
     if(uForest>.0001)sky=mix(sky,mountainOvercast(ray,uTime),smoothstep(0.,1.,uForest));
     gl_FragColor = vec4(sky,1.);
     #include <colorspace_fragment>
@@ -150,9 +154,9 @@ export default function DaySky() {
   const drift = useRef<Group>(null);
   const stormMaterial = useRef<ShaderMaterial>(null);
   const daylightCloudMaterial = useRef<ShaderMaterial>(null);
-  const forestBlend = useRef(0);
-  const uniforms = useMemo(() => ({uTime:{value:0},uForest:{value:0}}),[]);
-  const cloudUniforms=useMemo(()=>({uForest:{value:0},uTime:{value:0},uWestCloud:{value:1}}),[]);
+  const forestBlend = useRef(0),westBlend=useRef(0);
+  const uniforms = useMemo(() => ({uTime:{value:0},uForest:{value:0},uWest:{value:0},uOvercast:{value:0}}),[]);
+  const cloudUniforms=useMemo(()=>({uForest:{value:0},uTime:{value:0},uWestCloud:{value:1},uWest:{value:0}}),[]);
   const clouds = useMemo(cloudBank, []);
   useFrame(({ camera, clock }, delta) => {
     if (!sky.current) return;
@@ -163,7 +167,9 @@ export default function DaySky() {
     const weather=(gameMode==="street"||gameMode==="flight")
       ? forestWeather(camera.position.x,camera.position.z) : 0;
     // Let the overcast settle ahead of the heaviest rainfall.
-    const wanted=Math.min(1,weather*2);
+    const west=westWeather(camera.position.x);
+    const wanted=Math.min(1,weather*2)*(1-west.west);
+    westBlend.current+=(west.overcast-westBlend.current)*Math.min(1,delta*2);
     forestBlend.current+=(wanted-forestBlend.current)*Math.min(1,delta*3);
     const blend=forestBlend.current;
     for (const material of [stormMaterial.current,daylightCloudMaterial.current]) {
@@ -171,10 +177,17 @@ export default function DaySky() {
       material.uniforms.uTime.value=clock.elapsedTime;
       material.uniforms.uForest.value=blend;
     }
-    if(daylightCloudMaterial.current)daylightCloudMaterial.current.uniforms.uWestCloud.value=westCloudCover(camera.position.x,camera.position.z);
+    if(stormMaterial.current){
+      stormMaterial.current.uniforms.uWest.value=west.west;
+      stormMaterial.current.uniforms.uOvercast.value=westBlend.current;
+    }
+    if(daylightCloudMaterial.current){
+      daylightCloudMaterial.current.uniforms.uWestCloud.value=1-westBlend.current;
+      daylightCloudMaterial.current.uniforms.uWest.value=west.west;
+    }
     if (drift.current) {
       // At full overcast, only the continuous storm-cloud dome remains.
-      drift.current.visible=blend<.985;
+      drift.current.visible=blend<.985&&westBlend.current<.985;
       drift.current.rotation.y += Math.min(delta, .1) * .006;
     }
   });
@@ -187,9 +200,9 @@ export default function DaySky() {
       <group ref={drift}>
       <mesh geometry={clouds} renderOrder={-99} raycast={() => null}>
         <shaderMaterial ref={daylightCloudMaterial} vertexColors transparent depthWrite={false} toneMapped={false} uniforms={cloudUniforms}
-          vertexShader={`varying vec3 vTint; varying vec3 vRay; void main(){vTint=color;vRay=mat3(modelMatrix)*position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`}
-          fragmentShader={`uniform float uForest; uniform float uTime; uniform float uWestCloud; varying vec3 vTint; varying vec3 vRay; ${mountainClouds}
-          void main(){vec3 r=normalize(vRay);float s=smoothstep(.30,.88,r.z)*(1.-smoothstep(.45,.75,r.y));vec3 cloud=mix(vTint,vTint*vec3(.32,.37,.47),s);
+          vertexShader={`varying vec3 vTint; varying vec3 vRay; void main(){vTint=color;vRay=mat3(modelMatrix)*position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w*.999998;}`}
+          fragmentShader={`uniform float uForest; uniform float uTime; uniform float uWestCloud; uniform float uWest; varying vec3 vTint; varying vec3 vRay; ${mountainClouds}
+          void main(){vec3 r=normalize(vRay);float s=smoothstep(.30,.88,r.z)*(1.-smoothstep(.45,.75,r.y))*(1.-uWest);vec3 cloud=mix(vTint,vTint*vec3(.32,.37,.47),s);
           if(uForest>.0001)cloud=mix(cloud,mountainOvercast(r,uTime),smoothstep(0.,1.,uForest));
           gl_FragColor=vec4(cloud,mix(uWestCloud,1.,uForest));
           #include <colorspace_fragment>

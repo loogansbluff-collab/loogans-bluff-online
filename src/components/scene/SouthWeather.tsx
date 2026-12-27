@@ -3,6 +3,7 @@
 import { useEffect,useMemo,useRef } from "react";
 import { useFrame,useThree } from "@react-three/fiber";
 import { AmbientLight,BufferGeometry,DirectionalLight,Float32BufferAttribute,FogExp2,LineBasicMaterial,LineSegments,Object3D,SpotLight,Vector3 } from "three";
+import { westWeather } from "@/lib/westHighway";
 import { forestWeather } from "@/lib/southAdventure";
 import { useGameStore } from "@/state/gameStore";
 
@@ -38,11 +39,11 @@ export default function SouthWeather(){
   const ambient=useRef<AmbientLight>(null),sun=useRef<DirectionalLight>(null),lamp=useRef<SpotLight>(null),rain=useRef<LineSegments>(null),rainMaterial=useRef<LineBasicMaterial>(null);
   const target=useMemo(()=>new Object3D(),[]),fog=useMemo(()=>new FogExp2("#142229",0),[]);
   const streaks=useMemo(makeRain,[]);
-  const direction=useRef(new Vector3()),weather=useRef(0),audio=useRef<WeatherAudio|null>(null);
+  const direction=useRef(new Vector3()),weather=useRef(0),overcast=useRef(0),rainWest=useRef(0),audio=useRef<WeatherAudio|null>(null);
   useEffect(()=>{
     const old=scene.fog;scene.fog=fog;
     const start=()=>{
-      if(!["street","flight"].includes(useGameStore.getState().mode))return;
+      if(!["street","flight","drive"].includes(useGameStore.getState().mode))return;
       if(audio.current){if(audio.current.context.state==="suspended")void audio.current.context.resume().catch(()=>{});return;}
       try{audio.current=weatherAudio();}catch{/* Unsupported audio devices remain silent. */}
     };
@@ -55,14 +56,18 @@ export default function SouthWeather(){
     };
   },[scene,fog,streaks]);
   useFrame(({camera,clock},delta)=>{
-    const dt=Math.min(.08,delta),mode=useGameStore.getState().mode,active=mode==="street"||mode==="flight";
-    const wanted=active?forestWeather(camera.position.x,camera.position.z):0;
+    const dt=Math.min(.08,delta),mode=useGameStore.getState().mode,active=mode==="street"||mode==="flight"||mode==="drive";
+    const west=westWeather(camera.position.x);
+    const wanted=active?forestWeather(camera.position.x,camera.position.z)*(1-west.west):0;
+    overcast.current+=((active?west.overcast:0)-overcast.current)*Math.min(1,dt*2);
+    rainWest.current+=((active?west.rain:0)-rainWest.current)*Math.min(1,dt*2);
     weather.current+=(wanted-weather.current)*Math.min(1,dt*3);
-    const w=weather.current,time=clock.elapsedTime,cycle=time%23;
+    const w=weather.current,o=overcast.current,r=Math.max(w,rainWest.current),time=clock.elapsedTime,cycle=time%23;
     const lightning=cycle<.23?Math.sin(Math.PI*cycle/.23)*.40:0;
-    if(ambient.current)ambient.current.intensity=.8*(1-w)+.105*w+lightning*w;
-    if(sun.current)sun.current.intensity=1*(1-w)+.10*w+lightning*w*.45;
-    fog.density=w*.032;
+    if(ambient.current)ambient.current.intensity= (.8*(1-w)+.105*w+lightning*w)*(1-.22*o);
+    if(sun.current)sun.current.intensity= (1*(1-w)+.10*w+lightning*w*.45)*(1-.92*o);
+    fog.color.set(w>.05?"#142229":"#b3bec6");
+    fog.density=w*.032+rainWest.current*.0015;
     if(lamp.current){
       lamp.current.visible=w>.025&&mode==="street";
       lamp.current.intensity=88*w;
@@ -72,9 +77,9 @@ export default function SouthWeather(){
       target.updateMatrixWorld();
     }
     if(rain.current&&rainMaterial.current){
-      rain.current.visible=w>.015;
-      rainMaterial.current.opacity=.34*w;
-      if(w>.015){
+      rain.current.visible=r>.015;
+      rainMaterial.current.opacity=.34*r;
+      if(r>.015){
         rain.current.position.copy(camera.position);
         const attr=streaks.g.attributes.position;
         streaks.drops.forEach((d,i)=>{
@@ -89,7 +94,7 @@ export default function SouthWeather(){
     const a=audio.current;
     if(a&&a.context.state==="running"){
       const now=a.context.currentTime;
-      a.rain.gain.setTargetAtTime(.075*w,now,.13);
+      a.rain.gain.setTargetAtTime(.075*r,now,.13);
       const thunder=cycle>.55&&cycle<4.7?Math.pow(Math.sin(Math.PI*(cycle-.55)/4.15),2):0;
       a.rumble.gain.setTargetAtTime(w*(.035+.16*thunder),now,.4);
     }

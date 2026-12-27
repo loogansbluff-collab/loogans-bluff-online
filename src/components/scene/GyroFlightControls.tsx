@@ -24,7 +24,7 @@ import { approachingFlightObstacle,protectedFlightFloor,sweptFlightObstacle,clea
 const bounds={west:-WORLD_SCENERY_EDGE,east:WORLD_SCENERY_EDGE,north:-WORLD_SCENERY_EDGE,south:WORLD_SCENERY_EDGE,ceiling:340};
 const takeoffAltitude=22,parkedY=1.78,landingRate=60;
 const gyroFuelSeconds=2*60+50;
-const fuelCapacity=(medical:boolean)=>medical?gyroFuelSeconds*2:gyroFuelSeconds;
+const fuelCapacity=(medical:boolean)=>medical?45*60:gyroFuelSeconds;
 const clamp=MathUtils.clamp;
 const flightKeys=new Set(["KeyW","KeyS","KeyA","KeyD","KeyE"]);
 type Stage="parked"|"takeoff"|"airborne"|"recovery"|"landing";
@@ -77,7 +77,7 @@ function drawPanel(ctx:CanvasRenderingContext2D,t:Telemetry,time:number,medical:
   }
   // Replace the altimeter and old sweep-style heading gauge with one readable compass.
   // The compass card rotates under a fixed aircraft and red heading index.
-  gauge(215,182,"SPEED",t.speed*3.6,180,"km/h");
+  gauge(215,182,"SPEED",t.speed*3.6,medical?280:190,"km/h");
   const cx=600,cy=180,r=119;
   ctx.save();
   ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fillStyle="#172026";ctx.fill();
@@ -234,7 +234,7 @@ export default function GyroFlightControls(){
       p.y=Math.min(launchY,p.y+11*dt);speed.current=0;
       if(p.y>=launchY-.02){stage.current="airborne";pitch.current=.07;speed.current=command.has("KeyW")?13:0;}
     }else if(stage.current==="airborne"){
-      if(command.has("KeyW"))speed.current=Math.min(52,speed.current+18*dt);
+      if(command.has("KeyW"))speed.current=Math.min(medical?280/3.6:52,speed.current+18*dt);
       else speed.current=Math.max(0,speed.current-30*dt);
       if(command.has("KeyA")){heading.current+=.85*dt;roll.current=.18;}
       if(command.has("KeyD")){heading.current-=.85*dt;roll.current=-.18;}

@@ -12,7 +12,7 @@ import { isStreetBlocked } from "@/lib/streetCollision";
 import { marinaLaunch,marinaLot } from "@/lib/marina";
 import { resortParkingObstacle,golfRoadEndVehicleObstacle } from "@/lib/resortHighway";
 import { rentalHighwayHeading, nearWestAirport, westBridgePitch, isOnWestBridgeDeck, westAirportAircraftBlocked } from "@/lib/westWorld";
-import { WEST_HIGHWAY_START_X,westHighwayDrive } from "@/lib/westHighway";
+import { WEST_HIGHWAY_START_X,westHighwayDrive,westTerrainSurface } from "@/lib/westHighway";
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
 
 const clamp=MathUtils.clamp;
@@ -147,16 +147,16 @@ export default function RentalDrivingControls(){
       if(!canDrive(car,next)){speed.current=0;collision=true;message.current="BRAKE / REVERSE & STEER";break;}
       const travel=Math.hypot(next.x-p.x,next.z-p.z);
       p.x=next.x;p.z=next.z;
-      // The expansion preview has free highway fuel so the entire route can be inspected.
-      if(process.env.NEXT_PUBLIC_VERCEL_ENV!=="production"&&p.x<=WEST_HIGHWAY_START_X&&westHighwayDrive(p.x,p.z))fuel.current=1;
-      else fuel.current=Math.max(0,fuel.current-travel/tankDistance);
+      // Extended-range highway travel in the public exploration beta.
+      const highway=p.x<=WEST_HIGHWAY_START_X&&westHighwayDrive(p.x,p.z);
+      fuel.current=Math.max(0,fuel.current-travel/(highway?260000:tankDistance));
     }
     // Permit a slight steering correction at a standstill after contacting a road edge.
     if(steer&&Math.abs(v)<=.08&&k.has("KeyW")&&fuel.current>0)p.yaw+=steer*1.25*dt;
     if(!collision&&Math.abs(speed.current)>.5)message.current=nearWestAirport(p.x,p.z,.1)?"AIRPORT • PARK & PRESS E":(p.x>291&&p.x<355&&p.z>127&&p.z<174)?"MARINA • PARK & PRESS E":(p.x>170&&p.x<225&&p.z>-8&&p.z<31)?"CASINO • PARK & PRESS E":"DRIVING";
     if(fuel.current<=0)message.current="FUEL EMPTY • STOP & EXIT";
     if(Math.abs(movingBefore)>0||Math.abs(speed.current)>0||steer||mouseTurn)setCarPose(car.id,p);
-    const ground=carGroundHeight(p.x,p.z),tilt=isOnWestBridgeDeck(p.x,p.z)?westBridgePitch(p.x,-Math.sin(p.yaw))*.7:0;
+    const ground=carGroundHeight(p.x,p.z),tilt=isOnWestBridgeDeck(p.x,p.z)?westBridgePitch(p.x,-Math.sin(p.yaw))*.7:p.x<=WEST_HIGHWAY_START_X?Math.atan2(westTerrainSurface(p.x-Math.sin(p.yaw)*2,p.z-Math.cos(p.yaw)*2)-ground,2):0;
     camera.position.set(p.x,ground+(car.id==="CAR-03"?1.74:1.37),p.z);
     camera.rotation.set(tilt,p.yaw,0,"YXZ");camera.updateMatrixWorld();
     if(cockpit.current){cockpit.current.position.copy(camera.position);cockpit.current.quaternion.copy(camera.quaternion);}
