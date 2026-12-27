@@ -14,6 +14,7 @@ import ForestLandscape from "./ForestLandscape";
 import SouthAdventure from "./SouthAdventure";
 import SouthWeather from "./SouthWeather";
 import WestWorld from "@/components/scene/WestWorld";
+import WestGoldTrail from "./WestGoldTrail";
 import WestHighway from "./WestHighway";
 import EastLake from "@/components/scene/EastLake";
 import GolfCourse from "./GolfCourse";
@@ -70,6 +71,7 @@ const StaticTown = memo(function StaticTown() {
       <Ground size={townData.groundSize} />
       <WestWorld />
       <WestHighway />
+      <WestGoldTrail />
       <RiverTrail />
       <ForestLandscape />
       <MainlandLandscape />

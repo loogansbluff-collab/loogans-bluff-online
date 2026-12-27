@@ -296,6 +296,7 @@ export default function RiverTrail() {
       x-trailPaths[0][0].x,
       z-(bridgeJunction.z-STREET_WIDTH/2),
       northClipZ-z,
+      -1120-x,
     ),true),
     joinedGravel(visiblePath(trailPaths[2],2),trailPaths[3],(x,z)=>Math.max(
       bridgeJunction.z+STREET_WIDTH/2-z,
@@ -305,7 +306,6 @@ export default function RiverTrail() {
   ],[]);
   const aprons = useMemo(()=>[-1,1].flatMap(side=>[transition(side,false),transition(side,true)]),[]);
   return <group>
-    <RidgeEndBarrier/>
     <GoldRushSign/>
     {paths.map((path,i)=><mesh key={i} geometry={path} position={[0,i*.002,0]}>
       <meshStandardMaterial vertexColors roughness={1} side={DoubleSide} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1}/>

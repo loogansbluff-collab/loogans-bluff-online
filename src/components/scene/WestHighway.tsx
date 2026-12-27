@@ -46,7 +46,7 @@ function wings(chunk:number){
   const x0=Math.min(east,-6200),length=x0-west,nx=Math.ceil(length/30);
   const p:number[]=[],i:number[]=[],colors:number[]=[];
   const green=new Color("#48654c"),rock=new Color("#69736d"),col=new Color();
-  for(const [z0,z1] of [[-1742,WEST_TERRAIN_NORTH],[WEST_TERRAIN_SOUTH,1398]]){
+  for(const [z0,z1] of [[WEST_TERRAIN_SOUTH,1398]]){
     const nz=Math.ceil((z1-z0)/30),base=p.length/3;
     for(let j=0;j<=nz;j++)for(let k=0;k<=nx;k++){
       const x=x0-length*k/nx,z=z0+(z1-z0)*j/nz,y=westWingHeight(x,z);
