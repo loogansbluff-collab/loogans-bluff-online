@@ -26,21 +26,37 @@ export function stormBoltSegments(seed:number):LightningSegment[]{
   }
   return segments;
 }
-export type StormBurst={storm:number;started:number;next:number;serial:number};
-export const makeStormBurst=():StormBurst=>({storm:-1,started:-Infinity,next:Infinity,serial:0});
-// Arm only in dense rain, and fire a single three-strike burst per crossing.
-// Use actual strike times for spacing; never replay missed strikes after a stall.
-export function advanceStormBurst(event:StormBurst,storm:number,dense:boolean,eligible:boolean,time:number){
-  if(storm!==event.storm){event.storm=storm;event.started=-Infinity;event.next=Infinity;event.serial=0;}
+export type StormBurst={storm:number;started:number;next:number;serial:number;lastProgress:number;firstProgress:number;direction:number;lastMovedAt:number};
+export const makeStormBurst=():StormBurst=>({storm:-1,started:-Infinity,next:Infinity,serial:0,lastProgress:0,firstProgress:0,direction:0,lastMovedAt:-Infinity});
+// Spread the strikes through the geographical rain band rather than using
+// a timer alone: enter, middle, and near the far edge in either direction.
+// A hovering player still gets the three strikes at the minimum intervals.
+export function advanceStormBurst(event:StormBurst,storm:number,progress:number,enteredRain:boolean,eligible:boolean,time:number){
+  if(storm!==event.storm){
+    Object.assign(event,makeStormBurst(),{storm,lastProgress:progress,lastMovedAt:time});
+  }
   if(storm<0||event.serial>=3)return false;
+  const movement=progress-event.lastProgress;
+  if(Math.abs(movement)>.00005){
+    event.lastMovedAt=time;
+    if(event.serial===0||event.direction===0)event.direction=Math.sign(movement);
+  }
+  event.lastProgress=progress;
   if(!eligible){event.next=Infinity;return false;}
   if(!Number.isFinite(event.next)){
-    if(!dense)return false;
-    event.next=time+(.75);
+    if(!enteredRain)return false;
+    event.next=time+(event.serial===0?.45:event.serial===1?3.35:3.65);
   }
-  if(time<event.next||(event.serial===0&&!dense))return false;
+  if(time<event.next||(event.serial===0&&!enteredRain))return false;
+  if(event.serial>0&&event.direction!==0&&time-event.lastMovedAt<1.5){
+    const along=event.direction>0?progress:1-progress;
+    const first=event.direction>0?event.firstProgress:1-event.firstProgress;
+    const target=event.serial===1?Math.max(.50,(first+.84)*.5):.84;
+    if(along<target)return false;
+  }
+  if(event.serial===0)event.firstProgress=progress;
   event.started=time;event.serial++;
-  event.next=event.serial===1?time+2.35:event.serial===2?time+2.65:Infinity;
+  event.next=event.serial===1?time+3.35:event.serial===2?time+3.65:Infinity;
   return true;
 }
 export function stormLightningPulse(age:number){

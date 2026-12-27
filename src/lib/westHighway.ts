@@ -267,5 +267,5 @@ export function westWeather(x:number){
   const envelope=ease(local/5)*(1-ease((local-30)/5));
   const overcast=band%2===1?envelope:band%4===2?.32*envelope:0;
   const rain=band%4===3?ease((local-7)/5)*(1-ease((local-22)/5))*.55:0;
-  return {west,overcast:overcast*west,rain:rain*west,storm:rain>0?Math.floor(band/4):-1};
+  return {west,overcast:overcast*west,rain:rain*west,storm:rain>0?Math.floor(band/4):-1,stormProgress:clamp((local-7)/20)};
 }

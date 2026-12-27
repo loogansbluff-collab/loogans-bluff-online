@@ -80,12 +80,12 @@ export default function SouthWeather(){
     rainWest.current+=((active?west.rain:0)-rainWest.current)*Math.min(1,dt*2);
     weather.current+=(wanted-weather.current)*Math.min(1,dt*3);
     const w=weather.current,o=overcast.current,r=Math.max(w,rainWest.current),time=clock.elapsedTime,cycle=time%23;
-    // Wait until the player is properly inside dense rain, then give three
-    // distinct strikes. A parked aircraft does not consume the flight burst.
+    // Strike shortly after entering the rain, in the middle, and near the
+    // far edge. A parked aircraft does not consume the flight burst.
     const event=strike.current,storm=active&&west.rain>.08?west.storm:-1;
-    const dense=west.rain>.40&&rainWest.current>.40;
+    const enteredRain=west.rain>.27&&rainWest.current>.24;
     const eligible=mode!=="flight"||westLightningVisual.flightAirborne;
-    if(bolt.current&&advanceStormBurst(event,storm,dense,eligible,time)){
+    if(bolt.current&&advanceStormBurst(event,storm,west.stormProgress,enteredRain,eligible,time)){
       const seed=7351+storm*1879+event.serial*709;
       boltRibbon(boltMeshes.core,seed,1.25);boltRibbon(boltMeshes.halo,seed,3.7);
       camera.getWorldDirection(direction.current);
