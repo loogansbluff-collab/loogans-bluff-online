@@ -63,7 +63,17 @@ export default function HomePage() {
 
   useEffect(() => {
     if(process.env.NEXT_PUBLIC_VERCEL_ENV==="production")return;
-    const raw=new URLSearchParams(window.location.search).get("westLot");
+    const query=new URLSearchParams(window.location.search);
+    const gold=query.get("goldTrail");
+    if(gold!==null&&process.env.NEXT_PUBLIC_VERCEL_ENV!=="production"){
+      const km=Number(gold);if(!Number.isFinite(km))return;
+      void import("@/lib/westGoldTrail").then(({goldTestPoint})=>{
+        const p=goldTestPoint(km);
+        useGameStore.setState({mode:"street",streetEntry:[p.x,townData.streetSpawn[1],p.z],streetEntryYaw:Math.PI/2,selectedId:null});
+        setTownAwake(true);
+      });return;
+    }
+    const raw=query.get("westLot");
     if(!raw)return;
     const id=Number(raw);
     void import("@/lib/westHighway").then(async ({westLotById,WEST_OPEN_LOTS,westTerrainSurface})=>{

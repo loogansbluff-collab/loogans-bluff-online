@@ -1,5 +1,6 @@
 import { ranges,rangeHeight,forestMountainHeight } from "./forestTerrain";
 import { mainlandSurfaceHeight } from "./mainlandTerrain";
+import { goldFlightHeight,inGoldTerrain,goldRiver,goldSurface } from "./westGoldTrail";
 import { inWestTerrain,westTerrainSurface,westHighwayWater } from "./westHighway";
 import { gorgeHeight,gorgeCoordinates,gorgeWaterHeight,inGorgeBounds,nearGorgeChannel,GORGE_RIVER_END } from "./northGorge";
 import { southLandHeight,nearestSouthRoute,SKY_START_Z,SKY_END_Z } from "./southAdventure";
@@ -40,6 +41,7 @@ export function protectedFlightFloor(x:number,z:number){
 }
 export function flightGroundHeight(x:number,z:number){
   if(inWestTerrain(x,z))return westTerrainSurface(x,z);
+  if(inGoldTerrain(x,z))return goldFlightHeight(x,z);
   if(inGorgeBounds(x,z)){
     // Do not fill the excavated gorge with sea-level or original mainland terrain.
     let h=gorgeHeight(x,z);
@@ -118,6 +120,7 @@ export function approachingFlightObstacle(p:Point,velocity:Point,heading:number,
 
 export function dryFlightGround(x:number,z:number){
   if(inWestTerrain(x,z))return !westHighwayWater(x,z);
+  if(inGoldTerrain(x,z)){const r=goldRiver(x);return Math.abs(z-r.z)>r.width||goldSurface(x,z)>r.y+.2;}
   if(Math.abs(x)>WORLD_SCENERY_EDGE-10||Math.abs(z)>WORLD_SCENERY_EDGE-10)return false;
   const y=flightGroundHeight(x,z);
   // Water masks describe the shoreline, not an invisible column rising above

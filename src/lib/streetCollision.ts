@@ -1,4 +1,5 @@
 import { townData } from "@/data/town";
+import { inGoldTerrain,onGoldTrail } from "./westGoldTrail";
 import { onRiverTrail, trailBlocked } from "./riverTrail";
 import { onSouthAdventure, skywalkBenchBlocked } from "./southAdventure";
 import { RING_EDGE_X,EAST_TOWN_WALK_EDGE } from "./streetDimensions";
@@ -36,6 +37,7 @@ function offEastTownFootpath(x:number,z:number) {
   return Math.abs(z-EAST_BRIDGE_Z)>EAST_BRIDGE_WALK_HALF_WIDTH;
 }
 export function isStreetBlocked(x: number, z: number, ignoreRentalId?: string) {
+  if(inGoldTerrain(x,z)&&x<-1120&&z<-542)return ignoreRentalId!==undefined||!onGoldTrail(x,z);
   if (rentalSolidsBlocked(x,z,PLAYER_RADIUS,ignoreRentalId)||westAirportAircraftBlocked(x,z)) return true;
   if(x<=-539.7&&(ignoreRentalId===undefined?westHighwayWalk(x,z):westHighwayDrive(x,z)))return westHighwaySignBlocked(x,z);
   if(ignoreRentalId===undefined){

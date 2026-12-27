@@ -57,7 +57,7 @@ function gridAxis(cuts:number[]){
 export const GORGE_BOUNDS={minX:-1120,maxX:-548,minZ:-1000,maxZ:-608};
 function insertCuts(axis:number[],cuts:number[]){return [...new Set([...axis,...cuts])].sort((a,b)=>a-b);}
 export const mainlandX=insertCuts(gridAxis([-edge,-1800,-648,198,EAST_COAST_X,1800,edge]),[GORGE_BOUNDS.minX,GORGE_BOUNDS.maxX]);
-export const mainlandZ=insertCuts(gridAxis([-edge,-1800,-680,EAST_COAST_HEAD_Z,OCEAN_NORTH_SHORE]),[GORGE_BOUNDS.minZ,GORGE_BOUNDS.maxZ,-542]);
+export const mainlandZ=insertCuts(gridAxis([-edge,-1800,-680,EAST_COAST_HEAD_Z,OCEAN_NORTH_SHORE]),[GORGE_BOUNDS.minZ,GORGE_BOUNDS.maxZ,-542,-1742]);
 // The rendered headland and its vegetation share this warped coastal grid.
 export const inletTerrainColumns=mainlandX.filter(x=>x<=-648);
 export const inletTerrainRows:number[][]=[];

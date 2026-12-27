@@ -1,6 +1,7 @@
 "use client";
 
 import { OUTDOOR_VIEW_DISTANCE } from "@/lib/outdoorView";
+import { goldWalkHeight } from "@/lib/westGoldTrail";
 import { westGroundHeight } from "@/lib/westHighway";
 
 import { benches, outsidePermittedTrail, trailLimit } from "@/lib/riverTrail";
@@ -143,7 +144,7 @@ export default function StreetControls() {
       entryZ = bin.z + bin.nz * (bin.depth / 2 + 0.5);
     }
     hospitalRooftop.current=!medicalExcursion.current&&!!oneShotEntry&&oneShotEntry[1]>=HOSPITAL_ROOF_Y&&hospitalRoofWalk(entryX,entryZ,!useGameStore.getState().medicalParked?.remote);
-    const entryHeight=medicalExcursion.current?streetY+flightGroundHeight(entryX,entryZ):hospitalRooftop.current?streetY+HOSPITAL_ROOF_Y:streetY+westGroundHeight(entryX,entryZ)+gorgeHeight(entryX,entryZ)+southAdventureHeight(entryX,entryZ)+marinaHeight(entryX,entryZ)+hospitalRampHeight(entryX,entryZ)+hospitalGroundHeight(entryX,entryZ)+bridgeWalkLift(entryX,entryZ)+(isOnWestBridgeDeck(entryX,entryZ)?westBridgeRise(entryX):0)+getEastBridgeDeckHeight(entryX,entryZ);
+    const entryHeight=medicalExcursion.current?streetY+flightGroundHeight(entryX,entryZ):hospitalRooftop.current?streetY+HOSPITAL_ROOF_Y:streetY+goldWalkHeight(entryX,entryZ)+westGroundHeight(entryX,entryZ)+gorgeHeight(entryX,entryZ)+southAdventureHeight(entryX,entryZ)+marinaHeight(entryX,entryZ)+hospitalRampHeight(entryX,entryZ)+hospitalGroundHeight(entryX,entryZ)+bridgeWalkLift(entryX,entryZ)+(isOnWestBridgeDeck(entryX,entryZ)?westBridgeRise(entryX):0)+getEastBridgeDeckHeight(entryX,entryZ);
     camera.position.set(entryX, entryHeight, entryZ);
     bridgeTilt.current = 0;
     camera.rotation.order = "YXZ";
@@ -576,6 +577,7 @@ export default function StreetControls() {
       bridgeTilt.current = tilt;
     }
     camera.position.y =
+      goldWalkHeight(x,z) +
       westGroundHeight(x,z) +
       (crossing ? westBridgeRise(x) : 0) +
       southAdventureHeight(x,z) +

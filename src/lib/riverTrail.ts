@@ -48,7 +48,10 @@ export const trail = smooth(knots);
 // The fork starts on an exact existing lookout approach knot. Reuse the
 // same surveyed crest points for walking collision, terrain and gravel.
 export const ridgeTrail=GORGE_RIDGE_POINTS.map(p=>new Vector3(p.x,0,p.z));
-export const trailLimit = Math.min(...trail.map(p=>p.z),...ridgeTrail.map(p=>p.z)) - 4;
+// Continue the former ridge end to the western landscape seam.
+const ridgeEnd=ridgeTrail[ridgeTrail.length-1];
+ridgeTrail.push(...smooth([{x:ridgeEnd.x,z:ridgeEnd.z},{x:ridgeEnd.x-24,z:ridgeEnd.z+5},{x:-1090,z:-952},{x:-1120,z:-950}]).slice(1));
+export const trailLimit = -1730;
 // Temporary end-of-trail barrier, set across the final approach rather than
 // beyond the walkable edge. Face the incoming walker and keep the extension
 // survey intact for the next development stage.
@@ -181,9 +184,6 @@ export const goldRushSignHalfWidth=2.50;
 const fixtures=[...benches,warning,...entranceSigns,goldRushSign];
 export function trailBlocked(x:number,z:number) {
   if(outsidePermittedTrail(x,z)) return true;
-  const dxEnd=x-ridgeEndBarrier.x,dzEnd=z-ridgeEndBarrier.z;
-  const cEnd=Math.cos(ridgeEndBarrier.yaw),sEnd=Math.sin(ridgeEndBarrier.yaw);
-  if(Math.abs(cEnd*dxEnd-sEnd*dzEnd)<2.18&&Math.abs(sEnd*dxEnd+cEnd*dzEnd)<.56)return true;
   for (const item of fixtures) {
     const dx=x-item.x,dz=z-item.z;
     if(Math.abs(dx)>3.0||Math.abs(dz)>3.0) continue;

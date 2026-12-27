@@ -15,6 +15,7 @@ import { gyroPadAt,type GyroPad } from "@/lib/gyroPads";
 import { createGyroEngineAudio,type GyroEngineAudio } from "@/lib/gyroEngineAudio";
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
 import { WORLD_SCENERY_EDGE } from "@/lib/ocean";
+import { GOLD_NORTH } from "@/lib/goldTrailBounds";
 import { WEST_HIGHWAY_END_X,WEST_TERRAIN_NORTH,WEST_TERRAIN_SOUTH,WEST_UNITS_PER_KM } from "@/lib/westHighway";
 import { townData } from "@/data/town";
 import { flightTravelMultiplier,flightStepDuration } from "@/lib/vehicleTravel";
@@ -49,8 +50,8 @@ function landingSite(x:number,z:number,home:FlightHome,altitude=0,heading=0):Lan
   return pad&&!occupiedPad(pad,home.id)?{x:pad.x,z:pad.z,yaw:pad.yaw,label:pad.short,remote:true}:null;
 }
 function limitFlight(x:number,z:number,y:number,previousX:number){
-  if(previousX<bounds.west&&x<bounds.west)z=clamp(z,WEST_TERRAIN_NORTH+12,WEST_TERRAIN_SOUTH-12);
-  const westCorridor=z>=WEST_TERRAIN_NORTH+12&&z<=WEST_TERRAIN_SOUTH-12;
+  if(previousX<bounds.west&&x<bounds.west)z=clamp(z,GOLD_NORTH+12,WEST_TERRAIN_SOUTH-12);
+  const westCorridor=z>=GOLD_NORTH+12&&z<=WEST_TERRAIN_SOUTH-12;
   return {x:clamp(x,westCorridor?WEST_HIGHWAY_END_X:bounds.west,bounds.east),z:clamp(z,bounds.north,bounds.south),y:clamp(y,-55,bounds.ceiling)};
 }
 
