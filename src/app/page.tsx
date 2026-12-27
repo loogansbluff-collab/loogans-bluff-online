@@ -36,7 +36,6 @@ export default function HomePage() {
   const [townAwake, setTownAwake] = useState(false);
   const [townReady, setTownReady] = useState(false);
   const [townFailed, setTownFailed] = useState(false);
-  const [captureMode, setCaptureMode] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const wakeTown = useCallback(() => {
     setTownAwake(true);
@@ -53,13 +52,6 @@ export default function HomePage() {
     setTownReady(false);
     setAttempt((value) => value + 1);
     wakeTown();
-  }, [wakeTown]);
-
-  useEffect(() => {
-    if (new URLSearchParams(window.location.search).has("capturePostcard")) {
-      setCaptureMode(true);
-      wakeTown();
-    }
   }, [wakeTown]);
 
   useEffect(() => {
@@ -152,19 +144,10 @@ export default function HomePage() {
         <>
           {(townAwake || mode !== "aerial") && (
             <TownRenderBoundary key={attempt} onError={onTownError}>
-              <TownCanvas onReady={markTownReady} captureMode={captureMode} />
+              <TownCanvas onReady={markTownReady} />
             </TownRenderBoundary>
           )}
           <TownPostcard visible={!townReady} loading={(townAwake || mode !== "aerial") && !townReady && !townFailed} failed={townFailed} onRetry={retryTown} />
-          {captureMode && townReady && mode === "aerial" && (
-            <button
-              type="button"
-              className="fixed right-4 top-16 z-[90] rounded bg-slate-950 px-3 py-2 text-xs font-bold text-white"
-              onClick={() => window.dispatchEvent(new Event("loogans:capture-postcard"))}
-            >
-              Download town postcard
-            </button>
-          )}
         </>
       )}
       <TitleChrome />

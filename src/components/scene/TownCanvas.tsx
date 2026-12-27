@@ -124,10 +124,9 @@ function ModeControls() {
   );
 }
 
-type TownCanvasProps = { onReady?: () => void; captureMode?: boolean };
+type TownCanvasProps = { onReady?: () => void };
 
-function SceneReady({ onReady, captureMode }: TownCanvasProps) {
-  const { gl, scene, camera } = useThree();
+function SceneReady({ onReady }: TownCanvasProps) {
   const frame = useRef<number | null>(null);
   const reported = useRef(false);
   useFrame(() => {
@@ -141,24 +140,6 @@ function SceneReady({ onReady, captureMode }: TownCanvasProps) {
     frame.current = null;
     reported.current = false;
   }, []);
-  useEffect(() => {
-    if (!captureMode) return;
-    const capture = () => {
-      // Render synchronously before exporting, without preserveDrawingBuffer overhead.
-      gl.render(scene, camera);
-      gl.domElement.toBlob((blob) => {
-        if (!blob) return;
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = "town-postcard.webp";
-        link.click();
-        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      }, "image/webp", 0.82);
-    };
-    window.addEventListener("loogans:capture-postcard", capture);
-    return () => window.removeEventListener("loogans:capture-postcard", capture);
-  }, [captureMode, gl, scene, camera]);
   return null;
 }
 
