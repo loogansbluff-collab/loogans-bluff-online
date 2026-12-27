@@ -66,10 +66,10 @@ export default function TopHud() {
           <button
             type="button"
             disabled
-            aria-label="Log in with your wallet to access the full game (coming soon)"
+            aria-label="Log in with Google or Apple to access the full game (coming soon)"
             className="pointer-events-auto flex h-12 min-w-0 cursor-not-allowed flex-col items-center justify-center gap-0.5 rounded-lg border border-amber-300/50 bg-slate-950/95 px-1 text-white shadow-xl"
           >
-            <span className="text-xs font-extrabold leading-tight sm:text-sm">LOG IN WITH WALLET</span>
+            <span className="text-xs font-extrabold leading-tight sm:text-sm">LOG IN WITH GOOGLE OR APPLE</span>
             <span className="text-[10px] font-semibold leading-tight text-amber-300 sm:text-xs">(Coming Soon)</span>
           </button>
         </div>
