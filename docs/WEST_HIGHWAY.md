@@ -16,3 +16,12 @@ Survey regression:
 npx tsc --module commonjs --target es2022 --skipLibCheck --esModuleInterop --outDir /tmp/loogans-west-check scripts/check-west-highway.ts
 node /tmp/loogans-west-check/scripts/check-west-highway.js
 ```
+
+## Helicopter cockpit and lake variety
+- The public-air-ambulance cockpit has a separate two low, slender rounded two-instrument clusters (speed and compass on the left, altitude and fuel on the right), an independent message strip and a small red exterior nose, connected rounded canopy supports, and yellow-tipped animated overhead blades without a visible hub or mast. The gyrocopter view remains unchanged.
+- The rescue helicopter translates three times as far per second and the supercar twice as far at the same dashboard readings; the sports car translates 1.5 times as far. Swept collision and flight warnings use actual velocity. The medical flight frame step retains elapsed time through short rendering stalls (up to 250 ms). Reverse speed and other vehicles remain unchanged.
+- 69 varied lakes alternate sides of the westbound road; 39 raised islands are included. Lake geometry and water collision share the same shore survey, and the agricultural valley and property sites are protected. The farm scenery streams at longer view distance for airborne exploration.
+- Preview-only: append flight=1 to a westLot query to start the air ambulance parked on that lot, facing west (e.g. lot 215 in the farm valley). The optional flightDebug=1 query displays measured horizontal world displacement in virtual km/min on the normal flight status strip. These shortcuts do not run in production.
+
+## West Highway lightning
+- Rain bands keep distinct orange, blue, violet, gold and turquoise lightning palettes. Jagged forked strikes are anchored in the world, followed by a fading coloured cabin/sky glow and thunder. Three strikes occur just inside the rain, in the middle and near the outgoing edge, in either direction. Minimum intervals are 3.35 and 3.65 seconds; geographic spacing may extend them for moving players. Hovering aircraft still get the timed burst. Airborne helicopters experience twice the previous visual-only shudder (disabled for reduced-motion users). Flight position, speed, collision and controls are unchanged.

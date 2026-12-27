@@ -66,10 +66,15 @@ export default function HomePage() {
     const raw=new URLSearchParams(window.location.search).get("westLot");
     if(!raw)return;
     const id=Number(raw);
-    void import("@/lib/westHighway").then(async ({westLotById,WEST_OPEN_LOTS})=>{
+    void import("@/lib/westHighway").then(async ({westLotById,WEST_OPEN_LOTS,westTerrainSurface})=>{
       const lot=westLotById(id);if(!lot||id>WEST_OPEN_LOTS)return;
       const state=useGameStore.getState();
-      if(new URLSearchParams(window.location.search).get("drive")==="1"){
+      const params=new URLSearchParams(window.location.search);
+      if(params.get("flight")==="1"){
+        const {hospitalAirAmbulance}=await import("@/lib/northFacilities");
+        // Preview-only parked aircraft on the surveyed clear home pad.
+        useGameStore.setState({mode:"flight",flightId:hospitalAirAmbulance.id,medicalParked:{x:lot.x,z:lot.z,y:westTerrainSurface(lot.x,lot.z),yaw:Math.atan2(-lot.tx,-lot.tz)-Math.PI,remote:true},medicalExcursion:false,streetEntry:null,streetEntryYaw:null,selectedId:null});
+      }else if(params.get("drive")==="1"){
         const {setCarPose}=await import("@/lib/carRentals");
         setCarPose("CAR-05",{x:lot.roadX,z:lot.roadZ,yaw:Math.atan2(-lot.tx,-lot.tz)});
         useGameStore.setState({mode:"drive",rentalCarId:"CAR-05",streetEntry:null,streetEntryYaw:null,selectedId:null});

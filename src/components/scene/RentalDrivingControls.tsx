@@ -13,6 +13,7 @@ import { marinaLaunch,marinaLot } from "@/lib/marina";
 import { resortParkingObstacle,golfRoadEndVehicleObstacle } from "@/lib/resortHighway";
 import { rentalHighwayHeading, nearWestAirport, westBridgePitch, isOnWestBridgeDeck, westAirportAircraftBlocked } from "@/lib/westWorld";
 import { WEST_HIGHWAY_START_X,westHighwayDrive,westTerrainSurface } from "@/lib/westHighway";
+import { roadTravelMultiplier,travelSubsteps } from "@/lib/vehicleTravel";
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
 
 const clamp=MathUtils.clamp;
@@ -131,19 +132,20 @@ export default function RentalDrivingControls(){
     const rate=hardBrake?31:accelerate?(speed.current<target?car.accel:19):brake?(speed.current>.35?27:7):30;
     speed.current+=clamp(target-speed.current,-rate*dt,rate*dt);
     // Steering at a crawl is deliberately responsive so players can make sharp junctions.
-    const v=speed.current;
+    const multiplier=roadTravelMultiplier(car.id,speed.current);
+    const v=speed.current*multiplier;
     if(Math.abs(v)>.08){
-      if(steer)p.yaw+=steer*Math.sign(v)*Math.min(2.5,.65+Math.abs(v)*.23)*dt;
+      if(steer)p.yaw+=steer*Math.sign(v)*Math.min(2.5,.65+Math.abs(v)*.23)/(1+Math.max(0,Math.abs(v)-25)*.015)*dt;
       else if(v>1&&p.x<-115&&manualSteerSeconds.current<=0){
         const desired=rentalHighwayHeading(p.x,p.z,p.yaw,v);
         if(desired!==null){const err=Math.atan2(Math.sin(desired-p.yaw),Math.cos(desired-p.yaw));p.yaw+=clamp(err,-2.75*dt,2.75*dt);}
       }
     }
-    const steps=Math.max(1,Math.ceil(Math.abs(v)*dt/.18)),step=dt/steps;
+    const steps=travelSubsteps(v,dt,.18),step=dt/steps;
     let collision=false;
     for(let i=0;i<steps;i++){
       if(Math.abs(speed.current)<.015)break;
-      const next={x:p.x-Math.sin(p.yaw)*speed.current*step,z:p.z-Math.cos(p.yaw)*speed.current*step,yaw:p.yaw};
+      const next={x:p.x-Math.sin(p.yaw)*speed.current*multiplier*step,z:p.z-Math.cos(p.yaw)*speed.current*multiplier*step,yaw:p.yaw};
       if(!canDrive(car,next)){speed.current=0;collision=true;message.current="BRAKE / REVERSE & STEER";break;}
       const travel=Math.hypot(next.x-p.x,next.z-p.z);
       p.x=next.x;p.z=next.z;

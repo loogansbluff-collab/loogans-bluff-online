@@ -1,6 +1,39 @@
 import assert from "node:assert/strict";
-import { westLots,westLotById,westHighwayDrive,westHighwayWalk,westHighwayWater,westHighwayTreeClear,westHighwaySignBlocked,westRoadPose,westTerrainSurface,WEST_HIGHWAY_LENGTH,WEST_HIGHWAY_END_X,WEST_LAST_CHUNK,westLotsInChunk,WEST_OPEN_LOTS,WEST_ROADBLOCK_D,WEST_ROADBLOCK_X,westMountainCrests,westRoadGrade,WEST_FARM_CENTER,westFarmWeight,westWeather,WEST_HIGHWAY_START_X,WEST_UNITS_PER_KM } from "../src/lib/westHighway";
+import { westLots,westLotById,westHighwayDrive,westHighwayWalk,westHighwayWater,westHighwayTreeClear,westHighwaySignBlocked,westRoadPose,westTerrainSurface,WEST_HIGHWAY_LENGTH,WEST_HIGHWAY_END_X,WEST_LAST_CHUNK,westLotsInChunk,WEST_OPEN_LOTS,WEST_ROADBLOCK_D,WEST_ROADBLOCK_X,westMountainCrests,westRoadGrade,WEST_FARM_CENTER,westFarmWeight,westWeather,WEST_HIGHWAY_START_X,WEST_UNITS_PER_KM,westLakes,westLakeField,westRoadCenter } from "../src/lib/westHighway";
+import {advanceStormBurst,makeStormBurst,stormBoltSegments,stormLightningColor,stormLightningPulse} from "../src/lib/westStormLightning";
+import {flightTravelMultiplier,roadTravelMultiplier,travelSubsteps,flightStepDuration} from "../src/lib/vehicleTravel";
 assert.equal(westLots.length,632);
+assert.equal(flightTravelMultiplier(true),3);
+assert.equal(flightTravelMultiplier(false),1);
+for(const fps of [60,30,10,5]){
+  let traveled=0;
+  for(let i=0;i<fps*10;i++)traveled+=280/3.6*flightTravelMultiplier(true)*flightStepDuration(1/fps,true);
+  assert(Math.abs(traveled-280/3.6*3*10)<.0001,"cruise travel at "+fps+" fps");
+}
+assert(flightStepDuration(1,true)===.25,"long stalls remain bounded");
+assert.equal(roadTravelMultiplier("CAR-05",220/3.6),2);
+assert.equal(roadTravelMultiplier("CAR-04",21),1.5);
+assert.equal(roadTravelMultiplier("CAR-05",-4.8),1);
+assert.equal(roadTravelMultiplier("CAR-03",17),1);
+const maxCar=220/3.6*roadTravelMultiplier("CAR-05",220/3.6);
+assert(maxCar*.09/travelSubsteps(maxCar,.09,.18)<=.18);
+assert(westLakes.length>60);
+let islands=0;
+for(let i=0;i<westLakes.length;i++){
+  const lake=westLakes[i];
+  if(i)assert.equal(lake.side,-westLakes[i-1].side);
+  assert.equal(Math.sign(lake.z-westRoadCenter(lake.d)),lake.side);
+  assert.equal(westLakeField(lake.x,lake.z).lake,lake);
+  // Verify at least one actual water sample, including lakes with islands.
+  assert([-1,1].some(sign=>westHighwayWater(lake.x+sign*lake.rx*.64,lake.z)));
+  for(const island of lake.islands){
+    islands++;
+    assert(westTerrainSurface(island.x,island.z)>lake.level+1,"island must emerge from water");
+    assert(!westHighwayWater(island.x,island.z),"island must be dry");
+  }
+}
+assert(islands>20);
+console.log({lakes:westLakes.length,islands,supercarWorldSpeed:maxCar,helicopterWorldSpeed:280/3.6*flightTravelMultiplier(true)});
 let last=0,min=Infinity,max=0,maxGrade=0;
 for(const l of westLots){
   assert.equal(l,westLotById(l.id));assert.equal(l.label,String(l.id).padStart(3,"0"));assert(westLotsInChunk(l.chunk).includes(l));
@@ -33,3 +66,48 @@ assert(westFarmWeight(WEST_FARM_CENTER)===1);
 const wx=(km:number)=>westWeather(WEST_HIGHWAY_START_X-km*WEST_UNITS_PER_KM);
 assert(wx(17).overcast===0&&wx(52).overcast>.9&&wx(52).rain===0&&wx(120).rain>.4&&wx(150).overcast===0);
 console.log({lots:westLots.length,km:last,minGap:min,maxGap:max,maxGrade,chunks:WEST_LAST_CHUNK+1,westEnd:WEST_HIGHWAY_END_X});
+
+// Check every wet band has its own repeatable colour and forked shape.
+const stormIds=[120,260,400,540,680].map(km=>wx(km).storm);
+assert.deepEqual(stormIds,[0,1,2,3,4]);
+assert.equal(wx(52).storm,-1);
+assert.equal(new Set(stormIds.map(stormLightningColor)).size,5);
+for(const id of stormIds){
+  const shape=stormBoltSegments(7351+id*1879);
+  assert(shape.length>=40);
+  assert.deepEqual(shape,stormBoltSegments(7351+id*1879));
+  assert(shape.every(s=>[s.ax,s.ay,s.bx,s.by,s.width].every(Number.isFinite)&&s.by<s.ay&&s.width>0));
+}
+assert.notDeepEqual(stormBoltSegments(7351),stormBoltSegments(9230));
+assert(stormLightningPulse(.1).bolt>.5&&stormLightningPulse(.1).shake>0);
+assert(stormLightningPulse(1).flash>0&&stormLightningPulse(1).shake===0&&stormLightningPulse(1).bolt===0);
+assert(stormLightningPulse(2.1).flash===0);
+console.log({stormIds,colors:stormIds.map(stormLightningColor)});
+
+// Simulate the entire storm with full and half speed, in either direction.
+for(const centre of [120,260,400,540,680])for(const direction of [-1,1])for(const speedFactor of [1,.5]){
+  const burst=makeStormBurst(),times:number[]=[],positions:number[]=[];let smoothed=0;
+  const duration=50/speedFactor;
+  for(let t=0;t<duration;t+=.05){
+    const km=centre+direction*(t-duration/2)*280/3.6*flightTravelMultiplier(true)/WEST_UNITS_PER_KM*speedFactor;
+    const w=wx(km);smoothed+=(w.rain-smoothed)*.1;
+    if(advanceStormBurst(burst,w.rain>.08?w.storm:-1,w.stormProgress,w.rain>.27&&smoothed>.24,true,t)){
+      assert(w.rain>.20,"strike should be inside the rain");times.push(t);positions.push(direction>0?w.stormProgress:1-w.stormProgress);
+    }
+  }
+  assert.equal(times.length,3,"exactly three strikes per crossing");
+  assert(times[1]-times[0]>=3.35-.001);
+  assert(times[2]-times[1]>=3.65-.001);
+  assert(positions[0]>.10&&positions[0]<.35,"first strike just inside");
+  assert(positions[1]>=.49&&positions[1]<.66,"middle strike");
+  assert(positions[2]>=.83&&positions[2]<.92,"last strike near the exit");
+}
+const parkedBurst=makeStormBurst();
+for(let t=0;t<10;t+=.1)assert(!advanceStormBurst(parkedBurst,0,.5,true,false,t));
+assert(!advanceStormBurst(parkedBurst,0,.5,true,true,10));
+assert(advanceStormBurst(parkedBurst,0,.5,true,true,10.5));
+assert(!advanceStormBurst(parkedBurst,0,.5,true,true,13.7));
+assert(advanceStormBurst(parkedBurst,0,.5,true,true,13.9));
+assert(advanceStormBurst(parkedBurst,0,.5,true,true,17.6));
+assert(!advanceStormBurst(parkedBurst,0,.5,true,true,22));
+console.log("All five storms: entrance, middle and exit strikes at both speeds and in both directions.");

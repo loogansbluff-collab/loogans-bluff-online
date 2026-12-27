@@ -123,7 +123,7 @@ export function westHighwayHeading(x:number,z:number,yaw:number,speed:number){
   const hit=westRoadHit(x,z);if(!hit||hit.distance>3||hit.d>WEST_ROADBLOCK_D-4)return null;
   const dot=-Math.sin(yaw)*hit.tx-Math.cos(yaw)*hit.tz;
   if(Math.abs(dot)<.45)return null;
-  const p=westRoadPose(clamp(hit.d+Math.sign(dot)*clamp(speed*.32,2.5,8),0,WEST_HIGHWAY_LENGTH));
+  const p=westRoadPose(clamp(hit.d+Math.sign(dot)*clamp(speed*.22,2.5,24),0,WEST_HIGHWAY_LENGTH));
   return Math.atan2(-(p.x-x),-(p.z-z));
 }
 export function westHighwayLaneAssist(x:number,z:number,dx:number,dz:number,dt:number){
@@ -133,22 +133,45 @@ export function westHighwayLaneAssist(x:number,z:number,dx:number,dz:number,dt:n
   const error=Math.sign(heading)*.97-hit.cross,correction=clamp(error*2*dt,-2.6*dt,2.6*dt);
   return {x:-hit.tz*correction,z:hit.tx*correction};
 }
-// A distinct elongated lake approximately every 15 virtual kilometres.
-export const WEST_LAKE_PERIOD=3600;
-export function westLakeAt(d:number){
-  const n=Math.round((d-1120)/WEST_LAKE_PERIOD),centerD=1120+n*WEST_LAKE_PERIOD;
-  return {n,d:centerD,x:WEST_HIGHWAY_START_X-centerD,z:-343+10*Math.sin(n*2.1),rx:205+40*westRandom(n+930),rz:87+12*westRandom(n+991),level:westRoadGrade(centerD)+1.8};
+// Alternating lakes with varied shore profiles, lengths and island clusters.
+export const WEST_LAKE_PERIOD=2500;
+type WestIsland={x:number;z:number;rx:number;rz:number;height:number};
+export type WestLake={n:number;d:number;x:number;z:number;rx:number;rz:number;level:number;side:number;shape:number;islands:WestIsland[];color:string};
+const lakeByIndex=new Map<number,WestLake>();
+export const westLakes:WestLake[]=[];
+for(let n=0;;n++){
+  const d=1120+n*WEST_LAKE_PERIOD+(westRandom(n+2231)-.5)*420;
+  if(d>WEST_ROADBLOCK_D-130)break;
+  const rx=110+westRandom(n+930)*210;
+  if(Math.abs(d-WEST_FARM_CENTER)<1140+rx*1.6)continue;
+  const side=westLakes.length%2===0?-1:1;
+  const rz=side<0?58+westRandom(n+991)*44:40+westRandom(n+991)*32;
+  const z=side<0?-365-westRandom(n+637)*18:91+westRandom(n+637)*13;
+  const x=WEST_HIGHWAY_START_X-d;
+  const lake:WestLake={n,d,x,z,rx,rz,level:westRoadGrade(d)+1.8,side,shape:westRandom(n+4323)*6.28,islands:[],color:["#276a86","#237a87","#356e91","#337b91"][n%4]};
+  // Wide islands, some forested; varied placement away from the shoreline.
+  if(n%3===0||n%7===4){
+    lake.islands.push({x:x+rx*(westRandom(n+525)-.5)*.48,z:z+rz*(westRandom(n+842)-.5)*.32,rx:Math.min(rx*.30,40+westRandom(n+42)*32),rz:Math.min(rz*.39,19+westRandom(n+821)*10),height:3+westRandom(n+562)*4});
+    if(n%7===4&&rx>180)lake.islands.push({x:x-rx*.54,z:z+rz*.13,rx:rx*.13,rz:rz*.23,height:4});
+  }
+  lakeByIndex.set(n,lake);westLakes.push(lake);
+}
+export function westLakeAt(d:number){return lakeByIndex.get(Math.round((d-1120)/WEST_LAKE_PERIOD));}
+export function westLakeRadius(lake:WestLake,a:number){
+  // Alternating sheltered bays, lobes and narrow inlets; same function
+  // feeds both terrain and rendered water. No repeated oval sticker.
+  return 1+.105*Math.sin(a*3+lake.shape)+.075*Math.cos(a*5-lake.shape)+.035*Math.sin(a*8+lake.n);
 }
 export function westLakeField(x:number,z:number){
   const lake=westLakeAt(WEST_HIGHWAY_START_X-x);
-  if(lake.n<0||lake.d>WEST_HIGHWAY_LENGTH||westFarmWeight(lake.d)>.05)return {lake,field:Infinity};
+  if(!lake)return {lake,field:Infinity};
   const dx=(x-lake.x)/lake.rx,dz=(z-lake.z)/lake.rz;
-  const a=Math.atan2(dz,dx),r=1+.055*Math.sin(a*5+lake.n)+.035*Math.cos(a*8-lake.n);
-  return {lake,field:Math.hypot(dx,dz)/r};
+  const a=Math.atan2(dz,dx);
+  return {lake,field:Math.hypot(dx,dz)/westLakeRadius(lake,a)};
 }
 export function westHighwayWater(x:number,z:number){
   const {lake,field}=westLakeField(x,z);
-  return field<1.07&&westTerrainSurface(x,z)<lake.level+.16;
+  return !!lake&&field<1.07&&westTerrainSurface(x,z)<lake.level+.16;
 }
 export function inWestTerrain(x:number,z:number){
   return x<=WEST_TERRAIN_START_X&&x>=WEST_TERRAIN_START_X-(WEST_LAST_CHUNK+1)*WEST_CHUNK_LENGTH&&z>=WEST_TERRAIN_NORTH&&z<=WEST_TERRAIN_SOUTH;
@@ -168,9 +191,15 @@ export function westTerrainHeight(x:number,z:number){
   y=mix(y,grade+1.2*Math.sin(z*.024+d*.009),farm);
   // Grade every drive and future building pad to a common, gently sloped surface.
   const {lake,field}=westLakeField(x,z);
-  if(field<1.32){
+  if(lake&&field<1.32){
     const basin=lake.level-5.2+7.0*ease((field-.56)/.53);
-    y=mix(y,basin,1-ease((field-1.03)/.29));
+    // Prevent even the blended shore from altering numbered lots or the road.
+    const shoreBlend=(1-ease((field-1.03)/.29))*ease((off-54)/22);
+    y=mix(y,basin,shoreBlend);
+    for(const island of lake.islands){
+      const q=Math.hypot((x-island.x)/island.rx,(z-island.z)/island.rz);
+      if(q<1.2&&field<.87)y=Math.max(y,lake.level-5.2+(5.2+island.height)*(1-ease((q-.47)/.73)));
+    }
   }
   const existing=x>=-6200?mainlandSurfaceHeight(x,z):mainlandSurfaceHeight(-6200,z)*(1-ease((-6200-x)/220));
   const edge=Math.min(z-WEST_TERRAIN_NORTH,WEST_TERRAIN_SOUTH-z);
@@ -186,13 +215,23 @@ export function westTerrainHeight(x:number,z:number){
 }
 // Same triangle interpolation used by each streamed terrain chunk. All road,
 // driveway, tree, ground and flight heights agree with the actual mesh.
+const surfaceSamples=new Map<number,number>();
+function westGridHeight(i:number,j:number){
+  const key=i*128+j;
+  const cached=surfaceSamples.get(key);
+  if(cached!==undefined)return cached;
+  const h=westTerrainHeight(WEST_TERRAIN_START_X-i*WEST_TERRAIN_STEP,WEST_TERRAIN_NORTH+j*WEST_TERRAIN_STEP);
+  if(surfaceSamples.size>=24000)surfaceSamples.clear();
+  surfaceSamples.set(key,h);
+  return h;
+}
 export function westTerrainSurface(x:number,z:number){
   if(!inWestTerrain(x,z))return 0;
   const i=Math.floor((WEST_TERRAIN_START_X-x)/WEST_TERRAIN_STEP),j=Math.min(73,Math.floor((z-WEST_TERRAIN_NORTH)/WEST_TERRAIN_STEP));
   const x0=WEST_TERRAIN_START_X-i*WEST_TERRAIN_STEP,x1=x0-WEST_TERRAIN_STEP;
   const z0=WEST_TERRAIN_NORTH+j*WEST_TERRAIN_STEP,z1=z0+WEST_TERRAIN_STEP;
   const u=clamp((x0-x)/WEST_TERRAIN_STEP),v=clamp((z-z0)/WEST_TERRAIN_STEP);
-  const a=westTerrainHeight(x0,z0),b=westTerrainHeight(x1,z0),c=westTerrainHeight(x0,z1),e=westTerrainHeight(x1,z1);
+  const a=westGridHeight(i,j),b=westGridHeight(i+1,j),c=westGridHeight(i,j+1),e=westGridHeight(i+1,j+1);
   return u+v<=1?a+(b-a)*u+(c-a)*v:e+(c-e)*(1-u)+(b-e)*(1-v);
 }
 export function westGroundHeight(x:number,z:number){return inWestTerrain(x,z)?westTerrainSurface(x,z):0;}
@@ -228,5 +267,5 @@ export function westWeather(x:number){
   const envelope=ease(local/5)*(1-ease((local-30)/5));
   const overcast=band%2===1?envelope:band%4===2?.32*envelope:0;
   const rain=band%4===3?ease((local-7)/5)*(1-ease((local-22)/5))*.55:0;
-  return {west,overcast:overcast*west,rain:rain*west};
+  return {west,overcast:overcast*west,rain:rain*west,storm:rain>0?Math.floor(band/4):-1,stormProgress:clamp((local-7)/20)};
 }

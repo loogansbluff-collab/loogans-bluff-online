@@ -8,7 +8,7 @@ import { airAmbulanceBillboard as board } from "@/lib/hospitalInterior";
 
 // This is an original medical variant of Bluff's existing aircraft.
 // It shares flight controls while retaining its dedicated rooftop home.
-const paint={body:"#c3212b",glass:"#111b25",dark:"#252a2e",metal:"#b3b9bb",white:"#f4f1e7",accent:"#e4a52c",rubber:"#1c2225",red:"#e34437",green:"#23a458"};
+const paint={body:"#c3212b",glass:"#111b25",dark:"#252a2e",metal:"#b3b9bb",white:"#f4f1e7",accent:"#e4a52c",rubber:"#1c2225",red:"#e34437",green:"#23a458",tip:"#ffdb27"};
 
 // Both sides of the fuselage use the same projected paint layout. The glass
 // outlines and lettering live in the aircraft's actual material, so nothing
