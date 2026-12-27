@@ -4,15 +4,15 @@ export default function PrivacyPage() {
   return (
     <main className="min-h-screen bg-slate-950 px-6 py-12 text-slate-100">
       <div className="mx-auto max-w-3xl">
-        <Link href="/" className="text-sm text-slate-400 hover:text-white">← Back to Loogans Bluff</Link>
+        <Link href="/" className="text-sm text-slate-400 hover:text-white">← Back to Loogans TV Online</Link>
 
         <h1 className="mt-6 text-3xl font-bold">Privacy Policy</h1>
-        <p className="mt-2 text-sm text-slate-400"><strong>Last updated:</strong> September 10, 2026</p>
+        <p className="mt-2 text-sm text-slate-400"><strong>Last updated:</strong> December 27, 2026</p>
 
         <section className="mt-8 space-y-4">
           <h2 className="text-xl font-semibold">Overview</h2>
           <p className="text-slate-300">
-            Loogans Bluff operates <strong>loogansbluff.online</strong>. This Privacy Policy explains how information may be collected, used, stored, and disclosed when you visit the website, explore the Loogans Bluff game world, use interactive features, follow links, or contact Loogans Bluff.
+            Loogans TV Online operates <strong>looganstv.online</strong>. This Privacy Policy explains how information may be collected, used, stored, and disclosed when you visit the website, explore the Loogans TV Online game world, use interactive features, follow links, or contact Loogans TV Online.
           </p>
         </section>
 
@@ -25,10 +25,10 @@ export default function PrivacyPage() {
             <strong>Game interaction information.</strong> The site may process basic in-game activity needed for gameplay, such as movement, building selection, entering or leaving supported interiors, and other interactions with the game world. Unless a future feature specifically states otherwise, these interactions are used to operate the game experience and are not intended to identify you personally.
           </p>
           <p className="text-slate-300">
-            <strong>Information you provide.</strong> If you contact Loogans Bluff through X or another communication method, we may receive the information you choose to provide, such as your X username, message, or other contact information.
+            <strong>Information you provide.</strong> If you contact Loogans TV Online through X or another communication method, we may receive the information you choose to provide, such as your X username, message, or other contact information.
           </p>
           <p className="text-slate-300">
-            <strong>Cookies and browser storage.</strong> LoogansBluff.online does not currently use its own cookies for advertising or behavioral tracking. The website, hosting platform, security services, or future site features may use essential cookies or similar browser technologies where needed for security, functionality, preferences, administration, or performance.
+            <strong>Cookies and browser storage.</strong> looganstv.online does not currently use its own cookies for advertising or behavioral tracking. The website, hosting platform, security services, or future site features may use essential cookies or similar browser technologies where needed for security, functionality, preferences, administration, or performance.
           </p>
           <p className="text-slate-300">
             <strong>Linked or embedded content.</strong> The site may include or link to third-party services such as X, YouTube, or other social-media, media, wallet, or web services. Those services may collect information according to their own privacy policies when you visit or interact with them.
@@ -39,7 +39,7 @@ export default function PrivacyPage() {
           <h2 className="text-xl font-semibold">How We Use Information</h2>
           <p className="text-slate-300">We may use information to:</p>
           <ul className="list-disc space-y-2 pl-6 text-slate-300">
-            <li>Operate and maintain LoogansBluff.online and the Loogans Bluff game.</li>
+            <li>Operate and maintain looganstv.online and the Loogans TV Online game.</li>
             <li>Provide and improve gameplay, navigation, interactive features, and visitor experience.</li>
             <li>Protect the website from spam, fraud, abuse, attacks, or unauthorized access.</li>
             <li>Troubleshoot technical problems and monitor site performance.</li>
@@ -48,23 +48,23 @@ export default function PrivacyPage() {
             <li>Enforce applicable website terms or policies.</li>
           </ul>
           <p className="text-slate-300">
-            We do not currently use LoogansBluff.online to collect cryptocurrency private keys, seed phrases, passwords, or financial account credentials. If wallet-connected or ownership features are introduced in the future, this Privacy Policy may be updated to explain how those features work and what information they use.
+            We do not currently use looganstv.online to collect cryptocurrency private keys, seed phrases, passwords, or financial account credentials. If wallet-connected or ownership features are introduced in the future, this Privacy Policy may be updated to explain how those features work and what information they use.
           </p>
         </section>
 
         <section className="mt-8 space-y-4">
           <h2 className="text-xl font-semibold">Public Information</h2>
           <p className="text-slate-300">
-            Content published on LoogansBluff.online, including game content, fictional buildings, characters, images, social-media references, and public links, is publicly accessible.
+            Content published on looganstv.online, including game content, fictional buildings, characters, images, social-media references, and public links, is publicly accessible.
           </p>
           <p className="text-slate-300">
-            If you interact publicly with <strong>@LoogansBluff</strong> on X or another public platform, your username, replies, reposts, or other public activity may already be visible to others according to that platform’s settings and policies.
+            If you interact publicly with <strong>@LoogansTV</strong> on X or another public platform, your username, replies, reposts, or other public activity may already be visible to others according to that platform’s settings and policies.
           </p>
         </section>
 
         <section className="mt-8 space-y-4">
           <h2 className="text-xl font-semibold">Third-Party Services</h2>
-          <p className="text-slate-300">LoogansBluff.online may use or link to third-party services, including:</p>
+          <p className="text-slate-300">looganstv.online may use or link to third-party services, including:</p>
           <ul className="list-disc space-y-2 pl-6 text-slate-300">
             <li>Vercel</li>
             <li>GitHub</li>
@@ -74,7 +74,7 @@ export default function PrivacyPage() {
             <li>Analytics, security, hosting, or performance services that may be added to the website</li>
           </ul>
           <p className="text-slate-300">
-            These services operate under their own terms and privacy policies. Loogans Bluff does not control how third-party services collect or use information.
+            These services operate under their own terms and privacy policies. Loogans TV Online does not control how third-party services collect or use information.
           </p>
         </section>
 
@@ -84,14 +84,14 @@ export default function PrivacyPage() {
             We do not sell personal information.
           </p>
           <p className="text-slate-300">
-            Information may be shared with service providers when necessary to host, secure, maintain, or operate LoogansBluff.online, when required by law, or when reasonably necessary to protect the website, its users, or others.
+            Information may be shared with service providers when necessary to host, secure, maintain, or operate looganstv.online, when required by law, or when reasonably necessary to protect the website, its users, or others.
           </p>
         </section>
 
         <section className="mt-8 space-y-4">
           <h2 className="text-xl font-semibold">Cookies</h2>
           <p className="text-slate-300">
-            LoogansBluff.online does not currently use its own advertising or behavioral-tracking cookies. Essential cookies or similar technologies may be used by hosting, security, or other service providers where required for normal site operation.
+            looganstv.online does not currently use its own advertising or behavioral-tracking cookies. Essential cookies or similar technologies may be used by hosting, security, or other service providers where required for normal site operation.
           </p>
           <p className="text-slate-300">
             Third-party linked or embedded content may also place cookies or use similar technologies according to the third party’s own privacy practices.
@@ -118,28 +118,28 @@ export default function PrivacyPage() {
         <section className="mt-8 space-y-4">
           <h2 className="text-xl font-semibold">Security</h2>
           <p className="text-slate-300">
-            We use reasonable measures to help protect LoogansBluff.online and information associated with its operation. However, no website, server, database, blockchain connection, or internet transmission method can be guaranteed to be completely secure.
+            We use reasonable measures to help protect looganstv.online and information associated with its operation. However, no website, server, database, blockchain connection, or internet transmission method can be guaranteed to be completely secure.
           </p>
         </section>
 
         <section className="mt-8 space-y-4">
           <h2 className="text-xl font-semibold">Children</h2>
           <p className="text-slate-300">
-            Loogans Bluff is an entertainment and comedy project. The game and related content may contain humor or themes intended for mature audiences and are not specifically directed toward young children.
+            Loogans TV Online is an entertainment and comedy project. The game and related content may contain humor or themes intended for mature audiences and are not specifically directed toward young children.
           </p>
         </section>
 
         <section className="mt-8 space-y-4">
           <h2 className="text-xl font-semibold">International Visitors</h2>
           <p className="text-slate-300">
-            LoogansBluff.online may be accessed internationally. Information may be processed or stored in countries other than the country where you live, where privacy laws may differ.
+            looganstv.online may be accessed internationally. Information may be processed or stored in countries other than the country where you live, where privacy laws may differ.
           </p>
         </section>
 
         <section className="mt-8 space-y-4">
           <h2 className="text-xl font-semibold">Changes to This Policy</h2>
           <p className="text-slate-300">
-            We may update this Privacy Policy as Loogans Bluff and LoogansBluff.online develop, including when new gameplay, wallet, ownership, analytics, or other interactive features are introduced. Any updated version will show a revised date at the top of this page.
+            We may update this Privacy Policy as Loogans TV Online and looganstv.online develop, including when new gameplay, wallet, ownership, analytics, or other interactive features are introduced. Any updated version will show a revised date at the top of this page.
           </p>
         </section>
 
@@ -149,8 +149,8 @@ export default function PrivacyPage() {
             For privacy questions or requests, contact:
           </p>
           <p className="text-slate-300">
-            <strong>X:</strong> @LoogansBluff<br />
-            <strong>Website:</strong> loogansbluff.online
+            <strong>X:</strong> @LoogansTV<br />
+            <strong>Website:</strong> looganstv.online
           </p>
         </section>
       </div>

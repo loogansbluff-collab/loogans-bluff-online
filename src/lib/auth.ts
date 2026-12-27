@@ -65,10 +65,10 @@ export function createNonce() {
 
 export function createLoginMessage(origin: string, nonce: string, expiresAtMs: number) {
   return [
-    "Loogans Bluff Online login",
+    "Loogans TV Online login",
     "",
     `Origin: ${origin}`,
-    "Purpose: Authenticate this wallet to Loogans Bluff Online.",
+    "Purpose: Authenticate this wallet to Loogans TV Online.",
     `Nonce: ${nonce}`,
     `Expires: ${new Date(expiresAtMs).toISOString()}`,
     "",

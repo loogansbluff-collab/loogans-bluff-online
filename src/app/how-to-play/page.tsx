@@ -75,8 +75,8 @@ export default function HowToPlayPage() {
   return (
     <main className="min-h-screen bg-slate-950 px-5 py-10 text-slate-100 sm:px-6 sm:py-12">
       <div className="mx-auto max-w-3xl">
-        <Link href="/" className="text-sm text-slate-400 hover:text-white">← Back to Loogans Bluff</Link>
-        <h1 className="mt-6 text-3xl font-bold">How to Play Loogans Bluff</h1>
+        <Link href="/" className="text-sm text-slate-400 hover:text-white">← Back to Loogans TV Online</Link>
+        <h1 className="mt-6 text-3xl font-bold">How to Play Loogans TV Online</h1>
         <p className="mt-3 leading-7 text-slate-300">Explore the public beta for free. No login or wallet is required to play the demo, drive rental cars, fly gyrocopters or take a speedboat out on the ocean. Full-game wallet login and collectible rewards are coming later.</p>
         <nav aria-label="Guide contents" className="mt-6 rounded-lg border border-slate-800 bg-slate-900/60 p-4">
           <h2 className="text-base font-semibold">Jump to a section</h2>
@@ -142,7 +142,7 @@ export default function HowToPlayPage() {
           <p className="leading-7 text-slate-300">Future gameplay will feature five reward tiers, with greater effort required to uncover more valuable rewards. Exact tap counts and reward locations remain secret.</p>
           <p className="leading-7 text-slate-300">When the reward system becomes available, Phantom wallet authentication will be required to collect rewards. Each searchable object may be collected only once per player. The player treasury and assets will track collected rewards and owned items.</p>
         </section>
-        <Link href="/" className="mt-10 inline-block rounded border border-white/10 px-4 py-2 text-sm hover:bg-white/10">Return to Loogans Bluff</Link>
+        <Link href="/" className="mt-10 inline-block rounded border border-white/10 px-4 py-2 text-sm hover:bg-white/10">Return to Loogans TV Online</Link>
       </div>
     </main>
   );
