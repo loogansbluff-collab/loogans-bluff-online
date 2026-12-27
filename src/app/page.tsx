@@ -96,7 +96,7 @@ export default function HomePage() {
     }, 4000);
     return () => {
       window.clearTimeout(timer);
-      if (idleId !== undefined) window.cancelIdleCallback(id);
+      if (idleId !== undefined) window.cancelIdleCallback(idleId);
     };
   }, [townAwake, mode]);
 
@@ -111,7 +111,7 @@ export default function HomePage() {
     }, 4000);
     return () => {
       window.clearTimeout(timer);
-      if (idleId !== undefined) window.cancelIdleCallback(id);
+      if (idleId !== undefined) window.cancelIdleCallback(idleId);
     };
   }, [mode, townReady]);
 
