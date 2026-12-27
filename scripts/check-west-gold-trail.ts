@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { GOLD_START_X,GOLD_END_X,GOLD_COUNT,GOLD_NORTH,GOLD_SOUTH,goldSpan,goldPath,goldRiver,goldFeature,goldSurface,goldWalkHeight,goldOnBridge,onGoldTrail,goldTestPoint,goldRunoffSides,goldRunoffPoint,goldSnowCoverage } from "../src/lib/westGoldTrail";
+import { GOLD_START_X,GOLD_END_X,GOLD_COUNT,GOLD_NORTH,GOLD_SOUTH,goldSpan,goldPath,goldRiver,goldFeature,goldSurface,goldWalkHeight,goldOnBridge,onGoldTrail,goldTestPoint,goldRunoffSides,goldRunoffPoint,goldRunoffVisualPoint,goldRunoffMouth,GOLD_SNOW_OUTLET_T,goldSnowCoverage } from "../src/lib/westGoldTrail";
 import { WEST_HIGHWAY_END_X,WEST_UNITS_PER_KM,westTerrainSurface } from "../src/lib/westHighway";
 import { GORGE_BOUNDS } from "../src/lib/mainlandTerrain";
 assert.equal(GOLD_END_X,WEST_HIGHWAY_END_X);
@@ -31,9 +31,18 @@ for(let i=0;i<GOLD_COUNT;i++){
  }
  for(const side of goldRunoffSides(i)){
    streams++;
+   const mouth=goldRunoffMouth(i,side),river=goldRiver(mouth.x);
+   assert(Math.abs(mouth.z-river.z)<river.width-1,"ripple centre must be inside the river");
+   assert.equal(mouth.y,river.y);
+   const lip=goldRunoffVisualPoint(i,side,GOLD_SNOW_OUTLET_T);
+   const tip=goldRunoffVisualPoint(i,side,1);
+   assert(tip.width<=.32&&lip.width<.77,"tapered stream fits into dark snow opening");
+   assert(goldSnowCoverage(lip.x,lip.z,goldSurface(lip.x,lip.z))>.65,"outlet is embedded in the snowbank");
+   assert(goldRunoffVisualPoint(i,side,.7).width===goldRunoffPoint(i,side,.7).width,"downhill stream retains its width");
    let last=goldRunoffPoint(i,side,0);
    for(let k=0;k<=112;k++){
      const q=goldRunoffPoint(i,side,k/112);
+     assert(goldRunoffVisualPoint(i,side,k/112).width<=q.width+1e-9,"visual taper stays in surveyed channel");
      assert(q.y>=last.y&&q.flowU<=last.flowU,"water flows from mountain to river");
      for(const v of [-1,-.5,0,.5,1]){
        const gap=q.y-goldSurface(q.x+q.width*v,q.z);

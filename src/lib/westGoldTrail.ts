@@ -54,6 +54,16 @@ export function goldRunoffPoint(chunk:number,side:GoldRunoffSide,t:number){
   const y=r.y+.075+rise*(side===1?Math.pow(clamp(t),1.85):(.16*t+.84*t*t));
   return {x,z,y,width,flowU:(1-t)*(reach-mouth)/12};
 }
+// Render-only taper: keep the surveyed channel/bridge collision unchanged.
+export const GOLD_SNOW_OUTLET_T=.982;
+export function goldRunoffVisualPoint(chunk:number,side:GoldRunoffSide,t:number){
+  const q=goldRunoffPoint(chunk,side,t);
+  return {...q,width:mix(q.width,.31,ease((t-.84)/.16))};
+}
+export function goldRunoffMouth(chunk:number,side:GoldRunoffSide){
+  const q=goldRunoffPoint(chunk,side,0),r=goldRiver(q.x);
+  return {x:q.x,z:q.z,y:r.y,side};
+}
 function runoffT(chunk:number,side:GoldRunoffSide,z:number){
   const {r,mouth,reach}=runoffReach(chunk,side);
   return ((z-r.z)*side-mouth)/(reach-mouth);

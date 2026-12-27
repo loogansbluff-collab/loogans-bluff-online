@@ -6,7 +6,7 @@ import { useFrame } from "@react-three/fiber";
 import { BufferGeometry,Color,Float32BufferAttribute,InstancedMesh,Object3D,ShaderMaterial,DoubleSide } from "three";
 import TreeScenery,{type TreePlacement} from "./TreeScenery";
 import { useGameStore } from "@/state/gameStore";
-import { GOLD_START_X,GOLD_NORTH,GOLD_SOUTH,GOLD_CHUNK,GOLD_COUNT,GOLD_STEP,GOLD_BRIDGE_HALF,goldSpan,goldPath,goldRiver,goldFeature,goldRandom,goldRawHeight,goldSurface,goldWalkHeight,goldOnBridge,goldRunoffSides,goldRunoffPoint,goldSnowCoverage } from "@/lib/westGoldTrail";
+import { GOLD_START_X,GOLD_NORTH,GOLD_SOUTH,GOLD_CHUNK,GOLD_COUNT,GOLD_STEP,GOLD_BRIDGE_HALF,goldSpan,goldPath,goldRiver,goldFeature,goldRandom,goldRawHeight,goldSurface,goldWalkHeight,goldOnBridge,goldRunoffSides,goldRunoffPoint,goldRunoffVisualPoint,goldRunoffMouth,GOLD_SNOW_OUTLET_T,goldSnowCoverage } from "@/lib/westGoldTrail";
 type V=[number,number,number];
 type Item={p:V,s:V,yaw?:number};
 function geom(p:number[],i:number[],c?:number[],uv?:number[]){
@@ -30,7 +30,7 @@ function land(chunk:number){
   return geom(p,i,c);
 }
 function strips(chunk:number){
-  const {east,west}=goldSpan(chunk),path:number[]=[],pi:number[]=[],pc:number[]=[],water:number[]=[],wi:number[]=[],uv:number[]=[],stream:number[]=[],si:number[]=[],su:number[]=[];
+  const {east,west}=goldSpan(chunk),path:number[]=[],pi:number[]=[],pc:number[]=[],water:number[]=[],wi:number[]=[],uv:number[]=[],stream:number[]=[],si:number[]=[],su:number[]=[],st:number[]=[];
   const n=Math.ceil((east-west)/1.6),dirt=new Color("#b39f77"),wood=new Color("#82613e"),col=new Color();
   for(let k=0;k<=n;k++){
     const x=east-(east-west)*k/n,p=goldPath(x),bridge=goldOnBridge(x);
@@ -51,15 +51,18 @@ function strips(chunk:number){
   for(const side of goldRunoffSides(chunk)){
     const base=stream.length/3;
     for(let k=0;k<=112;k++){
-      const q=goldRunoffPoint(chunk,side,k/112);
+      const q=goldRunoffVisualPoint(chunk,side,k/112);
       for(const v of [-1,1]){
         stream.push(q.x+q.width*v,q.y,q.z);
-        su.push(q.flowU,(v+1)/2);
+        su.push(q.flowU,(v+1)/2);st.push(k/112);
       }
       if(k){const a=base+(k-1)*2;si.push(a,a+2,a+1,a+1,a+2,a+3);}
     }
   }
-  return [geom(path,pi,pc),geom(water,wi,undefined,uv),geom(stream,si,undefined,su)];
+  const runoff=geom(stream,si,undefined,su);
+  runoff.setAttribute("runoffT",new Float32BufferAttribute(st,1));
+  return [geom(path,pi,pc),geom(water,wi,undefined,uv),runoff];
+
 }
 const vertexShader=`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`;
 const fragmentShader=`varying vec2 vUv;uniform float time;uniform float rapids;
@@ -71,11 +74,95 @@ float foam=max(edge*.65,streak*(.2+.8*rapids));
 vec3 c=mix(vec3(.09,.30,.36),vec3(.17,.49,.49),.5+.5*sin(x*2.4+z*9.));
 c=mix(c,vec3(.88,.96,.92),foam);gl_FragColor=vec4(c,1.);}
 `;
-function Water({geometry,rapids}:{geometry:BufferGeometry;rapids:number}){
-  const mat=useMemo(()=>new ShaderMaterial({vertexShader,fragmentShader,side:DoubleSide,uniforms:{time:{value:0},rapids:{value:rapids}}}),[rapids]);
+const runoffVertex=vertexShader.replace("varying vec2 vUv;","attribute float runoffT;varying float vRunoffT;varying vec2 vUv;").replace("vUv=uv;","vUv=uv;vRunoffT=runoffT;");
+const runoffFragment=fragmentShader.replace("varying vec2 vUv;","varying float vRunoffT;varying vec2 vUv;").replace("gl_FragColor=vec4(c,1.);","float merge=smoothstep(0.,.042,vRunoffT);float feather=mix(smoothstep(0.,.22,min(z,1.-z)),1.,smoothstep(.015,.085,vRunoffT));gl_FragColor=vec4(c,merge*feather);");
+function Water({geometry,rapids,runoff=false}:{geometry:BufferGeometry;rapids:number;runoff?:boolean}){
+  const mat=useMemo(()=>new ShaderMaterial({vertexShader:runoff?runoffVertex:vertexShader,fragmentShader:runoff?runoffFragment:fragmentShader,transparent:runoff,depthWrite:!runoff,side:DoubleSide,uniforms:{time:{value:0},rapids:{value:rapids}}}),[rapids,runoff]);
   useFrame(({clock})=>{mat.uniforms.time.value=clock.elapsedTime;});
   useEffect(()=>()=>mat.dispose(),[mat]);
-  return <mesh geometry={geometry} material={mat} raycast={()=>null}/>;
+  return <mesh geometry={geometry} material={mat} renderOrder={runoff?2:0} raycast={()=>null}/>;
+}
+// Each confluence has its own softly feathered surface patch. Sample the
+// river at every vertex so the animated eddies never spill onto the banks.
+function confluenceGeometry(chunk:number){
+  const p:number[]=[],i:number[]=[],uv:number[]=[];
+  for(const side of goldRunoffSides(chunk)){
+    const mouth=goldRunoffMouth(chunk,side),base=p.length/3,nx=16,nz=12;
+    for(let j=0;j<=nz;j++)for(let k=0;k<=nx;k++){
+      const x=mouth.x-15+22*k/nx,r=goldRiver(x);
+      const zMin=Math.max(r.z-r.width+.12,mouth.z-9),zMax=Math.min(r.z+r.width-.12,mouth.z+9);
+      const z=zMin+(zMax-zMin)*j/nz;
+      p.push(x,r.y+.095,z);uv.push((x-mouth.x)/10,(z-mouth.z)*side/7);
+      if(k&&j){const d=base+j*(nx+1)+k,a=d-nx-2,b=a+1,c=d-1;i.push(a,c,b,b,c,d);}
+    }
+  }
+  return geom(p,i,undefined,uv);
+}
+const confluenceFragment=`varying vec2 vUv;uniform float time;
+void main(){
+  vec2 p=vUv;
+  float noise=sin(p.x*23.+p.y*15.)*.06+sin(p.y*33.-p.x*12.)*.04;
+  // Negative x is downstream on the main river. Radiate from the mouth,
+  // then stretch and drift the eddies west as the current carries them away.
+  vec2 q=vec2((p.x+.17)*.80,p.y*1.14);
+  float d=length(q);
+  float fade=1.-smoothstep(.46,1.03,d);
+  float rings=smoothstep(.73,.98,sin(d*29.-time*3.7+noise*8.));
+  float broken=.45+.55*smoothstep(-.35,.65,sin(p.x*19.+p.y*13.+time*.7));
+  float churn=(1.-smoothstep(.02,.43,length(vec2(p.x*1.6,p.y*1.7))))*(.45+.55*sin(p.x*36.+p.y*25.-time*5.)*.5+.27);
+  float foam=clamp((rings*broken*.65+churn*.86)*fade,0.,.86);
+  gl_FragColor=vec4(mix(vec3(.50,.80,.82),vec3(.95,1.,.98),churn),foam);
+}`;
+function Confluences({geometry}:{geometry:BufferGeometry}){
+  const mat=useMemo(()=>new ShaderMaterial({vertexShader,fragmentShader:confluenceFragment,transparent:true,depthWrite:false,side:DoubleSide,uniforms:{time:{value:0}}}),[]);
+  useFrame(({clock})=>{mat.uniforms.time.value=clock.elapsedTime;});
+  useEffect(()=>()=>mat.dispose(),[mat]);
+  return <mesh geometry={geometry} material={mat} renderOrder={3} raycast={()=>null}/>;
+}
+// Small irregular snow shelves with an actual open arch, not a rectangular
+// blue ribbon pasted onto snow. The stream continues behind the dark lip.
+function snowOutlets(chunk:number){
+  const snowP:number[]=[],snowI:number[]=[],snowC:number[]=[],darkP:number[]=[],darkI:number[]=[];
+  const white=new Color("#edf4fa"),ice=new Color("#8faeba"),shade=new Color("#b8ced9"),color=new Color();
+  const N=14;
+  for(const side of goldRunoffSides(chunk)){
+    const front=goldRunoffVisualPoint(chunk,side,GOLD_SNOW_OUTLET_T),source=goldRunoffVisualPoint(chunk,side,1);
+    const dx=source.x-front.x,dz=source.z-front.z,len=Math.hypot(dx,dz),ux=dx/len,uz=dz/len;
+    const crossX=uz,crossZ=-ux,seed=chunk*17+side*3;
+    const ring=(depth:number,outer:boolean,back=false):V[]=>{
+      const t=Math.min(1,GOLD_SNOW_OUTLET_T+(1-GOLD_SNOW_OUTLET_T)*depth/len);
+      const q=goldRunoffVisualPoint(chunk,side,t),cx=front.x+ux*depth,cz=front.z+uz*depth;
+      const y=q.y;
+      return Array.from({length:N+1},(_,j)=>{
+        const a=Math.PI*j/N,noise=1+.10*Math.sin(j*2.3+seed)+.035*Math.cos(j*4.7+seed);
+        const width=outer?(back?2.2:2.8):.77;
+        const cross=Math.cos(a)*width*(outer?noise:1);
+        const x=cx+crossX*cross,z=cz+crossZ*cross;
+        // Side skirts end on the existing sampled snowy slope.
+        const ground=goldSurface(x,z);
+        const v=outer?Math.max(ground-.12,y-1.6+(back?2.55:3.65)*Math.sin(a)*noise):y-.32+1.23*Math.sin(a);
+        return [x,v,z];
+      });
+    };
+    const addSnow=(points:V[],tint:number)=>{
+      const base=snowP.length/3;
+      points.forEach((v,j)=>{snowP.push(...v);color.copy(white).lerp(tint===0?ice:shade,tint===0?.22+.18*Math.sin(j*Math.PI/N):.07+.09*Math.sin(j*2.1+seed));snowC.push(color.r,color.g,color.b);});
+      return base;
+    };
+    const stitch=(idx:number[],a:number,b:number)=>{for(let j=0;j<N;j++){idx.push(a+j,b+j,a+j+1,a+j+1,b+j,b+j+1);}};
+    const inner=ring(0,false),outer=ring(0,true),middle=ring(len*.53,true),back=ring(len+1.25,true,true);
+    const ai=addSnow(inner,0),ao=addSnow(outer,0),am=addSnow(middle,1),ab=addSnow(back,1);
+    stitch(snowI,ai,ao);stitch(snowI,ao,am);stitch(snowI,am,ab);
+    // Seal the uphill shell into the snowbank without closing the downhill opening.
+    const cap=addSnow([[front.x+ux*(len+1.25),goldSurface(front.x+ux*(len+1.25),front.z+uz*(len+1.25))-.09,front.z+uz*(len+1.25)]],1);
+    for(let j=0;j<N;j++)snowI.push(ab+j,cap,ab+j+1);
+    const innerBack=ring(len+.22,false),da=darkP.length/3;
+    inner.forEach(v=>darkP.push(...v));const db=darkP.length/3;innerBack.forEach(v=>darkP.push(...v));
+    stitch(darkI,da,db);
+    const center=darkP.length/3;darkP.push(front.x+ux*(len+.22),source.y-.25,front.z+uz*(len+.22));
+    for(let j=0;j<N;j++)darkI.push(db+j,center,db+j+1);
+  }
+  return [geom(snowP,snowI,snowC),geom(darkP,darkI)];
 }
 function Batch({items,rock=false,color}:{items:Item[];rock?:boolean;color:string}){
   const ref=useRef<InstancedMesh>(null);
@@ -142,12 +229,15 @@ function Landmark({chunk}:{chunk:number}){
   </group>;
 }
 function Segment({chunk,near}:{chunk:number;near:boolean}){
-  const terrain=useMemo(()=>land(chunk),[chunk]),g=useMemo(()=>strips(chunk),[chunk]),d=useMemo(()=>near?detail(chunk):{trees:[],rocks:[],rails:[],boards:[]},[chunk,near]);
-  useEffect(()=>()=>{terrain.dispose();g.forEach(v=>v.dispose());},[terrain,g]);
+  const terrain=useMemo(()=>land(chunk),[chunk]),g=useMemo(()=>strips(chunk),[chunk]),ripples=useMemo(()=>confluenceGeometry(chunk),[chunk]),outlets=useMemo(()=>snowOutlets(chunk),[chunk]),d=useMemo(()=>near?detail(chunk):{trees:[],rocks:[],rails:[],boards:[]},[chunk,near]);
+  useEffect(()=>()=>{terrain.dispose();g.forEach(v=>v.dispose());ripples.dispose();outlets.forEach(v=>v.dispose());},[terrain,g,ripples,outlets]);
   const f=goldFeature(chunk);
   return <group><mesh geometry={terrain} raycast={()=>null}><meshStandardMaterial vertexColors roughness={1}/></mesh>
     <mesh geometry={g[0]} raycast={()=>null}><meshStandardMaterial vertexColors side={DoubleSide} roughness={1} polygonOffset polygonOffsetFactor={-1}/></mesh>
-    <Water geometry={g[1]} rapids={f.rapids?.90:.17}/><Water geometry={g[2]} rapids={1}/>
+    <Water geometry={g[1]} rapids={f.rapids?.90:.17}/><Water geometry={g[2]} rapids={1} runoff/>
+    <Confluences geometry={ripples}/>
+    <mesh geometry={outlets[0]} raycast={()=>null}><meshStandardMaterial vertexColors side={DoubleSide} roughness={.91}/></mesh>
+    <mesh geometry={outlets[1]} raycast={()=>null}><meshBasicMaterial color="#14252b" side={DoubleSide}/></mesh>
     {near&&<><TreeScenery trees={d.trees} tileSize={160}/><Batch items={d.rocks} color="#77756a" rock/><Batch items={d.rails} color="#69492f"/><Batch items={d.boards} color="#967046"/>{(chunk%8===0||chunk===GOLD_COUNT-1)&&<Landmark chunk={chunk}/>}</>}
   </group>;
 }
