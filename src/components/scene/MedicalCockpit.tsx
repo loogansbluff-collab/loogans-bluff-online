@@ -1,15 +1,14 @@
 "use client";
 
 import { useMemo,useEffect } from "react";
-import { CanvasTexture,CatmullRomCurve3,ExtrudeGeometry,Group,Shape,TubeGeometry,Vector3 } from "three";
+import { CanvasTexture,CatmullRomCurve3,ExtrudeGeometry,Group,PlaneGeometry,Shape,TubeGeometry,Vector3 } from "three";
 import type { RefObject } from "react";
 import { compassPoint,COMPASS_LABELS,headingDegreesText,headingLabel } from "@/lib/compass";
 
 type Instruments={speed:number;heading:number;altitude:number;fuelSeconds:number;stage:string;padLabel:string;padRestricted:boolean;obstacleWarning:boolean;measuredKmPerMinute?:number};
 const clamp=(x:number,a=0,b=1)=>Math.max(a,Math.min(b,x));
 
-// A slim rounded carrier and four live analog instruments. The texture
-// contains only gauges and status; the surrounding bezel is real geometry.
+// One live instrument atlas feeds two separate gauge clusters and the message strip.
 export function drawMedicalPanel(ctx:CanvasRenderingContext2D,t:Instruments,time:number,capacity:number){
   ctx.clearRect(0,0,1200,390);
   ctx.textAlign="center";ctx.textBaseline="middle";
@@ -74,27 +73,49 @@ export default function MedicalCockpit({panel,rotor,stick}:{panel:CanvasTexture;
     const top=[left[3],new Vector3(-.58,.91,-1.53),new Vector3(0,.94,-1.55),new Vector3(.58,.91,-1.53),right[3]];
     const bottom=[left[0],new Vector3(-.45,-1.16,-1.2),new Vector3(0,-1.20,-1.3),new Vector3(.45,-1.16,-1.2),right[0]];
     const rails=[left,right,top,bottom].map(points=>new TubeGeometry(new CatmullRomCurve3(points),24,.032,8,false));
-    const shape=new Shape();
-    shape.moveTo(-.61,-.188);
-    shape.quadraticCurveTo(-.651,-.188,-.651,-.145);
-    shape.lineTo(-.651,.075);
-    shape.quadraticCurveTo(-.651,.169,-.548,.169);
-    shape.lineTo(.548,.169);
-    shape.quadraticCurveTo(.651,.169,.651,.075);
-    shape.lineTo(.651,-.145);
-    shape.quadraticCurveTo(.651,-.188,.61,-.188);
-    shape.closePath();
-    // A thin rounded instrument carrier rather than a bulky pedestal; the
-    // shallow housing no longer projects upward into the windscreen.
-    const dash=new ExtrudeGeometry(shape,{depth:.025,bevelEnabled:true,bevelThickness:.005,bevelSize:.006,bevelSegments:3,steps:1,curveSegments:14});
-    dash.translate(0,0,-.043);
-    return {rails,dash};
+    // Thin, rounded carriers for the two pairs and an independent message bar.
+    function carrier(w:number,h:number,r:number){
+      const x=w/2,y=h/2,shape=new Shape();
+      shape.moveTo(-x+r,-y);shape.lineTo(x-r,-y);
+      shape.quadraticCurveTo(x,-y,x,-y+r);shape.lineTo(x,y-r);
+      shape.quadraticCurveTo(x,y,x-r,y);shape.lineTo(-x+r,y);
+      shape.quadraticCurveTo(-x,y,-x,y-r);shape.lineTo(-x,-y+r);
+      shape.quadraticCurveTo(-x,-y,-x+r,-y);shape.closePath();
+      const geometry=new ExtrudeGeometry(shape,{depth:.021,bevelEnabled:true,bevelThickness:.004,bevelSize:.004,bevelSegments:3,steps:1,curveSegments:12});
+      geometry.translate(0,0,-.04);
+      return geometry;
+    }
+    // Crop the existing shared canvas texture without copying or mutating it.
+    // The gauge scale and the live telemetry remain identical.
+    function atlasPlane(x0:number,y0:number,x1:number,y1:number,w:number,h:number){
+      const geometry=new PlaneGeometry(w,h),uv=geometry.attributes.uv;
+      for(let i=0;i<uv.count;i++){
+        uv.setXY(i,(x0+(x1-x0)*uv.getX(i))/1200,1-(y1-(y1-y0)*uv.getY(i))/390);
+      }
+      uv.needsUpdate=true;
+      return geometry;
+    }
+    const cluster=carrier(.652,.319,.058);
+    const message=carrier(1.37,.065,.017);
+    const leftFace=atlasPlane(0,0,600,315,.68,.315);
+    const rightFace=atlasPlane(600,0,1200,315,.68,.315);
+    const messageFace=atlasPlane(70,320,1130,370,1.32,.05);
+    return {rails,cluster,message,leftFace,rightFace,messageFace};
   },[]);
-  useEffect(()=>()=>{parts.dash.dispose();parts.rails.forEach(g=>g.dispose());},[parts]);
+  useEffect(()=>()=>{[parts.cluster,parts.message,parts.leftFace,parts.rightFace,parts.messageFace,...parts.rails].forEach(g=>g.dispose());},[parts]);
   return <>
-    <group position={[0,-.865,-1.28]}>
-      <mesh geometry={parts.dash}><meshStandardMaterial color="#252a2e" roughness={.85}/></mesh>
-      <mesh position={[0,-.005,-.008]}><planeGeometry args={[1.36,.39]}/><meshBasicMaterial map={panel} alphaTest={.2} toneMapped={false}/></mesh>
+    {/* Rounded red exterior nose, visible only near the lower windshield. */}
+    <mesh position={[0,-1.56,-1.80]} scale={[.22,.16,.42]}>
+      <sphereGeometry args={[1,32,20]}/><meshStandardMaterial color="#b71d24" metalness={.18} roughness={.36}/>
+    </mesh>
+    {([-1,1] as const).map(side=><group key={side} position={[side*.67,-.8325,-1.28]}>
+      <mesh position={[side*.12,-.21,-.017]} rotation={[.16,0,side*-.15]}><boxGeometry args={[.085,.16,.07]}/><meshStandardMaterial color="#252a2e" roughness={.85}/></mesh>
+      <mesh geometry={parts.cluster}><meshStandardMaterial color="#252a2e" roughness={.85}/></mesh>
+      <mesh position={[0,0,-.008]} geometry={side===-1?parts.leftFace:parts.rightFace}><meshBasicMaterial map={panel} alphaTest={.2} toneMapped={false}/></mesh>
+    </group>)}
+    <group position={[0,-1.021,-1.28]}>
+      <mesh geometry={parts.message}><meshStandardMaterial color="#252a2e" roughness={.85}/></mesh>
+      <mesh position={[0,0,-.008]} geometry={parts.messageFace}><meshBasicMaterial map={panel} alphaTest={.2} toneMapped={false}/></mesh>
     </group>
     {parts.rails.map((g,i)=><mesh key={i} geometry={g}><meshStandardMaterial color="#282e32" metalness={.15} roughness={.64}/></mesh>)}
     <group ref={stick} position={[0,-.97,-.88]} scale={[.75,.40,.75]}>
