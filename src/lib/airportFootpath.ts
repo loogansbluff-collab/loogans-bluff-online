@@ -1,6 +1,6 @@
 import { WEST_WALK_FAR_X } from "./bridgePedestrian";
 import { BRIDGE_WALK_CENTER } from "./bridgeWalkDimensions";
-import { WEST_EXIT_Z, WEST_FAR_TRAIL_END_X, WEST_AIRPORT_JUNCTION_DISTANCE, COUNTRY_WEST_ROAD_WIDTH, countryWestRoadPose, westAirport, WEST_BRIDGE_WEST_X, nearestCountryWestRoad } from "./westWorld";
+import { WEST_EXIT_Z, WEST_FAR_TRAIL_END_X, WEST_AIRPORT_JUNCTION_DISTANCE, COUNTRY_WEST_ROAD_WIDTH, countryWestRoadPose, countryWestRoadLength, westAirport, WEST_BRIDGE_WEST_X, nearestCountryWestRoad } from "./westWorld";
 import { hospitalJunction,facilityRoads,offsetFacilityRoadFootpath,onHospitalAccessRoad,northFacilityLots,FACILITY_FOOTPATH_WIDTH } from "./northFacilities";
 export type FootPoint={x:number;z:number};
 export const AIRPORT_PATH_WIDTH=FACILITY_FOOTPATH_WIDTH;
@@ -47,7 +47,8 @@ const hospitalTrailEnd=hospitalShoulder[hospitalShoulder.length-1];
 const hospitalNorth=[hNorth,shoulder(hospitalDistance,4.4),...hospitalShoulder,
   {x:hospitalTrailEnd.x,z:Math.min(hospitalTrailEnd.z,northFacilityLots[0].maxZ)-1}];
 export const airportPathCrossings=[airportPathCrossing,hospitalPathCrossing];
-export const airportTrailSections=[primary,approach,hospitalSouth,hospitalNorth] as const;
+const westShoulder=Array.from({length:32},(_,i)=>{const d=crossDistance+(countryWestRoadLength-crossDistance)*i/31;return shoulder(d,-4.4);});
+export const airportTrailSections=[primary,approach,hospitalSouth,hospitalNorth,westShoulder] as const;
 const sections=[...airportTrailSections,[southEdge,northEdge],[hSouth,hNorth]];
 type Segment={a:FootPoint;b:FootPoint};
 const buckets=new Map<number,Segment[]>(),cell=12;

@@ -5,7 +5,8 @@ import { BufferGeometry,Color,Float32BufferAttribute } from "three";
 import TreeScenery,{type TreePlacement} from "./TreeScenery";
 import { isMainlandExtension,mainlandBlend,mainlandHeight,mainlandSurfaceHeight,mainlandWoodland,mainlandX,mainlandZ,inletTerrainColumns,inletTerrainRows,inletGridX } from "@/lib/mainlandTerrain";
 import { westInletCoastX,WORLD_SCENERY_EDGE } from "@/lib/ocean";
-import { inGorgeBounds } from "@/lib/northGorge";
+import { inWestTerrain } from "@/lib/westHighway";
+import { inGorgeBounds,GORGE_RIDGE_POINTS } from "@/lib/northGorge";
 import { forestMountainHeight } from "@/lib/forestTerrain";
 
 export function mainlandGeometry(){
@@ -21,7 +22,7 @@ export function mainlandGeometry(){
     col.lerp(distant,Math.min(.73,Math.max(0,Math.hypot(x,z)-750)/2400));
     col.lerp(original,1-blend);
     pos.push(x,y,z);colors.push(col.r,col.g,col.b);
-    if(i&&j&&isMainlandExtension((x+mainlandX[i-1])/2,(z+mainlandZ[j-1])/2)&&!inGorgeBounds((x+mainlandX[i-1])/2,(z+mainlandZ[j-1])/2)){
+    if(i&&j&&isMainlandExtension((x+mainlandX[i-1])/2,(z+mainlandZ[j-1])/2)&&!inGorgeBounds((x+mainlandX[i-1])/2,(z+mainlandZ[j-1])/2)&&!inWestTerrain((x+mainlandX[i-1])/2,(z+mainlandZ[j-1])/2)){
       const d=j*nx+i,b=d-nx,a=b-1,c=d-1;
       indices.push(a,c,b,b,c,d);
     }
@@ -53,7 +54,7 @@ export function mainlandTrees(){
   // Farther hills use colour patches rather than thousands of extra objects.
   for(let z=-1450;z<180;z+=17)for(let x=-1700;x<1100;x+=17){
     const px=x+(rand()-.5)*12,pz=z+(rand()-.5)*12;
-    if(inGorgeBounds(px,pz)||!isMainlandExtension(px,pz)||mainlandBlend(px,pz)<.035)continue;
+    if(inGorgeBounds(px,pz)||inWestTerrain(px,pz)||!isMainlandExtension(px,pz)||mainlandBlend(px,pz)<.035)continue;
     const y=mainlandSurfaceHeight(px,pz),woods=mainlandWoodland(px,pz);
     if(y<.5||forestMountainHeight(px,pz)>y+1||rand()>woods*.70)continue;
     const height=6+rand()*7;
@@ -68,6 +69,15 @@ export function mainlandTrees(){
     if(y<1.5||rand()>.13+woods*.52)continue;
     const height=6+rand()*7;
     trees.push({x:px,z:pz,y:y-.15,kind:"fir",height,radius:height*.22,far:true,variant:rand()*1000});
+  }
+  // Fill the wilderness just beyond the unfinished ridge trail, preserving
+  // the existing gorge and reserving a clear corridor for a later trail.
+  const end=GORGE_RIDGE_POINTS[GORGE_RIDGE_POINTS.length-1];
+  for(let x=end.x-125;x<=end.x+85;x+=13)for(let z=end.z-125;z<=end.z-10;z+=13){
+    const px=x+(rand()-.5)*6,pz=z+(rand()-.5)*6;
+    if(inGorgeBounds(px,pz)||!isMainlandExtension(px,pz)||Math.abs(px-end.x)<10||trees.some(t=>Math.hypot(t.x-px,t.z-pz)<6))continue;
+    const y=mainlandSurfaceHeight(px,pz),h=8+rand()*6;
+    trees.push({x:px,z:pz,y:y-.09,height:h,radius:h*.21,kind:"fir",far:true,variant:rand()*1000});
   }
   return trees;
 }

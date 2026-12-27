@@ -19,6 +19,7 @@ import { hospitalGroundSurface } from "./hospitalInterior";
 import { onGyroPedestrianSurface } from "./gyroPads";
 import { onBridgePedestrianRoute, onBridgeTrafficSpan } from "./bridgePedestrian";
 import { onAirportFootpath, airportHighwayRestricted } from "./airportFootpath";
+import { westHighwayDrive,westHighwayWalk,westHighwaySignBlocked } from "./westHighway";
 
 const PLAYER_RADIUS=.4;
 // Walk freely across the full commercial forecourt from the eastern
@@ -36,6 +37,7 @@ function offEastTownFootpath(x:number,z:number) {
 }
 export function isStreetBlocked(x: number, z: number, ignoreRentalId?: string) {
   if (rentalSolidsBlocked(x,z,PLAYER_RADIUS,ignoreRentalId)||westAirportAircraftBlocked(x,z)) return true;
+  if(x<=-539.7&&(ignoreRentalId===undefined?westHighwayWalk(x,z):westHighwayDrive(x,z)))return westHighwaySignBlocked(x,z);
   if(ignoreRentalId===undefined){
     if(onBridgePedestrianRoute(x,z)||onAirportFootpath(x,z))return false;
     if(onBridgeTrafficSpan(x,z)||airportHighwayRestricted(x,z))return true;

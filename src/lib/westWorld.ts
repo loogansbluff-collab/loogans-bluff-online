@@ -3,12 +3,13 @@ import { RING_EDGE_X, STREET_WIDTH } from "./streetDimensions";
 import { bridgeWalkOffset } from "./bridgeWalkDimensions";
 import { CatmullRomCurve3, Vector3 } from "three";
 import { OCEAN_NORTH_SHORE } from "./ocean";
+import { WEST_HIGHWAY_END_X,nearWestHighway,westRoadHit,westHighwayHeading,westHighwayLaneAssist,westHighwayWalk } from "./westHighway";
 
 export const WEST_GROUND_MIN_X = -260;
 export const WEST_GROUND_MAX_X = -198;
 export const WEST_AERIAL_MIN_X = -610;
 export const EAST_AERIAL_MAX_X = 394;
-export const WEST_WALK_MIN_X = -1036;
+export const WEST_WALK_MIN_X = WEST_HIGHWAY_END_X;
 export const EAST_WALK_MAX_X = 399;
 export const NORTH_WALK_MIN_Z = -355;
 export const SOUTH_WALK_MAX_Z = 197;
@@ -214,10 +215,7 @@ export const bullSignPoses=[bullLandmark(bullZoneStart,false),bullLandmark(bullZ
 // Removable closure on the unfinished stub, beyond the airport turnoff.
 export const westHighwayClosurePose=countryWestRoadPose(countryWestRoadLength-1.0);
 export function westHighwayEndBlocked(x:number,z:number){
-  const {point,tangent}=westHighwayClosurePose;
-  const dx=x-point.x,dz=z-point.z;
-  return Math.abs(dx*tangent.x+dz*tangent.z)<.63 &&
-    Math.abs(-dx*tangent.z+dz*tangent.x)<2.99;
+  return x<WEST_HIGHWAY_END_X;
 }
 export const WEST_AIRPORT_JUNCTION_DISTANCE=countryWestRoadLength-13.5;
 const airportJunctionPoint=countryWestRoadPose(WEST_AIRPORT_JUNCTION_DISTANCE).point;
@@ -326,19 +324,20 @@ export function nearestCountryWestRoad(x:number,z:number,search=8):CountryRoadHi
   return best;
 }
 export function nearCountryWestRoad(x:number,z:number,padding=0) {
-  return nearestCountryWestRoad(x,z,COUNTRY_WEST_ROAD_WIDTH/2+padding)!==null;
+  return nearestCountryWestRoad(x,z,COUNTRY_WEST_ROAD_WIDTH/2+padding)!==null||nearWestHighway(x,z,padding);
 }
 // The terrain uses a six-unit grid. Flatten well beyond both road shoulders
 // so none of the surrounding triangles can interpolate above the asphalt.
 export function countryWestMountainClearance(x:number,z:number){
   const hit=nearestCountryWestRoad(x,z,44);
-  const d=Math.min(hit?.distance??Infinity,westAirportDistance(x,z));
+  const d=Math.min(hit?.distance??Infinity,westRoadHit(x,z)?.distance??Infinity,westAirportDistance(x,z));
   const t=Math.max(0,Math.min(1,(d-12)/32));
   return t*t*(3-2*t);
 }
 // Assist only forward/back travel. Sideways walking, stops and U-turns remain
 // under player control, and the right lane changes naturally with heading.
 export function countryWestLaneAssist(x:number,z:number,dx:number,dz:number,dt:number) {
+  if(x<=-540)return westHighwayLaneAssist(x,z,dx,dz,dt);
   const hit=nearestCountryWestRoad(x,z,COUNTRY_WEST_ROAD_WIDTH/2+.55);
   if(Math.hypot(x-hospitalJunction.x,z-hospitalJunction.z)<10||!hit||hit.along<5||hit.along>countryWestRoadLength-8||Math.abs(hit.along-WEST_AIRPORT_JUNCTION_DISTANCE)<8)return null;
   const speed=Math.hypot(dx,dz);
@@ -357,7 +356,7 @@ export function isOutsideWestRuralTravelCorridor(x: number, z: number) {
     x <= WEST_FAR_TRAIL_START_X + WEST_RURAL_CORRIDOR_PADDING &&
     x >= WEST_FAR_TRAIL_END_X - WEST_RURAL_CORRIDOR_PADDING &&
     Math.abs(z - WEST_EXIT_Z) <= WEST_FAR_TRAIL_WIDTH / 2 + WEST_RURAL_CORRIDOR_PADDING;
-  return !onFarTrail && !nearCountryWestRoad(x,z,WEST_RURAL_CORRIDOR_PADDING) && !nearWestAirport(x,z,.40);
+  return !onFarTrail && !nearCountryWestRoad(x,z,WEST_RURAL_CORRIDOR_PADDING) && !nearWestAirport(x,z,.40)&&!westHighwayWalk(x,z);
 }
 
 export function isOnWestBridgeDeck(x: number, z: number) {
@@ -469,6 +468,7 @@ export function isInWestRiverChannel(x: number, z: number) {
 /** Gentle heading guidance on the winding road; manual steering overrides it.
  * Stop guiding before the airport turn so the player chooses the T-junction. */
 export function rentalHighwayHeading(x:number,z:number,yaw:number,speed:number){
+  if(x<=-540)return westHighwayHeading(x,z,yaw,speed);
   const hit=nearestCountryWestRoad(x,z,3.1);
   if(Math.hypot(x-hospitalJunction.x,z-hospitalJunction.z)<14||!hit||hit.along<1||Math.abs(hit.along-WEST_AIRPORT_JUNCTION_DISTANCE)<14||hit.along>countryWestRoadLength-3)return null;
   const dot=-Math.sin(yaw)*hit.tx-Math.cos(yaw)*hit.tz;

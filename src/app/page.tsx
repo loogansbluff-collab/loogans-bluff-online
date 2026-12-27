@@ -61,6 +61,26 @@ export default function HomePage() {
     }
   }, [mode, townFailed, retryTown]);
 
+  useEffect(() => {
+    if(process.env.NEXT_PUBLIC_VERCEL_ENV==="production")return;
+    const raw=new URLSearchParams(window.location.search).get("westLot");
+    if(!raw)return;
+    const id=Number(raw);
+    void import("@/lib/westHighway").then(async ({westLotById})=>{
+      const lot=westLotById(id);if(!lot)return;
+      const state=useGameStore.getState();
+      if(new URLSearchParams(window.location.search).get("drive")==="1"){
+        const {setCarPose}=await import("@/lib/carRentals");
+        setCarPose("CAR-05",{x:lot.roadX,z:lot.roadZ,yaw:Math.atan2(-lot.tx,-lot.tz)});
+        useGameStore.setState({mode:"drive",rentalCarId:"CAR-05",streetEntry:null,streetEntryYaw:null,selectedId:null});
+      }else{
+        const x=lot.roadX+lot.nx*4.7+lot.tx*2.2,z=lot.roadZ+lot.nz*4.7+lot.tz*2.2;
+        useGameStore.setState({mode:"street",streetEntry:[x,townData.streetSpawn[1],z],streetEntryYaw:Math.atan2(x-(lot.markerX-lot.tx*2.5),z-(lot.markerZ-lot.tz*2.5)),selectedId:null});
+      }
+      if(state.mode==="aerial")setTownAwake(true);
+    });
+  },[]);
+
   const fuelOutNotice = useGameStore((state) => state.fuelOutNotice);
   const flightCrashNotice = useGameStore((state) => state.flightCrashNotice);
   useEffect(() => {

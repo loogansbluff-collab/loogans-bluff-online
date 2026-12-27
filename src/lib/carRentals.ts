@@ -9,6 +9,7 @@ import { onNorthFacilityDrive,northFacilityObstacle,onHospitalAccessRoad } from 
 import { bridgeSafeExit } from "./bridgePedestrian";
 import { airportHighwayRestricted,airportHighwaySafeExit,onAirportFootpath } from "./airportFootpath";
 import { townRoadSafeExits,townTrafficDepth } from "./streetLayout";
+import { westHighwayDrive,westGroundHeight,westHighwayExit } from "./westHighway";
 
 export const rentalLot = { minX:43, maxX:69, minZ:20, maxZ:44.5, entranceZ:39, officeX:56, officeZ:22.6 };
 export const rentalCars = [
@@ -78,6 +79,7 @@ const roads = townData.roads.filter(isVehicleRoad).map(r=>{
   return {minX:r.id==="LB-ROAD-EW-001"?-34:x-width/2,maxX:x+width/2,minZ:z-depth/2,maxZ:z+depth/2};
 });
 export function onDriveSurface(x:number,z:number){
+  if(westHighwayDrive(x,z))return true;
   if(onRentalLot(x,z,.15)||onResortDriveSurface(x,z)||onMarinaDriveRamp(x,z)||onNorthFacilityDrive(x,z))return true;
   if(roads.some(r=>x>=r.minX-.13&&x<=r.maxX+.13&&z>=r.minZ-.13&&z<=r.maxZ+.13))return true;
   if(x<=-34&&x>=WEST_FAR_TRAIL_END_X-.3&&Math.abs(z-WEST_EXIT_Z)<=((x<=WEST_BRIDGE_EAST_X+.35&&x>=WEST_BRIDGE_WEST_X-.35)?1.10:1.70))return true;
@@ -87,10 +89,10 @@ export function onDriveSurface(x:number,z:number){
 }
 export function carGroundHeight(x:number,z:number){
   const ramp=marinaRampSurfaceY(x,z);if(ramp!==null)return ramp;
-  return (isOnWestBridgeDeck(x,z)?westBridgeRise(x):0)+getEastBridgeDeckHeight(x,z)+.065;
+  return westGroundHeight(x,z)+(isOnWestBridgeDeck(x,z)?westBridgeRise(x):0)+getEastBridgeDeckHeight(x,z)+.065;
 }
 export function exitCandidates(car:RentalCar,pose:CarPose) {
-  const safe=bridgeSafeExit(pose.x,pose.z)??airportHighwaySafeExit(pose.x,pose.z);
+  const safe=westHighwayExit(pose.x,pose.z)??bridgeSafeExit(pose.x,pose.z)??airportHighwaySafeExit(pose.x,pose.z);
   if(safe)return [safe];
   const sidewalk=townRoadSafeExits(pose.x,pose.z);
   if(sidewalk.length)return sidewalk;

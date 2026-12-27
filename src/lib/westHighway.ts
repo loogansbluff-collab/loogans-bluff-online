@@ -1,0 +1,203 @@
+// Independent, deterministic survey. The original airport approach is not
+// extended in place: its distance-based junctions keep their exact positions.
+import { mainlandSurfaceHeight } from "./mainlandTerrain";
+import { STREET_WIDTH } from "./streetDimensions";
+
+export const WEST_HIGHWAY_START_X=-540;
+export const WEST_TERRAIN_START_X=-648;
+export const WEST_TERRAIN_NORTH=-542;
+export const WEST_TERRAIN_SOUTH=198;
+export const WEST_CHUNK_LENGTH=480;
+export const WEST_TERRAIN_STEP=10;
+export const WEST_LOT_COUNT=632;
+// Existing 2.5 km airport sign: (671.236182 - 90.5) / 2.5.
+export const WEST_UNITS_PER_KM=232.294473;
+const clamp=(v:number,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const ease=(v:number)=>{const t=clamp(v);return t*t*(3-2*t);};
+const mix=(a:number,b:number,t:number)=>a+(b-a)*t;
+export function westRandom(n:number){let s=(n+0x6d2b79f5)|0;s=Math.imul(s^(s>>>15),s|1);s^=s+Math.imul(s^(s>>>7),s|61);return ((s^(s>>>14))>>>0)/4294967296;}
+export function westRoadCenter(d:number){
+  // Keep the joining stub straight until clear of the airport precinct.
+  const u=Math.max(0,d-108);
+  return -15-ease(u/280)*(83+49*Math.sin(u/392)+35*Math.sin(u/137)+13*Math.sin(u/71));
+}
+export function westRoadGrade(d:number){
+  const u=Math.max(0,d-108);
+  return ease(u/330)*(15+11*Math.sin(u/620)+5*Math.sin(u/233)+3*Math.cos(u/91));
+}
+type RoadPose={x:number;z:number;tx:number;tz:number;d:number};
+export function westRoadPose(d:number):RoadPose{
+  const slope=(westRoadCenter(d+.25)-westRoadCenter(d-.25))/.5,len=Math.hypot(1,slope);
+  return {x:WEST_HIGHWAY_START_X-d,z:westRoadCenter(d),tx:-1/len,tz:slope/len,d};
+}
+export type WestLot={id:number;label:string;km:number;d:number;x:number;z:number;roadX:number;roadZ:number;tx:number;tz:number;nx:number;nz:number;side:number;markerX:number;markerZ:number;chunk:number};
+const lotList:WestLot[]=[];
+let lastD=0,lastArc=0,nextTarget=0;
+for(let i=1;i<=WEST_LOT_COUNT;i++){
+  const gap=1+westRandom(84011+i*197)*.5;
+  nextTarget+=gap*WEST_UNITS_PER_KM;
+  // Survey actual centreline arc length rather than the x-axis distance.
+  while(lastArc<nextTarget){
+    const d=lastD+4,segment=Math.hypot(4,westRoadCenter(d)-westRoadCenter(lastD));
+    if(lastArc+segment>=nextTarget){lastD+=4*(nextTarget-lastArc)/segment;lastArc=nextTarget;break;}
+    lastD=d;lastArc+=segment;
+  }
+  const p=westRoadPose(lastD),side=westRandom(6601+i*253)<.5?-1:1,nx=-p.tz*side,nz=p.tx*side;
+  const offset=24+westRandom(7717+i*541)*4;
+  const x=p.x+nx*offset,z=p.z+nz*offset;
+  lotList.push({id:i,label:String(i).padStart(3,"0"),km:nextTarget/WEST_UNITS_PER_KM,d:lastD,x,z,roadX:p.x,roadZ:p.z,
+    tx:p.tx,tz:p.tz,nx,nz,side,markerX:p.x+nx*6.4,markerZ:p.z+nz*6.4,chunk:Math.floor((WEST_TERRAIN_START_X-p.x)/WEST_CHUNK_LENGTH)});
+}
+export const westLots:readonly WestLot[]=lotList;
+export const WEST_HIGHWAY_LENGTH=lastD+55;
+export const WEST_HIGHWAY_END_X=WEST_HIGHWAY_START_X-WEST_HIGHWAY_LENGTH;
+export const WEST_LAST_CHUNK=Math.floor((WEST_TERRAIN_START_X-WEST_HIGHWAY_END_X)/WEST_CHUNK_LENGTH);
+const lotsByChunk=new Map<number,WestLot[]>();
+for(const lot of westLots){const a=lotsByChunk.get(lot.chunk)??[];a.push(lot);lotsByChunk.set(lot.chunk,a);}
+export function westLotsInChunk(chunk:number){return lotsByChunk.get(chunk)??[];}
+export function westLotById(id:number){return Number.isInteger(id)&&id>=1&&id<=WEST_LOT_COUNT?westLots[id-1]:undefined;}
+function nearbyLots(x:number){
+  const c=Math.floor((WEST_TERRAIN_START_X-x)/WEST_CHUNK_LENGTH);
+  return [...westLotsInChunk(c-1),...westLotsInChunk(c),...westLotsInChunk(c+1)];
+}
+export function westRoadHit(x:number,z:number){
+  if(x>WEST_HIGHWAY_START_X+.7||x<WEST_HIGHWAY_END_X-4||z< -230||z>28)return null;
+  let d=clamp(WEST_HIGHWAY_START_X-x,0,WEST_HIGHWAY_LENGTH);
+  // Project onto a gently curved, strictly westward centreline.
+  for(let i=0;i<3;i++){
+    const p=westRoadPose(d),dot=(x-p.x)*p.tx+(z-p.z)*p.tz;
+    d=clamp(d+dot*Math.max(.85,-p.tx),0,WEST_HIGHWAY_LENGTH);
+  }
+  const p=westRoadPose(d),dx=x-p.x,dz=z-p.z;
+  return {...p,distance:Math.hypot(dx,dz),cross:-p.tz*dx+p.tx*dz};
+}
+export function nearWestHighway(x:number,z:number,pad=0){
+  const p=westRoadHit(x,z);return !!p&&p.distance<=STREET_WIDTH/2+pad&&x>=WEST_HIGHWAY_END_X;
+}
+function lotLocal(lot:WestLot,x:number,z:number){
+  const dx=x-lot.roadX,dz=z-lot.roadZ;
+  return {along:dx*lot.tx+dz*lot.tz,offset:dx*lot.nx+dz*lot.nz};
+}
+export function westLotSurface(x:number,z:number,vehicle=false){
+  if(x>WEST_HIGHWAY_START_X||x<WEST_HIGHWAY_END_X||z< -240||z>36)return false;
+  for(const lot of nearbyLots(x)){
+    const p=lotLocal(lot,x,z),center=Math.hypot(x-lot.roadX,z-lot.roadZ);
+    if(center>44)continue;
+    if(p.offset>=1.25&&p.offset<=Math.hypot(lot.x-lot.roadX,lot.z-lot.roadZ)+2&&Math.abs(p.along)<(vehicle?2.1:2.5))return true;
+    if(Math.abs(x-lot.x)<(vehicle?7.8:10)&&Math.abs(z-lot.z)<(vehicle?7.8:10))return true;
+  }
+  return false;
+}
+export function westHighwayDrive(x:number,z:number){return nearWestHighway(x,z,-.40)||westLotSurface(x,z,true);}
+export function westHighwayWalk(x:number,z:number){return nearWestHighway(x,z,3.15)||westLotSurface(x,z);}
+export function westHighwaySignBlocked(x:number,z:number){
+  if(x>WEST_HIGHWAY_START_X||x<WEST_HIGHWAY_END_X)return false;
+  return nearbyLots(x).some(l=>Math.hypot(x-l.markerX+l.tx*2.5,z-l.markerZ+l.tz*2.5)<.48);
+}
+export function westHighwayExit(x:number,z:number){
+  const p=westRoadHit(x,z);
+  if(!p||p.distance>3.1)return null;
+  const side=p.cross>=0?1:-1;
+  return {x:p.x-p.tz*side*4.1,z:p.z+p.tx*side*4.1};
+}
+export function westHighwayHeading(x:number,z:number,yaw:number,speed:number){
+  const hit=westRoadHit(x,z);if(!hit||hit.distance>3||hit.d>WEST_HIGHWAY_LENGTH-4)return null;
+  const dot=-Math.sin(yaw)*hit.tx-Math.cos(yaw)*hit.tz;
+  if(Math.abs(dot)<.45)return null;
+  const p=westRoadPose(clamp(hit.d+Math.sign(dot)*clamp(speed*.32,2.5,8),0,WEST_HIGHWAY_LENGTH));
+  return Math.atan2(-(p.x-x),-(p.z-z));
+}
+export function westHighwayLaneAssist(x:number,z:number,dx:number,dz:number,dt:number){
+  const hit=westRoadHit(x,z);if(!hit||hit.distance>2.65)return null;
+  const speed=Math.hypot(dx,dz);if(speed<1e-7)return null;
+  const heading=(dx*hit.tx+dz*hit.tz)/speed;if(Math.abs(heading)<.55)return null;
+  const error=Math.sign(heading)*.97-hit.cross,correction=clamp(error*2*dt,-2.6*dt,2.6*dt);
+  return {x:-hit.tz*correction,z:hit.tx*correction};
+}
+// A distinct elongated lake approximately every 15 virtual kilometres.
+export const WEST_LAKE_PERIOD=3600;
+export function westLakeAt(d:number){
+  const n=Math.round((d-1120)/WEST_LAKE_PERIOD),centerD=1120+n*WEST_LAKE_PERIOD;
+  return {n,d:centerD,x:WEST_HIGHWAY_START_X-centerD,z:-343+10*Math.sin(n*2.1),rx:205+40*westRandom(n+930),rz:87+12*westRandom(n+991),level:westRoadGrade(centerD)+1.8};
+}
+export function westLakeField(x:number,z:number){
+  const lake=westLakeAt(WEST_HIGHWAY_START_X-x);
+  if(lake.n<0||lake.d>WEST_HIGHWAY_LENGTH)return {lake,field:Infinity};
+  const dx=(x-lake.x)/lake.rx,dz=(z-lake.z)/lake.rz;
+  const a=Math.atan2(dz,dx),r=1+.055*Math.sin(a*5+lake.n)+.035*Math.cos(a*8-lake.n);
+  return {lake,field:Math.hypot(dx,dz)/r};
+}
+export function westHighwayWater(x:number,z:number){
+  const {lake,field}=westLakeField(x,z);
+  return field<1.07&&westTerrainSurface(x,z)<lake.level+.16;
+}
+export function inWestTerrain(x:number,z:number){
+  return x<=WEST_TERRAIN_START_X&&x>=WEST_TERRAIN_START_X-(WEST_LAST_CHUNK+1)*WEST_CHUNK_LENGTH&&z>=WEST_TERRAIN_NORTH&&z<=WEST_TERRAIN_SOUTH;
+}
+export function westTerrainHeight(x:number,z:number){
+  if(x>WEST_TERRAIN_START_X)return 0;
+  const d=WEST_HIGHWAY_START_X-x,center=westRoadCenter(d),grade=westRoadGrade(d);
+  const off=Math.abs(z-center);
+  const ridge=ease((off-40)/100);
+  const wave=.5+.5*Math.sin(d/540+Math.sin(z*.012)*1.7);
+  const rocky=ease((Math.sin(d/440-1)+.30)/1.15);
+  const folds=.5+.5*Math.sin(d*.041+z*.059+Math.sin(z*.07)*1.5);
+  const peaks=(20+88*rocky)*(.32+.68*wave)*(.7+.3*folds);
+  let y=grade+ridge*(peaks+7*Math.sin(z*.054+d*.015));
+  // Grade every drive and future building pad to a common, gently sloped surface.
+  const {lake,field}=westLakeField(x,z);
+  if(field<1.32){
+    const basin=lake.level-5.2+7.0*ease((field-.56)/.53);
+    y=mix(y,basin,1-ease((field-1.03)/.29));
+  }
+  const existing=x>=-6200?mainlandSurfaceHeight(x,z):mainlandSurfaceHeight(-6200,z)*(1-ease((-6200-x)/220));
+  const edge=Math.min(z-WEST_TERRAIN_NORTH,WEST_TERRAIN_SOUTH-z);
+  const seam=ease((WEST_TERRAIN_START_X-x)/130)*ease(edge/60);
+  // Match the old mainland perimeter precisely; beyond it, terrain extends
+  // uninterrupted, with the seam fading into low grass along the outer edge.
+  let result=mix(existing,y,seam);
+  if(off<51)for(const lot of nearbyLots(x)){
+    const r=Math.hypot(x-lot.x,z-lot.z);
+    if(r<21)result=mix(result,westRoadGrade(lot.d),1-ease((r-12)/9));
+  }
+  return result;
+}
+// Same triangle interpolation used by each streamed terrain chunk. All road,
+// driveway, tree, ground and flight heights agree with the actual mesh.
+export function westTerrainSurface(x:number,z:number){
+  if(!inWestTerrain(x,z))return 0;
+  const i=Math.floor((WEST_TERRAIN_START_X-x)/WEST_TERRAIN_STEP),j=Math.min(73,Math.floor((z-WEST_TERRAIN_NORTH)/WEST_TERRAIN_STEP));
+  const x0=WEST_TERRAIN_START_X-i*WEST_TERRAIN_STEP,x1=x0-WEST_TERRAIN_STEP;
+  const z0=WEST_TERRAIN_NORTH+j*WEST_TERRAIN_STEP,z1=z0+WEST_TERRAIN_STEP;
+  const u=clamp((x0-x)/WEST_TERRAIN_STEP),v=clamp((z-z0)/WEST_TERRAIN_STEP);
+  const a=westTerrainHeight(x0,z0),b=westTerrainHeight(x1,z0),c=westTerrainHeight(x0,z1),e=westTerrainHeight(x1,z1);
+  return u+v<=1?a+(b-a)*u+(c-a)*v:e+(c-e)*(1-u)+(b-e)*(1-v);
+}
+export function westGroundHeight(x:number,z:number){return inWestTerrain(x,z)?westTerrainSurface(x,z):0;}
+export function westHighwayTreeClear(x:number,z:number){
+  const d=WEST_HIGHWAY_START_X-x;
+  if(d<0)return false;
+  if(Math.abs(z-westRoadCenter(d))<9)return false;
+  for(const lot of nearbyLots(x)){
+    if(Math.hypot(x-lot.x,z-lot.z)<16)return false;
+    const p=lotLocal(lot,x,z);if(Math.abs(p.along)<5.5&&p.offset>0&&p.offset<35)return false;
+  }
+  return !westHighwayWater(x,z);
+}
+// Scenic wings extend past the old mainland without increasing the old global
+// mainland mesh or building a giant terrain grid. They are visual wilderness.
+export function westWingHeight(x:number,z:number){
+  const edge=z<WEST_TERRAIN_NORTH?WEST_TERRAIN_NORTH:WEST_TERRAIN_SOUTH;
+  const d=WEST_HIGHWAY_START_X-x,r=Math.abs(z-edge);
+  const near=westTerrainHeight(x,edge);
+  if(r<.01)return near;
+  const mountains=20+115*(.5+.5*Math.sin(d*.0028+z*.005+Math.sin(d*.0017)))**1.7;
+  const hills=mountains*(.65+.35*Math.sin(z*.012-d*.003)**2);
+  const newY=mix(near,hills,ease(r/145));
+  return mix(mainlandSurfaceHeight(-6200,z),newY,ease((-6200-x)/220));
+}
+export function westCloudCover(x:number,z:number){
+  if(x>WEST_TERRAIN_START_X||x<WEST_HIGHWAY_END_X||z<WEST_TERRAIN_NORTH||z>WEST_TERRAIN_SOUTH)return 1;
+  const d=WEST_HIGHWAY_START_X-x;
+  return .18+.82*ease((Math.sin(d/490+Math.cos(d/1700))+.75)/1.45);
+}

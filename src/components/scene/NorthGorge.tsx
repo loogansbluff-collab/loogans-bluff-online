@@ -4,7 +4,7 @@ import { useEffect,useLayoutEffect,useMemo,useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Text } from "@react-three/drei";
 import { BufferGeometry,Color,DoubleSide,Float32BufferAttribute,IcosahedronGeometry,InstancedMesh,Object3D,ShaderMaterial } from "three";
-import { GORGE_LOOKOUT,GORGE_FALL_END,GORGE_RIVER_END,gorgeX,gorgeZ,gorgeChannel,gorgeHeight,gorgeWaterHeight,gorgeWaterHalfWidth,nearGorgeLookout,nearGorgeChannel,gorgeViewClear } from "@/lib/northGorge";
+import { GORGE_LOOKOUT,GORGE_FALL_END,GORGE_RIVER_END,GORGE_RIDGE_POINTS,gorgeX,gorgeZ,gorgeChannel,gorgeHeight,gorgeWaterHeight,gorgeWaterHalfWidth,nearGorgeLookout,nearGorgeChannel,gorgeViewClear } from "@/lib/northGorge";
 import { isMainlandExtension,mainlandWoodland,mainlandBlend } from "@/lib/mainlandTerrain";
 import TreeScenery,{type TreePlacement} from "./TreeScenery";
 import { nearTrail,trail } from "@/lib/riverTrail";
@@ -52,6 +52,16 @@ function valleyTrees(){
       const h=7+rand()*8;
       trees.push({x:p.x,z:p.z,y:gorgeHeight(p.x,p.z)-.08,height:h,radius:h*.22,kind:"fir",far:s>110,variant:rand()*1000});
     }
+  }
+  const end=GORGE_RIDGE_POINTS[GORGE_RIDGE_POINTS.length-1];
+  // Reserve the next trail corridor, forest the flanks of the unfinished end.
+  for(let dz=-95;dz<=38;dz+=8.5)for(let dx=-72;dx<=72;dx+=8.5){
+    const x=end.x+dx+(rand()-.5)*4,z=end.z+dz+(rand()-.5)*4;
+    if(x<gorgeX[0]+2||x>gorgeX[gorgeX.length-1]-2||z<gorgeZ[0]+2||z>gorgeZ[gorgeZ.length-1]-2)continue;
+    if(Math.abs(dx)<8||nearTrail(x,z,5)||nearGorgeChannel(x,z,6)||gorgeViewClear(x,z,4)||rand()<.13)continue;
+    const y=gorgeHeight(x,z),h=7+rand()*7;
+    if(trees.some(t=>Math.hypot(t.x-x,t.z-z)<4.5))continue;
+    trees.push({x,z,y:y-.07,height:h,radius:h*.2,kind:"fir",far:true,variant:rand()*1000});
   }
   return trees;
 }

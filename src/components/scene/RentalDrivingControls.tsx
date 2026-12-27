@@ -12,6 +12,7 @@ import { isStreetBlocked } from "@/lib/streetCollision";
 import { marinaLaunch,marinaLot } from "@/lib/marina";
 import { resortParkingObstacle,golfRoadEndVehicleObstacle } from "@/lib/resortHighway";
 import { rentalHighwayHeading, nearWestAirport, westBridgePitch, isOnWestBridgeDeck, westAirportAircraftBlocked } from "@/lib/westWorld";
+import { WEST_HIGHWAY_START_X,westHighwayDrive } from "@/lib/westHighway";
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
 
 const clamp=MathUtils.clamp;
@@ -145,7 +146,10 @@ export default function RentalDrivingControls(){
       const next={x:p.x-Math.sin(p.yaw)*speed.current*step,z:p.z-Math.cos(p.yaw)*speed.current*step,yaw:p.yaw};
       if(!canDrive(car,next)){speed.current=0;collision=true;message.current="BRAKE / REVERSE & STEER";break;}
       const travel=Math.hypot(next.x-p.x,next.z-p.z);
-      p.x=next.x;p.z=next.z;fuel.current=Math.max(0,fuel.current-travel/tankDistance);
+      p.x=next.x;p.z=next.z;
+      // The expansion preview has free highway fuel so the entire route can be inspected.
+      if(process.env.NEXT_PUBLIC_VERCEL_ENV!=="production"&&p.x<=WEST_HIGHWAY_START_X&&westHighwayDrive(p.x,p.z))fuel.current=1;
+      else fuel.current=Math.max(0,fuel.current-travel/tankDistance);
     }
     // Permit a slight steering correction at a standstill after contacting a road edge.
     if(steer&&Math.abs(v)<=.08&&k.has("KeyW")&&fuel.current>0)p.yaw+=steer*1.25*dt;

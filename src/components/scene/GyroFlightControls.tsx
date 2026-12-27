@@ -15,6 +15,7 @@ import { gyroPadAt,type GyroPad } from "@/lib/gyroPads";
 import { createGyroEngineAudio,type GyroEngineAudio } from "@/lib/gyroEngineAudio";
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
 import { WORLD_SCENERY_EDGE } from "@/lib/ocean";
+import { WEST_HIGHWAY_END_X,WEST_TERRAIN_NORTH,WEST_TERRAIN_SOUTH } from "@/lib/westHighway";
 import { townData } from "@/data/town";
 import { approachingFlightObstacle,protectedFlightFloor,sweptFlightObstacle,clearMedicalLanding } from "@/lib/flightObstacles";
 
@@ -44,8 +45,10 @@ function landingSite(x:number,z:number,home:FlightHome,altitude=0,heading=0):Lan
   const pad=gyroPadAt(x,z);
   return pad&&!occupiedPad(pad,home.id)?{x:pad.x,z:pad.z,yaw:pad.yaw,label:pad.short,remote:true}:null;
 }
-function limitFlight(x:number,z:number,y:number){
-  return {x:clamp(x,bounds.west,bounds.east),z:clamp(z,bounds.north,bounds.south),y:clamp(y,-55,bounds.ceiling)};
+function limitFlight(x:number,z:number,y:number,previousX:number){
+  if(previousX<bounds.west&&x<bounds.west)z=clamp(z,WEST_TERRAIN_NORTH+12,WEST_TERRAIN_SOUTH-12);
+  const westCorridor=z>=WEST_TERRAIN_NORTH+12&&z<=WEST_TERRAIN_SOUTH-12;
+  return {x:clamp(x,westCorridor?WEST_HIGHWAY_END_X:bounds.west,bounds.east),z:clamp(z,bounds.north,bounds.south),y:clamp(y,-55,bounds.ceiling)};
 }
 
 function makePanel(){
@@ -237,7 +240,7 @@ export default function GyroFlightControls(){
       if(command.has("KeyD")){heading.current-=.85*dt;roll.current=-.18;}
       const vx=-Math.sin(heading.current)*Math.cos(pitch.current),vz=-Math.cos(heading.current)*Math.cos(pitch.current);
       const vy=Math.sin(pitch.current)*speed.current;
-      const next=limitFlight(p.x+vx*speed.current*dt,p.z+vz*speed.current*dt,p.y+vy*dt);
+      const next=limitFlight(p.x+vx*speed.current*dt,p.z+vz*speed.current*dt,p.y+vy*dt,p.x);
       // The low general flight floor remains, but mountains, trees, signs,
       // watercraft, bridges and buildings are now real obstacles for both types.
       const floor=Math.max(protectedFlightFloor(next.x,next.z),protectedFlightFloor(next.x+vx*22,next.z+vz*22)-10,protectedFlightFloor(next.x+vx*44,next.z+vz*44)-23);

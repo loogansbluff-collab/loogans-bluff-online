@@ -3,6 +3,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import { forestWeather } from "@/lib/southAdventure";
+import { westCloudCover } from "@/lib/westHighway";
 import { useGameStore } from "@/state/gameStore";
 import { BackSide, BufferGeometry, Color, Float32BufferAttribute, Group, IcosahedronGeometry, ShaderMaterial } from "three";
 
@@ -151,7 +152,7 @@ export default function DaySky() {
   const daylightCloudMaterial = useRef<ShaderMaterial>(null);
   const forestBlend = useRef(0);
   const uniforms = useMemo(() => ({uTime:{value:0},uForest:{value:0}}),[]);
-  const cloudUniforms=useMemo(()=>({uForest:{value:0},uTime:{value:0}}),[]);
+  const cloudUniforms=useMemo(()=>({uForest:{value:0},uTime:{value:0},uWestCloud:{value:1}}),[]);
   const clouds = useMemo(cloudBank, []);
   useFrame(({ camera, clock }, delta) => {
     if (!sky.current) return;
@@ -170,6 +171,7 @@ export default function DaySky() {
       material.uniforms.uTime.value=clock.elapsedTime;
       material.uniforms.uForest.value=blend;
     }
+    if(daylightCloudMaterial.current)daylightCloudMaterial.current.uniforms.uWestCloud.value=westCloudCover(camera.position.x,camera.position.z);
     if (drift.current) {
       // At full overcast, only the continuous storm-cloud dome remains.
       drift.current.visible=blend<.985;
@@ -184,12 +186,12 @@ export default function DaySky() {
       </mesh>
       <group ref={drift}>
       <mesh geometry={clouds} renderOrder={-99} raycast={() => null}>
-        <shaderMaterial ref={daylightCloudMaterial} vertexColors depthWrite={false} toneMapped={false} uniforms={cloudUniforms}
+        <shaderMaterial ref={daylightCloudMaterial} vertexColors transparent depthWrite={false} toneMapped={false} uniforms={cloudUniforms}
           vertexShader={`varying vec3 vTint; varying vec3 vRay; void main(){vTint=color;vRay=mat3(modelMatrix)*position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`}
-          fragmentShader={`uniform float uForest; uniform float uTime; varying vec3 vTint; varying vec3 vRay; ${mountainClouds}
+          fragmentShader={`uniform float uForest; uniform float uTime; uniform float uWestCloud; varying vec3 vTint; varying vec3 vRay; ${mountainClouds}
           void main(){vec3 r=normalize(vRay);float s=smoothstep(.30,.88,r.z)*(1.-smoothstep(.45,.75,r.y));vec3 cloud=mix(vTint,vTint*vec3(.32,.37,.47),s);
           if(uForest>.0001)cloud=mix(cloud,mountainOvercast(r,uTime),smoothstep(0.,1.,uForest));
-          gl_FragColor=vec4(cloud,1.);
+          gl_FragColor=vec4(cloud,mix(uWestCloud,1.,uForest));
           #include <colorspace_fragment>
           }`} />
       </mesh>
