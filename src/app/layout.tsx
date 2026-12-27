@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Loogans Bluff Online",
-  description: "Explore Loogans Bluff. Walk the town. Property ownership coming soon.",
+  title: "Loogans TV Online",
+  description: "Explore Loogans TV Online. Walk the town. Property ownership coming soon.",
 };
 
 export default function RootLayout({
