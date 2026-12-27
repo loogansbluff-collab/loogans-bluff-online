@@ -278,14 +278,6 @@ export default function PlayerDashboard({ player, onClose }: PlayerDashboardProp
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-300">Player Dashboard</p>
             <div className="mt-1 flex items-center gap-3">
               <h2 className="text-2xl font-bold">Player #{player.id}</h2>
-              <a
-                href="https://pump.fun/coin/4zJg1qPJ8JRYHdXJSm1tYdmDiinwSPcyMdJ4DPMnpump"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-sm font-semibold text-emerald-300 hover:text-emerald-200"
-              >
-                Buy $LOOGANS
-              </a>
             </div>
             <p className="mt-1 font-mono text-sm text-slate-300">{shortWallet(player.walletAddress)}</p>
           </div>
