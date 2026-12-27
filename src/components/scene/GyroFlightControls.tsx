@@ -4,7 +4,7 @@ import { OUTDOOR_VIEW_DISTANCE } from "@/lib/outdoorView";
 
 import { useFrame,useThree } from "@react-three/fiber";
 import { useEffect,useMemo,useRef } from "react";
-import { CanvasTexture,Group,MathUtils,PerspectiveCamera,SRGBColorSpace,Vector3 } from "three";
+import { CanvasTexture,Group,MathUtils,PerspectiveCamera,PointLight,SRGBColorSpace,Vector3 } from "three";
 import { useGameStore } from "@/state/gameStore";
 import { COMPASS_LABELS, compassPoint, headingDegreesText, headingLabel, normalizeHeading } from "@/lib/compass";
 import { gyroExitPoint,gyros } from "@/lib/gyroBoarding";
@@ -18,6 +18,7 @@ import { WORLD_SCENERY_EDGE } from "@/lib/ocean";
 import { WEST_HIGHWAY_END_X,WEST_TERRAIN_NORTH,WEST_TERRAIN_SOUTH,WEST_UNITS_PER_KM } from "@/lib/westHighway";
 import { townData } from "@/data/town";
 import { flightTravelMultiplier,flightStepDuration } from "@/lib/vehicleTravel";
+import { westLightningVisual } from "@/lib/westStormLightning";
 import MedicalCockpit,{drawMedicalPanel} from "./MedicalCockpit";
 import { approachingFlightObstacle,flightGroundHeight,protectedFlightFloor,sweptFlightObstacle,clearMedicalLanding } from "@/lib/flightObstacles";
 
@@ -135,6 +136,7 @@ export default function GyroFlightControls(){
   const initialMedical=useMemo(()=>medical?useGameStore.getState().medicalParked:null,[medical]);
   const craft=useMemo(()=>home?(home.kind==="helicopter"?(initialMedical?.remote?{...home,...initialMedical}:home):getWestAirportAircraftPose(home)):undefined,[home,initialMedical]);
   const liftAltitude=takeoffAltitude+(medical?HOSPITAL_ROOF_Y:0),parkedAltitude=parkedY+(medical?HOSPITAL_ROOF_Y:0);
+  const stormCabinLight=useRef<PointLight>(null),reducedMotion=useRef(false);
   const cockpit=useRef<Group>(null),rotor=useRef<Group>(null),stick=useRef<Group>(null);
   const panel=useMemo(makePanel,[]);
   useEffect(()=>()=>panel.texture.dispose(),[panel]);
@@ -156,6 +158,7 @@ export default function GyroFlightControls(){
     camera.rotation.order="YXZ";camera.position.copy(position.current);camera.rotation.set(0,heading.current,0,"YXZ");
     if(camera instanceof PerspectiveCamera){camera.fov=medical?82:76;camera.near=.22;camera.far=OUTDOOR_VIEW_DISTANCE;camera.updateProjectionMatrix();}
     initialized.current=true;
+    reducedMotion.current=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     debugFlight.current=medical&&process.env.NEXT_PUBLIC_VERCEL_ENV!=="production"&&new URLSearchParams(window.location.search).get("flightDebug")==="1";
     motion.current={elapsed:0,distance:0,rate:0};
     const engine=createGyroEngineAudio();engineAudio.current=engine;
@@ -333,7 +336,17 @@ export default function GyroFlightControls(){
     }
     engineAudio.current?.update(stage.current==="recovery"?"landing":stage.current,speed.current,!fuelOut.current&&command.has("KeyW"));
     roll.current=MathUtils.damp(roll.current,0,2.8,dt);
-    camera.position.copy(p);camera.rotation.set(pitch.current,heading.current,roll.current,"YXZ");camera.updateMatrixWorld();
+    // A brief decaying visual vibration only: the physical position,
+    // heading, collision sweep and instrument readings are left untouched.
+    const stormEffect=westLightningVisual;
+    const shudder=medical&&stage.current==="airborne"&&!reducedMotion.current?stormEffect.shake:0;
+    const shakePhase=stormEffect.age*46;
+    camera.position.copy(p);camera.rotation.set(pitch.current+Math.sin(shakePhase)*shudder*.009,
+      heading.current,roll.current+Math.cos(shakePhase*.83)*shudder*.016,"YXZ");camera.updateMatrixWorld();
+    if(stormCabinLight.current){
+      stormCabinLight.current.color.set(stormEffect.color);
+      stormCabinLight.current.intensity=medical?stormEffect.flash*2.9:0;
+    }
     if(cockpit.current){cockpit.current.position.copy(camera.position);cockpit.current.quaternion.copy(camera.quaternion);}
     if(rotor.current)rotor.current.rotation.y+=(stage.current==="parked"?9:stage.current==="landing"||stage.current==="recovery"?17:22+18*Math.max(command.has("KeyW")?.45:0,speed.current/52))*dt;
     // Keep the cyclic below the compass, even at maximum pitch and bank.
@@ -347,7 +360,7 @@ export default function GyroFlightControls(){
     useGameStore.getState().setPlayerPosition([p.x,p.y,p.z]);
   },-1);
   return <group ref={cockpit}>
-    {medical?<MedicalCockpit panel={panel.texture} rotor={rotor} stick={stick}/>:<>
+    {medical?<><MedicalCockpit panel={panel.texture} rotor={rotor} stick={stick}/><pointLight ref={stormCabinLight} position={[0,.04,-.67]} intensity={0} distance={3.5} decay={1.5}/></>:<>
     {/* The windshield remains transparent; structural framing and dashboard
         are in actual 3D, with live instrument needles and status lighting. */}
     <mesh position={[0,-.465,-1.02]} rotation={[-.11,0,0]}><boxGeometry args={[1.75,.59,.19]}/><meshStandardMaterial color="#222a2d" roughness={.8}/></mesh>

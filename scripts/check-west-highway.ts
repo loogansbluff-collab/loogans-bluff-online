@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { westLots,westLotById,westHighwayDrive,westHighwayWalk,westHighwayWater,westHighwayTreeClear,westHighwaySignBlocked,westRoadPose,westTerrainSurface,WEST_HIGHWAY_LENGTH,WEST_HIGHWAY_END_X,WEST_LAST_CHUNK,westLotsInChunk,WEST_OPEN_LOTS,WEST_ROADBLOCK_D,WEST_ROADBLOCK_X,westMountainCrests,westRoadGrade,WEST_FARM_CENTER,westFarmWeight,westWeather,WEST_HIGHWAY_START_X,WEST_UNITS_PER_KM,westLakes,westLakeField,westRoadCenter } from "../src/lib/westHighway";
+import {stormBoltSegments,stormLightningColor,stormLightningPulse} from "../src/lib/westStormLightning";
 import {flightTravelMultiplier,roadTravelMultiplier,travelSubsteps,flightStepDuration} from "../src/lib/vehicleTravel";
 assert.equal(westLots.length,632);
 assert.equal(flightTravelMultiplier(true),3);
@@ -65,3 +66,20 @@ assert(westFarmWeight(WEST_FARM_CENTER)===1);
 const wx=(km:number)=>westWeather(WEST_HIGHWAY_START_X-km*WEST_UNITS_PER_KM);
 assert(wx(17).overcast===0&&wx(52).overcast>.9&&wx(52).rain===0&&wx(120).rain>.4&&wx(150).overcast===0);
 console.log({lots:westLots.length,km:last,minGap:min,maxGap:max,maxGrade,chunks:WEST_LAST_CHUNK+1,westEnd:WEST_HIGHWAY_END_X});
+
+// Check every wet band has its own repeatable colour and forked shape.
+const stormIds=[120,260,400,540,680].map(km=>wx(km).storm);
+assert.deepEqual(stormIds,[0,1,2,3,4]);
+assert.equal(wx(52).storm,-1);
+assert.equal(new Set(stormIds.map(stormLightningColor)).size,5);
+for(const id of stormIds){
+  const shape=stormBoltSegments(7351+id*1879);
+  assert(shape.length>=40);
+  assert.deepEqual(shape,stormBoltSegments(7351+id*1879));
+  assert(shape.every(s=>[s.ax,s.ay,s.bx,s.by,s.width].every(Number.isFinite)&&s.by<s.ay&&s.width>0));
+}
+assert.notDeepEqual(stormBoltSegments(7351),stormBoltSegments(9230));
+assert(stormLightningPulse(.1).bolt>.5&&stormLightningPulse(.1).shake>0);
+assert(stormLightningPulse(1).flash>0&&stormLightningPulse(1).shake===0&&stormLightningPulse(1).bolt===0);
+assert(stormLightningPulse(2.1).flash===0);
+console.log({stormIds,colors:stormIds.map(stormLightningColor)});

@@ -4,6 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import { forestWeather } from "@/lib/southAdventure";
 import { westWeather } from "@/lib/westHighway";
+import { westLightningVisual } from "@/lib/westStormLightning";
 import { useGameStore } from "@/state/gameStore";
 import { BackSide, BufferGeometry, Color, Float32BufferAttribute, Group, IcosahedronGeometry, ShaderMaterial } from "three";
 
@@ -49,6 +50,7 @@ const skyColor = `
   uniform float uTime;
   uniform float uForest;
   uniform float uWest; uniform float uOvercast;
+  uniform float uWestFlash; uniform vec3 uWestLightningColor;
   float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
   float noise2(vec2 p){
     vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
@@ -96,6 +98,7 @@ const skyColor = `
     sky+=south*flash*(vec3(.19,.21,.28)*exp(-11.*abs(uv.x-boltX))+vec3(.85,.89,1.)*max(bolt,fork*.8));
     vec3 grey=mix(vec3(.43,.48,.53),vec3(.72,.76,.79),mountainFbm(ray.xz*5.+vec2(uTime*.005,0.)));
     sky=mix(sky,grey,uOvercast);
+    sky+=uWestLightningColor*uWestFlash*uOvercast*.13;
     if(uForest>.0001)sky=mix(sky,mountainOvercast(ray,uTime),smoothstep(0.,1.,uForest));
     gl_FragColor = vec4(sky,1.);
     #include <colorspace_fragment>
@@ -155,7 +158,7 @@ export default function DaySky() {
   const stormMaterial = useRef<ShaderMaterial>(null);
   const daylightCloudMaterial = useRef<ShaderMaterial>(null);
   const forestBlend = useRef(0),westBlend=useRef(0);
-  const uniforms = useMemo(() => ({uTime:{value:0},uForest:{value:0},uWest:{value:0},uOvercast:{value:0}}),[]);
+  const uniforms = useMemo(() => ({uTime:{value:0},uForest:{value:0},uWest:{value:0},uOvercast:{value:0},uWestFlash:{value:0},uWestLightningColor:{value:new Color("#ff9145")}}),[]);
   const cloudUniforms=useMemo(()=>({uForest:{value:0},uTime:{value:0},uWestCloud:{value:1},uWest:{value:0}}),[]);
   const clouds = useMemo(cloudBank, []);
   useFrame(({ camera, clock }, delta) => {
@@ -180,6 +183,8 @@ export default function DaySky() {
     if(stormMaterial.current){
       stormMaterial.current.uniforms.uWest.value=west.west;
       stormMaterial.current.uniforms.uOvercast.value=westBlend.current;
+      stormMaterial.current.uniforms.uWestFlash.value=westLightningVisual.flash;
+      (stormMaterial.current.uniforms.uWestLightningColor.value as Color).set(westLightningVisual.color);
     }
     if(daylightCloudMaterial.current){
       daylightCloudMaterial.current.uniforms.uWestCloud.value=1-westBlend.current;

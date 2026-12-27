@@ -2,8 +2,9 @@
 
 import { useEffect,useMemo,useRef } from "react";
 import { useFrame,useThree } from "@react-three/fiber";
-import { AmbientLight,BufferGeometry,DirectionalLight,Float32BufferAttribute,FogExp2,LineBasicMaterial,LineSegments,Object3D,SpotLight,Vector3 } from "three";
+import { AmbientLight,BufferGeometry,Color,DirectionalLight,DoubleSide,Float32BufferAttribute,FogExp2,Group,LineBasicMaterial,LineSegments,MeshBasicMaterial,Object3D,SpotLight,Vector3 } from "three";
 import { westWeather } from "@/lib/westHighway";
+import { clearWestLightning,stormBoltSegments,stormLightningColor,stormLightningPulse,westLightningVisual } from "@/lib/westStormLightning";
 import { forestWeather } from "@/lib/southAdventure";
 import { useGameStore } from "@/state/gameStore";
 
@@ -16,6 +17,18 @@ function makeRain(){
   return {drops,g,random};
 }
 
+// A pair of inexpensive ribbon meshes: sharp bright core and softer coloured halo.
+function boltRibbon(geometry:BufferGeometry,seed:number,scale:number){
+  const vertices:number[]=[];
+  for(const s of stormBoltSegments(seed)){
+    const dx=s.bx-s.ax,dy=s.by-s.ay,len=Math.max(1,Math.hypot(dx,dy));
+    const x=-dy/len*s.width*scale,y=dx/len*s.width*scale;
+    vertices.push(s.ax+x,s.ay+y,0,s.ax-x,s.ay-y,0,s.bx+x,s.by+y,0,
+      s.bx+x,s.by+y,0,s.ax-x,s.ay-y,0,s.bx-x,s.by-y,0);
+  }
+  geometry.setAttribute("position",new Float32BufferAttribute(vertices,3));
+  geometry.computeBoundingSphere();
+}
 type WeatherAudio={context:AudioContext;source:AudioBufferSourceNode;rain:GainNode;rumble:GainNode};
 function weatherAudio():WeatherAudio{
   const context=new AudioContext(),source=context.createBufferSource();
@@ -39,6 +52,10 @@ export default function SouthWeather(){
   const ambient=useRef<AmbientLight>(null),sun=useRef<DirectionalLight>(null),lamp=useRef<SpotLight>(null),rain=useRef<LineSegments>(null),rainMaterial=useRef<LineBasicMaterial>(null);
   const target=useMemo(()=>new Object3D(),[]),fog=useMemo(()=>new FogExp2("#142229",0),[]);
   const streaks=useMemo(makeRain,[]);
+  const bolt=useRef<Group>(null),boltCore=useRef<MeshBasicMaterial>(null),boltHalo=useRef<MeshBasicMaterial>(null);
+  const boltMeshes=useMemo(()=>({core:new BufferGeometry(),halo:new BufferGeometry()}),[]);
+  const strike=useRef({storm:-1,started:-Infinity,next:Infinity,serial:0});
+  const flashColor=useMemo(()=>new Color(),[]),white=useMemo(()=>new Color("#ffffff"),[]);
   const direction=useRef(new Vector3()),weather=useRef(0),overcast=useRef(0),rainWest=useRef(0),audio=useRef<WeatherAudio|null>(null);
   useEffect(()=>{
     const old=scene.fog;scene.fog=fog;
@@ -51,10 +68,10 @@ export default function SouthWeather(){
     return ()=>{
       window.removeEventListener("pointerdown",start);window.removeEventListener("keydown",start);
       if(scene.fog===fog)scene.fog=old;
-      streaks.g.dispose();
+      streaks.g.dispose();boltMeshes.core.dispose();boltMeshes.halo.dispose();clearWestLightning();
       if(audio.current){try{audio.current.source.stop();void audio.current.context.close().catch(()=>{});}catch{}audio.current=null;}
     };
-  },[scene,fog,streaks]);
+  },[scene,fog,streaks,boltMeshes]);
   useFrame(({camera,clock},delta)=>{
     const dt=Math.min(.08,delta),mode=useGameStore.getState().mode,active=mode==="street"||mode==="flight"||mode==="drive";
     const west=westWeather(camera.position.x);
@@ -63,9 +80,33 @@ export default function SouthWeather(){
     rainWest.current+=((active?west.rain:0)-rainWest.current)*Math.min(1,dt*2);
     weather.current+=(wanted-weather.current)*Math.min(1,dt*3);
     const w=weather.current,o=overcast.current,r=Math.max(w,rainWest.current),time=clock.elapsedTime,cycle=time%23;
+    // Storm starts shortly after the player enters the rain, then recurs at
+    // irregular intervals. The actual bolt stays fixed in world space.
+    const event=strike.current,storm=active&&west.rain>.08?west.storm:-1;
+    if(storm!==event.storm){
+      event.storm=storm;event.started=-Infinity;event.next=storm>=0?time+.85:Infinity;event.serial=0;
+    }
+    if(storm>=0&&time>=event.next&&bolt.current){
+      event.started=time;event.serial++;
+      event.next=time+9+((storm*7+event.serial*3)%5);
+      const seed=7351+storm*1879+event.serial*709;
+      boltRibbon(boltMeshes.core,seed,1);boltRibbon(boltMeshes.halo,seed,3.3);
+      camera.getWorldDirection(direction.current);
+      const d=direction.current;d.y=0;if(d.lengthSq()<.001)d.set(-1,0,0);d.normalize();
+      const sideways=(event.serial%2===0?-1:1)*94;
+      bolt.current.position.set(camera.position.x+d.x*540-d.z*sideways,camera.position.y+5,camera.position.z+d.z*540+d.x*sideways);
+      bolt.current.rotation.set(0,Math.atan2(-d.x,-d.z),0);
+      westLightningVisual.color=stormLightningColor(storm);
+    }
+    const age=time-event.started,pulse=storm>=0?stormLightningPulse(age):stormLightningPulse(Infinity);
+    westLightningVisual.flash=pulse.flash;westLightningVisual.shake=pulse.shake;westLightningVisual.age=pulse.flash>0?age:0;
+    flashColor.set(westLightningVisual.color);
+    if(bolt.current)bolt.current.visible=pulse.bolt>.005;
+    if(boltCore.current){boltCore.current.color.copy(flashColor).lerp(white,.24);boltCore.current.opacity=pulse.bolt;}
+    if(boltHalo.current){boltHalo.current.color.copy(flashColor);boltHalo.current.opacity=pulse.bolt*.22;}
     const lightning=cycle<.23?Math.sin(Math.PI*cycle/.23)*.40:0;
-    if(ambient.current)ambient.current.intensity= (.8*(1-w)+.105*w+lightning*w)*(1-.22*o);
-    if(sun.current)sun.current.intensity= (1*(1-w)+.10*w+lightning*w*.45)*(1-.92*o);
+    if(ambient.current){ambient.current.intensity=(.8*(1-w)+.105*w+lightning*w)*(1-.22*o)+pulse.flash*.48;ambient.current.color.copy(white).lerp(flashColor,pulse.flash*.48);}
+    if(sun.current){sun.current.intensity=(1*(1-w)+.10*w+lightning*w*.45)*(1-.92*o)+pulse.flash*.42;sun.current.color.copy(white).lerp(flashColor,pulse.flash*.65);}
     fog.color.set(w>.05?"#142229":"#b3bec6");
     fog.density=w*.032+rainWest.current*.0015;
     if(lamp.current){
@@ -96,7 +137,8 @@ export default function SouthWeather(){
       const now=a.context.currentTime;
       a.rain.gain.setTargetAtTime(.075*r,now,.13);
       const thunder=cycle>.55&&cycle<4.7?Math.pow(Math.sin(Math.PI*(cycle-.55)/4.15),2):0;
-      a.rumble.gain.setTargetAtTime(w*(.035+.16*thunder),now,.4);
+      const westThunder=age>.35&&age<3.5?Math.sin(Math.PI*(age-.35)/3.15)**2:0;
+      a.rumble.gain.setTargetAtTime(w*(.035+.16*thunder)+rainWest.current*.16*westThunder,now,.4);
     }
   });
   return <>
@@ -104,6 +146,10 @@ export default function SouthWeather(){
     <directionalLight ref={sun} position={[20,30,10]} intensity={1}/>
     <primitive object={target}/>
     <spotLight ref={lamp} target={target} color="#ecf1da" intensity={0} distance={31} angle={.37} penumbra={.58} decay={2} visible={false}/>
+    <group ref={bolt} visible={false}>
+      <mesh geometry={boltMeshes.halo} raycast={()=>null}><meshBasicMaterial ref={boltHalo} transparent opacity={0} depthWrite={false} side={DoubleSide} fog={false} toneMapped={false}/></mesh>
+      <mesh geometry={boltMeshes.core} position={[0,0,.04]} raycast={()=>null}><meshBasicMaterial ref={boltCore} transparent opacity={0} depthWrite={false} side={DoubleSide} fog={false} toneMapped={false}/></mesh>
+    </group>
     <lineSegments ref={rain} geometry={streaks.g} frustumCulled={false} visible={false} raycast={()=>null}>
       <lineBasicMaterial ref={rainMaterial} color="#becdd3" transparent opacity={0} depthWrite={false}/>
     </lineSegments>
