@@ -133,7 +133,7 @@ export default function HowToPlayPage() {
 
         <section id="entertainment" className="mt-10 space-y-3 scroll-mt-6">
           <h2 className="text-xl font-semibold">Entertainment</h2>
-          <p className="leading-7 text-slate-300">Choose Movie Theatre (Loogans TV Theatre) or Music Hall (Bluff Tunes) in the Town Directory. Walk through the doors and up to the screen. Choose Shorts, Full Episodes or an artist, then press Play. Return to game takes you outside.</p>
+          <p className="leading-7 text-slate-300">Choose Movie Theatre (Bluff Theatre) or Music Hall (Bluff Tunes) in the Town Directory. Walk through the doors and up to the screen. Choose Shorts, Full Episodes or an artist, then press Play. Return to game takes you outside.</p>
         </section>
 
         <section id="rewards" className="mt-10 space-y-3 scroll-mt-6">

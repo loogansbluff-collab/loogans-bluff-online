@@ -107,7 +107,7 @@ export default function TheatreInterior() {
     <Box p={[0,0.16,-5.49]} size={[9.85,0.32,1.02]} color={dark} />
     <Box p={[0,0.27,-4.97]} size={[9.8,0.04,0.02]} color={gold} lit />
     <Box p={[0,2.08,-5.74]} size={[5.94,3.39,0.15]} color="#070611" />
-    <Sign screen title="LOOGANS TV" p={[0,2.08,-5.65]} width={5.76} />
+    <Sign screen title="BLUFF" p={[0,2.08,-5.65]} width={5.76} />
     {sides.map(s => <group key={s}>
       <Box p={[s*4.95,2,0]} size={[0.1,4,12]} color="#50142c" />
       <Box p={[s*4.86,1,0]} size={[0.08,0.045,12]} color={gold} />

@@ -48,10 +48,10 @@ export function TheatreMenu({ close }: { close: () => void }) {
       select(null);
     } else resume();
   }
-  return <dialog ref={dialog} id="theatre-menu" aria-label="Loogans TV Theatre"
+  return <dialog ref={dialog} id="theatre-menu" aria-label="Bluff Theatre"
     onCancel={event => { event.preventDefault(); back(); }}
     className="m-auto max-h-[96dvh] w-[94vw] max-w-6xl overflow-auto rounded-xl border-2 border-amber-400 bg-slate-950 p-4 text-center text-white backdrop:bg-black/75">
-    <header className="mb-4 text-xl font-bold tracking-widest text-amber-300">★ LOOGANS TV THEATRE ★</header>
+    <header className="mb-4 text-xl font-bold tracking-widest text-amber-300">★ BLUFF THEATRE ★</header>
     {show ? <PlaylistPlayer key={show.id} show={show} /> : <>
       <p className="mb-4 text-sm uppercase tracking-widest">Now showing · Free admission</p>
       <div className="grid gap-3 sm:grid-cols-2">

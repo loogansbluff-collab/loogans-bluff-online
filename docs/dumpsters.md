@@ -68,7 +68,7 @@ One dumpster per building. Each character has 25 searches. The motel shares one 
 | 62 | Arcade | Insert coin to continue digging. | Arcade joystick | Garry | Arcade token |
 | 63 | Bowling Alley | Still missing pins? Check the gutter. | Bowling ball | Larry | League patch |
 | 64 | Pool Hall | Bad breaks only. No cue jumping. | Chalk box | Garry | Ivory-coloured cue tip |
-| 65 | LOOGANS TV THEATRE | Spoiler alert. The popcorn survives. | Film reel | Larry | Premiere pass |
+| 65 | BLUFF THEATRE | Spoiler alert. The popcorn survives. | Film reel | Larry | Premiere pass |
 | 66 | Bingo Hall | B-4 you dive, check your numbers. | Bingo card | Barry | Lucky dabber |
 | 67 | Gym | New Year’s resolutions. Collected January 2. | Dumbbell | Barry | Gym pass |
 | 68 | Tattoo Shop | Matching tattoos. Different exes. | Ink pot | Garry | Flash design |

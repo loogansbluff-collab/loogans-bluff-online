@@ -20,7 +20,7 @@ export default function TitleChrome() {
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Loogans Bluff Online on X (opens in a new tab)"
-          title="Visit @LoogansTV on X"
+          title="Follow Loogans Bluff on X"
           className="pointer-events-auto block rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
           {logo}
