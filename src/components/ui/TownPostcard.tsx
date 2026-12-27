@@ -20,14 +20,14 @@ export default function TownPostcard({ visible, loading, failed, onRetry }: Town
       className={`pointer-events-none fixed inset-0 z-10 overflow-hidden bg-gradient-to-b from-sky-700 via-blue-900 to-slate-950 transition-opacity duration-500 motion-reduce:transition-none ${visible ? "opacity-100" : "opacity-0"}`}
     >
       <img
-        src="/loogans-tv-online.webp"
+        src="/town-postcard.webp"
         alt=""
         fetchPriority="high"
-        className="absolute left-1/2 top-[42%] w-[min(45vw,22rem)] -translate-x-1/2 -translate-y-1/2 object-contain drop-shadow-2xl"
+        className="absolute inset-0 h-full w-full object-cover object-center"
       />
       {visible && loading && (
         <div role="status" className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-xl bg-slate-950/85 px-5 py-3 text-center text-sm font-semibold text-white shadow-xl">
-          Loading the live town…
+          Loading the game...
         </div>
       )}
       {visible && failed && (
