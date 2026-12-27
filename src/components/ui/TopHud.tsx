@@ -45,7 +45,7 @@ export default function TopHud() {
     <div
       className={
         mode === "aerial"
-          ? "pointer-events-none fixed bottom-[54px] left-1/2 z-50 w-[min(27rem,calc(100vw-1.5rem))] -translate-x-1/2 text-center lg:bottom-4"
+          ? "pointer-events-none fixed bottom-[54px] left-1/2 z-50 w-[min(27rem,calc(100vw-1.5rem))] -translate-x-1/2 text-center lg:bottom-10"
           : "pointer-events-none fixed bottom-4 left-1/2 z-50 -translate-x-1/2 text-center"
       }
     >
