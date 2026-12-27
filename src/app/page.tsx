@@ -2,7 +2,8 @@
 
 import CasinoLobby from "@/components/ui/CasinoLobby";
 import dynamic from "next/dynamic";
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
+import TownPostcard, { TownRenderBoundary } from "@/components/ui/TownPostcard";
 import { townData } from "@/data/town";
 import { enterInterior } from "@/lib/enterInterior";
 import { nearestMotelUnit } from "@/lib/automaticDoors";
@@ -32,6 +33,42 @@ const PROPERTIES = [...townData.buildings, ...townData.lots.filter((lot) => !isS
 
 export default function HomePage() {
   const mode = useGameStore((state) => state.mode);
+  const [townAwake, setTownAwake] = useState(false);
+  const [townReady, setTownReady] = useState(false);
+  const [townFailed, setTownFailed] = useState(false);
+  const [captureMode, setCaptureMode] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const wakeTown = useCallback(() => {
+    setTownAwake(true);
+    setTownFailed(false);
+  }, []);
+  const markTownReady = useCallback(() => setTownReady(true), []);
+  const onTownError = useCallback(() => {
+    setTownReady(false);
+    setTownFailed(true);
+    if (document.pointerLockElement) document.exitPointerLock();
+    useGameStore.getState().setMode("aerial");
+  }, []);
+  const retryTown = useCallback(() => {
+    setTownReady(false);
+    setAttempt((value) => value + 1);
+    wakeTown();
+  }, [wakeTown]);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has("capturePostcard")) {
+      setCaptureMode(true);
+      wakeTown();
+    }
+  }, [wakeTown]);
+
+  useEffect(() => {
+    if (mode !== "aerial") {
+      setTownAwake(true);
+      if (townFailed) retryTown();
+    }
+  }, [mode, townFailed, retryTown]);
+
   const fuelOutNotice = useGameStore((state) => state.fuelOutNotice);
   const flightCrashNotice = useGameStore((state) => state.flightCrashNotice);
   useEffect(() => {
@@ -47,15 +84,36 @@ export default function HomePage() {
     return ()=>window.clearTimeout(timeout);
   }, [fuelOutNotice,mode]);
 
+  // Fetch the town code during idle time; do not create a WebGL context
+  // until the visitor touches the compass, enters the demo or picks a destination.
   useEffect(() => {
-    const preload = () => { void import("@/components/interior/InteriorCanvas").catch(() => {}); };
-    if (typeof window.requestIdleCallback === "function") {
-      const id = window.requestIdleCallback(preload);
-      return () => window.cancelIdleCallback(id);
-    }
-    const id = window.setTimeout(preload, 2500);
-    return () => window.clearTimeout(id);
-  }, []);
+    if (townAwake || mode !== "aerial") return;
+    let idleId: number | undefined;
+    const timer = window.setTimeout(() => {
+      const preload = () => { void import("@/components/scene/TownCanvas").catch(() => {}); };
+      if (typeof window.requestIdleCallback === "function") idleId = window.requestIdleCallback(preload);
+      else preload();
+    }, 4000);
+    return () => {
+      window.clearTimeout(timer);
+      if (idleId !== undefined) window.cancelIdleCallback(id);
+    };
+  }, [townAwake, mode]);
+
+  // Interiors are not needed on the landing page.
+  useEffect(() => {
+    if (!townReady || mode !== "street") return;
+    let idleId: number | undefined;
+    const timer = window.setTimeout(() => {
+      const preload = () => { void import("@/components/interior/InteriorCanvas").catch(() => {}); };
+      if (typeof window.requestIdleCallback === "function") idleId = window.requestIdleCallback(preload);
+      else preload();
+    }, 4000);
+    return () => {
+      window.clearTimeout(timer);
+      if (idleId !== undefined) window.cancelIdleCallback(id);
+    };
+  }, [mode, townReady]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -90,11 +148,29 @@ export default function HomePage() {
 
   return (
     <main id="loogans-game-root" className="h-screen w-screen overflow-hidden bg-slate-950">
-      {mode === "interior" ? <InteriorCanvas /> : <TownCanvas />}
+      {mode === "interior" ? <InteriorCanvas /> : (
+        <>
+          {(townAwake || mode !== "aerial") && (
+            <TownRenderBoundary key={attempt} onError={onTownError}>
+              <TownCanvas onReady={markTownReady} captureMode={captureMode} />
+            </TownRenderBoundary>
+          )}
+          <TownPostcard visible={!townReady} loading={(townAwake || mode !== "aerial") && !townReady && !townFailed} failed={townFailed} onRetry={retryTown} />
+          {captureMode && townReady && mode === "aerial" && (
+            <button
+              type="button"
+              className="fixed right-4 top-16 z-[90] rounded bg-slate-950 px-3 py-2 text-xs font-bold text-white"
+              onClick={() => window.dispatchEvent(new Event("loogans:capture-postcard"))}
+            >
+              Download town postcard
+            </button>
+          )}
+        </>
+      )}
       <TitleChrome />
       <TopHud />
       {mode === "aerial" ? <TownDirectory /> : null}
-      {mode === "aerial" ? <ControlsLegend /> : null}
+      {mode === "aerial" ? <ControlsLegend onWakeTown={townFailed ? retryTown : wakeTown} /> : null}
       <MobileControls />
       {mode === "drive" && (
         <div className="pointer-events-none fixed bottom-3 left-1/2 z-[65] hidden w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 rounded-md bg-slate-950/80 px-3 py-1.5 text-center text-xs font-medium text-white shadow-md [@media(pointer:fine)]:block">

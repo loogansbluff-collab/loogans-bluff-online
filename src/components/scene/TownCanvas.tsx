@@ -1,8 +1,8 @@
 "use client";
 
 import Casino from "./Casino";
-import { Canvas, useThree } from "@react-three/fiber";
-import { memo, useEffect } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { memo, useEffect, useRef } from "react";
 import { PerspectiveCamera } from "three";
 import { townData } from "@/data/town";
 import { isSouthTreeLotId } from "@/lib/southDecor";
@@ -124,17 +124,55 @@ function ModeControls() {
   );
 }
 
-function TownScene() {
-  return <><StaticTown /><ModeControls /></>;
+type TownCanvasProps = { onReady?: () => void; captureMode?: boolean };
+
+function SceneReady({ onReady, captureMode }: TownCanvasProps) {
+  const { gl, scene, camera } = useThree();
+  const frame = useRef<number | null>(null);
+  const reported = useRef(false);
+  useFrame(() => {
+    if (reported.current) return;
+    reported.current = true;
+    // Keep the postcard visible until the first rendered frame has been presented.
+    frame.current = requestAnimationFrame(() => { frame.current = null; onReady?.(); });
+  });
+  useEffect(() => () => {
+    if (frame.current !== null) cancelAnimationFrame(frame.current);
+    frame.current = null;
+    reported.current = false;
+  }, []);
+  useEffect(() => {
+    if (!captureMode) return;
+    const capture = () => {
+      // Render synchronously before exporting, without preserveDrawingBuffer overhead.
+      gl.render(scene, camera);
+      gl.domElement.toBlob((blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "town-postcard.webp";
+        link.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }, "image/webp", 0.82);
+    };
+    window.addEventListener("loogans:capture-postcard", capture);
+    return () => window.removeEventListener("loogans:capture-postcard", capture);
+  }, [captureMode, gl, scene, camera]);
+  return null;
 }
 
-const TownCanvas = memo(function TownCanvas() {
+function TownScene(props: TownCanvasProps) {
+  return <><StaticTown /><ModeControls /><SceneReady {...props} /></>;
+}
+
+const TownCanvas = memo(function TownCanvas(props: TownCanvasProps) {
   return (
     <Canvas
       camera={{ position: AERIAL_START, fov: AERIAL_FOV, near: 1, far: AERIAL_FAR }}
       style={{ width: "100%", height: "100%" }}
     >
-      <TownScene />
+      <TownScene {...props} />
     </Canvas>
   );
 });

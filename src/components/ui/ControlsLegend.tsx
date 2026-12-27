@@ -6,7 +6,7 @@ import type { KeyboardEvent, PointerEvent } from "react";
 import { COMPASS_LABELS, compassPoint, headingDegreesText, headingLabel } from "@/lib/compass";
 import { useGameStore } from "@/state/gameStore";
 
-function ViewDial() {
+function ViewDial({ onWakeTown }: { onWakeTown?: () => void }) {
   const heading = useGameStore((state) => state.aerialHeading);
   const setHeading = useGameStore((state) => state.setAerialHeading);
   const activePointer = useRef<number | null>(null);
@@ -48,9 +48,11 @@ function ViewDial() {
     };
     if (event.key === "Home" || event.key === "End") {
       event.preventDefault();
+      onWakeTown?.();
       setHeading(event.key === "Home" ? 0 : 359);
     } else if (Object.prototype.hasOwnProperty.call(increments, event.key)) {
       event.preventDefault();
+      onWakeTown?.();
       setHeading(heading + increments[event.key]);
     }
   }
@@ -71,6 +73,7 @@ function ViewDial() {
           if (event.button !== 0 || activePointer.current !== null) return;
           event.preventDefault();
           event.stopPropagation();
+          onWakeTown?.();
           event.currentTarget.focus({ preventScroll: true });
           activePointer.current = event.pointerId;
           startPoint.current = { x: event.clientX, y: event.clientY };
@@ -83,7 +86,7 @@ function ViewDial() {
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
         onLostPointerCapture={endDrag}
-        onDoubleClick={(event) => { event.preventDefault(); setHeading(0); }}
+        onDoubleClick={(event) => { event.preventDefault(); onWakeTown?.(); setHeading(0); }}
         onKeyDown={keyDown}
       >
         <svg aria-hidden="true" viewBox="0 0 120 120" className="block h-full w-full">
@@ -114,10 +117,10 @@ function ViewDial() {
   );
 }
 
-export default function ControlsLegend() {
+export default function ControlsLegend({ onWakeTown }: { onWakeTown?: () => void }) {
   return (
     <>
-      <ViewDial />
+      <ViewDial onWakeTown={onWakeTown} />
       <Link href="/how-to-play" target="_blank" rel="noopener noreferrer" className="fixed bottom-4 left-3 z-20 rounded bg-slate-900/90 px-3 py-2 text-xs font-semibold text-white shadow-lg sm:px-4 sm:text-sm lg:bottom-6 lg:left-4">
         HOW TO PLAY
       </Link>
