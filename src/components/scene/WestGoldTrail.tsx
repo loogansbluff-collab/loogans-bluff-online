@@ -6,7 +6,7 @@ import { useFrame } from "@react-three/fiber";
 import { BufferGeometry,Color,Float32BufferAttribute,InstancedMesh,Object3D,ShaderMaterial,DoubleSide } from "three";
 import TreeScenery,{type TreePlacement} from "./TreeScenery";
 import { useGameStore } from "@/state/gameStore";
-import { GOLD_START_X,GOLD_NORTH,GOLD_SOUTH,GOLD_CHUNK,GOLD_COUNT,GOLD_STEP,goldSpan,goldPath,goldRiver,goldFeature,goldRandom,goldRawHeight,goldSurface,goldWalkHeight,goldOnBridge } from "@/lib/westGoldTrail";
+import { GOLD_START_X,GOLD_NORTH,GOLD_SOUTH,GOLD_CHUNK,GOLD_COUNT,GOLD_STEP,GOLD_BRIDGE_HALF,goldSpan,goldPath,goldRiver,goldFeature,goldRandom,goldRawHeight,goldSurface,goldWalkHeight,goldOnBridge,goldRunoffSides,goldRunoffPoint,goldSnowCoverage } from "@/lib/westGoldTrail";
 type V=[number,number,number];
 type Item={p:V,s:V,yaw?:number};
 function geom(p:number[],i:number[],c?:number[],uv?:number[]){
@@ -18,11 +18,12 @@ function geom(p:number[],i:number[],c?:number[],uv?:number[]){
 // Mesh and ground collision use exactly the same sampled triangles.
 function land(chunk:number){
   const {east,west}=goldSpan(chunk),nx=Math.ceil((east-west)/GOLD_STEP),nz=(GOLD_SOUTH-GOLD_NORTH)/GOLD_STEP,p:number[]=[],i:number[]=[],c:number[]=[];
-  const grass=new Color("#527448"),pine=new Color("#354e37"),rock=new Color("#706d60"),gravel=new Color("#8b7d5d"),col=new Color();
+  const grass=new Color("#527448"),pine=new Color("#354e37"),rock=new Color("#706d60"),gravel=new Color("#8b7d5d"),snow=new Color("#e8eff4"),col=new Color();
   for(let j=0;j<=nz;j++)for(let k=0;k<=nx;k++){
     const x=east-(east-west)*k/nx,z=GOLD_NORTH+j*GOLD_STEP,y=goldRawHeight(x,z),r=goldRiver(x),a=Math.abs(z-r.z);
     const patch=.5+.5*Math.sin(x*.019+z*.036),cliff=Math.max(0,Math.min(1,(y-r.y-16)/45));
     col.copy(grass).lerp(pine,patch*.62).lerp(rock,cliff*.83).lerp(gravel,Math.max(0,1-Math.abs(a-r.width)/13)*.8);
+    col.lerp(snow,goldSnowCoverage(x,z,y));
     p.push(x,y,z);c.push(col.r,col.g,col.b);
     if(k&&j){const d=j*(nx+1)+k,a=d-nx-2,b=a+1,h=d-1;i.push(a,b,h,b,d,h);}
   }
@@ -45,22 +46,17 @@ function strips(chunk:number){
     for(const side of [-1,1]){water.push(x,r.y+.03,r.z+side*r.width);uv.push((GOLD_START_X-x)/20,(side+1)/2);}
     if(k){const a=(k-1)*2;wi.push(a,a+1,a+2,a+1,a+3,a+2);}
   }
-  const f=goldFeature(chunk),r=goldRiver(f.x),p=goldPath(f.x);
-  // Descending feeder creek under the footbridge and a separate cliff cascade.
-  if(f.x>west+18&&(f.bridge||f.falls)){
-    const sides=[...(f.bridge?[1]:[]),...(f.falls?[-1]:[])];
-    for(const side of sides){
-      const base=stream.length/3,reach=side===1?p.z-r.z+30:r.width+90;
-      for(let k=0;k<=48;k++){
-        const d=r.width+(reach-r.width)*k/48,z=r.z+side*d,w=side===1?2.4:3.2+Math.sin(k*.8);
-        const x=f.x+Math.sin(k*.2)*2.4*(side===1?0:1);
-        for(const v of [-1,1]){
-          const px=x+w*v;
-          const y=side===1?Math.min(goldSurface(px,z)+.05,goldSurface(f.x,z)+.4):Math.max(r.y+.12,goldSurface(px,z)+.17);
-          stream.push(px,y,z);su.push(k*.12,(v+1)/2);
-        }
-        if(k){const a=base+(k-1)*2;si.push(a,a+2,a+1,a+1,a+2,a+3);}
+  // From the same descending survey used by the terrain channel cut. UV
+  // increases toward the mouth, so the shader's positive flow goes downhill.
+  for(const side of goldRunoffSides(chunk)){
+    const base=stream.length/3;
+    for(let k=0;k<=112;k++){
+      const q=goldRunoffPoint(chunk,side,k/112);
+      for(const v of [-1,1]){
+        stream.push(q.x+q.width*v,q.y,q.z);
+        su.push(q.flowU,(v+1)/2);
       }
+      if(k){const a=base+(k-1)*2;si.push(a,a+2,a+1,a+1,a+2,a+3);}
     }
   }
   return [geom(path,pi,pc),geom(water,wi,undefined,uv),geom(stream,si,undefined,su)];
@@ -96,8 +92,10 @@ function detail(chunk:number){
     for(let z=r.z-160;z<r.z+185;z+=14){
       const px=x+(rand()-.5)*8,pz=z+(rand()-.5)*9,rr=goldRiver(px),pp=goldPath(px);
       if(Math.abs(pz-rr.z)<rr.width+6||Math.abs(pz-pp.z)<pp.width+5||Math.abs(px-f.x)<10&&f.falls||rand()<.22)continue;
+      const ground=goldSurface(px,pz);
+      if(goldSnowCoverage(px,pz,ground)>.34)continue;
       const h=5+rand()*13;
-      trees.push({x:px,z:pz,y:goldSurface(px,pz)-.12,kind:rand()<.15?"birch":"fir",height:h,radius:h*.21,variant:rand()*1000,far:true});
+      trees.push({x:px,z:pz,y:ground-.12,kind:rand()<.15?"birch":"fir",height:h,radius:h*.21,variant:rand()*1000,far:true});
     }
     if(x<GOLD_START_X-90&&f.rapids){
       const z=r.z+(rand()-.5)*r.width*1.5,scale=1.8+rand()*3.6;
@@ -108,13 +106,13 @@ function detail(chunk:number){
     if(Math.abs(x-f.x)<22&&f.lookout){const z=p.z-p.width,y=goldSurface(x,z);rails.push({p:[x,y+.5,z],s:[.16,1,.16]});}
   }
   if(f.x>west+18&&f.bridge){
-    for(let x=f.x-10.8;x<=f.x+10.8;x+=.42){const p=goldPath(x),y=goldWalkHeight(x,p.z);
+    for(let x=f.x-GOLD_BRIDGE_HALF+.2;x<=f.x+GOLD_BRIDGE_HALF-.2;x+=.42){const p=goldPath(x),y=goldWalkHeight(x,p.z);
       boards.push({p:[x,y+.13,p.z],s:[.40,.15,p.width*2+.5]});
     }
-    for(const side of [-1,1])for(let x=f.x-10;x<=f.x+10;x+=2){
+    for(const side of [-1,1])for(let x=f.x-GOLD_BRIDGE_HALF;x<=f.x+GOLD_BRIDGE_HALF;x+=2){
       const p=goldPath(x),y=goldWalkHeight(x,p.z),z=p.z+side*(p.width+.12);
       rails.push({p:[x,y+.58,z],s:[.15,1.15,.15]});
-      if(x<f.x+9){const next=goldPath(x+2);const dz=next.z+side*(next.width+.12)-z;rails.push({p:[x+1,y+1,z+dz/2],s:[Math.hypot(2,dz),.12,.13],yaw:-Math.atan2(dz,2)});}
+      if(x<f.x+GOLD_BRIDGE_HALF-1){const next=goldPath(x+2);const dz=next.z+side*(next.width+.12)-z;rails.push({p:[x+1,y+1,z+dz/2],s:[Math.hypot(2,dz),.12,.13],yaw:-Math.atan2(dz,2)});}
     }
   }
   if(f.lookout&&f.x>west+18){
@@ -157,6 +155,6 @@ export default function WestGoldTrail(){
   const initial=useGameStore.getState().streetEntry?.[0]??0;
   const [center,setCenter]=useState(()=>Math.floor((GOLD_START_X-initial)/GOLD_CHUNK)),ref=useRef(center);
   useFrame(({camera})=>{const n=Math.floor((GOLD_START_X-camera.position.x)/GOLD_CHUNK);if(n!==ref.current){ref.current=n;setCenter(n);}});
-  const chunks:number[]=[];for(let i=Math.max(0,center-4);i<=Math.min(GOLD_COUNT-1,center+4);i++)chunks.push(i);
+  const chunks:number[]=[];for(let i=Math.max(0,center-5);i<=Math.min(GOLD_COUNT-1,center+5);i++)chunks.push(i);
   return <group>{chunks.map(i=><Segment key={i} chunk={i} near={Math.abs(i-center)<=2}/>)}</group>;
 }

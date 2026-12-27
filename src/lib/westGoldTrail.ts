@@ -5,6 +5,7 @@ export { GOLD_START_X,GOLD_NORTH,GOLD_SOUTH };
 export const GOLD_END_X=WEST_HIGHWAY_END_X;
 export const GOLD_CHUNK=480;
 export const GOLD_STEP=4;
+export const GOLD_BRIDGE_HALF=16;
 export const GOLD_COUNT=Math.ceil((GOLD_START_X-GOLD_END_X)/GOLD_CHUNK);
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
 const ease=(v:number)=>{const t=clamp(v);return t*t*(3-2*t);};
@@ -20,7 +21,8 @@ export function goldRiver(x:number){
   const d=GOLD_START_X-x,fade=ease(d/135);
   const z=-1006+fade*(72*Math.sin(d/260)+54*Math.sin(d/850)+27*Math.sin(d/103));
   const width=13+6*(.5+.5*Math.sin(d/191))+6*(.5+.5*Math.sin(d/57));
-  const y=15+3*Math.sin(d/215)+4*Math.sin(d/935);
+  // One uninterrupted, gently descending watercourse (west is downstream).
+  const y=18-8*clamp(d/(GOLD_START_X-GOLD_END_X));
   return {z,width,y};
 }
 export function goldPath(x:number){
@@ -28,8 +30,47 @@ export function goldPath(x:number){
   // Alternate close riverside gravel and higher, wider forested terraces.
   const setback=8+34*(.5+.5*Math.sin(d/142+1.1))**2;
   const width=1.65+(f.lookout?3.9*w:0);
-  const z=mix(-950,r.z+r.width+Math.max(width+3,setback*(1-(f.lookout?.72*w:0))),ease(d/110));
+  const z=mix(-950,r.z+r.width+Math.max(width+16,setback*(1-(f.lookout?.72*w:0))),ease(d/110));
   return {z,width,feature:f};
+}
+// Both tributary ribbons and the terrain cut use this one survey.
+// t=0 is the mouth; t=1 is the snow-fed mountain headwater.
+export type GoldRunoffSide=-1|1;
+export function goldRunoffSides(chunk:number):GoldRunoffSide[]{
+  const f=goldFeature(chunk),{west}=goldSpan(chunk);
+  if(f.x<=west+18)return [];
+  return [...(f.bridge?[1 as const]:[]),...(f.falls?[-1 as const]:[])];
+}
+function runoffReach(chunk:number,side:GoldRunoffSide){
+  const f=goldFeature(chunk),r=goldRiver(f.x);
+  return {f,r,mouth:r.width-4,reach:side===1?128+goldRandom(chunk+81)*18:138+goldRandom(chunk+127)*24,
+    rise:side===1?38+goldRandom(chunk+44)*8:63+goldRandom(chunk+78)*27};
+}
+export function goldRunoffPoint(chunk:number,side:GoldRunoffSide,t:number){
+  const {f,r,mouth,reach,rise}=runoffReach(chunk,side);
+  const x=f.x+(side===-1?Math.sin(t*8.4)*2.6:0),z=r.z+side*mix(mouth,reach,t);
+  const width=mix(side===1?2.5:3.4,1.5,t);
+  // South creeks stay beneath footbridges; north cascades gain height sooner.
+  const y=r.y+.075+rise*(side===1?Math.pow(clamp(t),1.85):(.16*t+.84*t*t));
+  return {x,z,y,width,flowU:(1-t)*(reach-mouth)/12};
+}
+function runoffT(chunk:number,side:GoldRunoffSide,z:number){
+  const {r,mouth,reach}=runoffReach(chunk,side);
+  return ((z-r.z)*side-mouth)/(reach-mouth);
+}
+// A broken, altitude-limited snow cap around every source, not snow at the river.
+export function goldSnowCoverage(x:number,z:number,height:number){
+  const chunk=goldSection(x),f=goldFeature(chunk);
+  if(Math.abs(x-f.x)>64)return 0;
+  let snow=0;
+  for(const side of goldRunoffSides(chunk)){
+    const source=goldRunoffPoint(chunk,side,1);
+    const dx=(x-source.x)/56,dz=(z-source.z)/39;
+    const edge=Math.hypot(dx,dz)+.11*Math.sin(x*.18+z*.09)+.06*Math.cos(z*.35-x*.14);
+    const patch=ease((1-edge)/.34)*ease((height-source.y+20)/15);
+    snow=Math.max(snow,patch);
+  }
+  return snow;
 }
 export function inGoldTerrain(x:number,z:number){return x<=GOLD_START_X&&x>=GOLD_END_X&&z>=GOLD_NORTH&&z<=GOLD_SOUTH;}
 function surrounding(x:number,z:number){
@@ -48,16 +89,33 @@ export function goldRawHeight(x:number,z:number){
   const pathY=r.y+3.5+Math.min(13,(p.z-r.z-r.width)*.32);
   const dist=Math.abs(z-p.z);
   y=mix(y,pathY,(1-ease((dist-p.width-4)/16))*ease((side-r.width+2)/4));
-  const f=p.feature;
-  if(f.bridge){
-    const g=Math.abs(x-f.x),reach=ease((z-(r.z+r.width-2))/9)*(1-ease((z-p.z-23)/20));
-    y-=ease(1-g/9)*reach*10;
+  const f=p.feature,chunk=goldSection(x);
+  if(Math.abs(x-f.x)<73)for(const streamSide of goldRunoffSides(chunk)){
+    const t=runoffT(chunk,streamSide,z);
+    const source=goldRunoffPoint(chunk,streamSide,1);
+    // A broad summit shoulder gives the snow-fed source a natural rocky crown.
+    const summit=ease(1-Math.hypot((x-source.x)/65,(z-source.z)/48));
+    y=mix(y,Math.max(y,source.y+5+8*summit),summit*.9);
+    if(t<-.04||t>1.15)continue;
+    const q=goldRunoffPoint(chunk,streamSide,clamp(t));
+    const across=Math.abs(x-q.x);
+    const cut=(1-ease((across-q.width-(streamSide===1?4.6:6))/(streamSide===1?6:15)))*(1-ease((t-1.045)/.105));
+    // Wide enough that the 4-unit terrain triangles cannot cross the water
+    // ribbon, including when a meander falls between two grid vertices.
+    y=mix(y,q.y-1.65,cut);
   }
   const edge=Math.min(z-GOLD_NORTH,GOLD_SOUTH-z);
   const blend=ease(edge/100);
   if(blend<1)y=mix(surrounding(x,z),y,blend);
   // Match the existing gorge's boundary and mainland while entering the new strip.
-  return d<80?mix(surrounding(x,z),y,ease(d/80)):y;
+  y=d<80?mix(surrounding(x,z),y,ease(d/80)):y;
+  // Final channel carve comes AFTER every hill, trail and tributary operation.
+  // The wider surveyed bed leaves a safety margin for mesh interpolation.
+  if(d>=76){
+    const bedWeight=1-ease((a-r.width-6)/8);
+    y=mix(y,Math.min(y,r.y-2.4),bedWeight);
+  }
+  return y;
 }
 export function goldSurface(x:number,z:number){
   if(!inGoldTerrain(x,z))return 0;
@@ -68,12 +126,12 @@ export function goldSurface(x:number,z:number){
   const a=goldRawHeight(x0,z0),b=goldRawHeight(x1,z0),c=goldRawHeight(x0,z1),d=goldRawHeight(x1,z1);
   return u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v);
 }
-export function goldOnBridge(x:number){const f=goldFeature(goldSection(x));return f.bridge&&Math.abs(x-f.x)<=11;}
+export function goldOnBridge(x:number){const f=goldFeature(goldSection(x));return f.bridge&&Math.abs(x-f.x)<=GOLD_BRIDGE_HALF;}
 export function goldWalkHeight(x:number,z:number){
   if(!inGoldTerrain(x,z)||x===GOLD_START_X)return 0;
   const f=goldFeature(goldSection(x));
   if(goldOnBridge(x)){
-    const a=f.x+11,b=f.x-11,t=(a-x)/22;
+    const a=f.x+GOLD_BRIDGE_HALF,b=f.x-GOLD_BRIDGE_HALF,t=(a-x)/(2*GOLD_BRIDGE_HALF);
     return mix(goldSurface(a,goldPath(a).z),goldSurface(b,goldPath(b).z),t);
   }
   return goldSurface(x,z);

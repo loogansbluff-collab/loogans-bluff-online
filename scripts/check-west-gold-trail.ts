@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { GOLD_START_X,GOLD_END_X,GOLD_COUNT,GOLD_NORTH,GOLD_SOUTH,goldSpan,goldPath,goldRiver,goldFeature,goldSurface,goldWalkHeight,goldOnBridge,onGoldTrail,goldTestPoint } from "../src/lib/westGoldTrail";
+import { GOLD_START_X,GOLD_END_X,GOLD_COUNT,GOLD_NORTH,GOLD_SOUTH,goldSpan,goldPath,goldRiver,goldFeature,goldSurface,goldWalkHeight,goldOnBridge,onGoldTrail,goldTestPoint,goldRunoffSides,goldRunoffPoint,goldSnowCoverage } from "../src/lib/westGoldTrail";
 import { WEST_HIGHWAY_END_X,WEST_UNITS_PER_KM,westTerrainSurface } from "../src/lib/westHighway";
 import { GORGE_BOUNDS } from "../src/lib/mainlandTerrain";
 assert.equal(GOLD_END_X,WEST_HIGHWAY_END_X);
 assert.equal(GOLD_START_X,GORGE_BOUNDS.minX);
-let bridges=0,lookouts=0,falls=0,rapids=0,maxSlope=0;
+let bridges=0,lookouts=0,falls=0,rapids=0,maxSlope=0,streams=0,minRiverClearance=Infinity,minStreamClearance=Infinity,minBridgeClearance=Infinity;
 for(let i=0;i<GOLD_COUNT;i++){
  const {east,west}=goldSpan(i),f=goldFeature(i);
  assert(east>west);
@@ -15,16 +15,44 @@ for(let i=0;i<GOLD_COUNT;i++){
    assert(onGoldTrail(x,p.z));assert(!onGoldTrail(x,p.z+p.width+1));
    assert(Number.isFinite(y));assert(p.z>GOLD_NORTH+50&&p.z<GOLD_SOUTH-50);
    assert(!onGoldTrail(x,r.z));
-   if(x<GOLD_START_X-100)assert(goldSurface(x,r.z)<r.y,"riverbed lies below water level");
+   if(x<GOLD_START_X-85){
+     for(let v=-1;v<=1;v+=.25){
+       const gap=r.y-goldSurface(x,r.z+r.width*v);
+       minRiverClearance=Math.min(minRiverClearance,gap);
+       assert(gap>.1,"whole river width must remain clear of terrain");
+     }
+     assert(goldRiver(x-1).y<=r.y,"river must descend to the west");
+   }
    if(x-1>=GOLD_END_X){
      const next=goldPath(x-1),h=goldWalkHeight(x-1,next.z);
      maxSlope=Math.max(maxSlope,Math.abs(h-y));
    }
    if(goldOnBridge(x))assert(y>=goldSurface(x,p.z)-1.5);
  }
+ for(const side of goldRunoffSides(i)){
+   streams++;
+   let last=goldRunoffPoint(i,side,0);
+   for(let k=0;k<=112;k++){
+     const q=goldRunoffPoint(i,side,k/112);
+     assert(q.y>=last.y&&q.flowU<=last.flowU,"water flows from mountain to river");
+     for(const v of [-1,-.5,0,.5,1]){
+       const gap=q.y-goldSurface(q.x+q.width*v,q.z);
+       minStreamClearance=Math.min(minStreamClearance,gap);
+       assert(gap>.05,"tributary ribbon must not disappear beneath terrain");
+     }
+     if(side===1&&Math.abs(q.z-goldPath(q.x).z)<goldPath(q.x).width){
+       const gap=goldWalkHeight(q.x,goldPath(q.x).z)-q.y;
+       minBridgeClearance=Math.min(minBridgeClearance,gap);
+       assert(gap>.5,"footbridge must clear the stream");
+     }
+     last=q;
+   }
+   const source=goldRunoffPoint(i,side,1);
+   assert(goldSnowCoverage(source.x,source.z,goldSurface(source.x,source.z))>.65,"snow covers the headwater");
+ }
  const x=(east+west)/2;
  assert(Math.abs(goldSurface(x,GOLD_SOUTH)-westTerrainSurface(x,GOLD_SOUTH))<3);
 }
 const end=goldTestPoint(1e6);assert(onGoldTrail(end.x,end.z));
 assert(bridges>80&&lookouts>80&&falls>60&&rapids>100);
-console.log({km:(GOLD_START_X-GOLD_END_X)/WEST_UNITS_PER_KM,chunks:GOLD_COUNT,bridges,lookouts,falls,rapids,maxSlope});
+console.log({km:(GOLD_START_X-GOLD_END_X)/WEST_UNITS_PER_KM,chunks:GOLD_COUNT,bridges,lookouts,falls,rapids,maxSlope,streams,minRiverClearance,minStreamClearance,minBridgeClearance});
