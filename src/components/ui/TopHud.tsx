@@ -69,7 +69,10 @@ export default function TopHud() {
             aria-label="Log in with Google to access the full game (coming soon)"
             className="pointer-events-auto flex h-12 min-w-0 cursor-not-allowed flex-col items-center justify-center gap-0.5 rounded-lg border border-amber-300/50 bg-slate-950/95 px-1 text-white shadow-xl"
           >
-            <span className="text-xs font-extrabold leading-tight sm:text-sm">LOG IN WITH GOOGLE</span>
+            <span className="flex items-center justify-center gap-1.5 text-[11px] font-extrabold leading-tight sm:text-sm">
+              <img src="/google-g.png" alt="" aria-hidden="true" width={20} height={20} className="h-5 w-5 shrink-0 rounded-sm bg-white p-0.5" />
+              <span>LOG IN WITH GOOGLE</span>
+            </span>
             <span className="text-[10px] font-semibold leading-tight text-amber-300 sm:text-xs">(Coming Soon)</span>
           </button>
         </div>
