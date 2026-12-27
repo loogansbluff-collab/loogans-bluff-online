@@ -4,7 +4,7 @@ import { useEffect,useMemo,useRef } from "react";
 import { useFrame,useThree } from "@react-three/fiber";
 import { AmbientLight,BufferGeometry,Color,DirectionalLight,DoubleSide,Float32BufferAttribute,FogExp2,Group,LineBasicMaterial,LineSegments,MeshBasicMaterial,Object3D,SpotLight,Vector3 } from "three";
 import { westWeather } from "@/lib/westHighway";
-import { clearWestLightning,stormBoltSegments,stormLightningColor,stormLightningPulse,westLightningVisual } from "@/lib/westStormLightning";
+import { advanceStormBurst,makeStormBurst,clearWestLightning,stormBoltSegments,stormLightningColor,stormLightningPulse,westLightningVisual } from "@/lib/westStormLightning";
 import { forestWeather } from "@/lib/southAdventure";
 import { useGameStore } from "@/state/gameStore";
 
@@ -54,7 +54,7 @@ export default function SouthWeather(){
   const streaks=useMemo(makeRain,[]);
   const bolt=useRef<Group>(null),boltCore=useRef<MeshBasicMaterial>(null),boltHalo=useRef<MeshBasicMaterial>(null);
   const boltMeshes=useMemo(()=>({core:new BufferGeometry(),halo:new BufferGeometry()}),[]);
-  const strike=useRef({storm:-1,started:-Infinity,next:Infinity,serial:0});
+  const strike=useRef(makeStormBurst());
   const flashColor=useMemo(()=>new Color(),[]),white=useMemo(()=>new Color("#ffffff"),[]);
   const direction=useRef(new Vector3()),weather=useRef(0),overcast=useRef(0),rainWest=useRef(0),audio=useRef<WeatherAudio|null>(null);
   useEffect(()=>{
@@ -80,17 +80,14 @@ export default function SouthWeather(){
     rainWest.current+=((active?west.rain:0)-rainWest.current)*Math.min(1,dt*2);
     weather.current+=(wanted-weather.current)*Math.min(1,dt*3);
     const w=weather.current,o=overcast.current,r=Math.max(w,rainWest.current),time=clock.elapsedTime,cycle=time%23;
-    // Storm starts shortly after the player enters the rain, then recurs at
-    // irregular intervals. The actual bolt stays fixed in world space.
+    // Wait until the player is properly inside dense rain, then give three
+    // distinct strikes. A parked aircraft does not consume the flight burst.
     const event=strike.current,storm=active&&west.rain>.08?west.storm:-1;
-    if(storm!==event.storm){
-      event.storm=storm;event.started=-Infinity;event.next=storm>=0?time+.85:Infinity;event.serial=0;
-    }
-    if(storm>=0&&time>=event.next&&bolt.current){
-      event.started=time;event.serial++;
-      event.next=time+9+((storm*7+event.serial*3)%5);
+    const dense=west.rain>.40&&rainWest.current>.40;
+    const eligible=mode!=="flight"||westLightningVisual.flightAirborne;
+    if(bolt.current&&advanceStormBurst(event,storm,dense,eligible,time)){
       const seed=7351+storm*1879+event.serial*709;
-      boltRibbon(boltMeshes.core,seed,1);boltRibbon(boltMeshes.halo,seed,3.3);
+      boltRibbon(boltMeshes.core,seed,1.25);boltRibbon(boltMeshes.halo,seed,3.7);
       camera.getWorldDirection(direction.current);
       const d=direction.current;d.y=0;if(d.lengthSq()<.001)d.set(-1,0,0);d.normalize();
       const sideways=(event.serial%2===0?-1:1)*94;

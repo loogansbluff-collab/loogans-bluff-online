@@ -26,15 +26,32 @@ export function stormBoltSegments(seed:number):LightningSegment[]{
   }
   return segments;
 }
+export type StormBurst={storm:number;started:number;next:number;serial:number};
+export const makeStormBurst=():StormBurst=>({storm:-1,started:-Infinity,next:Infinity,serial:0});
+// Arm only in dense rain, and fire a single three-strike burst per crossing.
+// Use actual strike times for spacing; never replay missed strikes after a stall.
+export function advanceStormBurst(event:StormBurst,storm:number,dense:boolean,eligible:boolean,time:number){
+  if(storm!==event.storm){event.storm=storm;event.started=-Infinity;event.next=Infinity;event.serial=0;}
+  if(storm<0||event.serial>=3)return false;
+  if(!eligible){event.next=Infinity;return false;}
+  if(!Number.isFinite(event.next)){
+    if(!dense)return false;
+    event.next=time+(.75);
+  }
+  if(time<event.next||(event.serial===0&&!dense))return false;
+  event.started=time;event.serial++;
+  event.next=event.serial===1?time+2.35:event.serial===2?time+2.65:Infinity;
+  return true;
+}
 export function stormLightningPulse(age:number){
   if(age<0||age>=2.1)return {bolt:0,flash:0,shake:0};
   const rise=Math.min(1,age/.075);
   return {
-    bolt:rise*Math.max(0,1-age/.62)**1.3,
+    bolt:rise*Math.max(0,1-age/.88)**1.3,
     flash:rise*Math.max(0,1-age/2.1)**1.5,
     shake:age<.72?Math.sin(Math.PI*Math.min(1,age/.09)/2)*Math.max(0,1-age/.72)**2:0
   };
 }
 // One transient visual signal; no changes to aircraft physics, speed, or aim.
-export const westLightningVisual={flash:0,shake:0,age:0,color:stormLightningColor(0)};
+export const westLightningVisual={flightAirborne:false,flash:0,shake:0,age:0,color:stormLightningColor(0)};
 export function clearWestLightning(){westLightningVisual.flash=0;westLightningVisual.shake=0;westLightningVisual.age=0;}

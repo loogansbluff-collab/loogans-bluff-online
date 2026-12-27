@@ -158,6 +158,7 @@ export default function GyroFlightControls(){
     camera.rotation.order="YXZ";camera.position.copy(position.current);camera.rotation.set(0,heading.current,0,"YXZ");
     if(camera instanceof PerspectiveCamera){camera.fov=medical?82:76;camera.near=.22;camera.far=OUTDOOR_VIEW_DISTANCE;camera.updateProjectionMatrix();}
     initialized.current=true;
+    westLightningVisual.flightAirborne=false;
     reducedMotion.current=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     debugFlight.current=medical&&process.env.NEXT_PUBLIC_VERCEL_ENV!=="production"&&new URLSearchParams(window.location.search).get("flightDebug")==="1";
     motion.current={elapsed:0,distance:0,rate:0};
@@ -184,7 +185,7 @@ export default function GyroFlightControls(){
     const te=()=>{touch.current=null;};
     window.addEventListener("keydown",down);window.addEventListener("keyup",up);window.addEventListener("mousemove",mouse);window.addEventListener("blur",reset);
     document.addEventListener("pointerlockchange",lock);gl.domElement.addEventListener("click",click);gl.domElement.addEventListener("touchstart",ts,{passive:true});gl.domElement.addEventListener("touchmove",tm,{passive:false});gl.domElement.addEventListener("touchend",te);gl.domElement.addEventListener("touchcancel",te);
-    return ()=>{engine?.stop();engineAudio.current=null;initialized.current=false;keys.current.clear();window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);window.removeEventListener("mousemove",mouse);window.removeEventListener("blur",reset);document.removeEventListener("pointerlockchange",lock);gl.domElement.removeEventListener("click",click);gl.domElement.removeEventListener("touchstart",ts);gl.domElement.removeEventListener("touchmove",tm);gl.domElement.removeEventListener("touchend",te);gl.domElement.removeEventListener("touchcancel",te);};
+    return ()=>{westLightningVisual.flightAirborne=false;engine?.stop();engineAudio.current=null;initialized.current=false;keys.current.clear();window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);window.removeEventListener("mousemove",mouse);window.removeEventListener("blur",reset);document.removeEventListener("pointerlockchange",lock);gl.domElement.removeEventListener("click",click);gl.domElement.removeEventListener("touchstart",ts);gl.domElement.removeEventListener("touchmove",tm);gl.domElement.removeEventListener("touchend",te);gl.domElement.removeEventListener("touchcancel",te);};
   },[craft,camera,gl,medical,parkedAltitude,flightFuelSeconds,initialMedical]);
   useFrame(({clock},delta)=>{
     if(!initialized.current||!craft||!home)return;
@@ -339,10 +340,11 @@ export default function GyroFlightControls(){
     // A brief decaying visual vibration only: the physical position,
     // heading, collision sweep and instrument readings are left untouched.
     const stormEffect=westLightningVisual;
+    stormEffect.flightAirborne=stage.current==="airborne";
     const shudder=medical&&stage.current==="airborne"&&!reducedMotion.current?stormEffect.shake:0;
     const shakePhase=stormEffect.age*46;
-    camera.position.copy(p);camera.rotation.set(pitch.current+Math.sin(shakePhase)*shudder*.009,
-      heading.current,roll.current+Math.cos(shakePhase*.83)*shudder*.016,"YXZ");camera.updateMatrixWorld();
+    camera.position.copy(p);camera.rotation.set(pitch.current+Math.sin(shakePhase)*shudder*.018,
+      heading.current,roll.current+Math.cos(shakePhase*.83)*shudder*.032,"YXZ");camera.updateMatrixWorld();
     if(stormCabinLight.current){
       stormCabinLight.current.color.set(stormEffect.color);
       stormCabinLight.current.intensity=medical?stormEffect.flash*2.9:0;

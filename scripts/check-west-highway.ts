@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { westLots,westLotById,westHighwayDrive,westHighwayWalk,westHighwayWater,westHighwayTreeClear,westHighwaySignBlocked,westRoadPose,westTerrainSurface,WEST_HIGHWAY_LENGTH,WEST_HIGHWAY_END_X,WEST_LAST_CHUNK,westLotsInChunk,WEST_OPEN_LOTS,WEST_ROADBLOCK_D,WEST_ROADBLOCK_X,westMountainCrests,westRoadGrade,WEST_FARM_CENTER,westFarmWeight,westWeather,WEST_HIGHWAY_START_X,WEST_UNITS_PER_KM,westLakes,westLakeField,westRoadCenter } from "../src/lib/westHighway";
-import {stormBoltSegments,stormLightningColor,stormLightningPulse} from "../src/lib/westStormLightning";
+import {advanceStormBurst,makeStormBurst,stormBoltSegments,stormLightningColor,stormLightningPulse} from "../src/lib/westStormLightning";
 import {flightTravelMultiplier,roadTravelMultiplier,travelSubsteps,flightStepDuration} from "../src/lib/vehicleTravel";
 assert.equal(westLots.length,632);
 assert.equal(flightTravelMultiplier(true),3);
@@ -83,3 +83,23 @@ assert(stormLightningPulse(.1).bolt>.5&&stormLightningPulse(.1).shake>0);
 assert(stormLightningPulse(1).flash>0&&stormLightningPulse(1).shake===0&&stormLightningPulse(1).bolt===0);
 assert(stormLightningPulse(2.1).flash===0);
 console.log({stormIds,colors:stormIds.map(stormLightningColor)});
+
+// Simulate a complete fast flight through each storm in both directions.
+for(const centre of [120,260,400,540,680])for(const direction of [-1,1]){
+  const burst=makeStormBurst(),times:number[]=[];let smoothed=0;
+  for(let t=0;t<45;t+=.05){
+    const km=centre+direction*(t-22.5)*280/3.6*flightTravelMultiplier(true)/WEST_UNITS_PER_KM;
+    const w=wx(km);smoothed+=(w.rain-smoothed)*.1;
+    if(advanceStormBurst(burst,w.rain>.08?w.storm:-1,w.rain>.40&&smoothed>.40,true,t)){
+      assert(w.rain>.35,"strike should be well inside the rain");times.push(t);
+    }
+  }
+  assert.equal(times.length,3,"exactly three strikes per fast crossing");
+  assert(times[1]-times[0]>=2&&times[1]-times[0]<=3);
+  assert(times[2]-times[1]>=2&&times[2]-times[1]<=3);
+}
+const parkedBurst=makeStormBurst();
+for(let t=0;t<10;t+=.1)assert(!advanceStormBurst(parkedBurst,0,true,false,t));
+assert(!advanceStormBurst(parkedBurst,0,true,true,10));
+assert(advanceStormBurst(parkedBurst,0,true,true,10.8));
+console.log("Three-strike dense-rain bursts passed in both travel directions.");
