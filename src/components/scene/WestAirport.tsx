@@ -19,7 +19,7 @@ export function medicalPaintUV(z:number,y:number,side:number,region:MedicalRegio
  const v=(maxY-y)/(maxY-minY);
  return [(side>0?1024:0)/2048+(8+Math.max(0,Math.min(1,u))*1008)/2048,1-((cabin?8:656)+Math.max(0,Math.min(1,v))*(cabin?624:352))/1024];
 }
-type Paint="body"|"glass"|"dark"|"metal"|"white"|"accent"|"rubber"|"red"|"green";
+type Paint="body"|"glass"|"dark"|"metal"|"white"|"accent"|"rubber"|"red"|"green"|"tip";
 const Y=new Vector3(0,1,0);
 
 // Original, low-draw-call static rotorcraft; all pieces of the same finish
@@ -58,7 +58,7 @@ export function makeRotorcraft(kind:"gyro"|"helicopter",medical=false){
     for(let i=0;i<blades;i++){
       const angle=phase+i*Math.PI*2/blades,dx=Math.sin(angle),dz=Math.cos(angle);
       box([dx*(radius*.48),y,z+dz*(radius*.48)],[.22,.045,radius*.87],"dark",[0,angle,0]);
-      box([dx*(radius*.93),y+.008,z+dz*(radius*.93)],[.23,.048,radius*.115],"white",[0,angle,0]);
+      box([dx*(radius*.93),y+.008,z+dz*(radius*.93)],[.23,.048,radius*.115],medical?"tip":"white",[0,angle,0]);
       box([dx*.57,y-.055,z+dz*.57],[.15,.07,.77],"metal",[0,angle,0]);
     }
   }
@@ -208,7 +208,7 @@ function Rotorcraft({craft}:{craft:typeof westAirportAircraft[number]}){
   const pose=getWestAirportAircraftPose(craft);
   const model=useMemo(()=>makeRotorcraft(craft.kind),[craft.kind]);
   useEffect(()=>()=>model.forEach(m=>m.geometry.dispose()),[model]);
-  const palette:Record<Paint,string>={body:craft.color,glass:"#254554",dark:"#282e33",metal:"#89999e",white:"#e7e8df",accent:"#d9ae3d",rubber:"#202327",red:"#d3322d",green:"#20b65c"};
+  const palette:Record<Paint,string>={body:craft.color,glass:"#254554",dark:"#282e33",metal:"#89999e",white:"#e7e8df",accent:"#d9ae3d",rubber:"#202327",red:"#d3322d",green:"#20b65c",tip:"#f9d52a"};
   return <group name={craft.id} visible={!occupied} position={[pose.x,gyroPadAt(pose.x,pose.z)?.radius ? .10 : .052,pose.z]} rotation={[0,pose.yaw,0]}>
     {model.map(({paint,geometry})=><mesh key={paint} geometry={geometry}>
       <meshStandardMaterial color={palette[paint]} roughness={paint==="glass"?.16:paint==="body"?.38:paint==="metal"?.35:.73}

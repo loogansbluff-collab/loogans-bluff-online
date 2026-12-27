@@ -6,7 +6,7 @@ import TreeScenery,{type TreePlacement} from "./TreeScenery";
 import FlightObstacleGroup from "./FlightObstacleGroup";
 import { STREET_WIDTH } from "@/lib/streetDimensions";
 import { useGameStore } from "@/state/gameStore";
-import { WEST_CHUNK_LENGTH,WEST_TERRAIN_START_X,WEST_HIGHWAY_START_X,WEST_HIGHWAY_LENGTH,WEST_TERRAIN_STEP,WEST_TERRAIN_NORTH,WEST_TERRAIN_SOUTH,WEST_LAST_CHUNK,WEST_ROADBLOCK_D,WEST_ROADBLOCK_CHUNK,WEST_OPEN_LOTS,WEST_FARM_CENTER,westFarmWeight,westTerrainHeight,westTerrainSurface,westRoadPose,westRoadCenter,westLakeAt,westLakeField,westLotsInChunk,westRandom,westHighwayTreeClear,westWingHeight,type WestLot } from "@/lib/westHighway";
+import { WEST_CHUNK_LENGTH,WEST_TERRAIN_START_X,WEST_HIGHWAY_START_X,WEST_HIGHWAY_LENGTH,WEST_TERRAIN_STEP,WEST_TERRAIN_NORTH,WEST_TERRAIN_SOUTH,WEST_LAST_CHUNK,WEST_ROADBLOCK_D,WEST_ROADBLOCK_CHUNK,WEST_OPEN_LOTS,WEST_FARM_CENTER,westFarmWeight,westTerrainHeight,westTerrainSurface,westRoadPose,westRoadCenter,westLakeAt,westLakeRadius,westLakeField,westLakes,westLotsInChunk,westRandom,westHighwayTreeClear,westWingHeight,type WestLot } from "@/lib/westHighway";
 
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
 function span(chunk:number){
@@ -31,7 +31,7 @@ function terrain(chunk:number){
     col.copy(grass).lerp(pine,patch*.56*clamp(off/65)).lerp(stone,clamp((slope-.26)*1.3)*clamp(off/52));
     col.lerp(light,clamp((y-58)/65)*.45);
     const {lake,field}=westLakeField(x,z);
-    if(field<1.23&&Math.abs(y-lake.level)<2.9)col.lerp(sand,.64);
+    if(lake&&field<1.23&&Math.abs(y-lake.level)<2.9)col.lerp(sand,.64);
     col.lerp(prairie,westFarmWeight(WEST_HIGHWAY_START_X-x)*.9);
     col.multiplyScalar(.9+.17*patch);
     pos.push(x,y,z);colors.push(col.r,col.g,col.b);
@@ -141,14 +141,34 @@ function treesFor(chunk:number){
     const px=x+(rand()-.5)*15,pz=z+(rand()-.5)*15;
     if(Math.abs(pz-westRoadCenter(WEST_HIGHWAY_START_X-px))>86)plant(px,pz,true);
   }
+  // A few guaranteed trees on the larger dry islands, even where the
+  // coarse wilderness grid would otherwise miss the island entirely.
+  if(chunk>=0)for(const lake of westLakes){
+    if(lake.x+lake.rx<west||lake.x-lake.rx>east)continue;
+    for(const island of lake.islands)for(let k=0;k<5;k++){
+      const a=k*2.399963,px=island.x+Math.cos(a)*island.rx*.37,pz=island.z+Math.sin(a)*island.rz*.37;
+      if(px<=east&&px>west&&westTerrainSurface(px,pz)>lake.level+1)plant(px,pz,false);
+    }
+  }
   return trees;
 }
 function Lake({chunk}:{chunk:number}){
   const {start,west}=span(chunk),end=WEST_HIGHWAY_START_X-west,lake=westLakeAt((start+end)/2);
-  if(lake.n<0||lake.d<start||lake.d>=end||westFarmWeight(lake.d)>.05)return null;
-  // Water only shows where the surrounding surveyed basin falls below it.
-  return <mesh position={[lake.x,lake.level,lake.z]} rotation={[-Math.PI/2,0,0]} scale={[lake.rx*1.12,lake.rz*1.12,1]} raycast={()=>null}>
-    <circleGeometry args={[1,72]}/><meshStandardMaterial color="#276a86" roughness={.34} metalness={.12}/>
+  const active=lake&&lake.d>=start&&lake.d<end?lake:null;
+  const geometry=useMemo(()=>{
+    if(!active)return null;
+    const p=[0,0,0],idx:number[]=[];
+    for(let i=0;i<96;i++){
+      const a=i*Math.PI*2/96,r=westLakeRadius(active,a)*1.065;
+      p.push(Math.cos(a)*active.rx*r,0,Math.sin(a)*active.rz*r);
+      idx.push(0,1+(i+1)%96,1+i);
+    }
+    return meshGeometry(p,idx);
+  },[active]);
+  useEffect(()=>()=>geometry?.dispose(),[geometry]);
+  if(!active||!geometry)return null;
+  return <mesh position={[active.x,active.level,active.z]} geometry={geometry} raycast={()=>null}>
+    <meshStandardMaterial color={active.color} roughness={.32} metalness={.12} side={2}/>
   </mesh>;
 }
 function Segment({chunk,detail}:{chunk:number;detail:boolean}){
@@ -166,7 +186,7 @@ function Segment({chunk,detail}:{chunk:number;detail:boolean}){
     {detail&&<TreeScenery trees={trees} tileSize={160}/>}
     {detail&&westLotsInChunk(chunk).filter(lot=>lot.id<=WEST_OPEN_LOTS).map(lot=><LotMarker key={lot.id} lot={lot}/>)}
     {chunk===WEST_ROADBLOCK_CHUNK&&<EndMarker/>}
-    {detail&&westFarmWeight((span(chunk).start+WEST_HIGHWAY_START_X-span(chunk).west)/2)>.05&&<FarmScenery chunk={chunk}/>}
+    {westFarmWeight((span(chunk).start+WEST_HIGHWAY_START_X-span(chunk).west)/2)>.05&&<FarmScenery chunk={chunk}/>}
   </group>;
 }
 // Separate fields on either side, with clear lots and access roads retained.

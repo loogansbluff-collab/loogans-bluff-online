@@ -1,6 +1,32 @@
 import assert from "node:assert/strict";
-import { westLots,westLotById,westHighwayDrive,westHighwayWalk,westHighwayWater,westHighwayTreeClear,westHighwaySignBlocked,westRoadPose,westTerrainSurface,WEST_HIGHWAY_LENGTH,WEST_HIGHWAY_END_X,WEST_LAST_CHUNK,westLotsInChunk,WEST_OPEN_LOTS,WEST_ROADBLOCK_D,WEST_ROADBLOCK_X,westMountainCrests,westRoadGrade,WEST_FARM_CENTER,westFarmWeight,westWeather,WEST_HIGHWAY_START_X,WEST_UNITS_PER_KM } from "../src/lib/westHighway";
+import { westLots,westLotById,westHighwayDrive,westHighwayWalk,westHighwayWater,westHighwayTreeClear,westHighwaySignBlocked,westRoadPose,westTerrainSurface,WEST_HIGHWAY_LENGTH,WEST_HIGHWAY_END_X,WEST_LAST_CHUNK,westLotsInChunk,WEST_OPEN_LOTS,WEST_ROADBLOCK_D,WEST_ROADBLOCK_X,westMountainCrests,westRoadGrade,WEST_FARM_CENTER,westFarmWeight,westWeather,WEST_HIGHWAY_START_X,WEST_UNITS_PER_KM,westLakes,westLakeField,westRoadCenter } from "../src/lib/westHighway";
+import {flightTravelMultiplier,roadTravelMultiplier,travelSubsteps} from "../src/lib/vehicleTravel";
 assert.equal(westLots.length,632);
+assert.equal(flightTravelMultiplier(true),2);
+assert.equal(flightTravelMultiplier(false),1);
+assert.equal(roadTravelMultiplier("CAR-05",220/3.6),2);
+assert.equal(roadTravelMultiplier("CAR-04",21),1.5);
+assert.equal(roadTravelMultiplier("CAR-05",-4.8),1);
+assert.equal(roadTravelMultiplier("CAR-03",17),1);
+const maxCar=220/3.6*roadTravelMultiplier("CAR-05",220/3.6);
+assert(maxCar*.09/travelSubsteps(maxCar,.09,.18)<=.18);
+assert(westLakes.length>60);
+let islands=0;
+for(let i=0;i<westLakes.length;i++){
+  const lake=westLakes[i];
+  if(i)assert.equal(lake.side,-westLakes[i-1].side);
+  assert.equal(Math.sign(lake.z-westRoadCenter(lake.d)),lake.side);
+  assert.equal(westLakeField(lake.x,lake.z).lake,lake);
+  // Verify at least one actual water sample, including lakes with islands.
+  assert([-1,1].some(sign=>westHighwayWater(lake.x+sign*lake.rx*.64,lake.z)));
+  for(const island of lake.islands){
+    islands++;
+    assert(westTerrainSurface(island.x,island.z)>lake.level+1,"island must emerge from water");
+    assert(!westHighwayWater(island.x,island.z),"island must be dry");
+  }
+}
+assert(islands>20);
+console.log({lakes:westLakes.length,islands,supercarWorldSpeed:maxCar,helicopterWorldSpeed:280/3.6*flightTravelMultiplier(true)});
 let last=0,min=Infinity,max=0,maxGrade=0;
 for(const l of westLots){
   assert.equal(l,westLotById(l.id));assert.equal(l.label,String(l.id).padStart(3,"0"));assert(westLotsInChunk(l.chunk).includes(l));
