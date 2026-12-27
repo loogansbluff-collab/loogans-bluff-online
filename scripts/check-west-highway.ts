@@ -1,9 +1,15 @@
 import assert from "node:assert/strict";
 import { westLots,westLotById,westHighwayDrive,westHighwayWalk,westHighwayWater,westHighwayTreeClear,westHighwaySignBlocked,westRoadPose,westTerrainSurface,WEST_HIGHWAY_LENGTH,WEST_HIGHWAY_END_X,WEST_LAST_CHUNK,westLotsInChunk,WEST_OPEN_LOTS,WEST_ROADBLOCK_D,WEST_ROADBLOCK_X,westMountainCrests,westRoadGrade,WEST_FARM_CENTER,westFarmWeight,westWeather,WEST_HIGHWAY_START_X,WEST_UNITS_PER_KM,westLakes,westLakeField,westRoadCenter } from "../src/lib/westHighway";
-import {flightTravelMultiplier,roadTravelMultiplier,travelSubsteps} from "../src/lib/vehicleTravel";
+import {flightTravelMultiplier,roadTravelMultiplier,travelSubsteps,flightStepDuration} from "../src/lib/vehicleTravel";
 assert.equal(westLots.length,632);
-assert.equal(flightTravelMultiplier(true),2);
+assert.equal(flightTravelMultiplier(true),3);
 assert.equal(flightTravelMultiplier(false),1);
+for(const fps of [60,30,10,5]){
+  let traveled=0;
+  for(let i=0;i<fps*10;i++)traveled+=280/3.6*flightTravelMultiplier(true)*flightStepDuration(1/fps,true);
+  assert(Math.abs(traveled-280/3.6*3*10)<.0001,"cruise travel at "+fps+" fps");
+}
+assert(flightStepDuration(1,true)===.25,"long stalls remain bounded");
 assert.equal(roadTravelMultiplier("CAR-05",220/3.6),2);
 assert.equal(roadTravelMultiplier("CAR-04",21),1.5);
 assert.equal(roadTravelMultiplier("CAR-05",-4.8),1);

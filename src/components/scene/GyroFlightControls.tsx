@@ -15,9 +15,9 @@ import { gyroPadAt,type GyroPad } from "@/lib/gyroPads";
 import { createGyroEngineAudio,type GyroEngineAudio } from "@/lib/gyroEngineAudio";
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
 import { WORLD_SCENERY_EDGE } from "@/lib/ocean";
-import { WEST_HIGHWAY_END_X,WEST_TERRAIN_NORTH,WEST_TERRAIN_SOUTH } from "@/lib/westHighway";
+import { WEST_HIGHWAY_END_X,WEST_TERRAIN_NORTH,WEST_TERRAIN_SOUTH,WEST_UNITS_PER_KM } from "@/lib/westHighway";
 import { townData } from "@/data/town";
-import { flightTravelMultiplier } from "@/lib/vehicleTravel";
+import { flightTravelMultiplier,flightStepDuration } from "@/lib/vehicleTravel";
 import MedicalCockpit,{drawMedicalPanel} from "./MedicalCockpit";
 import { approachingFlightObstacle,flightGroundHeight,protectedFlightFloor,sweptFlightObstacle,clearMedicalLanding } from "@/lib/flightObstacles";
 
@@ -30,7 +30,7 @@ const fuelCapacity=(medical:boolean)=>medical?45*60:gyroFuelSeconds;
 const clamp=MathUtils.clamp;
 const flightKeys=new Set(["KeyW","KeyS","KeyA","KeyD","KeyE"]);
 type Stage="parked"|"takeoff"|"airborne"|"recovery"|"landing";
-type Telemetry={altitude?:number;speed:number;heading:number;pitch:number;stage:Stage;padLabel:string;padOccupied:boolean;padRestricted:boolean;fuelSeconds:number;obstacleWarning:boolean;padRequired:boolean};
+type Telemetry={altitude?:number;measuredKmPerMinute?:number;speed:number;heading:number;pitch:number;stage:Stage;padLabel:string;padOccupied:boolean;padRestricted:boolean;fuelSeconds:number;obstacleWarning:boolean;padRequired:boolean};
 type LandingSite={x:number;z:number;yaw:number;label:string;remote:boolean;y?:number};
 const medicalHome={id:hospitalAirAmbulance.id,x:hospitalAirAmbulance.x,z:hospitalAirAmbulance.z,yaw:0,kind:"helicopter" as const,color:"#c3212b"};
 type FlightHome=typeof gyros[number]|typeof medicalHome;
@@ -141,6 +141,7 @@ export default function GyroFlightControls(){
   const keys=useRef(new Set<string>()),heading=useRef(0),pitch=useRef(0),roll=useRef(0),speed=useRef(0),stage=useRef<Stage>("parked"),initialized=useRef(false),panelTimer=useRef(0);
   const position=useRef(new Vector3()),target=useRef(new Vector3());
   const obstacleWarning=useRef(false),warningTimer=useRef(0);
+  const debugFlight=useRef(false),motion=useRef({elapsed:0,distance:0,rate:0});
   const landing=useRef<LandingSite|null>(null),parkedPose=useRef<LandingSite|null>(null);
   const landCheck=useRef<LandingSite|null>(null),landTimer=useRef(0);
   const fuelSeconds=useRef(flightFuelSeconds),fuelOut=useRef(false);
@@ -155,6 +156,8 @@ export default function GyroFlightControls(){
     camera.rotation.order="YXZ";camera.position.copy(position.current);camera.rotation.set(0,heading.current,0,"YXZ");
     if(camera instanceof PerspectiveCamera){camera.fov=medical?82:76;camera.near=.22;camera.far=OUTDOOR_VIEW_DISTANCE;camera.updateProjectionMatrix();}
     initialized.current=true;
+    debugFlight.current=medical&&process.env.NEXT_PUBLIC_VERCEL_ENV!=="production"&&new URLSearchParams(window.location.search).get("flightDebug")==="1";
+    motion.current={elapsed:0,distance:0,rate:0};
     const engine=createGyroEngineAudio();engineAudio.current=engine;
     const down=(e:KeyboardEvent)=>{
       if(!flightKeys.has(e.code))return;
@@ -182,7 +185,8 @@ export default function GyroFlightControls(){
   },[craft,camera,gl,medical,parkedAltitude,flightFuelSeconds,initialMedical]);
   useFrame(({clock},delta)=>{
     if(!initialized.current||!craft||!home)return;
-    const dt=Math.min(delta,medical?.10:.05),p=position.current,command=keys.current,active=stage.current;
+    const dt=flightStepDuration(delta,medical),p=position.current,command=keys.current,active=stage.current;
+    const startX=p.x,startZ=p.z;
     const exitAircraft=()=>{
       const site=parkedPose.current;
       if(!site)return;
@@ -238,7 +242,7 @@ export default function GyroFlightControls(){
       p.y=Math.min(launchY,p.y+11*dt);speed.current=0;
       if(p.y>=launchY-.02){stage.current="airborne";pitch.current=.07;speed.current=command.has("KeyW")?13:0;}
     }else if(stage.current==="airborne"){
-      if(command.has("KeyW"))speed.current=Math.min(medical?280/3.6:52,speed.current+18*dt);
+      if(command.has("KeyW"))speed.current=Math.min(medical?280/3.6:52,speed.current+(medical?26:18)*dt);
       else speed.current=Math.max(0,speed.current-30*dt);
       if(command.has("KeyA")){heading.current+=.85*dt;roll.current=.18;}
       if(command.has("KeyD")){heading.current-=.85*dt;roll.current=-.18;}
@@ -270,7 +274,7 @@ export default function GyroFlightControls(){
         landTimer.current+=dt;
         if(landTimer.current>=.4){landTimer.current=0;landCheck.current=speed.current*travelMultiplier<=6?landingSite(p.x,p.z,home,p.y,heading.current):null;}
       }
-      if(warningTimer.current>=.1){
+      if(warningTimer.current>=(medical?.24:.1)){
         warningTimer.current=0;
         obstacleWarning.current=approachingFlightObstacle(p,{x:vx*velocity,y:vy,z:vz*velocity},heading.current,kind);
       }
@@ -320,6 +324,13 @@ export default function GyroFlightControls(){
         if(fuelOut.current){exitAircraft();return;}
       }
     }
+    if(debugFlight.current){
+      const m=motion.current;
+      if(active==="airborne"&&stage.current==="airborne"){
+        m.elapsed+=Math.max(0,delta);m.distance+=Math.hypot(p.x-startX,p.z-startZ);
+        if(m.elapsed>=.85){m.rate=m.distance/WEST_UNITS_PER_KM/m.elapsed*60;m.elapsed=0;m.distance=0;}
+      }else{m.elapsed=0;m.distance=0;m.rate=0;}
+    }
     engineAudio.current?.update(stage.current==="recovery"?"landing":stage.current,speed.current,!fuelOut.current&&command.has("KeyW"));
     roll.current=MathUtils.damp(roll.current,0,2.8,dt);
     camera.position.copy(p);camera.rotation.set(pitch.current,heading.current,roll.current,"YXZ");camera.updateMatrixWorld();
@@ -331,7 +342,7 @@ export default function GyroFlightControls(){
     if(panelTimer.current>.095||clock.elapsedTime<.2){
       panelTimer.current=0;const headingDegrees=normalizeHeading(-heading.current*180/Math.PI);
       const pad=medical?undefined:gyroPadAt(p.x,p.z);
-      drawPanel(panel.ctx,{altitude:medical?Math.max(0,p.y-flightGroundHeight(p.x,p.z)):0,speed:speed.current,heading:headingDegrees,pitch:pitch.current,stage:stage.current,padLabel:medical?(landCheck.current?.label??""):overWestAirportApron(p.x,p.z)?"AIRPORT":pad?.short??"",padOccupied:!!pad&&occupiedPad(pad,craft.id),padRestricted:medical?(stage.current==="airborne"&&command.has("KeyS")&&!landCheck.current):overHospitalRoofPad(p.x,p.z),fuelSeconds:fuelSeconds.current,obstacleWarning:obstacleWarning.current,padRequired:!medical&&stage.current==="airborne"&&command.has("KeyS")&&!overWestAirportApron(p.x,p.z)&&!pad},clock.elapsedTime,medical);panel.texture.needsUpdate=true;
+      drawPanel(panel.ctx,{measuredKmPerMinute:debugFlight.current?motion.current.rate:undefined,altitude:medical?Math.max(0,p.y-flightGroundHeight(p.x,p.z)):0,speed:speed.current,heading:headingDegrees,pitch:pitch.current,stage:stage.current,padLabel:medical?(landCheck.current?.label??""):overWestAirportApron(p.x,p.z)?"AIRPORT":pad?.short??"",padOccupied:!!pad&&occupiedPad(pad,craft.id),padRestricted:medical?(stage.current==="airborne"&&command.has("KeyS")&&!landCheck.current):overHospitalRoofPad(p.x,p.z),fuelSeconds:fuelSeconds.current,obstacleWarning:obstacleWarning.current,padRequired:!medical&&stage.current==="airborne"&&command.has("KeyS")&&!overWestAirportApron(p.x,p.z)&&!pad},clock.elapsedTime,medical);panel.texture.needsUpdate=true;
     }
     useGameStore.getState().setPlayerPosition([p.x,p.y,p.z]);
   },-1);

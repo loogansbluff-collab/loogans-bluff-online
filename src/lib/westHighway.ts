@@ -215,13 +215,23 @@ export function westTerrainHeight(x:number,z:number){
 }
 // Same triangle interpolation used by each streamed terrain chunk. All road,
 // driveway, tree, ground and flight heights agree with the actual mesh.
+const surfaceSamples=new Map<number,number>();
+function westGridHeight(i:number,j:number){
+  const key=i*128+j;
+  const cached=surfaceSamples.get(key);
+  if(cached!==undefined)return cached;
+  const h=westTerrainHeight(WEST_TERRAIN_START_X-i*WEST_TERRAIN_STEP,WEST_TERRAIN_NORTH+j*WEST_TERRAIN_STEP);
+  if(surfaceSamples.size>=24000)surfaceSamples.clear();
+  surfaceSamples.set(key,h);
+  return h;
+}
 export function westTerrainSurface(x:number,z:number){
   if(!inWestTerrain(x,z))return 0;
   const i=Math.floor((WEST_TERRAIN_START_X-x)/WEST_TERRAIN_STEP),j=Math.min(73,Math.floor((z-WEST_TERRAIN_NORTH)/WEST_TERRAIN_STEP));
   const x0=WEST_TERRAIN_START_X-i*WEST_TERRAIN_STEP,x1=x0-WEST_TERRAIN_STEP;
   const z0=WEST_TERRAIN_NORTH+j*WEST_TERRAIN_STEP,z1=z0+WEST_TERRAIN_STEP;
   const u=clamp((x0-x)/WEST_TERRAIN_STEP),v=clamp((z-z0)/WEST_TERRAIN_STEP);
-  const a=westTerrainHeight(x0,z0),b=westTerrainHeight(x1,z0),c=westTerrainHeight(x0,z1),e=westTerrainHeight(x1,z1);
+  const a=westGridHeight(i,j),b=westGridHeight(i+1,j),c=westGridHeight(i,j+1),e=westGridHeight(i+1,j+1);
   return u+v<=1?a+(b-a)*u+(c-a)*v:e+(c-e)*(1-u)+(b-e)*(1-v);
 }
 export function westGroundHeight(x:number,z:number){return inWestTerrain(x,z)?westTerrainSurface(x,z):0;}

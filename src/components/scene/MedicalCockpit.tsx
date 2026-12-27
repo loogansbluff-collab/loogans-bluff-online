@@ -5,10 +5,10 @@ import { CanvasTexture,CatmullRomCurve3,ExtrudeGeometry,Group,Shape,TubeGeometry
 import type { RefObject } from "react";
 import { compassPoint,COMPASS_LABELS,headingDegreesText,headingLabel } from "@/lib/compass";
 
-type Instruments={speed:number;heading:number;altitude:number;fuelSeconds:number;stage:string;padLabel:string;padRestricted:boolean;obstacleWarning:boolean};
+type Instruments={speed:number;heading:number;altitude:number;fuelSeconds:number;stage:string;padLabel:string;padRestricted:boolean;obstacleWarning:boolean;measuredKmPerMinute?:number};
 const clamp=(x:number,a=0,b=1)=>Math.max(a,Math.min(b,x));
 
-// A small rounded pedestal and four live analog instruments. The texture
+// A slim rounded carrier and four live analog instruments. The texture
 // contains only gauges and status; the surrounding bezel is real geometry.
 export function drawMedicalPanel(ctx:CanvasRenderingContext2D,t:Instruments,time:number,capacity:number){
   ctx.clearRect(0,0,1200,390);
@@ -59,7 +59,7 @@ export function drawMedicalPanel(ctx:CanvasRenderingContext2D,t:Instruments,time
     t.stage==="takeoff"?"LIFTING OFF":t.stage==="recovery"?"FUEL EMPTY • AUTO RETURN":
     t.stage==="landing"?"LANDING • W TO ABORT":t.padRestricted?"LANDING AREA NOT CLEAR":
     t.padLabel?t.padLabel+" • HOLD S TO LAND":t.fuelSeconds<capacity*.1?"CRITICAL FUEL • FIND CLEAR GROUND":
-    t.fuelSeconds<capacity*.25?"LOW FUEL":"FLIGHT MODE";
+    t.fuelSeconds<capacity*.25?"LOW FUEL":t.measuredKmPerMinute!==undefined?"FLIGHT MODE  •  "+t.measuredKmPerMinute.toFixed(1)+" virtual km/min":"FLIGHT MODE";
   ctx.fillStyle=warning?(Math.floor(time*4)%2?"#721a22":"#b82b32"):"#10171a";
   ctx.beginPath();ctx.roundRect(70,320,1060,50,11);ctx.fill();
   ctx.font="bold 25px Arial";ctx.fillStyle=warning?"#fff":"#bfdbca";ctx.fillText(status,600,345,1000);
@@ -72,18 +72,27 @@ export default function MedicalCockpit({panel,rotor,stick}:{panel:CanvasTexture;
     const left=[new Vector3(-.98,-1.0,-.84),new Vector3(-1.28,-.52,-1.12),new Vector3(-1.32,.27,-1.34),new Vector3(-1.11,.79,-1.45)];
     const right=left.map(p=>new Vector3(-p.x,p.y,p.z));
     const top=[left[3],new Vector3(-.58,.91,-1.53),new Vector3(0,.94,-1.55),new Vector3(.58,.91,-1.53),right[3]];
-    const bottom=[left[0],new Vector3(-.45,-1.0,-1.2),new Vector3(0,-1.0,-1.3),new Vector3(.45,-1.0,-1.2),right[0]];
+    const bottom=[left[0],new Vector3(-.45,-1.16,-1.2),new Vector3(0,-1.20,-1.3),new Vector3(.45,-1.16,-1.2),right[0]];
     const rails=[left,right,top,bottom].map(points=>new TubeGeometry(new CatmullRomCurve3(points),24,.032,8,false));
     const shape=new Shape();
-    shape.moveTo(-.76,-.20);shape.quadraticCurveTo(-.79,-.07,-.71,.08);shape.quadraticCurveTo(-.66,.20,-.47,.20);
-    shape.lineTo(.47,.20);shape.quadraticCurveTo(.66,.20,.71,.08);shape.quadraticCurveTo(.79,-.07,.76,-.20);shape.closePath();
-    const dash=new ExtrudeGeometry(shape,{depth:.14,bevelEnabled:true,bevelThickness:.019,bevelSize:.018,bevelSegments:3,steps:1,curveSegments:12});
-    dash.translate(0,0,-.17);
+    shape.moveTo(-.61,-.188);
+    shape.quadraticCurveTo(-.651,-.188,-.651,-.145);
+    shape.lineTo(-.651,.075);
+    shape.quadraticCurveTo(-.651,.169,-.548,.169);
+    shape.lineTo(.548,.169);
+    shape.quadraticCurveTo(.651,.169,.651,.075);
+    shape.lineTo(.651,-.145);
+    shape.quadraticCurveTo(.651,-.188,.61,-.188);
+    shape.closePath();
+    // A thin rounded instrument carrier rather than a bulky pedestal; the
+    // shallow housing no longer projects upward into the windscreen.
+    const dash=new ExtrudeGeometry(shape,{depth:.025,bevelEnabled:true,bevelThickness:.005,bevelSize:.006,bevelSegments:3,steps:1,curveSegments:14});
+    dash.translate(0,0,-.043);
     return {rails,dash};
   },[]);
   useEffect(()=>()=>{parts.dash.dispose();parts.rails.forEach(g=>g.dispose());},[parts]);
   return <>
-    <group position={[0,-.765,-1.28]}>
+    <group position={[0,-.865,-1.28]}>
       <mesh geometry={parts.dash}><meshStandardMaterial color="#252a2e" roughness={.85}/></mesh>
       <mesh position={[0,-.005,-.008]}><planeGeometry args={[1.36,.39]}/><meshBasicMaterial map={panel} alphaTest={.2} toneMapped={false}/></mesh>
     </group>
