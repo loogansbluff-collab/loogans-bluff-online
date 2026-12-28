@@ -4,7 +4,7 @@ import { useFrame,useThree } from "@react-three/fiber";
 import { Group,SpotLight,Vector3 } from "three";
 import { Text } from "@react-three/drei";
 import { useGameStore } from "@/state/gameStore";
-import { goldDen,goldSection,goldSurface,goldPath,goldSpan,goldFootDry,inGoldTerrain,GOLD_START_X,GOLD_END_X,GOLD_COUNT,type GoldDen } from "@/lib/westGoldTrail";
+import { goldDen,goldSection,goldSurface,goldDenTrailField,goldPath,goldSpan,goldFootDry,inGoldTerrain,GOLD_START_X,GOLD_END_X,GOLD_COUNT,type GoldDen } from "@/lib/westGoldTrail";
 import { WEST_HIGHWAY_START_X,WEST_ROADBLOCK_X,WEST_ROADBLOCK_D,westRoadPose,westGroundHeight,westHighwayWater } from "@/lib/westHighway";
 import { trail } from "@/lib/riverTrail";
 import { gorgeHeight } from "@/lib/northGorge";
@@ -74,19 +74,46 @@ const denHumour={
   "The bear is out.\nProbably."
  ]
 } as const;
+function denSignPlacement(den:GoldDen){
+ const origin=den.points[0],prefer=Number(den.id.split("-")[1])%12===0?1:-1;
+ let best:{x:number;z:number;yaw:number;clearance:number}|null=null;
+ // Start only a few steps from the main-trail fork. Search both grassy
+ // verges and check the complete double-sided signboard footprint.
+ for(const distance of [4.5,5.5,6.5,7.5,9,11]){
+  let i=1;
+  while(i<den.samples.length-2&&Math.hypot(den.samples[i].x-origin.x,den.samples[i].z-origin.z)<distance)i++;
+  const p=den.samples[i],a=den.samples[i-1],b=den.samples[i+1],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz);
+  if(l<1e-6)continue;
+  const nx=-dz/l,nz=dx/l,fx=-dx/l,fz=-dz/l,yaw=Math.atan2(fx,fz);
+  for(const side of [prefer,-prefer])for(const offset of [3.85,4.1,4.4,4.7]){
+   const x=p.x+nx*side*offset,z=p.z+nz*side*offset;
+   let clearance=Infinity;
+   for(let k=-6;k<=6;k++)for(const depth of [-.13,.13]){
+    const u=k*1.425/6,px=x+nx*u+fx*depth,pz=z+nz*u+fz*depth;
+    clearance=Math.min(clearance,goldDenTrailField(den,px,pz));
+   }
+   const candidate={x,z,yaw,clearance};
+   if(!best||clearance>best.clearance)best=candidate;
+   if(clearance>=.85)return candidate;
+  }
+ }
+ // Hide a sign rather than obstruct a future, unsurveyed fork.
+ return best&&best.clearance>=.65?best:null;
+}
 function DenSign({den}:{den:GoldDen}){
- const p=den.points[0],q=den.points[1],dx=q.x-p.x,dz=q.z-p.z,l=Math.hypot(dx,dz);
- const x=p.x-dz/l*2.5,z=p.z+dx/l*2.5+1.5;
+ const placement=denSignPlacement(den);
+ if(!placement)return null;
+ const {x,z,yaw}=placement,nx=Math.cos(yaw),nz=-Math.sin(yaw);
  const title=den.kind==="bear"?"BEAR CAVE":"WOLF DEN";
  const index=Math.max(0,Math.floor(Number(den.id.split("-")[1]??0)/12));
  const captions=denHumour[den.kind],caption=captions[index%captions.length];
  const boardY=1.72,boardHeight=1.05,boardBottom=boardY-boardHeight/2;
- const ground=goldSurface(x,z);
- return <group position={[x,ground,z]} rotation={[0,Math.PI/2,0]}>
+ const ground=Math.max(...[-1.425,-1.02,0,1.02,1.425].map(u=>goldSurface(x+nx*u,z+nz*u)));
+ return <group position={[x,ground,z]} rotation={[0,yaw,0]}>
    {/* Each post terminates at the underside of the double-sided board.
        Extend the lower end into the surveyed slope, not through the text. */}
    {[-1,1].map(side=>{
-     const localX=side*1.02,base=goldSurface(x,z-localX)-ground-.08;
+     const localX=side*1.02,base=goldSurface(x+nx*localX,z+nz*localX)-ground-.08;
      const height=Math.max(.20,boardBottom-base);
      return <mesh key={side} position={[localX,boardBottom-height/2,0]}><boxGeometry args={[.21,height,.13]}/><meshStandardMaterial color="#634731"/></mesh>;
    })}
