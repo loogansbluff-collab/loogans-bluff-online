@@ -12,28 +12,29 @@ import { routeAtZ,southLandHeight,southAdventureHeight } from "@/lib/southAdvent
 import { wildlifeTraits,roadsideKinds,toolCanHit,WILDLIFE_COMBAT_ENABLED,wildlifeRoute,wildlifePatrol,peacefulSpeed,type WildlifeKind,type EncounterPhase,type WildlifeRoute } from "@/lib/wildlife";
 
 import MooseModel from "./MooseModel";
-import { beginWildlifeContact,impactWildlifeContact,endWildlifeContact,facesWildlife,contactPose,CONTACT_IMPACT,CONTACT_END } from "@/lib/wildlifeContact";
+import { beginWildlifeContact,impactWildlifeContact,endWildlifeContact,facesWildlife,contactPose,CONTACT_IMPACT,CONTACT_END,wildlifeContactProfile,pupShouldHide,pupCanEmerge,type Point2 } from "@/lib/wildlifeContact";
 
 type Motion={speed:number;time:number;alert:boolean;bumpLower?:number;bumpLunge?:number};
 function Animal(props:{kind:WildlifeKind;motion:React.RefObject<Motion>;pup?:boolean}){
  return props.kind==="moose"?<MooseModel motion={props.motion} pup={props.pup}/>:<GenericAnimal {...props}/>;
 }
 function GenericAnimal({kind,motion,pup=false}:{kind:WildlifeKind;motion:React.RefObject<Motion>;pup?:boolean}){
- const t=wildlifeTraits[kind],legs=useRef<(Group|null)[]>([]),body=useRef<Group>(null),tail=useRef<Group>(null);
+ const t=wildlifeTraits[kind],legs=useRef<(Group|null)[]>([]),body=useRef<Group>(null),tail=useRef<Group>(null),head=useRef<Group>(null);
  const bear=kind==="bear",rabbit=kind==="rabbit",hoof=kind==="deer"||kind==="elk"||kind==="goat";
  const h=hoof?.87:bear?.55:rabbit?.27:.52, length=hoof?1.25:bear?1.35:rabbit?.8:1.18;
  const material=(color:string)=><meshStandardMaterial color={color} flatShading roughness={1}/>;
  useFrame(()=>{
-  const {time,speed,alert}=motion.current,gait=Math.min(1,speed/2);
+  const {time,speed,alert,bumpLower=0,bumpLunge=0}=motion.current,gait=Math.min(1,speed/2);
   for(let i=0;i<4;i++)if(legs.current[i])legs.current[i]!.rotation.x=Math.sin(time*(rabbit?14:8)+(i===0||i===3?0:Math.PI))*.58*gait;
-  if(body.current){body.current.position.y=Math.abs(Math.sin(time*8))*gait*(rabbit?.18:.04);body.current.rotation.x=alert?-.05:Math.sin(time*8)*gait*.035;}
+  if(body.current){body.current.position.y=Math.abs(Math.sin(time*8))*gait*(rabbit?.18:.04);body.current.position.z=-.38*bumpLunge;body.current.rotation.x=(alert?-.05:Math.sin(time*8)*gait*.035)-.10*bumpLower;}
+  if(head.current)head.current.rotation.x=-.43*bumpLower;
   if(tail.current)tail.current.rotation.x=Math.sin(time*4)*.18;
  });
  return <group scale={t.size*(pup?.46:1)}>
   <group ref={body}>
    <mesh position={[0,h+.23,0]} scale={[bear?.53:hoof?.35:.30,.38,length/2]}><sphereGeometry args={[1,9,6]}/>{material(t.color)}</mesh>
    <mesh position={[0,h+.33,-length*.36]} rotation={[hoof?.58:.12,0,0]} scale={[hoof?.25:.33,hoof?.53:.35,.32]}><sphereGeometry args={[1,8,5]}/>{material(t.color)}</mesh>
-   <group position={[0,h+(hoof?.76:.40),-length*.54]}>
+   <group ref={head} position={[0,h+(hoof?.76:.40),-length*.54]}>
     <mesh scale={[bear?.34:.23,bear?.32:.23,.36]}><sphereGeometry args={[1,9,6]}/>{material(t.color)}</mesh>
     <mesh position={[0,-.06,-.27]} scale={[bear?.22:.15,.14,.28]}><sphereGeometry args={[1,8,5]}/>{material(t.shade)}</mesh>
     <mesh position={[0,-.02,-.49]} scale={[.105,.075,.055]}><sphereGeometry args={[1,7,5]}/>{material("#1c1c1c")}</mesh>
@@ -196,16 +197,18 @@ type Ground=(x:number,z:number)=>number;
 const goldGround:Ground=goldSurface;
 const northGround:Ground=gorgeHeight;
 const stormGround:Ground=(x,z)=>Math.max(southLandHeight(x,z),southAdventureHeight(x,z));
-function RoamingAnimal({kind,route,ground,seed=0,pup=false,radius=110,bumpTrial=false}:{kind:WildlifeKind;route:WildlifeRoute;ground:Ground;seed?:number;pup?:boolean;radius?:number;bumpTrial?:boolean}){
+function RoamingAnimal({kind,route,ground,seed=0,pup=false,radius=110,denHide}:{kind:WildlifeKind;route:WildlifeRoute;ground:Ground;seed?:number;pup?:boolean;radius?:number;denHide?:Point2}){
  const root=useRef<Group>(null),motion=useRef<Motion>({speed:0,time:0,alert:false});
  const pace=peacefulSpeed[kind]*(pup?.65:1),clock=useRef(seed),ready=useRef(false);
+ const profile=wildlifeContactProfile[kind];
+ const shelter=useRef<{stage:"flee"|"hidden"|"return";x:number;z:number;home:Point2;wait:number}|null>(null);
  const owner=useRef(Symbol("wildlife-contact")),encounter=useRef<{t:number;x:number;z:number;yaw:number}|null>(null),cooldown=useRef(0),view=useMemo(()=>new Vector3(),[]);
  useEffect(()=>{const token=owner.current;return()=>endWildlifeContact(token);},[]);
  useFrame(({camera},delta)=>{
   const g=root.current;if(!g||!route.points.length)return;
   const dt=Math.min(.1,delta),a=route.points[0],b=route.points[route.points.length-1];
   g.visible=Math.hypot(camera.position.x-(a.x+b.x)/2,camera.position.z-(a.z+b.z)/2)<radius+route.length*.5;
-  if(!g.visible){if(encounter.current){endWildlifeContact(owner.current);encounter.current=null;motion.current.bumpLower=0;motion.current.bumpLunge=0;}return;}
+  if(!g.visible){if(encounter.current){endWildlifeContact(owner.current);encounter.current=null;motion.current.bumpLower=0;motion.current.bumpLunge=0;}shelter.current=null;return;}
   cooldown.current=Math.max(0,cooldown.current-dt);
   if(encounter.current){
    const e=encounter.current;
@@ -224,12 +227,35 @@ function RoamingAnimal({kind,route,ground,seed=0,pup=false,radius=110,bumpTrial=
   let p=wildlifePatrol(route,clock.current,pace,3+seed%3);
   const dx=camera.position.x-p.x,dz=camera.position.z-p.z,d=Math.hypot(dx,dz);
   const walking=useGameStore.getState().mode==="street",near=walking&&d<5&&Math.abs(camera.position.y-ground(p.x,p.z))<4;
+  if(pup&&denHide){
+   if(!shelter.current&&pupShouldHide(d,walking)&&Math.abs(camera.position.y-ground(p.x,p.z)-1.7)<1.1)shelter.current={stage:"flee",x:p.x,z:p.z,home:{x:p.x,z:p.z},wait:0};
+   const refuge=shelter.current;
+   if(refuge){
+    const visitorDistance=Math.min(Math.hypot(camera.position.x-denHide.x,camera.position.z-denHide.z),Math.hypot(camera.position.x-refuge.home.x,camera.position.z-refuge.home.z));
+    if(refuge.stage==="hidden"){
+     g.visible=false;motion.current.speed=0;
+     refuge.wait=pupCanEmerge(visitorDistance,walking)?refuge.wait+dt:0;
+     if(refuge.wait>=.8){refuge.stage="return";g.visible=true;}else return;
+    }
+    if(refuge.stage==="return"&&pupShouldHide(Math.hypot(camera.position.x-refuge.x,camera.position.z-refuge.z),walking))refuge.stage="flee";
+    const target=refuge.stage==="flee"?denHide:refuge.home,dx=target.x-refuge.x,dz=target.z-refuge.z,dist=Math.hypot(dx,dz);
+    const speed=refuge.stage==="flee"?3.2:1.65,step=Math.min(dist,dt*speed);
+    if(dist>.001){refuge.x+=dx/dist*step;refuge.z+=dz/dist*step;const yaw=Math.atan2(-dx,-dz);g.rotation.y+=Math.atan2(Math.sin(yaw-g.rotation.y),Math.cos(yaw-g.rotation.y))*Math.min(1,dt*12);}
+    g.position.set(refuge.x,ground(refuge.x,refuge.z),refuge.z);
+    motion.current.time+=dt;motion.current.speed=speed;motion.current.alert=false;
+    if(dist<=step+.001){
+     if(refuge.stage==="flee"){refuge.stage="hidden";refuge.wait=0;g.visible=false;motion.current.speed=0;}
+     else{shelter.current=null;}
+    }
+    return;
+   }
+  }
   const shy=kind==="rabbit"||kind==="deer"||kind==="elk"||kind==="fox"||kind==="coyote"||kind==="wolf";
   // Some animals pause to observe; shy species quicken their pace only
   // when already moving away. All travel is restricted to their own route.
-  if(bumpTrial&&ready.current&&cooldown.current===0&&near&&Math.abs(camera.position.y-ground(p.x,p.z)-1.65)<.9){
+  if(!pup&&ready.current&&cooldown.current===0&&near&&Math.abs(camera.position.y-ground(p.x,p.z)-1.65)<.9){
    camera.getWorldDirection(view);
-   if(facesWildlife(p,g.rotation.y,camera.position,view)&&beginWildlifeContact(owner.current,p)){
+   if(facesWildlife(p,g.rotation.y,camera.position,view,profile.reach)&&beginWildlifeContact(owner.current,p,profile.strength)){
     const yaw=Math.atan2(-dx,-dz);encounter.current={t:0,x:p.x,z:p.z,yaw};
     motion.current.speed=0;g.rotation.y=yaw;return;
    }
@@ -265,7 +291,7 @@ function PeacefulDen({site}:{site:Danger}){
 function PeacefulPups({site}:{site:Danger}){
  const ground=site.den?goldGround:site.original?northGround:stormGround;
  const routes=useMemo(()=>[-1,1].map(side=>wildlifeRoute([{x:site.x+side*.65,z:site.z},{x:site.x+side*1.25,z:site.z+1.5},{x:site.x+side*.9,z:site.z+3.1}])),[site]);
- return <>{routes.map((route,i)=><RoamingAnimal key={i} kind="wolf" route={route} ground={ground} seed={3+i*4} radius={85} pup/>)}</>;
+ return <>{routes.map((route,i)=><RoamingAnimal key={i} kind="wolf" route={route} ground={ground} seed={3+i*4} radius={85} pup denHide={{x:site.x+(i===0?-.42:.42),z:site.den?site.den.z-1.35:site.z+2.9}}/>)}</>;
 }
 function RoadAnimal({id,kind}:{id:number;kind:WildlifeKind}){
  const side=id%2===0?1:-1,d=id*232.294473+85;
@@ -276,7 +302,7 @@ function RoadAnimal({id,kind}:{id:number;kind:WildlifeKind}){
   // If a lake covers the crossing, skip it instead of walking through water.
   return points.some(p=>westHighwayWater(p.x,p.z))?null:wildlifeRoute(points);
  },[d,side]);
- return route?<RoamingAnimal kind={kind} route={route} ground={westGroundHeight} seed={id%13+5} radius={165} bumpTrial={id===2&&kind==="moose"}/>:null;
+ return route?<RoamingAnimal kind={kind} route={route} ground={westGroundHeight} seed={id%13+5} radius={165}/>:null;
 }
 function TrailAnimal({chunk}:{chunk:number}){
  const kinds:WildlifeKind[]=["deer","rabbit","fox","elk","moose","goat","coyote"];

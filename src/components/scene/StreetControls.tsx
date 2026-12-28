@@ -1,7 +1,7 @@
 "use client";
 
 import { WILDLIFE_COMBAT_ENABLED } from "@/lib/wildlife";
-import { cameraShudder,chooseWildlifeShove,clearWildlifeContact,shoveProgress,takeWildlifeImpact,wildlifeBraced,SHAKE_DURATION } from "@/lib/wildlifeContact";
+import { cameraShudder,chooseWildlifeShove,clearWildlifeContact,finishWildlifeImpact,shoveProgress,takeWildlifeImpact,wildlifeBraced,SHAKE_DURATION } from "@/lib/wildlifeContact";
 import { OUTDOOR_VIEW_DISTANCE } from "@/lib/outdoorView";
 import { goldWalkHeight } from "@/lib/westGoldTrail";
 import { westGroundHeight } from "@/lib/westHighway";
@@ -88,7 +88,7 @@ export default function StreetControls() {
   const setStreetEntry = useGameStore((state) => state.setStreetEntry);
   const setStreetEntryYaw = useGameStore((state) => state.setStreetEntryYaw);
   const bridgeTilt = useRef(0);
-  const wildlifeShove=useRef<{elapsed:number;x:number;z:number;progress:number}|null>(null);
+  const wildlifeShove=useRef<{elapsed:number;x:number;z:number;progress:number;strength:number}|null>(null);
   const savedView=useRef<{view:PerspectiveCamera["view"];aspect:number}|null>(null);
   const restoreView=()=>{
     if(camera instanceof PerspectiveCamera&&savedView.current){
@@ -394,21 +394,22 @@ export default function StreetControls() {
   },[camera,jump]);
 
   useFrame((_, delta) => {
-    if(document.getElementById("casino-lobby")?.hasAttribute("open")||standing.current){restoreView();return;}
+    if(document.getElementById("casino-lobby")?.hasAttribute("open")||standing.current){restoreView();wildlifeShove.current=null;clearWildlifeContact();return;}
     const impact=takeWildlifeImpact();
     const canShove=!hospitalRooftop.current&&!jump.locked&&!jump.airborne;
-    const groundAtStart=impact||wildlifeShove.current?(medicalExcursion.current?flightGroundHeight(camera.position.x,camera.position.z):westGroundHeight(camera.position.x,camera.position.z)):0;
+    const walkGround=(x:number,z:number)=>goldWalkHeight(x,z)+westGroundHeight(x,z)+gorgeHeight(x,z)+southAdventureHeight(x,z);
+    const groundAtStart=impact||wildlifeShove.current?(medicalExcursion.current?flightGroundHeight(camera.position.x,camera.position.z):walkGround(camera.position.x,camera.position.z)):0;
     const clearShove=(x:number,z:number)=>{
       if(x<WEST_WALK_MIN_X||x>EAST_WALK_MAX_X||z<trailLimit||z>ADVENTURE_END_Z)return false;
       const here=camera.position,site=useGameStore.getState().medicalParked;
       if(medicalExcursion.current)return !remoteMedicalBlocked(site,x,z,groundAtStart)&&!westAirportAircraftBlocked(x,z)&&remoteFootClear(x,z,groundAtStart);
       return !jump.blocks(x,z)&&!isBlocked(x,z)&&!remoteMedicalBlocked(site,x,z,groundAtStart)&&
-        !perimeterTransitionBlocked(here.x,here.z,x,z)&&!pedestrianTransitionBlocked(here.x,here.z,x,z)&&Math.abs(westGroundHeight(x,z)-groundAtStart)<.65;
+        !perimeterTransitionBlocked(here.x,here.z,x,z)&&!pedestrianTransitionBlocked(here.x,here.z,x,z)&&Math.abs(walkGround(x,z)-groundAtStart)<.65;
     };
     if(impact&&canShove){
-      const chosen=chooseWildlifeShove(camera.position,impact,clearShove,Math.random()<.5?-1:1);
-      wildlifeShove.current={elapsed:0,x:chosen.x,z:chosen.z,progress:0};
-    }
+      const chosen=chooseWildlifeShove(camera.position,impact,clearShove,Math.random()<.5?-1:1,impact.strength);
+      wildlifeShove.current={elapsed:0,x:chosen.x,z:chosen.z,progress:0,strength:impact.strength};
+    }else if(impact)finishWildlifeImpact();
     const shove=wildlifeShove.current;
     if(shove){
       shove.elapsed+=Math.min(delta,.12);
@@ -426,8 +427,8 @@ export default function StreetControls() {
         if(!savedView.current)savedView.current={view:camera.view?{...camera.view}:null,aspect:camera.aspect};
         const previous=savedView.current.view,w=previous?.enabled?previous.fullWidth:Math.max(1,gl.domElement.clientWidth),h=previous?.enabled?previous.fullHeight:Math.max(1,gl.domElement.clientHeight);
         const shake=cameraShudder(shove.elapsed);
-        camera.setViewOffset(w,h,(previous?.enabled?previous.offsetX:0)+shake.x*w,(previous?.enabled?previous.offsetY:0)+shake.y*h,previous?.enabled?previous.width:w,previous?.enabled?previous.height:h);
-      }else{restoreView();wildlifeShove.current=null;}
+        camera.setViewOffset(w,h,(previous?.enabled?previous.offsetX:0)+shake.x*w*shove.strength,(previous?.enabled?previous.offsetY:0)+shake.y*h*shove.strength,previous?.enabled?previous.width:w,previous?.enabled?previous.height:h);
+      }else{restoreView();wildlifeShove.current=null;finishWildlifeImpact();}
     }
     const wildlifeStagger=canShove&&(wildlifeBraced()||!!wildlifeShove.current);
     camera.getWorldDirection(forward.current);
