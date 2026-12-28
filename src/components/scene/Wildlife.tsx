@@ -4,17 +4,17 @@ import { useFrame,useThree } from "@react-three/fiber";
 import { Group,SpotLight,Vector3 } from "three";
 import { Text } from "@react-three/drei";
 import { useGameStore } from "@/state/gameStore";
-import { goldDen,goldSection,goldSurface,GOLD_START_X,GOLD_END_X,GOLD_COUNT,type GoldDen } from "@/lib/westGoldTrail";
+import { goldDen,goldSection,goldSurface,goldPath,goldSpan,goldFootDry,inGoldTerrain,GOLD_START_X,GOLD_END_X,GOLD_COUNT,type GoldDen } from "@/lib/westGoldTrail";
 import { WEST_HIGHWAY_START_X,WEST_ROADBLOCK_X,WEST_ROADBLOCK_D,westRoadPose,westGroundHeight,westHighwayWater } from "@/lib/westHighway";
 import { trail } from "@/lib/riverTrail";
 import { gorgeHeight } from "@/lib/northGorge";
 import { routeAtZ,southLandHeight,southAdventureHeight } from "@/lib/southAdventure";
-import { wildlifeTraits,roadsideKinds,toolCanHit,type WildlifeKind,type EncounterPhase } from "@/lib/wildlife";
+import { wildlifeTraits,roadsideKinds,toolCanHit,WILDLIFE_COMBAT_ENABLED,wildlifeRoute,wildlifePatrol,peacefulSpeed,type WildlifeKind,type EncounterPhase,type WildlifeRoute } from "@/lib/wildlife";
 
 type Motion={speed:number;time:number;alert:boolean};
 function Animal({kind,motion,pup=false}:{kind:WildlifeKind;motion:React.RefObject<Motion>;pup?:boolean}){
  const t=wildlifeTraits[kind],legs=useRef<(Group|null)[]>([]),body=useRef<Group>(null),tail=useRef<Group>(null);
- const bear=kind==="bear",rabbit=kind==="rabbit",moose=kind==="moose",hoof=moose||kind==="deer"||kind==="goat";
+ const bear=kind==="bear",rabbit=kind==="rabbit",moose=kind==="moose",hoof=moose||kind==="deer"||kind==="elk"||kind==="goat";
  const h=hoof?.87:bear?.55:rabbit?.27:.52, length=hoof?1.25:bear?1.35:rabbit?.8:1.18;
  const material=(color:string)=><meshStandardMaterial color={color} flatShading roughness={1}/>;
  useFrame(()=>{
@@ -33,7 +33,7 @@ function Animal({kind,motion,pup=false}:{kind:WildlifeKind;motion:React.RefObjec
     <mesh position={[0,-.02,-.49]} scale={[.105,.075,.055]}><sphereGeometry args={[1,7,5]}/>{material("#1c1c1c")}</mesh>
     {[-1,1].map(side=><group key={side} position={[side*.19,.04,-.14]}>
       <mesh position={[0,.20,.19]} rotation={[0,0,-side*.19]} scale={[bear?.115:.09,rabbit?.38:bear?.12:.20,.085]}><sphereGeometry args={[1,7,5]}/>{material(t.shade)}</mesh>
-      <mesh position={[side*.022,0,-.025]}><sphereGeometry args={[.038,7,5]}/><meshStandardMaterial color="#d9b15a" emissive="#a77b24" emissiveIntensity={.18}/></mesh>
+      <mesh position={[side*.022,0,-.025]}><sphereGeometry args={[.038,7,5]}/><meshStandardMaterial color="#29221b" roughness={.43}/></mesh>
       {hoof&&kind!=="goat"&&<group position={[side*.05,.28,.13]} rotation={[0,0,-side*.35]}>
         <mesh position={[0,.26,0]}><cylinderGeometry args={[.022,.048,.58,5]}/>{material(moose?"#b9a17d":"#e2cbb1")}</mesh>
         {[.14,.32].map((y,i)=><mesh key={y} position={[side*.08,y,.05]} rotation={[.35,0,-side*.9]}><cylinderGeometry args={[.015,.037,moose?.36:.24,5]}/>{material("#ddc7a1")}</mesh>)}
@@ -70,9 +70,9 @@ function Cave({den,cleared}:{den:GoldDen;cleared:boolean}){
   {[-1,1].flatMap(side=>[-2,0,2,4].map((z,i)=><mesh key={side+":"+z} position={[side*(2.85+.12*Math.sin(i)),1.65,z]} rotation={[.2*i,side*.4,.13*side]} scale={[1.15,2.5,1.55]}><dodecahedronGeometry args={[1,0]}/><meshStandardMaterial color={i%2?"#5f5b53":"#4d4a43"} flatShading/></mesh>))}
   {[-2,0,2,4].map((z,i)=><mesh key={z} position={[0,3.65,z]} rotation={[0,i*.6,.12]} scale={[3.75,1.05,1.6]}><dodecahedronGeometry args={[1,0]}/><meshStandardMaterial color="#545149" flatShading/></mesh>)}
   <mesh position={[0,1.6,5]} scale={[3.8,2.5,1.3]}><dodecahedronGeometry args={[1,0]}/><meshStandardMaterial color="#403f39" flatShading/></mesh>
-  <mesh position={[0,.10,3.2]}><boxGeometry args={[1.25,.2,.85]}/><meshStandardMaterial color={cleared?"#c4a459":"#694b2b"}/></mesh>
+  {WILDLIFE_COMBAT_ENABLED&&<><mesh position={[0,.10,3.2]}><boxGeometry args={[1.25,.2,.85]}/><meshStandardMaterial color={cleared?"#c4a459":"#694b2b"}/></mesh>
   <mesh position={[0,.30,3.2]}><boxGeometry args={[1.1,.33,.70]}/><meshStandardMaterial color="#6d4a26"/></mesh>
-  <mesh position={[0,.48,3.2]}><boxGeometry args={[1.18,.12,.77]}/><meshStandardMaterial color={cleared?"#d4ba67":"#8c653f"}/></mesh>
+  <mesh position={[0,.48,3.2]}><boxGeometry args={[1.18,.12,.77]}/><meshStandardMaterial color={cleared?"#d4ba67":"#8c653f"}/></mesh></>}
  </group>;
 }
 type Danger={id:string;kind:"bear"|"wolf";x:number;z:number;y:number;den?:GoldDen;original?:boolean;routeX:number;routeZ:number};
@@ -82,6 +82,7 @@ function Predator({site,onDamage,onClear,cleared}:{site:Danger;onDamage:(n:numbe
  const fwd=useMemo(()=>new Vector3(),[]);
  const t=wildlifeTraits[site.kind];
  useEffect(()=>{
+  if(!WILDLIFE_COMBAT_ENABLED)return;
   const hit=()=>{
    const s=state.current;if(useGameStore.getState().mode!=="street"||cleared||s.phase==="retreat"||s.phase==="idle")return;
    camera.getWorldDirection(fwd);
@@ -127,31 +128,103 @@ function Pups({site}:{site:Danger}){
  const motion=useRef<Motion>({speed:0,time:0,alert:false});
  return <group position={[site.x+1.3,site.y,site.z+1.8]}><Animal kind="wolf" pup motion={motion}/><group position={[-2.2,0,.45]} rotation={[0,1,0]}><Animal kind="wolf" pup motion={motion}/></group></group>;
 }
-function RoadAnimal({id,kind}:{id:number;kind:WildlifeKind}){
- const root=useRef<Group>(null),motion=useRef<Motion>({speed:0,time:0,alert:false}),phase=useRef(0),cross=useRef(false),side=id%2===0?1:-1;
- const d=id*232.294473+85,base=westRoadPose(d),nx=-base.tz,nz=base.tx;
+type Ground=(x:number,z:number)=>number;
+const goldGround:Ground=goldSurface;
+const northGround:Ground=gorgeHeight;
+const stormGround:Ground=(x,z)=>Math.max(southLandHeight(x,z),southAdventureHeight(x,z));
+function RoamingAnimal({kind,route,ground,seed=0,pup=false,radius=110}:{kind:WildlifeKind;route:WildlifeRoute;ground:Ground;seed?:number;pup?:boolean;radius?:number}){
+ const root=useRef<Group>(null),motion=useRef<Motion>({speed:0,time:0,alert:false});
+ const pace=peacefulSpeed[kind]*(pup?.65:1),clock=useRef(seed),ready=useRef(false);
  useFrame(({camera},delta)=>{
-  const g=root.current;if(!g)return;const dt=Math.min(.12,delta),dist=Math.hypot(camera.position.x-base.x,camera.position.z-base.z);
-  g.visible=dist<165;if(!g.visible){phase.current=0;cross.current=false;return;}
-  const mode=useGameStore.getState().mode;
-  if(!cross.current&&(mode==="street"||mode==="drive")&&dist<85){cross.current=true;phase.current=0;}
-  phase.current+=dt;
-  const u=cross.current?Math.min(1,phase.current/4):0;
-  const offset=side*(19-38*u)+Math.sin(phase.current*.7)*1.5;
-  const along=Math.sin(phase.current*.85)*5;
-  const x=base.x+nx*offset+base.tx*along,z=base.z+nz*offset+base.tz*along;
-  if(westHighwayWater(x,z)){g.visible=false;return;}
-  g.position.set(x,westGroundHeight(x,z),z);g.rotation.y=Math.atan2(nx*side,nz*side);
-  motion.current={time:phase.current,speed:cross.current&&u<1?wildlifeTraits[kind].speed:1,alert:false};
+  const g=root.current;if(!g||!route.points.length)return;
+  const dt=Math.min(.1,delta),a=route.points[0],b=route.points[route.points.length-1];
+  g.visible=Math.hypot(camera.position.x-(a.x+b.x)/2,camera.position.z-(a.z+b.z)/2)<radius+route.length*.5;
+  if(!g.visible)return;
+  let p=wildlifePatrol(route,clock.current,pace,3+seed%3);
+  const dx=camera.position.x-p.x,dz=camera.position.z-p.z,d=Math.hypot(dx,dz);
+  const walking=useGameStore.getState().mode==="street",near=walking&&d<5&&Math.abs(camera.position.y-ground(p.x,p.z))<4;
+  const shy=kind==="rabbit"||kind==="deer"||kind==="elk"||kind==="fox"||kind==="coyote"||kind==="wolf";
+  // Some animals pause to observe; shy species quicken their pace only
+  // when already moving away. All travel is restricted to their own route.
+  const away=dx*p.dx+dz*p.dz<0;
+  const factor=near&&shy&&away?1.85:near&&!shy&&d<2.2?.25:1;
+  clock.current+=dt*factor;
+  p=wildlifePatrol(route,clock.current,pace,3+seed%3);
+  const y=ground(p.x,p.z);
+  if(!Number.isFinite(y)){g.visible=false;return;}
+  g.position.set(p.x,y,p.z);
+  const yaw=near&&p.speed===0?Math.atan2(-dx,-dz):Math.atan2(-p.dx,-p.dz);
+  if(!ready.current){g.rotation.y=yaw;ready.current=true;}
+  else g.rotation.y+=Math.atan2(Math.sin(yaw-g.rotation.y),Math.cos(yaw-g.rotation.y))*Math.min(1,dt*7);
+  motion.current.time+=dt*factor;motion.current.speed=p.speed*factor;motion.current.alert=false;
  });
- return <group ref={root} visible={false}><Animal kind={kind} motion={motion}/></group>;
+ return <group ref={root} visible={false}><Animal kind={kind} motion={motion} pup={pup}/></group>;
+}
+function PeacefulDen({site}:{site:Danger}){
+ const ground=site.den?goldGround:site.original?northGround:stormGround;
+ const route=useMemo(()=>{
+  if(site.den){
+   // Stay on the surveyed cave approach, never cut through the hill.
+   const samples=site.den.samples;
+   return wildlifeRoute(samples.slice(0,Math.max(2,samples.length-8)));
+  }
+  // Wander across the walking trail, rather than running at its visitor.
+  const dx=site.x-site.routeX,dz=site.z-site.routeZ,l=Math.hypot(dx,dz)||1;
+  return wildlifeRoute(Array.from({length:13},(_,i)=>({x:site.routeX+dx/l*(i-6)*.75,z:site.routeZ+dz/l*(i-6)*.75})));
+ },[site]);
+ return <RoamingAnimal kind={site.kind} route={route} ground={ground} seed={route.length/Math.max(.1,peacefulSpeed[site.kind])*.55}/>;
+}
+function PeacefulPups({site}:{site:Danger}){
+ const ground=site.den?goldGround:site.original?northGround:stormGround;
+ const routes=useMemo(()=>[-1,1].map(side=>wildlifeRoute([{x:site.x+side*.65,z:site.z},{x:site.x+side*1.25,z:site.z+1.5},{x:site.x+side*.9,z:site.z+3.1}])),[site]);
+ return <>{routes.map((route,i)=><RoamingAnimal key={i} kind="wolf" route={route} ground={ground} seed={3+i*4} radius={85} pup/>)}</>;
+}
+function RoadAnimal({id,kind}:{id:number;kind:WildlifeKind}){
+ const side=id%2===0?1:-1,d=id*232.294473+85;
+ const route=useMemo(()=>{
+  const base=westRoadPose(d),nx=-base.tz,nz=base.tx;
+  const points=Array.from({length:17},(_,i)=>{const u=i/16,offset=side*(19-38*u),along=Math.sin(u*Math.PI)*3;
+   return {x:base.x+nx*offset+base.tx*along,z:base.z+nz*offset+base.tz*along};});
+  // If a lake covers the crossing, skip it instead of walking through water.
+  return points.some(p=>westHighwayWater(p.x,p.z))?null:wildlifeRoute(points);
+ },[d,side]);
+ return route?<RoamingAnimal kind={kind} route={route} ground={westGroundHeight} seed={id%13+5} radius={165}/>:null;
+}
+function TrailAnimal({chunk}:{chunk:number}){
+ const kinds:WildlifeKind[]=["deer","rabbit","fox","elk","moose","goat","coyote"];
+ const kind=kinds[chunk%kinds.length],route=useMemo(()=>{
+  const {east,west}=goldSpan(chunk),x=east-60;if(x<west+15)return null;
+  const p=goldPath(x),points=Array.from({length:19},(_,i)=>({x:x+(i-9)*.28,z:p.z+(i-9)*.8}));
+  if(points.some(q=>!inGoldTerrain(q.x,q.z)||!goldFootDry(q.x,q.z)))return null;
+  if(points.some((q,i)=>i>0&&Math.abs(goldSurface(q.x,q.z)-goldSurface(points[i-1].x,points[i-1].z))>1.1))return null;
+  return wildlifeRoute(points);
+ },[chunk]);
+ return route?<RoamingAnimal kind={kind} route={route} ground={goldGround} seed={chunk%9+4}/>:null;
+}
+// Modest, distant bird silhouettes rather than close-up placeholder models.
+function ValleyBirds({chunk}:{chunk:number}){
+ const group=useRef<Group>(null),wings=useRef<(Group|null)[]>([]),time=useRef(chunk%7);
+ const {east,west}=goldSpan(chunk),x=(east+west)/2,z=goldPath(x).z-25;
+ const height=goldSurface(x,z)+48;
+ useFrame(({camera},delta)=>{
+  const g=group.current;if(!g)return;
+  g.visible=Math.hypot(camera.position.x-x,camera.position.z-z)<380;if(!g.visible)return;
+  time.current+=Math.min(.1,delta);const a=time.current*.22;
+  g.position.set(x+Math.cos(a)*47,height+Math.sin(a*.6)*6,z+Math.sin(a)*40);
+  g.rotation.y=Math.atan2(Math.sin(a)*47,-Math.cos(a)*40);
+  for(let i=0;i<wings.current.length;i++)if(wings.current[i])wings.current[i]!.rotation.z=Math.sin(time.current*5+i*.4)*.38*(i%2===0?1:-1);
+ });
+ return <group ref={group} visible={false}>{[0,1,2].map(i=><group key={i} position={[(i-1)*3,i*.8,i*2.4]}>
+  <mesh scale={[.18,.13,.48]}><sphereGeometry args={[1,7,5]}/><meshStandardMaterial color="#424742"/></mesh>
+  {[-1,1].map((side,j)=><group key={side} ref={g=>{wings.current[i*2+j]=g;}}><mesh position={[side*.65,0,.04]} rotation={[0,side*.17,0]} scale={[.78,.045,.27]}><sphereGeometry args={[1,7,4]}/><meshStandardMaterial color="#474940"/></mesh></group>)}
+ </group>)}</group>;
 }
 export default function Wildlife(){
  const {camera,gl,scene}=useThree(),[region,setRegion]=useState({gold:-999,road:-999,south:false,approach:false}),last=useRef(region);
  const [cleared,setCleared]=useState<Set<string>>(()=>new Set()),health=useRef(100);
  const lamp=useRef<SpotLight>(null),lampOn=useRef(false),hud=useRef<HTMLDivElement|null>(null),notice=useRef(""),until=useRef(0),target=useMemo(()=>new Vector3(),[]),[flash,setFlash]=useState(false);
- const clear=useMemo(()=>(id:string)=>{setCleared(old=>new Set([...old,id]));notice.current=id.startsWith("gold-")?"Animal driven off • Cave reward reserved for future prize tiers":"Animal driven off";until.current=performance.now()+6500;},[]);
- const damage=useMemo(()=>(n:number)=>{health.current=Math.max(0,health.current-n);notice.current="Wildlife attack";until.current=performance.now()+2000;if(health.current===0){health.current=100;notice.current="Recovered at the hospital";until.current=performance.now()+6000;window.dispatchEvent(new Event("loogans-wildlife-respawn"));}},[]);
+ const clear=useMemo(()=>(id:string)=>{if(!WILDLIFE_COMBAT_ENABLED)return;setCleared(old=>new Set([...old,id]));notice.current=id.startsWith("gold-")?"Animal driven off • Cave reward reserved for future prize tiers":"Animal driven off";until.current=performance.now()+6500;},[]);
+ const damage=useMemo(()=>(n:number)=>{if(!WILDLIFE_COMBAT_ENABLED)return;health.current=Math.max(0,health.current-n);notice.current="Wildlife attack";until.current=performance.now()+2000;if(health.current===0){health.current=100;notice.current="Recovered at the hospital";until.current=performance.now()+6000;window.dispatchEvent(new Event("loogans-wildlife-respawn"));}},[]);
  useEffect(()=>{
   const el=document.createElement("div");el.setAttribute("role","status");el.style.cssText="position:absolute;top:17%;left:50%;transform:translateX(-50%);padding:7px 13px;background:#17252bdb;color:white;border-radius:7px;font:bold 13px Arial;pointer-events:none;z-index:20;text-align:center;display:none";gl.domElement.parentElement?.appendChild(el);hud.current=el;
   const key=(e:KeyboardEvent)=>{if(e.code!=="KeyL"||e.repeat||e.ctrlKey||e.altKey||e.metaKey||useGameStore.getState().mode!=="street")return;if(e.target instanceof HTMLElement&&e.target.closest("input,textarea,select,[contenteditable]"))return;lampOn.current=!lampOn.current;setFlash(lampOn.current);};
@@ -168,7 +241,7 @@ export default function Wildlife(){
   const walking=mode==="street",l=lamp.current;
   if(l){l.visible=walking&&lampOn.current;camera.getWorldDirection(target);l.position.copy(camera.position);l.target.position.copy(camera.position).addScaledVector(target,22);l.target.updateMatrixWorld();}
   const active=walking&&(gold!==-999||south||approach),message=performance.now()<until.current?notice.current:"";
-  if(hud.current){const txt=(active?"Health "+health.current+"%  •  Lamp "+(lampOn.current?"ON":"OFF")+" (L)":"")+(message?"  "+message:"");if(hud.current.textContent!==txt)hud.current.textContent=txt;hud.current.style.display=walking&&(active||message)?"block":"none";}
+  if(hud.current){const txt=WILDLIFE_COMBAT_ENABLED?((active?"Health "+health.current+"%  •  Lamp "+(lampOn.current?"ON":"OFF")+" (L)":"")+(message?"  "+message:"")):(lampOn.current?"Lamp ON (L)":"");if(hud.current.textContent!==txt)hud.current.textContent=txt;hud.current.style.display=walking&&(WILDLIFE_COMBAT_ENABLED?(active||message):lampOn.current)?"block":"none";}
  });
  const dens=useMemo(()=>{const list:GoldDen[]=[];for(let i=Math.max(0,region.gold-2);i<=Math.min(GOLD_COUNT-1,region.gold+2);i++){const den=goldDen(i);if(den)list.push(den);}return list;},[region.gold]);
  const sites=useMemo(()=>{const items:Danger[]=dens.map(den=>({id:den.id,kind:den.kind,x:den.x,z:den.z+3.5,y:den.y,routeX:den.points[0].x,routeZ:den.points[0].z,den}));
@@ -182,7 +255,10 @@ export default function Wildlife(){
  const roadside=useMemo(()=>Array.from({length:3},(_,i)=>region.road+i-1).filter(id=>id>=0&&id*232.294473+85<WEST_ROADBLOCK_D),[region.road]);
  return <group><spotLight ref={lamp} visible={flash} intensity={105} distance={42} angle={.36} penumbra={.7} decay={1.5}/>
  {dens.map(den=><group key={den.id}><DenSign den={den}/><Cave den={den} cleared={cleared.has(den.id)}/></group>)}
- {sites.map(site=><group key={site.id}>{!site.den&&!site.original&&<StormDen site={site}/>}<Predator site={site} onDamage={damage} onClear={clear} cleared={cleared.has(site.id)}/>{site.kind==="wolf"&&!site.original&&<Pups site={site}/>}</group>)}
+ {sites.map(site=><group key={site.id}>{!site.den&&!site.original&&<StormDen site={site}/>}
+ {WILDLIFE_COMBAT_ENABLED?<Predator site={site} onDamage={damage} onClear={clear} cleared={cleared.has(site.id)}/>:<PeacefulDen site={site}/>}
+ {site.kind==="wolf"&&!site.original&&(WILDLIFE_COMBAT_ENABLED?<Pups site={site}/>:<PeacefulPups site={site}/>)}</group>)}
+ {region.gold>=0&&[region.gold-1,region.gold,region.gold+1].filter(i=>i>=0&&i<GOLD_COUNT).map(i=><group key={"trail-"+i}><TrailAnimal chunk={i}/>{i%2===0&&<ValleyBirds chunk={i}/>}</group>)}
  {roadside.map(id=><RoadAnimal key={id} id={id} kind={roadsideKinds[id%roadsideKinds.length]}/>)}
  </group>;
 }

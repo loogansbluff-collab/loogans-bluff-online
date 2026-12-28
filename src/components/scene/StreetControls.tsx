@@ -1,5 +1,6 @@
 "use client";
 
+import { WILDLIFE_COMBAT_ENABLED } from "@/lib/wildlife";
 import { OUTDOOR_VIEW_DISTANCE } from "@/lib/outdoorView";
 import { goldWalkHeight } from "@/lib/westGoldTrail";
 import { westGroundHeight } from "@/lib/westHighway";
@@ -366,6 +367,7 @@ export default function StreetControls() {
   ]);
 
   useEffect(()=>{
+    if(!WILDLIFE_COMBAT_ENABLED)return;
     const recover=()=>{
       const a=HOSPITAL_GROUND_ARRIVAL;
       hospitalRooftop.current=false;medicalExcursion.current=false;
@@ -618,6 +620,7 @@ export default function StreetControls() {
     </>
   );
 }
+
 
 
 
