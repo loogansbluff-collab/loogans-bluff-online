@@ -52,17 +52,49 @@ function Animal({kind,motion,pup=false}:{kind:WildlifeKind;motion:React.RefObjec
   </group>
  </group>;
 }
+const denHumour={
+ wolf:[
+  "Be quiet, the pups are\nsleeping.",
+  "No howling before\nbreakfast.",
+  "Puppy daycare.\nStaff unavailable.",
+  "Please paws for\na moment.",
+  "The neighbours\ncomplain about howling.",
+  "Family residence.\nExpect muddy paws.",
+  "No doorbell.\nThey can hear you.",
+  "Complimentary howling.\nEarplugs not included."
+ ],
+ bear:[
+  "Do not disturb.\nHibernation in progress.",
+  "No picnic baskets\nbeyond this point.",
+  "Please knock.\nActually, don’t.",
+  "Breakfast will be served\nin the spring.",
+  "Five-star cave.\nNo room service.",
+  "Bear necessities only.",
+  "No alarm clocks\npermitted.",
+  "The bear is out.\nProbably."
+ ]
+} as const;
 function DenSign({den}:{den:GoldDen}){
  const p=den.points[0],q=den.points[1],dx=q.x-p.x,dz=q.z-p.z,l=Math.hypot(dx,dz);
  const x=p.x-dz/l*2.5,z=p.z+dx/l*2.5+1.5;
  const title=den.kind==="bear"?"BEAR CAVE":"WOLF DEN";
- return <group position={[x,goldSurface(x,z),z]} rotation={[0,Math.PI/2,0]}>
-   <mesh position={[0,.92,0]}><cylinderGeometry args={[.11,.15,1.84,7]}/><meshStandardMaterial color="#634731"/></mesh>
-   <mesh position={[0,1.72,0]}><boxGeometry args={[2.85,.83,.15]}/><meshStandardMaterial color="#705037"/></mesh>
-   <Text position={[0,1.83,.086]} fontSize={.25} color="#fff2c3" anchorX="center" anchorY="middle">{title}</Text>
-   <Text position={[0,1.5,.086]} fontSize={.18} color="#fff2c3" anchorX="center">FOLLOW SIDE TRAIL</Text>
-   <Text position={[0,1.83,-.086]} rotation={[0,Math.PI,0]} fontSize={.25} color="#fff2c3" anchorX="center" anchorY="middle">{title}</Text>
-   <Text position={[0,1.5,-.086]} rotation={[0,Math.PI,0]} fontSize={.18} color="#fff2c3" anchorX="center">FOLLOW SIDE TRAIL</Text>
+ const index=Math.max(0,Math.floor(Number(den.id.split("-")[1]??0)/12));
+ const captions=denHumour[den.kind],caption=captions[index%captions.length];
+ const boardY=1.72,boardHeight=1.05,boardBottom=boardY-boardHeight/2;
+ const ground=goldSurface(x,z);
+ return <group position={[x,ground,z]} rotation={[0,Math.PI/2,0]}>
+   {/* Each post terminates at the underside of the double-sided board.
+       Extend the lower end into the surveyed slope, not through the text. */}
+   {[-1,1].map(side=>{
+     const localX=side*1.02,base=goldSurface(x,z-localX)-ground-.08;
+     const height=Math.max(.20,boardBottom-base);
+     return <mesh key={side} position={[localX,boardBottom-height/2,0]}><boxGeometry args={[.21,height,.13]}/><meshStandardMaterial color="#634731"/></mesh>;
+   })}
+   <mesh position={[0,boardY,0]}><boxGeometry args={[2.85,boardHeight,.15]}/><meshStandardMaterial color="#705037"/></mesh>
+   {[-1,1].map(side=><group key={side} rotation={[0,side===1?0:Math.PI,0]}>
+     <Text position={[0,1.99,.086]} fontSize={.25} maxWidth={2.50} color="#fff2c3" anchorX="center" anchorY="middle">{title}</Text>
+     <Text position={[0,1.56,.086]} fontSize={.18} maxWidth={2.50} lineHeight={1.15} textAlign="center" color="#fff2c3" anchorX="center" anchorY="middle">{caption}</Text>
+   </group>)}
  </group>;
 }
 function Cave({den,cleared}:{den:GoldDen;cleared:boolean}){
