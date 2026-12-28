@@ -6,7 +6,7 @@ import { useFrame } from "@react-three/fiber";
 import { BufferGeometry,Color,Float32BufferAttribute,InstancedMesh,Object3D,ShaderMaterial,DoubleSide } from "three";
 import TreeScenery,{type TreePlacement} from "./TreeScenery";
 import { useGameStore } from "@/state/gameStore";
-import { GOLD_START_X,GOLD_NORTH,GOLD_SOUTH,GOLD_CHUNK,GOLD_COUNT,GOLD_STEP,GOLD_BRIDGE_HALF,goldSpan,goldPath,goldRiver,goldFeature,goldRandom,goldRawHeight,goldSurface,goldWalkHeight,goldOnBridge,goldRunoffSides,goldRunoffPoint,goldRunoffVisualPoint,goldRunoffMouth,GOLD_SNOW_OUTLET_T,goldSnowCoverage } from "@/lib/westGoldTrail";
+import { GOLD_START_X,GOLD_NORTH,GOLD_SOUTH,GOLD_CHUNK,GOLD_COUNT,GOLD_STEP,GOLD_BRIDGE_HALF,goldSpan,nearGoldDen,goldPath,goldRiver,goldFeature,goldRandom,goldRawHeight,goldSurface,goldWalkHeight,goldOnBridge,goldRunoffSides,goldRunoffPoint,goldRunoffVisualPoint,goldRunoffMouth,GOLD_SNOW_OUTLET_T,goldSnowCoverage } from "@/lib/westGoldTrail";
 type V=[number,number,number];
 type Item={p:V,s:V,yaw?:number};
 function geom(p:number[],i:number[],c?:number[],uv?:number[]){
@@ -178,7 +178,7 @@ function detail(chunk:number){
     const r=goldRiver(x),p=goldPath(x);
     for(let z=r.z-160;z<r.z+185;z+=14){
       const px=x+(rand()-.5)*8,pz=z+(rand()-.5)*9,rr=goldRiver(px),pp=goldPath(px);
-      if(Math.abs(pz-rr.z)<rr.width+6||Math.abs(pz-pp.z)<pp.width+5||Math.abs(px-f.x)<10&&f.falls||rand()<.22)continue;
+      if(nearGoldDen(px,pz,4)||Math.abs(pz-rr.z)<rr.width+6||Math.abs(pz-pp.z)<pp.width+5||Math.abs(px-f.x)<10&&f.falls||rand()<.22)continue;
       const ground=goldSurface(px,pz);
       if(goldSnowCoverage(px,pz,ground)>.34)continue;
       const h=5+rand()*13;
@@ -248,3 +248,4 @@ export default function WestGoldTrail(){
   const chunks:number[]=[];for(let i=Math.max(0,center-5);i<=Math.min(GOLD_COUNT-1,center+5);i++)chunks.push(i);
   return <group>{chunks.map(i=><Segment key={i} chunk={i} near={Math.abs(i-center)<=2}/>)}</group>;
 }
+

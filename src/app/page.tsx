@@ -64,6 +64,22 @@ export default function HomePage() {
   useEffect(() => {
     if(process.env.NEXT_PUBLIC_VERCEL_ENV==="production")return;
     const query=new URLSearchParams(window.location.search);
+    const wildlife=query.get("wildlife");
+    if(wildlife==="bear"||wildlife==="wolf"){
+      void import("@/lib/westGoldTrail").then(({goldDen})=>{
+        const den=goldDen(wildlife==="bear"?0:6);if(!den)return;
+        const p=den.points[0],n=den.points[1];
+        useGameStore.setState({mode:"street",streetEntry:[p.x,townData.streetSpawn[1],p.z],streetEntryYaw:Math.atan2(p.x-n.x,p.z-n.z),selectedId:null});
+        setTownAwake(true);
+      });return;
+    }
+    if(wildlife==="storm"){
+      void import("@/lib/southAdventure").then(({routeAtZ})=>{
+        const p=routeAtZ(519),n=routeAtZ(523);
+        useGameStore.setState({mode:"street",streetEntry:[p.x,townData.streetSpawn[1],p.z],streetEntryYaw:Math.atan2(p.x-n.x,p.z-n.z),selectedId:null});
+        setTownAwake(true);
+      });return;
+    }
     const gold=query.get("goldTrail");
     if(gold!==null&&process.env.NEXT_PUBLIC_VERCEL_ENV!=="production"){
       const km=Number(gold);if(!Number.isFinite(km))return;
@@ -232,4 +248,5 @@ export default function HomePage() {
     </main>
   );
 }
+
 

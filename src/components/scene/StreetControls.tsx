@@ -365,6 +365,20 @@ export default function StreetControls() {
     setStreetEntryYaw,
   ]);
 
+  useEffect(()=>{
+    const recover=()=>{
+      const a=HOSPITAL_GROUND_ARRIVAL;
+      hospitalRooftop.current=false;medicalExcursion.current=false;
+      pressedKeys.current.clear();standing.current=null;
+      jump.height=0;jump.velocity=0;
+      camera.position.set(a.x,townData.streetSpawn[1]+hospitalGroundHeight(a.x,a.z),a.z);
+      camera.rotation.set(0,a.yaw,0);
+      useGameStore.setState({medicalExcursion:false,playerPosition:[camera.position.x,camera.position.y,camera.position.z]});
+    };
+    window.addEventListener("loogans-wildlife-respawn",recover);
+    return()=>window.removeEventListener("loogans-wildlife-respawn",recover);
+  },[camera,jump]);
+
   useFrame((_, delta) => {
     if(document.getElementById("casino-lobby")?.hasAttribute("open"))return;
     if (standing.current) return;
@@ -604,5 +618,6 @@ export default function StreetControls() {
     </>
   );
 }
+
 
 

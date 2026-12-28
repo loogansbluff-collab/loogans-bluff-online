@@ -33,6 +33,37 @@ export function goldPath(x:number){
   const z=mix(-950,r.z+r.width+Math.max(width+16,setback*(1-(f.lookout?.72*w:0))),ease(d/110));
   return {z,width,feature:f};
 }
+// One small, deterministic side trail every six chunks (~12 km).
+// Branches sit on the dry south bank, away from the surveyed tributaries.
+export type GoldDen={id:string;kind:"bear"|"wolf";x:number;z:number;y:number;points:{x:number;z:number}[]};
+const dens=new Map<number,GoldDen>();
+export function goldDen(chunk:number):GoldDen|undefined{
+  if(chunk<0||chunk>=GOLD_COUNT||chunk%6!==0)return;
+  if(dens.has(chunk))return dens.get(chunk);
+  const {east,west}=goldSpan(chunk),x=east-102;
+  if(x<west+40)return;
+  const p=goldPath(x),r=goldRiver(x),z=p.z,side=chunk%12===0?1:-1;
+  const points=[{x,z},{x:x+side*2,z:z+5},{x:x+side*6,z:z+11},{x:x+side*4,z:z+17},{x:x+side*8,z:z+24},{x:x+side*8,z:z+32}];
+  const end=points[points.length-1];
+  const den:GoldDen={id:"gold-"+chunk,kind:chunk%12===0?"bear":"wolf",x:end.x,z:end.z,y:r.y+3.5+Math.min(13,(p.z-r.z-r.width)*.32),points};
+  dens.set(chunk,den);return den;
+}
+function denDistance(den:GoldDen,x:number,z:number){
+  let min=Infinity;
+  for(let i=1;i<den.points.length;i++){
+    const a=den.points[i-1],b=den.points[i],dx=b.x-a.x,dz=b.z-a.z;
+    const t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz));
+    min=Math.min(min,Math.hypot(x-a.x-t*dx,z-a.z-t*dz));
+  }
+  return min;
+}
+export function nearGoldDen(x:number,z:number,padding=0){
+  if(!inGoldTerrain(x,z))return false;
+  const den=goldDen(goldSection(x));if(!den||Math.abs(x-den.x)>22+padding||Math.abs(z-den.z)>38+padding)return false;
+  const room=Math.abs(x-den.x)<=2.1+padding&&z>=den.z-3-padding&&z<=den.z+3.5+padding;
+  return room||denDistance(den,x,z)<=1.35+padding;
+}
+
 // Both tributary ribbons and the terrain cut use this one survey.
 // t=0 is the mouth; t=1 is the snow-fed mountain headwater.
 export type GoldRunoffSide=-1|1;
@@ -119,6 +150,12 @@ export function goldRawHeight(x:number,z:number){
   if(blend<1)y=mix(surrounding(x,z),y,blend);
   // Match the existing gorge's boundary and mainland while entering the new strip.
   y=d<80?mix(surrounding(x,z),y,ease(d/80)):y;
+  const den=goldDen(chunk);
+  if(den&&Math.abs(x-den.x)<24&&Math.abs(z-den.z)<40){
+    const dist=denDistance(den,x,z),room=Math.max(Math.abs(x-den.x)-3.8,Math.abs(z-den.z)-5.5,0);
+    const blend=Math.max(1-ease((dist-5.5)/7),1-ease(room/7));
+    y=mix(y,den.y,blend);
+  }
   // Final channel carve comes AFTER every hill, trail and tributary operation.
   // The wider surveyed bed leaves a safety margin for mesh interpolation.
   if(d>=76){
@@ -149,7 +186,7 @@ export function goldWalkHeight(x:number,z:number){
 export function onGoldTrail(x:number,z:number){
   if(!inGoldTerrain(x,z))return false;
   const p=goldPath(x);
-  return Math.abs(z-p.z)<=p.width-.25;
+  return Math.abs(z-p.z)<=p.width-.25||nearGoldDen(x,z);
 }
 export function goldFlightHeight(x:number,z:number){
   const r=goldRiver(x),h=goldSurface(x,z);
@@ -159,3 +196,4 @@ export function goldTestPoint(km:number){
   const x=Math.max(GOLD_END_X+2,GOLD_START_X-2-Math.max(0,km)*WEST_UNITS_PER_KM);
   return {x,z:goldPath(x).z};
 }
+

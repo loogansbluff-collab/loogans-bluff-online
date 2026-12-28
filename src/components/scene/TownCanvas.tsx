@@ -14,6 +14,7 @@ import ForestLandscape from "./ForestLandscape";
 import SouthAdventure from "./SouthAdventure";
 import SouthWeather from "./SouthWeather";
 import WestWorld from "@/components/scene/WestWorld";
+import Wildlife from "./Wildlife";
 import WestGoldTrail from "./WestGoldTrail";
 import WestHighway from "./WestHighway";
 import EastLake from "@/components/scene/EastLake";
@@ -72,6 +73,7 @@ const StaticTown = memo(function StaticTown() {
       <WestWorld />
       <WestHighway />
       <WestGoldTrail />
+      <Wildlife />
       <RiverTrail />
       <ForestLandscape />
       <MainlandLandscape />
@@ -163,5 +165,6 @@ const TownCanvas = memo(function TownCanvas(props: TownCanvasProps) {
 });
 
 export default TownCanvas;
+
 
 

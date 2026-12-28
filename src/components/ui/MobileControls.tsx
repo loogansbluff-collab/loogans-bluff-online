@@ -153,6 +153,7 @@ export default function MobileControls() {
             <button type="button" aria-label="Use right tool" className={actionButtonClass} onClick={() => fireKey("KeyG", "keydown")}>RIGHT</button>
           </div>
 
+          {mode==="street"&&<button type="button" aria-label="Toggle flashlight" className={actionButtonClass} onClick={()=>fireKey("KeyL","keydown")}>LIGHT</button>}
           {canEnter ? (
             <button
               type="button"
@@ -184,4 +185,5 @@ export default function MobileControls() {
     </>
   );
 }
+
 
