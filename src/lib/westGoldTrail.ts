@@ -183,14 +183,38 @@ export function goldWalkHeight(x:number,z:number){
   }
   return goldSurface(x,z);
 }
-export function onGoldTrail(x:number,z:number){
+function goldTrailFootprint(x:number,z:number){
   if(!inGoldTerrain(x,z))return false;
   const p=goldPath(x);
   return Math.abs(z-p.z)<=p.width-.25||nearGoldDen(x,z);
 }
+// Water has a surface elevation, not a floor. Include the actual snow-fed
+// ribbons as well as the main channel, preserving raised footbridges.
+export function goldWaterLevel(x:number,z:number,padding=.65):number|null{
+  if(!inGoldTerrain(x,z))return null;
+  const r=goldRiver(x),chunk=goldSection(x);
+  let level:number|null=x<GOLD_START_X-85&&Math.abs(z-r.z)<=r.width+padding?r.y+.03:null;
+  const f=goldFeature(chunk);
+  if(Math.abs(x-f.x)<12)for(const side of goldRunoffSides(chunk)){
+    const t=runoffT(chunk,side,z);
+    if(t<-.01||t>1.01)continue;
+    const q=goldRunoffVisualPoint(chunk,side,clamp(t));
+    if(Math.abs(x-q.x)<=q.width+padding)level=Math.max(level??-Infinity,q.y+.14);
+  }
+  return level;
+}
+export function goldFootDry(x:number,z:number){
+  const level=goldWaterLevel(x,z);
+  if(level===null)return true;
+  const y=goldTrailFootprint(x,z)&&goldOnBridge(x)?goldWalkHeight(x,z):goldSurface(x,z);
+  return y>level+.25;
+}
+export function onGoldTrail(x:number,z:number){
+  return goldTrailFootprint(x,z)&&goldFootDry(x,z);
+}
 export function goldFlightHeight(x:number,z:number){
-  const r=goldRiver(x),h=goldSurface(x,z);
-  return Math.max(h,Math.abs(z-r.z)<=r.width&&x<GOLD_START_X-80?r.y:0,onGoldTrail(x,z)?goldWalkHeight(x,z):0);
+  const h=goldSurface(x,z),water=goldWaterLevel(x,z,0);
+  return Math.max(h,water??-Infinity,onGoldTrail(x,z)?goldWalkHeight(x,z):-Infinity);
 }
 export function goldTestPoint(km:number){
   const x=Math.max(GOLD_END_X+2,GOLD_START_X-2-Math.max(0,km)*WEST_UNITS_PER_KM);

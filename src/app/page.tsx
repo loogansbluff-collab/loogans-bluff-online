@@ -68,8 +68,15 @@ export default function HomePage() {
     if(wildlife==="bear"||wildlife==="wolf"){
       void import("@/lib/westGoldTrail").then(({goldDen})=>{
         const den=goldDen(wildlife==="bear"?0:6);if(!den)return;
-        const p=den.points[0],n=den.points[1];
+        const p=den.points[3],n=den.points[4];
         useGameStore.setState({mode:"street",streetEntry:[p.x,townData.streetSpawn[1],p.z],streetEntryYaw:Math.atan2(p.x-n.x,p.z-n.z),selectedId:null});
+        setTownAwake(true);
+      });return;
+    }
+    if(wildlife==="highway"){
+      void import("@/lib/westHighway").then(({westRoadPose})=>{
+        const p=westRoadPose(35),q=westRoadPose(85);
+        useGameStore.setState({mode:"street",streetEntry:[p.x,townData.streetSpawn[1],p.z],streetEntryYaw:Math.atan2(p.x-q.x,p.z-q.z),selectedId:null});
         setTownAwake(true);
       });return;
     }

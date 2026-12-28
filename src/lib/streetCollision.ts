@@ -1,4 +1,5 @@
 import { townData } from "@/data/town";
+import { inGorgeBounds,nearGorgeChannel,gorgeHeight,gorgeCoordinates,gorgeWaterHeight } from "./northGorge";
 import { inGoldTerrain,onGoldTrail } from "./westGoldTrail";
 import { onRiverTrail, trailBlocked } from "./riverTrail";
 import { onSouthAdventure, skywalkBenchBlocked } from "./southAdventure";
@@ -38,6 +39,7 @@ function offEastTownFootpath(x:number,z:number) {
 }
 export function isStreetBlocked(x: number, z: number, ignoreRentalId?: string) {
   if(inGoldTerrain(x,z)&&x<-1120&&z<-542)return ignoreRentalId!==undefined||!onGoldTrail(x,z);
+  if(inGorgeBounds(x,z)&&nearGorgeChannel(x,z,.65)&&gorgeHeight(x,z)<=gorgeWaterHeight(gorgeCoordinates(x,z).s)+.30)return true;
   if (rentalSolidsBlocked(x,z,PLAYER_RADIUS,ignoreRentalId)||westAirportAircraftBlocked(x,z)) return true;
   if(x<=-539.7&&(ignoreRentalId===undefined?westHighwayWalk(x,z):westHighwayDrive(x,z)))return westHighwaySignBlocked(x,z);
   if(ignoreRentalId===undefined){
@@ -78,3 +80,4 @@ export function isStreetBlocked(x: number, z: number, ignoreRentalId?: string) {
     );
   });
 }
+

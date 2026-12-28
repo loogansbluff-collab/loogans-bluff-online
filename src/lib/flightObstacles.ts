@@ -1,6 +1,6 @@
 import { ranges,rangeHeight,forestMountainHeight } from "./forestTerrain";
 import { mainlandSurfaceHeight } from "./mainlandTerrain";
-import { goldFlightHeight,inGoldTerrain,goldRiver,goldSurface } from "./westGoldTrail";
+import { goldFlightHeight,inGoldTerrain,goldFootDry } from "./westGoldTrail";
 import { inWestTerrain,westTerrainSurface,westHighwayWater } from "./westHighway";
 import { gorgeHeight,gorgeCoordinates,gorgeWaterHeight,inGorgeBounds,nearGorgeChannel,GORGE_RIVER_END } from "./northGorge";
 import { southLandHeight,nearestSouthRoute,SKY_START_Z,SKY_END_Z } from "./southAdventure";
@@ -120,12 +120,12 @@ export function approachingFlightObstacle(p:Point,velocity:Point,heading:number,
 
 export function dryFlightGround(x:number,z:number){
   if(inWestTerrain(x,z))return !westHighwayWater(x,z);
-  if(inGoldTerrain(x,z)){const r=goldRiver(x);return Math.abs(z-r.z)>r.width||goldSurface(x,z)>r.y+.2;}
+  if(inGoldTerrain(x,z))return goldFootDry(x,z);
   if(Math.abs(x)>WORLD_SCENERY_EDGE-10||Math.abs(z)>WORLD_SCENERY_EDGE-10)return false;
   const y=flightGroundHeight(x,z);
   // Water masks describe the shoreline, not an invisible column rising above
   // it. Dry ledges and the graded ridge trail can safely overhang the gorge.
-  if(nearGorgeChannel(x,z,.35)&&y<=gorgeWaterHeight(gorgeCoordinates(x,z).s)+.22)return false;
+  if(inGorgeBounds(x,z)&&nearGorgeChannel(x,z,.65)&&gorgeHeight(x,z)<=gorgeWaterHeight(gorgeCoordinates(x,z).s)+.30)return false;
   if((nearRiver(x,z,.35)||getEastLakeField(x,z,.35)<=1)&&y<=.22)return false;
   return !isOceanWater(x,z)||y>.20;
 }
@@ -177,3 +177,4 @@ export function remoteFootClear(x:number,z:number,fromY:number){
   const y=flightGroundHeight(x,z);
   return Math.abs(y-fromY)<.55&&!flightAreaBlocked(x,z,.37,y+.12,y+1.9);
 }
+
