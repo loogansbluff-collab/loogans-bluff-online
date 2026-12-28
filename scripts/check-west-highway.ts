@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import {appendWestSurfacePolygon,type SurfacePoint} from "../src/lib/westSurfacePatch";
+import {ruralHomes,ruralRoofColor,builtRuralLot} from "../src/lib/westRuralHomes";
+import {westLotDriveEnd,westLotStakePositions,WEST_TERRAIN_START_X,WEST_CHUNK_LENGTH} from "../src/lib/westHighway";
 import {westPropertyNames} from "../src/data/westPropertyNames";
 import {WEST_PROPERTY_SIGN as sign,propertySignLayout} from "../src/lib/westPropertySign";
 import {firstFarmhouseYaw,firstFarmhouseBlocked} from "../src/lib/westHighway";
@@ -140,3 +143,52 @@ assert(sign.faceZ>sign.depth/2&&sign.faceZ>sign.postDepth/2);
 const measure=(name:string,size:number)=>name.length*size*.72;
 for(const name of westPropertyNames){const fit=propertySignLayout(name,measure);assert(fit.lines.length<=2);assert(fit.lines.join(" ")===name);assert(fit.lines.every(line=>measure(line,fit.size)<=sign.maxTextWidth+.001));}
 console.log("All 632 property names unique, fitted, and assigned; shared signpost face clearance verified.");
+
+function area(poly:SurfacePoint[]){const ox=poly[0][0],oz=poly[0][1];let sum=0;for(let i=0;i<poly.length;i++){const [x,z]=poly[i],[a,b]=poly[(i+1)%poly.length];sum+=(x-ox)*(b-oz)-(a-ox)*(z-oz);}return Math.abs(sum)/2;}
+function checkPatch(poly:SurfacePoint[],lift:number){
+  const pos:number[]=[],indices:number[]=[];appendWestSurfacePolygon(poly,lift,pos,indices);
+  assert(indices.length>0,"surface patch must exist");
+  let covered=0;
+  for(let i=0;i<indices.length;i+=3){
+    const points=indices.slice(i,i+3).map(j=>pos.slice(j*3,j*3+3));
+    const a=points[0],b=points[1],c=points[2];
+    const ar=area(points.map(p=>[p[0],p[2]]));covered+=ar;
+    for(const weights of [[1/3,1/3,1/3],[.6,.2,.2],[.2,.6,.2],[.2,.2,.6]]){
+      const [x,y,z]=[0,1,2].map(k=>a[k]*weights[0]+b[k]*weights[1]+c[k]*weights[2]);
+      assert(Math.abs(y-westTerrainSurface(x,z)-lift)<1e-5,"patch must stay above terrain");
+    }
+  }
+  assert(Math.abs(covered-area(poly))<.0001,"no missing or overlapping terrain coverage");
+}
+for(const lot of westLots){
+  const at=(d:number,side:number):SurfacePoint=>[lot.roadX+lot.nx*d+lot.tx*side*2.3,lot.roadZ+lot.nz*d+lot.tz*side*2.3];
+  const end=westLotDriveEnd(lot);
+  checkPatch([at(1.6,-1),at(end,-1),at(end,1),at(1.6,1)],.055);
+  const stakes=westLotStakePositions(lot);
+  assert.equal(stakes.length,builtRuralLot(lot.id)?0:4);
+  for(const p of stakes){
+    const across=(p.x-lot.roadX)*lot.tx+(p.z-lot.roadZ)*lot.tz;
+    assert(Math.abs(across)>9,"stakes must not cross the driveway");
+  }
+}
+const startD=WEST_HIGHWAY_START_X-WEST_TERRAIN_START_X;
+for(let chunk=0;chunk<=WEST_LAST_CHUNK;chunk++){
+  const start=startD+chunk*WEST_CHUNK_LENGTH,end=Math.min(WEST_ROADBLOCK_D,start+WEST_CHUNK_LENGTH);
+  if(end<start+2)break;
+  for(const d of [start,(start+end)/2,end-1.4]){
+    const a=westRoadPose(d),b=westRoadPose(d+1.4);
+    for(const width of [10.4,7,.105]){
+      const at=(p:typeof a,side:number):SurfacePoint=>[p.x-p.tz*side*width/2,p.z+p.tx*side*width/2];
+      checkPatch([at(a,-1),at(b,-1),at(b,1),at(a,1)],.08);
+    }
+  }
+}
+assert.equal(new Set([1,2,3,4,5].map(id=>ruralRoofColor(id).color)).size,5);
+for(const h of ruralHomes){
+  const lot=westLotById(h.id)!,yaw=firstFarmhouseYaw(lot),world=(x:number,z:number)=>[lot.x+Math.cos(yaw)*x+Math.sin(yaw)*z,lot.z-Math.sin(yaw)*x+Math.cos(yaw)*z] as const;
+  assert(westHighwaySignBlocked(...world(h.cx,h.cz)),"house solid");
+  assert(!westHighwaySignBlocked(...world(0,5.4)),"driveway clear");
+  assert(westHighwayWalk(...world(0,5.4)),"driveway walkable");
+  if(h.garage)assert(westHighwaySignBlocked(...world(h.garage.x,h.cz)),"garage solid");
+}
+console.log("All 632 driveway meshes, all highway terrain chunks, survey stake clearance, and four new house collision layouts verified.");

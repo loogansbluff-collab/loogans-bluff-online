@@ -5,10 +5,12 @@ import { BufferGeometry,CanvasTexture,Color,Float32BufferAttribute,SRGBColorSpac
 import TreeScenery,{type TreePlacement} from "./TreeScenery";
 import FlightObstacleGroup from "./FlightObstacleGroup";
 import FirstRuralFarmhouse from "./FirstRuralFarmhouse";
+import RuralHomes from "./RuralHomes";
+import {appendWestSurfacePolygon,type SurfacePoint} from "@/lib/westSurfacePatch";
 import { WEST_PROPERTY_SIGN as sign, propertySignLayout } from "@/lib/westPropertySign";
 import { STREET_WIDTH } from "@/lib/streetDimensions";
 import { useGameStore } from "@/state/gameStore";
-import { WEST_CHUNK_LENGTH,WEST_TERRAIN_START_X,WEST_HIGHWAY_START_X,WEST_HIGHWAY_LENGTH,WEST_TERRAIN_STEP,WEST_TERRAIN_NORTH,WEST_TERRAIN_SOUTH,WEST_LAST_CHUNK,WEST_ROADBLOCK_D,WEST_ROADBLOCK_CHUNK,WEST_OPEN_LOTS,WEST_FARM_CENTER,westFarmWeight,westTerrainHeight,westTerrainSurface,westRoadPose,westRoadCenter,westLakeAt,westLakeRadius,westLakeField,westLakes,westLotsInChunk,westRandom,westHighwayTreeClear,westWingHeight,type WestLot } from "@/lib/westHighway";
+import { WEST_CHUNK_LENGTH,WEST_TERRAIN_START_X,WEST_HIGHWAY_START_X,WEST_HIGHWAY_LENGTH,WEST_TERRAIN_STEP,WEST_TERRAIN_NORTH,WEST_TERRAIN_SOUTH,WEST_LAST_CHUNK,WEST_ROADBLOCK_D,WEST_ROADBLOCK_CHUNK,WEST_OPEN_LOTS,WEST_FARM_CENTER,westFarmWeight,westTerrainHeight,westTerrainSurface,westRoadPose,westRoadCenter,westLakeAt,westLakeRadius,westLakeField,westLakes,westLotsInChunk,westLotDriveEnd,westLotStakePositions,westRandom,westHighwayTreeClear,westWingHeight,type WestLot } from "@/lib/westHighway";
 
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
 function span(chunk:number){
@@ -61,35 +63,25 @@ function wings(chunk:number){
 }
 function stripe(start:number,end:number,width:number,offset:number,lift:number,positions:number[],indices:number[]){
   if(end<=start)return;
-  const n=Math.max(1,Math.ceil((end-start)/1.4)),base=positions.length/3;
-  for(let i=0;i<=n;i++){
-    const d=start+(end-start)*i/n,p=westRoadPose(d);
-    for(const side of [-1,1]){
-      const w=offset+side*width/2,x=p.x-p.tz*w,z=p.z+p.tx*w;
-      positions.push(x,westTerrainSurface(x,z)+lift,z);
-    }
-    if(i){const a=base+(i-1)*2,b=a+1,c=a+2,e=a+3;indices.push(a,b,c,b,e,c);}
+  const n=Math.max(1,Math.ceil((end-start)/1.4));
+  const edge=(d:number,side:number):SurfacePoint=>{const p=westRoadPose(d),w=offset+side*width/2;return [p.x-p.tz*w,p.z+p.tx*w];};
+  for(let i=0;i<n;i++){
+    const a=start+(end-start)*i/n,b=start+(end-start)*(i+1)/n;
+    appendWestSurfacePolygon([edge(a,-1),edge(b,-1),edge(b,1),edge(a,1)],lift,positions,indices);
   }
 }
 function road(chunk:number){
   const {start,end}=span(chunk),geometries:BufferGeometry[]=[];
   const strip=(width:number,offset:number,lift:number)=>{const p:number[]=[],i:number[]=[];stripe(start,end,width,offset,lift,p,i);return meshGeometry(p,i);};
-  geometries.push(strip(10.4,0,.025),strip(STREET_WIDTH,0,.055),strip(.075,-STREET_WIDTH/2+.12,.08),strip(.075,STREET_WIDTH/2-.12,.08));
+  geometries.push(strip(10.4,0,.04),strip(STREET_WIDTH,0,.08),strip(.075,-STREET_WIDTH/2+.12,.115),strip(.075,STREET_WIDTH/2-.12,.115));
   const p:number[]=[],i:number[]=[];
-  for(let d=Math.floor(start/5.6)*5.6;d<end;d+=5.6)stripe(Math.max(start,d),Math.min(end,d+2.8),.105,0,.082,p,i);
+  for(let d=Math.floor(start/5.6)*5.6;d<end;d+=5.6)stripe(Math.max(start,d),Math.min(end,d+2.8),.105,0,.117,p,i);
   geometries.push(meshGeometry(p,i));return geometries;
 }
 function driveway(lot:WestLot){
-  const p:number[]=[],i:number[]=[],len=Math.hypot(lot.x-lot.roadX,lot.z-lot.roadZ),n=Math.ceil(len);
-  for(let k=0;k<=n;k++){
-    const d=1.6+((lot.id===1?len-6.7:len+2)-1.6)*k/n;
-    for(const side of [-1,1]){
-      const x=lot.roadX+lot.nx*d+lot.tx*side*2.3,z=lot.roadZ+lot.nz*d+lot.tz*side*2.3;
-      p.push(x,westTerrainSurface(x,z)+.035,z);
-    }
-    if(k){const a=(k-1)*2,b=a+1,c=a+2,e=a+3;i.push(a,b,c,b,e,c);}
-  }
-  // Double sided material below handles either alternating lot side.
+  const p:number[]=[],i:number[]=[],end=westLotDriveEnd(lot);
+  const point=(d:number,side:number):SurfacePoint=>[lot.roadX+lot.nx*d+lot.tx*side*2.3,lot.roadZ+lot.nz*d+lot.tz*side*2.3];
+  appendWestSurfacePolygon([point(1.6,-1),point(end,-1),point(end,1),point(1.6,1)],.055,p,i);
   return meshGeometry(p,i);
 }
 function lotTexture(name:string){
@@ -118,10 +110,7 @@ function LotMarker({lot}:{lot:WestLot}){
       <mesh position={[0,sign.centerY,sign.faceZ]}><planeGeometry args={[sign.faceWidth,sign.faceHeight]}/><meshBasicMaterial map={map} toneMapped={false}/></mesh>
       <mesh position={[0,sign.centerY,-sign.faceZ]} rotation={[0,Math.PI,0]}><planeGeometry args={[sign.faceWidth,sign.faceHeight]}/><meshBasicMaterial map={map} toneMapped={false}/></mesh>
     </group></FlightObstacleGroup>
-    {[-1,1].flatMap(a=>[-1,1].map(b=>{
-      const px=lot.x+a*10,pz=lot.z+b*10;
-      return <mesh key={a+":"+b} position={[px,westTerrainSurface(px,pz)+.31,pz]}><boxGeometry args={[.13,.62,.13]}/><meshStandardMaterial color="#e3bd68"/></mesh>;
-    }))}
+    {westLotStakePositions(lot).map(({x:px,z:pz},i)=><mesh key={i} position={[px,westTerrainSurface(px,pz)+.31,pz]}><boxGeometry args={[.13,.62,.13]}/><meshStandardMaterial color="#e3bd68"/></mesh>)}
   </>;
 }
 function treesFor(chunk:number){
@@ -190,6 +179,7 @@ function Segment({chunk,detail}:{chunk:number;detail:boolean}){
     {flank&&<mesh geometry={flank} raycast={()=>null}><meshStandardMaterial vertexColors roughness={1}/></mesh>}
     {roads.map((g,i)=><mesh key={i} geometry={g} raycast={()=>null}><meshStandardMaterial color={paints[i]} roughness={.96} polygonOffset={i>0} polygonOffsetFactor={-i}/></mesh>)}
     <Lake chunk={chunk}/>
+    <RuralHomes chunk={chunk}/>
     {detail&&<TreeScenery trees={trees} tileSize={160}/>}
     {detail&&westLotsInChunk(chunk).filter(lot=>lot.id<=WEST_OPEN_LOTS).map(lot=><LotMarker key={lot.id} lot={lot}/>)}
     {chunk===WEST_ROADBLOCK_CHUNK&&<EndMarker/>}

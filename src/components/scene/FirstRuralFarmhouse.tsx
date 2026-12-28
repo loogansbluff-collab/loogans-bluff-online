@@ -1,19 +1,20 @@
 "use client";
 import { useEffect,useMemo,useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { BufferGeometry,CanvasTexture,DoubleSide,Float32BufferAttribute,Group,SRGBColorSpace,Shape,ExtrudeGeometry,RepeatWrapping } from "three";
-import { westLotById,westTerrainSurface,firstFarmhouseYaw } from "@/lib/westHighway";
+import { BufferGeometry,CanvasTexture,DoubleSide,Float32BufferAttribute,Group,SRGBColorSpace,Shape,ExtrudeGeometry,RepeatWrapping,ShapeUtils,Vector2 } from "three";
+import { westLotById,westTerrainSurface,firstFarmhouseYaw,type WestLot } from "@/lib/westHighway";
 import FlightObstacleGroup from "./FlightObstacleGroup";
+import { appendWestSurfacePolygon } from "@/lib/westSurfacePatch";
 
 // A single authored, textured exterior. Keep the permanent silhouette and
 // physical collision meshes independent from camera-dependent small details.
 type V=[number,number,number];
 type MapKind="siding"|"roof"|"brick"|"wood"|"gravel";
-function texture(kind:MapKind){
+export function texture(kind:MapKind,baseColor?:string){
   const canvas=document.createElement("canvas");canvas.width=canvas.height=256;
   const c=canvas.getContext("2d")!;
   const colors={siding:"#778087",roof:"#45474a",brick:"#935b49",wood:"#a88961",gravel:"#9e9583"};
-  c.fillStyle=colors[kind];c.fillRect(0,0,256,256);
+  c.fillStyle=baseColor??colors[kind];c.fillRect(0,0,256,256);
   let seed=917;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
   for(let i=0;i<11000;i++){
     const a=random(),x=random()*256,y=random()*256;
@@ -36,7 +37,7 @@ function texture(kind:MapKind){
   }
   const t=new CanvasTexture(canvas);t.colorSpace=SRGBColorSpace;t.wrapS=t.wrapT=RepeatWrapping;t.anisotropy=4;return t;
 }
-function Box({p,s,color,map,rot,metal=0}:{p:V;s:V;color?:string;map?:CanvasTexture;rot?:V;metal?:number}){
+export function Box({p,s,color,map,rot,metal=0}:{p:V;s:V;color?:string;map?:CanvasTexture;rot?:V;metal?:number}){
   return <mesh position={p} rotation={rot}><boxGeometry args={s}/><meshStandardMaterial color={color??"#ffffff"} map={map} roughness={.86} metalness={metal}/></mesh>;
 }
 function Gable({w,depth,rise,y,z,x,map}:{w:number;depth:number;rise:number;y:number;z:number;x:number;map:CanvasTexture}){
@@ -47,7 +48,7 @@ function Gable({w,depth,rise,y,z,x,map}:{w:number;depth:number;rise:number;y:num
   useEffect(()=>()=>geometry.dispose(),[geometry]);
   return <mesh position={[x,y,z-depth/2]} geometry={geometry}><meshStandardMaterial map={map} roughness={.9}/></mesh>;
 }
-function Roof({x,z,w,d,y,rise,siding,roof}:{x:number;z:number;w:number;d:number;y:number;rise:number;siding:CanvasTexture;roof:CanvasTexture}){
+export function Roof({x,z,w,d,y,rise,siding,roof}:{x:number;z:number;w:number;d:number;y:number;rise:number;siding:CanvasTexture;roof:CanvasTexture}){
   const half=w/2+.35,angle=Math.atan2(rise,w/2),slope=half/Math.cos(angle),mid=y+rise-Math.tan(angle)*half/2;
   return <>
     <Gable x={x} z={z} y={y} w={w} depth={d} rise={rise} map={siding}/>
@@ -59,7 +60,7 @@ function Roof({x,z,w,d,y,rise,siding,roof}:{x:number;z:number;w:number;d:number;
     <Box p={[x,y+rise+.08,z]} s={[.21,.12,d+.7]} color="#3c4144"/>
   </>;
 }
-function Window({x,y,z,w=1.3,h=1.22,yaw=0}:{x:number;y:number;z:number;w?:number;h?:number;yaw?:number}){
+export function Window({x,y,z,w=1.3,h=1.22,yaw=0}:{x:number;y:number;z:number;w?:number;h?:number;yaw?:number}){
   return <group position={[x,y,z]} rotation={[0,yaw,0]}>
     <Box p={[0,0,.01]} s={[w+.19,h+.19,.12]} color="#d6d0bd"/>
     <Box p={[0,0,.08]} s={[w,h,.04]} color="#52666d" metal={.25}/>
@@ -73,18 +74,24 @@ const lot=westLotById(1)!;
 const yaw=firstFarmhouseYaw(lot),cos=Math.cos(yaw),sin=Math.sin(yaw);
 function world(x:number,z:number):[number,number]{return [lot.x+cos*x+sin*z,lot.z-sin*x+cos*z];}
 function grade(x:number,z:number){const [a,b]=world(x,z);return westTerrainSurface(a,b);}
-function paved(pts:[number,number][],base:number){
+// Unlike a fan of arbitrary terrain sample points, split even a concave
+// parking apron into triangles and clip each to the actual terrain grid.
+export function conformingLotPatch(site:WestLot,base:number,pts:[number,number][],lift=.055){
+  const wy=firstFarmhouseYaw(site),c=Math.cos(wy),s=Math.sin(wy),world=(x:number,z:number):[number,number]=>[site.x+c*x+s*z,site.z-s*x+c*z];
   const pos:number[]=[],uv:number[]=[],index:number[]=[];
-  // Sample narrow strips using terrain height; the graded lot stays walkable.
-  for(let i=0;i<pts.length;i++){const [x,z]=pts[i];pos.push(x,grade(x,z)-base+.055,z);uv.push(x*.2,z*.2);}
-  for(let i=1;i<pts.length-1;i++)index.push(0,i,i+1);
-  const g=new BufferGeometry();g.setAttribute("position",new Float32BufferAttribute(pos,3));g.setAttribute("uv",new Float32BufferAttribute(uv,2));g.setIndex(index);g.computeVertexNormals();return g;
+  const triangles=ShapeUtils.triangulateShape(pts.map(p=>new Vector2(...p)),[]);
+  for(const tri of triangles)appendWestSurfacePolygon(tri.map(i=>world(...pts[i])),lift,pos,index);
+  for(let i=0;i<pos.length;i+=3){
+    const dx=pos[i]-site.x,dz=pos[i+2]-site.z,x=c*dx-s*dz,z=s*dx+c*dz;
+    pos[i]=x;pos[i+1]-=base;pos[i+2]=z;uv.push(x*.2,z*.2);
+  }
+  const g=new BufferGeometry();g.setAttribute("position",new Float32BufferAttribute(pos,3));g.setAttribute("uv",new Float32BufferAttribute(uv,2));g.setIndex(index);g.computeVertexNormals();g.computeBoundingSphere();return g;
 }
 export default function FirstRuralFarmhouse(){
   const maps=useMemo(()=>({siding:texture("siding"),roof:texture("roof"),brick:texture("brick"),wood:texture("wood"),gravel:texture("gravel")}),[]);
   const base=useMemo(()=>Math.max(...[-6,0,7].flatMap(x=>[-5,0,3].map(z=>grade(x,z))))+.04,[]);
-  const apron=useMemo(()=>paved([[-2.3,6.7],[2.3,6.7],[7.6,4.8],[7.6,2.23],[2.55,2.23],[2.55,4.2],[-2.3,5.5]],base),[base]);
-  const walk=useMemo(()=>paved([[-2.2,6.7],[-.9,6.7],[-.9,3.8],[-2.2,3.8]],base),[base]);
+  const apron=useMemo(()=>conformingLotPatch(lot,base,[[-2.3,6.7],[2.3,6.7],[7.6,4.8],[7.6,2.23],[2.55,2.23],[2.55,4.2],[-2.3,5.5]]),[base]);
+  const walk=useMemo(()=>conformingLotPatch(lot,base,[[-2.2,6.7],[-.9,6.7],[-.9,3.8],[-2.2,3.8]],.075),[base]);
   const details=useRef<Group>(null);
   useEffect(()=>()=>{Object.values(maps).forEach(x=>x.dispose());apron.dispose();walk.dispose();},[maps,apron,walk]);
   useFrame(({camera})=>{

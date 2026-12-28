@@ -3,6 +3,7 @@
 import { mainlandSurfaceHeight } from "./mainlandTerrain";
 import { STREET_WIDTH } from "./streetDimensions";
 import { westPropertyNames } from "../data/westPropertyNames";
+import { ruralHomeSpec,ruralHomeSolid,builtRuralLot } from "./westRuralHomes";
 
 export const WEST_HIGHWAY_START_X=-540;
 export const WEST_TERRAIN_START_X=-648;
@@ -94,6 +95,12 @@ export function westRoadHit(x:number,z:number){
 export function nearWestHighway(x:number,z:number,pad=0){
   const p=westRoadHit(x,z);return !!p&&p.distance<=STREET_WIDTH/2+pad&&x>=WEST_HIGHWAY_END_X;
 }
+export function westLotDriveEnd(lot:WestLot){const len=Math.hypot(lot.x-lot.roadX,lot.z-lot.roadZ);return lot.id===1?len-6.7:builtRuralLot(lot.id)?len-5.4:len+2;}
+export function westLotStakePositions(lot:WestLot){
+  if(builtRuralLot(lot.id))return [];
+  // Use local survey axes, not world X/Z corners; the driving corridor is ±2.3.
+  return [-1,1].flatMap(a=>[-1,1].map(b=>({x:lot.x+a*lot.tx*9.5+b*lot.nx*9.5,z:lot.z+a*lot.tz*9.5+b*lot.nz*9.5})));
+}
 function lotLocal(lot:WestLot,x:number,z:number){
   const dx=x-lot.roadX,dz=z-lot.roadZ;
   return {along:dx*lot.tx+dz*lot.tz,offset:dx*lot.nx+dz*lot.nz};
@@ -121,6 +128,11 @@ export function firstFarmhouseBlocked(x:number,z:number){
 }
 export function westHighwaySignBlocked(x:number,z:number){
   if(firstFarmhouseBlocked(x,z))return true;
+  for(const lot of nearbyLots(x)){
+    const spec=ruralHomeSpec(lot.id);if(!spec||Math.hypot(x-lot.x,z-lot.z)>14)continue;
+    const yaw=firstFarmhouseYaw(lot),c=Math.cos(yaw),s=Math.sin(yaw),dx=x-lot.x,dz=z-lot.z;
+    if(ruralHomeSolid(spec,c*dx-s*dz,s*dx+c*dz))return true;
+  }
   if(x>WEST_HIGHWAY_START_X||x<WEST_HIGHWAY_END_X)return false;
   return nearbyLots(x).some(l=>Math.hypot(x-l.markerX+l.tx*2.5,z-l.markerZ+l.tz*2.5)<.48);
 }
