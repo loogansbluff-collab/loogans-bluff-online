@@ -11,10 +11,15 @@ import { gorgeHeight } from "@/lib/northGorge";
 import { routeAtZ,southLandHeight,southAdventureHeight } from "@/lib/southAdventure";
 import { wildlifeTraits,roadsideKinds,toolCanHit,WILDLIFE_COMBAT_ENABLED,wildlifeRoute,wildlifePatrol,peacefulSpeed,type WildlifeKind,type EncounterPhase,type WildlifeRoute } from "@/lib/wildlife";
 
+import MooseModel from "./MooseModel";
+
 type Motion={speed:number;time:number;alert:boolean};
-function Animal({kind,motion,pup=false}:{kind:WildlifeKind;motion:React.RefObject<Motion>;pup?:boolean}){
+function Animal(props:{kind:WildlifeKind;motion:React.RefObject<Motion>;pup?:boolean}){
+ return props.kind==="moose"?<MooseModel motion={props.motion} pup={props.pup}/>:<GenericAnimal {...props}/>;
+}
+function GenericAnimal({kind,motion,pup=false}:{kind:WildlifeKind;motion:React.RefObject<Motion>;pup?:boolean}){
  const t=wildlifeTraits[kind],legs=useRef<(Group|null)[]>([]),body=useRef<Group>(null),tail=useRef<Group>(null);
- const bear=kind==="bear",rabbit=kind==="rabbit",moose=kind==="moose",hoof=moose||kind==="deer"||kind==="elk"||kind==="goat";
+ const bear=kind==="bear",rabbit=kind==="rabbit",hoof=kind==="deer"||kind==="elk"||kind==="goat";
  const h=hoof?.87:bear?.55:rabbit?.27:.52, length=hoof?1.25:bear?1.35:rabbit?.8:1.18;
  const material=(color:string)=><meshStandardMaterial color={color} flatShading roughness={1}/>;
  useFrame(()=>{
@@ -35,9 +40,8 @@ function Animal({kind,motion,pup=false}:{kind:WildlifeKind;motion:React.RefObjec
       <mesh position={[0,.20,.19]} rotation={[0,0,-side*.19]} scale={[bear?.115:.09,rabbit?.38:bear?.12:.20,.085]}><sphereGeometry args={[1,7,5]}/>{material(t.shade)}</mesh>
       <mesh position={[side*.022,0,-.025]}><sphereGeometry args={[.038,7,5]}/><meshStandardMaterial color="#29221b" roughness={.43}/></mesh>
       {hoof&&kind!=="goat"&&<group position={[side*.05,.28,.13]} rotation={[0,0,-side*.35]}>
-        <mesh position={[0,.26,0]}><cylinderGeometry args={[.022,.048,.58,5]}/>{material(moose?"#b9a17d":"#e2cbb1")}</mesh>
-        {[.14,.32].map((y,i)=><mesh key={y} position={[side*.08,y,.05]} rotation={[.35,0,-side*.9]}><cylinderGeometry args={[.015,.037,moose?.36:.24,5]}/>{material("#ddc7a1")}</mesh>)}
-        {moose&&<mesh position={[side*.13,.47,.03]} scale={[.21,.27,.04]}><sphereGeometry args={[1,7,5]}/>{material("#c3ad8b")}</mesh>}
+        <mesh position={[0,.26,0]}><cylinderGeometry args={[.022,.048,.58,5]}/>{material("#e2cbb1")}</mesh>
+        {[.14,.32].map((y,i)=><mesh key={y} position={[side*.08,y,.05]} rotation={[.35,0,-side*.9]}><cylinderGeometry args={[.015,.037,.24,5]}/>{material("#ddc7a1")}</mesh>)}
       </group>}
       {kind==="goat"&&<mesh position={[side*.05,.23,.18]} rotation={[.4,0,side*.18]}><coneGeometry args={[.07,.38,6]}/>{material("#5f594c")}</mesh>}
     </group>)}
