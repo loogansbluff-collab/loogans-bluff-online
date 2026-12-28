@@ -5,6 +5,7 @@ import { DoubleSide,Group,type CanvasTexture } from "three";
 import { westLotById,westTerrainSurface,firstFarmhouseYaw } from "@/lib/westHighway";
 import { ruralHomes,ruralRoofColor,type RuralHomeSpec } from "@/lib/westRuralHomes";
 import FlightObstacleGroup from "./FlightObstacleGroup";
+import ConstructionCrew,{MixerDrum} from "./ConstructionCrew";
 import { Box,Roof,Window,texture,conformingLotPatch } from "./FirstRuralFarmhouse";
 
 // Bounded, shared palette textures across streamed chunks. Reusing these
@@ -106,17 +107,6 @@ function FarRuralHome({spec}:{spec:RuralHomeSpec}){
    <Box p={[cx,1.08,front+.06]} s={[.95,2.05,.09]} color="#777c73"/>
  </group>;
 }
-function Worker({x,y,z,hat,vest,rot=0}:{x:number;y:number;z:number;hat:string;vest:string;rot?:number}){
- return <group position={[x,y,z]} rotation={[0,rot,0]}>
-   {[-1,1].map(side=><group key={side}><Box p={[side*.13,.31,0]} s={[.19,.61,.22]} color="#394550"/><Box p={[side*.13,.07,.08]} s={[.22,.14,.36]} color="#312c27"/><Box p={[side*.13,.44,.005]} s={[.20,.07,.23]} color="#b6bdac"/></group>)}
-   <Box p={[0,.91,0]} s={[.46,.63,.28]} color={vest}/>
-   <Box p={[0,.83,0]} s={[.47,.10,.295]} color="#d7dfd0"/>
-   {[-1,1].map(side=><group key={side}><Box p={[side*.31,.92,0]} s={[.16,.45,.17]} rot={[0,0,-side*.18]} color="#41474a"/><Box p={[side*.35,.66,.025]} s={[.13,.15,.14]} color="#c49a75"/><Box p={[side*.11,1.02,.15]} s={[.07,.35,.021]} color="#e0e4cf"/></group>)}
-   <mesh position={[0,1.38,0]}><sphereGeometry args={[.172,12,8]}/><meshStandardMaterial color="#c49a75" roughness={.8}/></mesh>
-   <mesh position={[0,1.48,0]} scale={[1,.75,1]}><sphereGeometry args={[.208,14,8,0,2*Math.PI,0,Math.PI/2]}/><meshStandardMaterial color={hat} roughness={.46}/></mesh>
-   <mesh position={[0,1.495,.025]}><cylinderGeometry args={[.23,.23,.045,16]}/><meshStandardMaterial color={hat}/></mesh>
- </group>;
-}
 function UnfinishedProperty({spec,detail}:{spec:RuralHomeSpec;detail:boolean}){
  const lot=westLotById(spec.id)!,yaw=firstFarmhouseYaw(lot),base=useMemo(()=>ruralBase(spec),[spec.id]);
  const c=Math.cos(yaw),s=Math.sin(yaw),gy=(x:number,z:number)=>westTerrainSurface(lot.x+c*x+s*z,lot.z-s*x+c*z)-base;
@@ -144,18 +134,12 @@ function UnfinishedProperty({spec,detail}:{spec:RuralHomeSpec;detail:boolean}){
        <Box p={[0,.18,0]} s={[1.45,.16,.85]} color="#565a54"/>
        {[-1,1].map(side=><mesh key={side} position={[side*.68,.27,0]} rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[.28,.28,.15,12]}/><meshStandardMaterial color="#2e302e"/></mesh>)}
        <Box p={[0,.72,0]} s={[.25,1.05,.18]} color="#6f7776"/>
-       <group position={[0,.95,0]} rotation={[Math.PI/3,0,0]}>
-         <mesh><cylinderGeometry args={[.48,.35,.78,18]}/><meshStandardMaterial color="#d99931" roughness={.83}/></mesh>
-         <mesh position={[0,.4,0]}><torusGeometry args={[.42,.075,8,20]}/><meshStandardMaterial color="#454744"/></mesh>
-         <mesh position={[0,.42,0]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[.36,16]}/><meshStandardMaterial color="#524937"/></mesh>
-       </group>
+       <MixerDrum animate={detail}/>
      </group>
      <Box p={[-5.8,gy(-5.8,2.5)+.24,2.5]} s={[.9,.48,1.55]} color="#b2a68b"/>
    </FlightObstacleGroup>
    {detail&&<>
-     <Worker x={-5.8} y={gy(-5.8,4.1)} z={4.1} hat="#d34238" vest="#f9a52a" rot={.5}/>
-     <Worker x={5.7} y={gy(5.7,4.5)} z={4.5} hat="#f4d23b" vest="#c0e346" rot={-.5}/>
-     <Worker x={6.3} y={gy(6.3,.5)} z={.5} hat="#397ec0" vest="#f7a32c" rot={2.4}/>
+     <ConstructionCrew lot={lot} base={base}/>
      {Array.from({length:5},(_,i)=><Box key={i} p={[-6.6+i*.35,gy(-6.6+i*.35,-.2)+.11,-.2]} s={[.29,.21,.6]} color="#b5a58c"/>)}
    </>}
  </group>;
