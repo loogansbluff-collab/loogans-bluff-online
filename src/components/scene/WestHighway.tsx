@@ -4,6 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { BufferGeometry,CanvasTexture,Color,Float32BufferAttribute,SRGBColorSpace } from "three";
 import TreeScenery,{type TreePlacement} from "./TreeScenery";
 import FlightObstacleGroup from "./FlightObstacleGroup";
+import FirstRuralFarmhouse from "./FirstRuralFarmhouse";
 import { STREET_WIDTH } from "@/lib/streetDimensions";
 import { useGameStore } from "@/state/gameStore";
 import { WEST_CHUNK_LENGTH,WEST_TERRAIN_START_X,WEST_HIGHWAY_START_X,WEST_HIGHWAY_LENGTH,WEST_TERRAIN_STEP,WEST_TERRAIN_NORTH,WEST_TERRAIN_SOUTH,WEST_LAST_CHUNK,WEST_ROADBLOCK_D,WEST_ROADBLOCK_CHUNK,WEST_OPEN_LOTS,WEST_FARM_CENTER,westFarmWeight,westTerrainHeight,westTerrainSurface,westRoadPose,westRoadCenter,westLakeAt,westLakeRadius,westLakeField,westLakes,westLotsInChunk,westRandom,westHighwayTreeClear,westWingHeight,type WestLot } from "@/lib/westHighway";
@@ -80,7 +81,7 @@ function road(chunk:number){
 function driveway(lot:WestLot){
   const p:number[]=[],i:number[]=[],len=Math.hypot(lot.x-lot.roadX,lot.z-lot.roadZ),n=Math.ceil(len);
   for(let k=0;k<=n;k++){
-    const d=1.6+(len+2-1.6)*k/n;
+    const d=1.6+((lot.id===1?len-6.7:len+2)-1.6)*k/n;
     for(const side of [-1,1]){
       const x=lot.roadX+lot.nx*d+lot.tx*side*2.3,z=lot.roadZ+lot.nz*d+lot.tz*side*2.3;
       p.push(x,westTerrainSurface(x,z)+.035,z);
@@ -297,5 +298,5 @@ export default function WestHighway(){
   // Initial town frame has only the far landscape silhouettes. No entire
   // 790 km terrain or thousands of trees are mounted at once.
   for(let i=Math.max(-1,center-5);i<=Math.min(WEST_LAST_CHUNK,center+5);i++)segments.push(i);
-  return <group>{segments.map(chunk=><Segment key={chunk} chunk={chunk} detail={Math.abs(chunk-center)<=2}/>)}</group>;
+  return <group>{segments.map(chunk=><Segment key={chunk} chunk={chunk} detail={Math.abs(chunk-center)<=2}/>)}<FirstRuralFarmhouse/></group>;
 }

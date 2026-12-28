@@ -109,7 +109,17 @@ export function westLotSurface(x:number,z:number,vehicle=false){
 }
 export function westHighwayDrive(x:number,z:number){return x>=WEST_ROADBLOCK_X+2.4&&(nearWestHighway(x,z,-.40)||westLotSurface(x,z,true));}
 export function westHighwayWalk(x:number,z:number){return x>=WEST_ROADBLOCK_X+.65&&(nearWestHighway(x,z,3.15)||westLotSurface(x,z));}
+// Local front (+z) faces the driveway and highway. Keep the visual model and street obstacles on the same surveyed lot.
+export function firstFarmhouseYaw(lot:WestLot){return Math.atan2(-lot.nx,-lot.nz);}
+export function firstFarmhouseBlocked(x:number,z:number){
+  const lot=westLots[0],dx=x-lot.x,dz=z-lot.z;
+  if(Math.hypot(dx,dz)>13)return false;
+  const yaw=firstFarmhouseYaw(lot),c=Math.cos(yaw),s=Math.sin(yaw),lx=c*dx-s*dz,lz=s*dx+c*dz;
+  const inside=(a:number,b:number,minX:number,maxX:number,minZ:number,maxZ:number)=>a>=minX-.22&&a<=maxX+.22&&b>=minZ-.22&&b<=maxZ+.22;
+  return inside(lx,lz,-5.95,2.85,-5.1,1.99)||inside(lx,lz,2.7,7.0,-5.35,2.19)||inside(lx,lz,-4.6,1.5,3.43,3.65)&&!(lx>-2.55&&lx<-.55)||inside(lx,lz,-7.5,-4.4,7.52,7.68)||inside(lx,lz,7.7,7.9,7.52,7.68);
+}
 export function westHighwaySignBlocked(x:number,z:number){
+  if(firstFarmhouseBlocked(x,z))return true;
   if(x>WEST_HIGHWAY_START_X||x<WEST_HIGHWAY_END_X)return false;
   return nearbyLots(x).some(l=>Math.hypot(x-l.markerX+l.tx*2.5,z-l.markerZ+l.tz*2.5)<.48);
 }

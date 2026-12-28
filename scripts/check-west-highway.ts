@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {firstFarmhouseYaw,firstFarmhouseBlocked} from "../src/lib/westHighway";
 import { westLots,westLotById,westHighwayDrive,westHighwayWalk,westHighwayWater,westHighwayTreeClear,westHighwaySignBlocked,westRoadPose,westTerrainSurface,WEST_HIGHWAY_LENGTH,WEST_HIGHWAY_END_X,WEST_LAST_CHUNK,westLotsInChunk,WEST_OPEN_LOTS,WEST_ROADBLOCK_D,WEST_ROADBLOCK_X,westMountainCrests,westRoadGrade,WEST_FARM_CENTER,westFarmWeight,westWeather,WEST_HIGHWAY_START_X,WEST_UNITS_PER_KM,westLakes,westLakeField,westRoadCenter } from "../src/lib/westHighway";
 import {advanceStormBurst,makeStormBurst,stormBoltSegments,stormLightningColor,stormLightningPulse} from "../src/lib/westStormLightning";
 import {flightTravelMultiplier,roadTravelMultiplier,travelSubsteps,flightStepDuration} from "../src/lib/vehicleTravel";
@@ -111,3 +112,12 @@ assert(advanceStormBurst(parkedBurst,0,.5,true,true,13.9));
 assert(advanceStormBurst(parkedBurst,0,.5,true,true,17.6));
 assert(!advanceStormBurst(parkedBurst,0,.5,true,true,22));
 console.log("All five storms: entrance, middle and exit strikes at both speeds and in both directions.");
+
+const first=westLotById(1)!;const yaw=firstFarmhouseYaw(first);
+const at=(x:number,z:number)=>[first.x+Math.cos(yaw)*x+Math.sin(yaw)*z,first.z-Math.sin(yaw)*x+Math.cos(yaw)*z] as const;
+assert(firstFarmhouseBlocked(...at(-1.55,-1.55)), "house solid");
+assert(firstFarmhouseBlocked(...at(4.85,-1.55)), "garage solid");
+assert(!firstFarmhouseBlocked(...at(0,6.7)), "driveway open");
+assert(!firstFarmhouseBlocked(...at(-1.55,3.55)), "porch entrance open");
+assert(!firstFarmhouseBlocked(...at(4.85,4)), "garage apron open");
+console.log("Lot 001 farmhouse collision and access verified",first);
