@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import {westPropertyNames} from "../src/data/westPropertyNames";
+import {WEST_PROPERTY_SIGN as sign,propertySignLayout} from "../src/lib/westPropertySign";
 import {firstFarmhouseYaw,firstFarmhouseBlocked} from "../src/lib/westHighway";
 import { westLots,westLotById,westHighwayDrive,westHighwayWalk,westHighwayWater,westHighwayTreeClear,westHighwaySignBlocked,westRoadPose,westTerrainSurface,WEST_HIGHWAY_LENGTH,WEST_HIGHWAY_END_X,WEST_LAST_CHUNK,westLotsInChunk,WEST_OPEN_LOTS,WEST_ROADBLOCK_D,WEST_ROADBLOCK_X,westMountainCrests,westRoadGrade,WEST_FARM_CENTER,westFarmWeight,westWeather,WEST_HIGHWAY_START_X,WEST_UNITS_PER_KM,westLakes,westLakeField,westRoadCenter } from "../src/lib/westHighway";
 import {advanceStormBurst,makeStormBurst,stormBoltSegments,stormLightningColor,stormLightningPulse} from "../src/lib/westStormLightning";
@@ -121,3 +123,20 @@ assert(!firstFarmhouseBlocked(...at(0,6.7)), "driveway open");
 assert(!firstFarmhouseBlocked(...at(-1.55,3.55)), "porch entrance open");
 assert(!firstFarmhouseBlocked(...at(4.85,4)), "garage apron open");
 console.log("Lot 001 farmhouse collision and access verified",first);
+
+// Every surveyed property has an exact approved unique name, including the
+// twenty future lots beyond the current roadblock. Both faces clear the post.
+assert.equal(westPropertyNames.length,632);
+assert.equal(new Set(westPropertyNames).size,632);
+assert(westLots.every((lot,i)=>lot.name===westPropertyNames[i]&&!!lot.name));
+assert.equal(westLotById(1)!.name,"Crow Ladies Hut");
+assert.equal(westLotById(2)!.name,"Don's Mess");
+assert.equal(westLotById(3)!.name,"Billy's Kids");
+assert.equal(westLotById(305)!.name,"The Missing Sandwich");
+assert.equal(westLotById(612)!.name,"We Ran Out of Money");
+assert.equal(westLotById(632)!.name,"Turn Around Buddy");
+assert(sign.postDepth<sign.depth&&sign.postHeight>=sign.centerY-sign.height/2&&sign.postHeight<sign.centerY-sign.height/2+.05);
+assert(sign.faceZ>sign.depth/2&&sign.faceZ>sign.postDepth/2);
+const measure=(name:string,size:number)=>name.length*size*.72;
+for(const name of westPropertyNames){const fit=propertySignLayout(name,measure);assert(fit.lines.length<=2);assert(fit.lines.join(" ")===name);assert(fit.lines.every(line=>measure(line,fit.size)<=sign.maxTextWidth+.001));}
+console.log("All 632 property names unique, fitted, and assigned; shared signpost face clearance verified.");

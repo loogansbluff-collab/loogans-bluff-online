@@ -2,6 +2,7 @@
 // extended in place: its distance-based junctions keep their exact positions.
 import { mainlandSurfaceHeight } from "./mainlandTerrain";
 import { STREET_WIDTH } from "./streetDimensions";
+import { westPropertyNames } from "../data/westPropertyNames";
 
 export const WEST_HIGHWAY_START_X=-540;
 export const WEST_TERRAIN_START_X=-648;
@@ -42,7 +43,7 @@ export function westRoadPose(d:number):RoadPose{
   const slope=(westRoadCenter(d+.25)-westRoadCenter(d-.25))/.5,len=Math.hypot(1,slope);
   return {x:WEST_HIGHWAY_START_X-d,z:westRoadCenter(d),tx:-1/len,tz:slope/len,d};
 }
-export type WestLot={id:number;label:string;km:number;d:number;x:number;z:number;roadX:number;roadZ:number;tx:number;tz:number;nx:number;nz:number;side:number;markerX:number;markerZ:number;chunk:number};
+export type WestLot={id:number;label:string;name:string;km:number;d:number;x:number;z:number;roadX:number;roadZ:number;tx:number;tz:number;nx:number;nz:number;side:number;markerX:number;markerZ:number;chunk:number};
 const lotList:WestLot[]=[];
 let lastD=0,lastArc=0,nextTarget=0;
 for(let i=1;i<=WEST_LOT_COUNT;i++){
@@ -57,7 +58,7 @@ for(let i=1;i<=WEST_LOT_COUNT;i++){
   const p=westRoadPose(lastD),side=westRandom(6601+i*253)<.5?-1:1,nx=-p.tz*side,nz=p.tx*side;
   const offset=24+westRandom(7717+i*541)*4;
   const x=p.x+nx*offset,z=p.z+nz*offset;
-  lotList.push({id:i,label:String(i).padStart(3,"0"),km:nextTarget/WEST_UNITS_PER_KM,d:lastD,x,z,roadX:p.x,roadZ:p.z,
+  lotList.push({id:i,label:String(i).padStart(3,"0"),name:westPropertyNames[i-1],km:nextTarget/WEST_UNITS_PER_KM,d:lastD,x,z,roadX:p.x,roadZ:p.z,
     tx:p.tx,tz:p.tz,nx,nz,side,markerX:p.x+nx*6.4,markerZ:p.z+nz*6.4,chunk:Math.floor((WEST_TERRAIN_START_X-p.x)/WEST_CHUNK_LENGTH)});
 }
 export const westLots:readonly WestLot[]=lotList;

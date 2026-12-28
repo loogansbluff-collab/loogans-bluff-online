@@ -5,6 +5,7 @@ import { BufferGeometry,CanvasTexture,Color,Float32BufferAttribute,SRGBColorSpac
 import TreeScenery,{type TreePlacement} from "./TreeScenery";
 import FlightObstacleGroup from "./FlightObstacleGroup";
 import FirstRuralFarmhouse from "./FirstRuralFarmhouse";
+import { WEST_PROPERTY_SIGN as sign, propertySignLayout } from "@/lib/westPropertySign";
 import { STREET_WIDTH } from "@/lib/streetDimensions";
 import { useGameStore } from "@/state/gameStore";
 import { WEST_CHUNK_LENGTH,WEST_TERRAIN_START_X,WEST_HIGHWAY_START_X,WEST_HIGHWAY_LENGTH,WEST_TERRAIN_STEP,WEST_TERRAIN_NORTH,WEST_TERRAIN_SOUTH,WEST_LAST_CHUNK,WEST_ROADBLOCK_D,WEST_ROADBLOCK_CHUNK,WEST_OPEN_LOTS,WEST_FARM_CENTER,westFarmWeight,westTerrainHeight,westTerrainSurface,westRoadPose,westRoadCenter,westLakeAt,westLakeRadius,westLakeField,westLakes,westLotsInChunk,westRandom,westHighwayTreeClear,westWingHeight,type WestLot } from "@/lib/westHighway";
@@ -91,26 +92,31 @@ function driveway(lot:WestLot){
   // Double sided material below handles either alternating lot side.
   return meshGeometry(p,i);
 }
-function lotTexture(label:string){
-  const c=document.createElement("canvas");c.width=384;c.height=224;
-  const g=c.getContext("2d")!;g.fillStyle="#f8dc85";g.fillRect(0,0,384,224);
-  g.fillStyle="#173c2e";g.fillRect(7,7,370,210);g.strokeStyle="#f8dc85";g.lineWidth=4;g.strokeRect(15,15,354,194);
-  g.textAlign="center";g.fillStyle="#fff7cf";g.font="bold 38px Arial";g.fillText("LOT",192,62);
-  g.font="bold 102px Arial";g.fillText(label,192,157);g.font="bold 25px Arial";g.fillText("WEST HIGHWAY",192,195);
+function lotTexture(name:string){
+  const c=document.createElement("canvas");c.width=sign.canvasWidth;c.height=sign.canvasHeight;
+  const g=c.getContext("2d")!;g.fillStyle="#f8dc85";g.fillRect(0,0,c.width,c.height);
+  g.fillStyle="#173c2e";g.fillRect(8,8,c.width-16,c.height-16);g.strokeStyle="#f8dc85";g.lineWidth=4;g.strokeRect(17,17,c.width-34,c.height-34);
+  g.textAlign="center";g.textBaseline="middle";g.fillStyle="#fff7cf";
+  const measure=(text:string,size:number)=>{g.font="bold "+size+"px Arial";return g.measureText(text).width;};
+  const {size,lines}=propertySignLayout(name,measure);
+  g.font="bold "+size+"px Arial";
+  const center=133,step=size*1.02;
+  lines.forEach((line,i)=>g.fillText(line,c.width/2,center+(i-(lines.length-1)/2)*step,sign.maxTextWidth));
+  g.font="bold 25px Arial";g.fillText("WEST HIGHWAY",c.width/2,250);
   const t=new CanvasTexture(c);t.colorSpace=SRGBColorSpace;return t;
 }
 function LotMarker({lot}:{lot:WestLot}){
-  const map=useMemo(()=>lotTexture(lot.label),[lot.label]),drive=useMemo(()=>driveway(lot),[lot]);
+  const map=useMemo(()=>lotTexture(lot.name),[lot.name]),drive=useMemo(()=>driveway(lot),[lot]);
   useEffect(()=>()=>{map.dispose();drive.dispose();},[map,drive]);
   // Place the board beside the driveway, never in the driving line.
   const x=lot.markerX-lot.tx*2.5,z=lot.markerZ-lot.tz*2.5,y=westTerrainSurface(x,z);
   return <>
     <mesh geometry={drive} raycast={()=>null}><meshStandardMaterial color="#a69372" roughness={1} side={2}/></mesh>
     <FlightObstacleGroup><group position={[x,y,z]} rotation={[0,Math.atan2(lot.tx,lot.tz),0]}>
-      <mesh position={[0,.85,0]}><boxGeometry args={[.13,1.7,.13]}/><meshStandardMaterial color="#876b46"/></mesh>
-      <mesh position={[0,1.46,0]}><boxGeometry args={[1.65,.96,.095]}/><meshStandardMaterial color="#243e2b"/></mesh>
-      <mesh position={[0,1.46,.054]}><planeGeometry args={[1.6,.92]}/><meshBasicMaterial map={map} toneMapped={false}/></mesh>
-      <mesh position={[0,1.46,-.054]} rotation={[0,Math.PI,0]}><planeGeometry args={[1.6,.92]}/><meshBasicMaterial map={map} toneMapped={false}/></mesh>
+      <mesh position={[0,sign.postHeight/2,0]}><boxGeometry args={[sign.postWidth,sign.postHeight,sign.postDepth]}/><meshStandardMaterial color="#876b46"/></mesh>
+      <mesh position={[0,sign.centerY,0]}><boxGeometry args={[sign.width,sign.height,sign.depth]}/><meshStandardMaterial color="#243e2b"/></mesh>
+      <mesh position={[0,sign.centerY,sign.faceZ]}><planeGeometry args={[sign.faceWidth,sign.faceHeight]}/><meshBasicMaterial map={map} toneMapped={false}/></mesh>
+      <mesh position={[0,sign.centerY,-sign.faceZ]} rotation={[0,Math.PI,0]}><planeGeometry args={[sign.faceWidth,sign.faceHeight]}/><meshBasicMaterial map={map} toneMapped={false}/></mesh>
     </group></FlightObstacleGroup>
     {[-1,1].flatMap(a=>[-1,1].map(b=>{
       const px=lot.x+a*10,pz=lot.z+b*10;
