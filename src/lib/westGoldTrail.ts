@@ -1,5 +1,6 @@
 import { GOLD_START_X,GOLD_NORTH,GOLD_SOUTH } from "./goldTrailBounds";
 import { WEST_HIGHWAY_END_X,WEST_UNITS_PER_KM,westTerrainSurface,westWingHeight } from "./westHighway";
+import { GORGE_BOUNDS,GORGE_MOUTH_Z,GORGE_MOUTH_WIDTH,GORGE_RIVER_END,gorgeHeight,gorgeWaterHeight } from "./northGorge";
 import { mainlandSurfaceHeight } from "./mainlandTerrain";
 export { GOLD_START_X,GOLD_NORTH,GOLD_SOUTH };
 export const GOLD_END_X=WEST_HIGHWAY_END_X;
@@ -19,22 +20,29 @@ export function goldFeature(i:number){
 }
 export function goldRiver(x:number){
   const d=GOLD_START_X-x,fade=ease(d/135);
-  const z=-1006+fade*(72*Math.sin(d/260)+54*Math.sin(d/850)+27*Math.sin(d/103));
-  const width=13+6*(.5+.5*Math.sin(d/191))+6*(.5+.5*Math.sin(d/57));
+  const z=GORGE_MOUTH_Z+fade*(-102+72*Math.sin(d/260)+54*Math.sin(d/850)+27*Math.sin(d/103));
+  const width=mix(GORGE_MOUTH_WIDTH,13+6*(.5+.5*Math.sin(d/191))+6*(.5+.5*Math.sin(d/57)),fade);
   // One uninterrupted, gently descending watercourse (west is downstream).
-  const y=18-8*clamp(d/(GOLD_START_X-GOLD_END_X));
+  const y=gorgeWaterHeight(GORGE_RIVER_END)-14*(1-Math.exp(-d/1800))-22*clamp(d/(GOLD_START_X-GOLD_END_X));
   return {z,width,y};
 }
 export function goldPath(x:number){
   const d=GOLD_START_X-x,r=goldRiver(x),f=goldFeature(goldSection(x)),w=ease(1-Math.abs(x-f.x)/46);
   // Alternate close riverside gravel and higher, wider forested terraces.
-  const setback=8+34*(.5+.5*Math.sin(d/142+1.1))**2;
+  const setback=24+54*(.5+.5*Math.sin(d/230+1.1))**2;
   const width=mix(1.2,1.65,ease(d/20))+(f.lookout?3.9*w:0);
-  const z=mix(-950,r.z+r.width+Math.max(width+16,setback*(1-(f.lookout?.72*w:0))),ease(d/110));
+  const z=mix(-950,r.z-r.width-Math.max(width+16,setback*(1-(f.lookout?.58*w:0))),ease(d/110));
   return {z,width,feature:f};
 }
+// Main trail stays above the north bank, with long climbs and descents.
+export function goldPathGrade(x:number){
+  const d=GOLD_START_X-x,r=goldRiver(x),p=goldPath(x);
+  const relief=13+40*(.5+.5*Math.sin(d/275+.8))**2+9*(.5+.5*Math.cos(d/780));
+  const bridge=p.feature.bridge?ease(1-Math.abs(x-p.feature.x)/92):0;
+  return mix(gorgeHeight(GOLD_START_X,-950),r.y+mix(relief,23,bridge),ease(d/125));
+}
 // One small, deterministic side trail every six chunks (~12 km).
-// Branches sit on the dry south bank, away from the surveyed tributaries.
+// Branches climb the dry north bank to sheltered hilltop dens.
 export type GoldTrailPoint={x:number;z:number};
 export type GoldDen={id:string;kind:"bear"|"wolf";x:number;z:number;y:number;points:GoldTrailPoint[];samples:GoldTrailPoint[]};
 export const GOLD_BRANCH_HALF=1.60;
@@ -56,27 +64,43 @@ export function goldDen(chunk:number):GoldDen|undefined{
   const {east,west}=goldSpan(chunk),x=east-102;
   if(x<west+40)return;
   const p=goldPath(x),r=goldRiver(x),z=p.z,side=chunk%12===0?1:-1;
-  const points=[{x,z},{x:x+side*2,z:z+5},{x:x+side*6,z:z+11},{x:x+side*4,z:z+17},{x:x+side*8,z:z+24},{x:x+side*8,z:z+32}];
+  const bear=chunk%12===0,length=bear?132:78;
+  const points=[{x,z},{x:x+side*6,z:z-length*.14},{x:x+side*21,z:z-length*.31},{x:x-side*10,z:z-length*.52},{x:x+side*15,z:z-length*.76},{x:x+side*15,z:z-length}];
   const end=points[points.length-1];
-  const den:GoldDen={id:"gold-"+chunk,kind:chunk%12===0?"bear":"wolf",x:end.x,z:end.z,y:r.y+3.5+Math.min(13,(p.z-r.z-r.width)*.32),points,samples:smoothDenPath(points)};
+  const den:GoldDen={id:"gold-"+chunk,kind:chunk%12===0?"bear":"wolf",x:end.x,z:end.z,y:goldPathGrade(x)+(bear?38:16),points,samples:smoothDenPath(points)};
   dens.set(chunk,den);return den;
 }
-export function denDistance(den:GoldDen,x:number,z:number){
-  let min=Infinity;
-  for(let i=1;i<den.samples.length;i++){
-    const a=den.samples[i-1],b=den.samples[i],dx=b.x-a.x,dz=b.z-a.z;
-    const t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz));
-    min=Math.min(min,Math.hypot(x-a.x-t*dx,z-a.z-t*dz));
+type DenSegment={x:number;z:number;dx:number;dz:number;l:number;inv:number;start:number};
+const denSurveys=new WeakMap<GoldDen,{segments:DenSegment[];total:number}>();
+function denProjection(den:GoldDen,x:number,z:number){
+  let survey=denSurveys.get(den);
+  if(!survey){
+    const segments:DenSegment[]=[];let total=0;
+    for(let i=1;i<den.samples.length;i++){
+      const a=den.samples[i-1],b=den.samples[i],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz);
+      if(l<1e-8)continue;
+      segments.push({x:a.x,z:a.z,dx,dz,l,inv:1/(l*l),start:total});total+=l;
+    }
+    survey={segments,total};denSurveys.set(den,survey);
   }
-  return min;
+  let best=Infinity,progress=0;
+  for(const a of survey.segments){
+    const px=x-a.x,pz=z-a.z,t=clamp((px*a.dx+pz*a.dz)*a.inv),ex=px-t*a.dx,ez=pz-t*a.dz;
+    const d=ex*ex+ez*ez;
+    if(d<best){best=d;progress=a.start+t*a.l;}
+  }
+  return {distance:Math.sqrt(best),t:progress/survey.total};
+}
+export function denDistance(den:GoldDen,x:number,z:number){return denProjection(den,x,z).distance;}
+function denNearby(den:GoldDen,x:number,z:number,padding=0){
+  const a=den.points[0];return Math.abs(x-a.x)<40+padding&&z>=den.z-15-padding&&z<=a.z+12+padding;
 }
 export function nearGoldDen(x:number,z:number,padding=0){
   if(!inGoldTerrain(x,z))return false;
-  const den=goldDen(goldSection(x));if(!den||Math.abs(x-den.x)>22+padding||Math.abs(z-den.z)>38+padding)return false;
-  const room=Math.abs(x-den.x)<=2.1+padding&&z>=den.z-3-padding&&z<=den.z+3.5+padding;
+  const den=goldDen(goldSection(x));if(!den||!denNearby(den,x,z,padding))return false;
+  const room=Math.abs(x-den.x)<=2.1+padding&&z>=den.z-3.5-padding&&z<=den.z+3+padding;
   return room||denDistance(den,x,z)<=GOLD_BRANCH_HALF-.25+padding;
 }
-
 // Smooth union of the south-bank footpath and the branch. No stacked gravel
 // and no square mitres at the fork. The same field supplies collision.
 export function goldDenTrailField(den:GoldDen,x:number,z:number){
@@ -90,19 +114,19 @@ export type GoldRunoffSide=-1|1;
 export function goldRunoffSides(chunk:number):GoldRunoffSide[]{
   const f=goldFeature(chunk),{west}=goldSpan(chunk);
   if(f.x<=west+18)return [];
-  return [...(f.bridge?[1 as const]:[]),...(f.falls?[-1 as const]:[])];
+  return [...(f.bridge?[-1 as const]:[]),...(f.falls?[1 as const]:[])];
 }
 function runoffReach(chunk:number,side:GoldRunoffSide){
   const f=goldFeature(chunk),r=goldRiver(f.x);
-  return {f,r,mouth:r.width-4,reach:side===1?128+goldRandom(chunk+81)*18:138+goldRandom(chunk+127)*24,
-    rise:side===1?38+goldRandom(chunk+44)*8:63+goldRandom(chunk+78)*27};
+  return {f,r,mouth:r.width-4,reach:side===-1?128+goldRandom(chunk+81)*18:138+goldRandom(chunk+127)*24,
+    rise:side===-1?38+goldRandom(chunk+44)*8:63+goldRandom(chunk+78)*27};
 }
 export function goldRunoffPoint(chunk:number,side:GoldRunoffSide,t:number){
   const {f,r,mouth,reach,rise}=runoffReach(chunk,side);
-  const x=f.x+(side===-1?Math.sin(t*8.4)*2.6:0),z=r.z+side*mix(mouth,reach,t);
-  const width=mix(side===1?2.5:3.4,1.5,t);
+  const x=f.x+(side===1?Math.sin(t*8.4)*2.6:0),z=r.z+side*mix(mouth,reach,t);
+  const width=mix(side===-1?2.5:3.4,1.5,t);
   // South creeks stay beneath footbridges; north cascades gain height sooner.
-  const y=r.y+.075+rise*(side===1?Math.pow(clamp(t),1.85):(.16*t+.84*t*t));
+  const y=r.y+.075+rise*(side===-1?Math.pow(clamp(t),1.85):(.16*t+.84*t*t));
   return {x,z,y,width,flowU:(1-t)*(reach-mouth)/12};
 }
 // Render-only taper: keep the surveyed channel/bridge collision unchanged.
@@ -136,6 +160,7 @@ export function goldSnowCoverage(x:number,z:number,height:number){
 export function inGoldTerrain(x:number,z:number){return x<=GOLD_START_X&&x>=GOLD_END_X&&z>=GOLD_NORTH&&z<=GOLD_SOUTH;}
 function surrounding(x:number,z:number){
   if(z===GOLD_SOUTH)return westTerrainSurface(x,z);
+  if(x>GOLD_START_X-111&&z>=GORGE_BOUNDS.minZ&&z<=GORGE_BOUNDS.maxZ)return gorgeHeight(GOLD_START_X,z);
   if(x>=-6200)return mainlandSurfaceHeight(x,z);
   return westWingHeight(x,z);
 }
@@ -143,13 +168,13 @@ export function goldRawHeight(x:number,z:number){
   const d=GOLD_START_X-x,r=goldRiver(x),p=goldPath(x),side=z-r.z,a=Math.abs(side);
   const shore=ease((a-r.width+2)/12);
   const rock=.5+.5*Math.sin(d*.022+z*.032+Math.sin(d*.009));
-  const ridge=33+60*(.5+.5*Math.sin(d/152+z/95))**2+28*(.5+.5*Math.cos(d/355-z/72));
-  let y=mix(r.y-3.8,r.y+3+ridge*ease((a-r.width)/103),shore);
+  const ridge=78+100*(.5+.5*Math.sin(d/230+z/135))**2+48*(.5+.5*Math.cos(d/580-z/112));
+  let y=mix(r.y-3.8,r.y+3+ridge*ease((a-r.width)/185),shore);
   y+=shore*rock*4*ease((a-r.width)/23);
   // Surveyed bench under gravel, with gentle grade changes between viewpoints.
-  const pathY=r.y+3.5+Math.min(13,(p.z-r.z-r.width)*.32);
+  const pathY=goldPathGrade(x);
   const dist=Math.abs(z-p.z);
-  y=mix(y,pathY,(1-ease((dist-p.width-4)/16))*ease((side-r.width+2)/4));
+  y=mix(y,pathY,(1-ease((dist-p.width-4)/16))*ease((-side-r.width+2)/4));
   const f=p.feature,chunk=goldSection(x);
   if(Math.abs(x-f.x)<73)for(const streamSide of goldRunoffSides(chunk)){
     const t=runoffT(chunk,streamSide,z);
@@ -160,7 +185,7 @@ export function goldRawHeight(x:number,z:number){
     if(t<-.04||t>1.15)continue;
     const q=goldRunoffPoint(chunk,streamSide,clamp(t));
     const across=Math.abs(x-q.x);
-    const cut=(1-ease((across-q.width-(streamSide===1?4.6:6))/(streamSide===1?6:15)))*(1-ease((t-1.045)/.105));
+    const cut=(1-ease((across-q.width-(streamSide===-1?4.6:6))/(streamSide===-1?6:15)))*(1-ease((t-1.045)/.105));
     // Wide enough that the 4-unit terrain triangles cannot cross the water
     // ribbon, including when a meander falls between two grid vertices.
     y=mix(y,q.y-1.65,cut);
@@ -169,18 +194,32 @@ export function goldRawHeight(x:number,z:number){
   const blend=ease(edge/100);
   if(blend<1)y=mix(surrounding(x,z),y,blend);
   // Match the existing gorge's boundary and mainland while entering the new strip.
-  y=d<80?mix(surrounding(x,z),y,ease(d/80)):y;
+  y=d<110?mix(surrounding(x,z),y,ease(d/110)):y;
   const den=goldDen(chunk);
-  if(den&&Math.abs(x-den.x)<24&&Math.abs(z-den.z)<40){
-    const dist=denDistance(den,x,z),room=Math.max(Math.abs(x-den.x)-3.8,Math.abs(z-den.z)-5.5,0);
-    const blend=Math.max(1-ease((dist-5.5)/7),1-ease(room/7));
-    y=mix(y,den.y,blend);
+  if(den&&denNearby(den,x,z,16)){
+    const {distance,t}=denProjection(den,x,z);
+    const grade=mix(goldPathGrade(den.points[0].x),den.y,ease(t));
+    // The cave is on a hill shoulder with a dry, level chamber and a rocky
+    // crown behind it. The approach climbs instead of sitting on a flat pad.
+    const hill=Math.hypot((x-den.x)/38,(z-den.z+10)/38);
+    y=mix(y,Math.max(y,den.y+11),.85*(1-ease(hill)));
+    const room=Math.max(Math.abs(x-den.x)-4,Math.abs(z-den.z)-5.8,0);
+    const weight=Math.max(1-ease((distance-4)/9),1-ease(room/8));
+    y=mix(y,room<.01?den.y:grade,weight);
   }
-  // Final channel carve comes AFTER every hill, trail and tributary operation.
-  // The wider surveyed bed leaves a safety margin for mesh interpolation.
-  if(d>=76){
-    const bedWeight=1-ease((a-r.width-6)/8);
-    y=mix(y,Math.min(y,r.y-2.4),bedWeight);
+  // Grade the through-path last, so the mainland seam and hill crowns
+  // cannot create steps in the walking surface. The creek cut remains
+  // under the bridge and its deck uses the two graded abutments.
+  const bridgeCut=f.bridge?1-ease((Math.abs(x-f.x)-5)/6):0;
+  if(d>0){
+    const bench=(1-ease((dist-p.width-3)/12))*ease(d/14)*(1-bridgeCut);
+    y=mix(y,pathY,bench);
+  }
+  // Apply channel excavation last, including the entrance from the gorge.
+  // At the exact boundary preserve the gorge survey to avoid a terrain lip.
+  if(d>0){
+    const bedWeight=(1-ease((a-r.width-4)/6))*ease(d/14);
+    y=mix(y,Math.min(y,r.y-4.2),bedWeight);
   }
   return y;
 }
@@ -207,7 +246,7 @@ function goldTrailFootprint(x:number,z:number){
   if(!inGoldTerrain(x,z))return false;
   const p=goldPath(x);
   const den=goldDen(goldSection(x));
-  if(den&&Math.abs(x-den.x)<32&&Math.abs(z-den.z)<47&&goldDenTrailField(den,x,z)<=-.25)return true;
+  if(den&&denNearby(den,x,z)&&goldDenTrailField(den,x,z)<=-.25)return true;
   return Math.abs(z-p.z)<=p.width-.25||nearGoldDen(x,z);
 }
 // Water has a surface elevation, not a floor. Include the actual snow-fed
@@ -215,7 +254,7 @@ function goldTrailFootprint(x:number,z:number){
 export function goldWaterLevel(x:number,z:number,padding=.65):number|null{
   if(!inGoldTerrain(x,z))return null;
   const r=goldRiver(x),chunk=goldSection(x);
-  let level:number|null=x<GOLD_START_X-85&&Math.abs(z-r.z)<=r.width+padding?r.y+.03:null;
+  let level:number|null=Math.abs(z-r.z)<=r.width+padding?r.y+.03:null;
   const f=goldFeature(chunk);
   if(Math.abs(x-f.x)<12)for(const side of goldRunoffSides(chunk)){
     const t=runoffT(chunk,side,z);

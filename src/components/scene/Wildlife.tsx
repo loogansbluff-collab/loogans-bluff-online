@@ -66,7 +66,7 @@ function DenSign({den}:{den:GoldDen}){
  </group>;
 }
 function Cave({den,cleared}:{den:GoldDen;cleared:boolean}){
- return <group position={[den.x,den.y,den.z]}>
+ return <group position={[den.x,den.y,den.z]} rotation={[0,Math.PI,0]}>
   {[-1,1].flatMap(side=>[-2,0,2,4].map((z,i)=><mesh key={side+":"+z} position={[side*(2.85+.12*Math.sin(i)),1.65,z]} rotation={[.2*i,side*.4,.13*side]} scale={[1.15,2.5,1.55]}><dodecahedronGeometry args={[1,0]}/><meshStandardMaterial color={i%2?"#5f5b53":"#4d4a43"} flatShading/></mesh>))}
   {[-2,0,2,4].map((z,i)=><mesh key={z} position={[0,3.65,z]} rotation={[0,i*.6,.12]} scale={[3.75,1.05,1.6]}><dodecahedronGeometry args={[1,0]}/><meshStandardMaterial color="#545149" flatShading/></mesh>)}
   <mesh position={[0,1.6,5]} scale={[3.8,2.5,1.3]}><dodecahedronGeometry args={[1,0]}/><meshStandardMaterial color="#403f39" flatShading/></mesh>
@@ -171,7 +171,7 @@ export default function Wildlife(){
   if(hud.current){const txt=(active?"Health "+health.current+"%  •  Lamp "+(lampOn.current?"ON":"OFF")+" (L)":"")+(message?"  "+message:"");if(hud.current.textContent!==txt)hud.current.textContent=txt;hud.current.style.display=walking&&(active||message)?"block":"none";}
  });
  const dens=useMemo(()=>{const list:GoldDen[]=[];for(let i=Math.max(0,region.gold-2);i<=Math.min(GOLD_COUNT-1,region.gold+2);i++){const den=goldDen(i);if(den)list.push(den);}return list;},[region.gold]);
- const sites=useMemo(()=>{const items:Danger[]=dens.map(den=>({id:den.id,kind:den.kind,x:den.x,z:den.z-3.5,y:den.y,routeX:den.points[0].x,routeZ:den.points[0].z,den}));
+ const sites=useMemo(()=>{const items:Danger[]=dens.map(den=>({id:den.id,kind:den.kind,x:den.x,z:den.z+3.5,y:den.y,routeX:den.points[0].x,routeZ:den.points[0].z,den}));
  if(region.approach){for(const [z,kind] of [[-277,"wolf"],[-403,"bear"]] as const){
    const p=trail.reduce((a,b)=>Math.abs(a.z-z)<Math.abs(b.z-z)?a:b);
    const x=p.x+2.7;

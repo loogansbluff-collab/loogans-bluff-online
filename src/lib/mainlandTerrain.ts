@@ -1,5 +1,6 @@
 import { EAST_COAST_HEAD_Z,EAST_COAST_X,OCEAN_NORTH_SHORE,WORLD_SCENERY_EDGE,westInletCoastX,westInletShore } from "./ocean";
 
+import { GOLD_START_X,GOLD_NORTH,GOLD_SOUTH } from "./goldTrailBounds";
 const edge=WORLD_SCENERY_EDGE;
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
 const smooth=(v:number)=>{const t=clamp(v);return t*t*(3-2*t);};
@@ -56,8 +57,8 @@ function gridAxis(cuts:number[]){
 // Exact borders of the detailed north valley insert (no overlapping land).
 export const GORGE_BOUNDS={minX:-1120,maxX:-548,minZ:-1000,maxZ:-608};
 function insertCuts(axis:number[],cuts:number[]){return [...new Set([...axis,...cuts])].sort((a,b)=>a-b);}
-export const mainlandX=insertCuts(gridAxis([-edge,-1800,-648,198,EAST_COAST_X,1800,edge]),[GORGE_BOUNDS.minX,GORGE_BOUNDS.maxX]);
-export const mainlandZ=insertCuts(gridAxis([-edge,-1800,-680,EAST_COAST_HEAD_Z,OCEAN_NORTH_SHORE]),[GORGE_BOUNDS.minZ,GORGE_BOUNDS.maxZ,-542,-1742]);
+export const mainlandX=insertCuts(gridAxis([-edge,-1800,-648,198,EAST_COAST_X,1800,edge]),[GORGE_BOUNDS.minX,GORGE_BOUNDS.maxX,GOLD_START_X]);
+export const mainlandZ=insertCuts(gridAxis([-edge,-1800,-680,EAST_COAST_HEAD_Z,OCEAN_NORTH_SHORE]),[GORGE_BOUNDS.minZ,GORGE_BOUNDS.maxZ,GOLD_NORTH,GOLD_SOUTH]);
 // The rendered headland and its vegetation share this warped coastal grid.
 export const inletTerrainColumns=mainlandX.filter(x=>x<=-648);
 export const inletTerrainRows:number[][]=[];

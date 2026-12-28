@@ -1,6 +1,6 @@
 import { ranges,rangeHeight,forestMountainHeight } from "./forestTerrain";
 import { mainlandSurfaceHeight } from "./mainlandTerrain";
-import { goldFlightHeight,inGoldTerrain,goldFootDry } from "./westGoldTrail";
+import { goldFlightHeight,inGoldTerrain,goldFootDry,goldRiver } from "./westGoldTrail";
 import { inWestTerrain,westTerrainSurface,westHighwayWater } from "./westHighway";
 import { gorgeHeight,gorgeCoordinates,gorgeWaterHeight,inGorgeBounds,nearGorgeChannel,GORGE_RIVER_END } from "./northGorge";
 import { southLandHeight,nearestSouthRoute,SKY_START_Z,SKY_END_Z } from "./southAdventure";
@@ -36,6 +36,7 @@ registerFlightBoxes(marineBoxes);
 registerFlightBoxes(townData.buildings.map(b=>({x:b.position[0],z:b.position[2],hx:(b.id==="LB-HOME-004"?12:b.size[0])/2,hz:(b.id==="LB-HOME-004"?4.8:b.size[2])/2,low:b.position[1],high:b.position[1]+(b.id==="LB-HOSPITAL-001"?HOSPITAL_ROOF_Y:b.size[1]+.35)})));
 export function protectedFlightFloor(x:number,z:number){
   let floor=2.6;
+  if(inGoldTerrain(x,z))floor=Math.min(floor,goldRiver(x).y+8);
   if(inGorgeBounds(x,z)){const {s}=gorgeCoordinates(x,z);if(s>=31&&s<=GORGE_RIVER_END)floor=Math.min(floor,gorgeWaterHeight(s)+8);}
   return floor;
 }

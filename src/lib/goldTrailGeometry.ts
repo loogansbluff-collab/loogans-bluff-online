@@ -1,7 +1,7 @@
 import { GOLD_START_X,goldPath,goldDenTrailField,goldSurface,goldRandom,type GoldDen } from "./westGoldTrail";
 
 export const GOLD_GRAVEL_COLOR="#b39f77";
-export const GOLD_GRAVEL_LIFT=.13;
+export const GOLD_GRAVEL_LIFT=.23;
 const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x));
 export function goldGravelShade(x:number){
   const t=(GOLD_START_X-x)/1.6,i=Math.floor(t),f=t-i;

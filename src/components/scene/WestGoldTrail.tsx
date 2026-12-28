@@ -2,6 +2,7 @@
 import { useEffect,useMemo,useRef,useState } from "react";
 import { Text } from "@react-three/drei";
 import { registerFlightBoxes } from "@/lib/flightSceneObstacles";
+import { mainlandBlend,mainlandWoodland } from "@/lib/mainlandTerrain";
 import { useFrame } from "@react-three/fiber";
 import { BufferGeometry,Color,Float32BufferAttribute,InstancedMesh,Object3D,ShaderMaterial,DoubleSide } from "three";
 import TreeScenery,{type TreePlacement} from "./TreeScenery";
@@ -17,14 +18,20 @@ function geom(p:number[],i:number[],c?:number[],uv?:number[]){
   g.computeVertexNormals();g.computeBoundingSphere();return g;
 }
 // Mesh and ground collision use exactly the same sampled triangles.
-function land(chunk:number){
-  const {east,west}=goldSpan(chunk),nx=Math.ceil((east-west)/GOLD_STEP),nz=(GOLD_SOUTH-GOLD_NORTH)/GOLD_STEP,p:number[]=[],i:number[]=[],c:number[]=[];
-  const grass=new Color("#527448"),pine=new Color("#354e37"),rock=new Color("#706d60"),gravel=new Color("#8b7d5d"),snow=new Color("#e8eff4"),col=new Color();
+function land(chunk:number,distant=false){
+  const {east,west}=goldSpan(chunk),nx=Math.ceil((east-west)/(distant?8:GOLD_STEP)),nz=(GOLD_SOUTH-GOLD_NORTH)/GOLD_STEP,p:number[]=[],i:number[]=[],c:number[]=[];
+  const grass=new Color("#527448"),pine=new Color("#354e37"),rock=new Color("#706d60"),gravel=new Color("#8b7d5d"),snow=new Color("#e8eff4"),col=new Color(),edgeColor=new Color(),oldGrass=new Color("#78934c"),shaded=new Color("#50734d"),forest=new Color("#34543a"),oldDistant=new Color("#59786c"),original=new Color("#314a35");
   for(let j=0;j<=nz;j++)for(let k=0;k<=nx;k++){
     const x=east-(east-west)*k/nx,z=GOLD_NORTH+j*GOLD_STEP,y=goldRawHeight(x,z),r=goldRiver(x),a=Math.abs(z-r.z);
-    const patch=.5+.5*Math.sin(x*.019+z*.036),cliff=Math.max(0,Math.min(1,(y-r.y-16)/45));
+    const patch=.5+.5*Math.sin(x*.019+z*.036),cliff=Math.max(0,Math.min(1,(y-r.y-65)/115));
     col.copy(grass).lerp(pine,patch*.62).lerp(rock,cliff*.83).lerp(gravel,Math.max(0,1-Math.abs(a-r.width)/13)*.8);
     col.lerp(snow,goldSnowCoverage(x,z,y));
+    const edge=Math.min(z-GOLD_NORTH,GOLD_SOUTH-z,GOLD_START_X-x);
+    if(edge<110&&x>=-6200){
+      const oldPatch=.5+.5*Math.sin(x*.019+z*.013+Math.sin(z*.018));
+      edgeColor.copy(oldGrass).lerp(shaded,oldPatch*.55).lerp(forest,mainlandWoodland(x,z)*.93).lerp(oldDistant,Math.min(.73,Math.max(0,Math.hypot(x,z)-750)/2400)).lerp(original,1-mainlandBlend(x,z));
+      col.lerp(edgeColor,Math.max(0,1-edge/110));
+    }
     p.push(x,y,z);c.push(col.r,col.g,col.b);
     if(k&&j){const d=j*(nx+1)+k,a=d-nx-2,b=a+1,h=d-1;i.push(a,b,h,b,d,h);}
   }
@@ -36,6 +43,8 @@ function strips(chunk:number){
   const den=goldDen(chunk),junction=den?goldJunctionMesh(den):null;
   const xs=Array.from({length:n+1},(_,k)=>east-(east-west)*k/n);
   if(junction)xs.push(junction.east,junction.west);
+  const feature=goldFeature(chunk);
+  if(feature.bridge&&feature.x-GOLD_BRIDGE_HALF>west)xs.push(feature.x-GOLD_BRIDGE_HALF,feature.x+GOLD_BRIDGE_HALF);
   xs.sort((a,b)=>b-a);
   const rows=xs.filter((x,i)=>i===0||Math.abs(x-xs[i-1])>1e-7);
   for(let k=0;k<rows.length;k++){
@@ -55,7 +64,7 @@ function strips(chunk:number){
     for(const v of junction.vertices){path.push(v.x,v.y,v.z);col.copy(dirt).multiplyScalar(v.shade);pc.push(col.r,col.g,col.b);}
     for(const id of junction.indices)pi.push(base+id);
   }
-  const start=Math.min(east,GOLD_START_X-85),wn=Math.max(0,Math.ceil((start-west)/3));
+  const start=east,wn=Math.max(0,Math.ceil((start-west)/3));
   for(let k=0;k<=wn&&start>west;k++){
     const x=start-(start-west)*k/Math.max(1,wn),r=goldRiver(x);
     for(const side of [-1,1]){water.push(x,r.y+.03,r.z+side*r.width);uv.push((GOLD_START_X-x)/20,(side+1)/2);}
@@ -199,13 +208,13 @@ function detail(chunk:number){
       const h=5+rand()*13;
       trees.push({x:px,z:pz,y:ground-.12,kind:rand()<.15?"birch":"fir",height:h,radius:h*.21,variant:rand()*1000,far:true});
     }
-    if(x<GOLD_START_X-90&&f.rapids){
+    if(x<GOLD_START_X-10&&f.rapids){
       const z=r.z+(rand()-.5)*r.width*1.5,scale=1.8+rand()*3.6;
       rocks.push({p:[x,r.y-.35,z],s:[scale*1.4,scale*.75,scale],yaw:rand()*6.28});
     }
     if(rand()>.38){const z=r.z-r.width-3-rand()*13,y=goldSurface(x,z),s=2+rand()*4;
       rocks.push({p:[x,y+s*.3,z],s:[s*1.3,s*.75,s],yaw:rand()*6.28});}
-    if(Math.abs(x-f.x)<22&&f.lookout){const z=p.z-p.width,y=goldSurface(x,z);rails.push({p:[x,y+.5,z],s:[.16,1,.16]});}
+    if(Math.abs(x-f.x)<22&&f.lookout){const z=p.z+p.width,y=goldSurface(x,z);rails.push({p:[x,y+.5,z],s:[.16,1,.16]});}
   }
   if(f.x>west+18&&f.bridge){
     for(let x=f.x-GOLD_BRIDGE_HALF+.2;x<=f.x+GOLD_BRIDGE_HALF-.2;x+=.42){const p=goldPath(x),y=goldWalkHeight(x,p.z);
@@ -218,9 +227,9 @@ function detail(chunk:number){
     }
   }
   if(f.lookout&&f.x>west+18){
-    for(let x=f.x-16;x<f.x+16;x+=2){const p=goldPath(x),z=p.z-p.width,y=goldSurface(x,z);
+    for(let x=f.x-16;x<f.x+16;x+=2){const p=goldPath(x),z=p.z+p.width,y=goldSurface(x,z);
       rails.push({p:[x,y+.62,z],s:[.14,1.25,.14]});
-      const np=goldPath(x+2),dz=np.z-np.width-z;
+      const np=goldPath(x+2),dz=np.z+np.width-z;
       rails.push({p:[x+1,y+1.08,z+dz/2],s:[Math.hypot(2,dz),.12,.14],yaw:-Math.atan2(dz,2)});
     }
     const p=goldPath(f.x),z=p.z+p.width-.65,y=goldSurface(f.x,z);
@@ -256,11 +265,31 @@ function Segment({chunk,near}:{chunk:number;near:boolean}){
     {near&&<><TreeScenery trees={d.trees} tileSize={160}/><Batch items={d.rocks} color="#77756a" rock/><Batch items={d.rails} color="#69492f"/><Batch items={d.boards} color="#967046"/>{(chunk%8===0||chunk===GOLD_COUNT-1)&&<Landmark chunk={chunk}/>}</>}
   </group>;
 }
+function DistantSegment({chunk}:{chunk:number}){
+  const terrain=useMemo(()=>land(chunk,true),[chunk]);
+  const river=useMemo(()=>{
+    const {east,west}=goldSpan(chunk),p:number[]=[],i:number[]=[],uv:number[]=[];
+    const n=Math.ceil((east-west)/4);
+    for(let k=0;k<=n;k++){
+      const x=east-(east-west)*k/n,r=goldRiver(x);
+      for(const side of [-1,1]){p.push(x,r.y+.03,r.z+side*r.width);uv.push((GOLD_START_X-x)/20,(side+1)/2);}
+      if(k){const a=(k-1)*2;i.push(a,a+1,a+2,a+1,a+3,a+2);}
+    }
+    return geom(p,i,undefined,uv);
+  },[chunk]);
+  useEffect(()=>()=>{terrain.dispose();river.dispose();},[terrain,river]);
+  return <group><mesh geometry={terrain} raycast={()=>null}><meshStandardMaterial vertexColors roughness={1}/></mesh><Water geometry={river} rapids={.3}/></group>;
+}
 export default function WestGoldTrail(){
   const initial=useGameStore.getState().streetEntry?.[0]??0;
   const [center,setCenter]=useState(()=>Math.floor((GOLD_START_X-initial)/GOLD_CHUNK)),ref=useRef(center);
   useFrame(({camera})=>{const n=Math.floor((GOLD_START_X-camera.position.x)/GOLD_CHUNK);if(n!==ref.current){ref.current=n;setCenter(n);}});
   const chunks:number[]=[];for(let i=Math.max(0,center-5);i<=Math.min(GOLD_COUNT-1,center+5);i++)chunks.push(i);
-  return <group>{chunks.map(i=><Segment key={i} chunk={i} near={Math.abs(i-center)<=2}/>)}</group>;
+  const far:number[]=[];
+  // Fill the excluded mainland strip in the distance as well, even before
+  // the player gets close enough for its full-detail paths and vegetation.
+  const farLimit=Math.ceil((GOLD_START_X+6200)/GOLD_CHUNK);
+  for(let i=Math.max(0,center-9);i<=Math.min(GOLD_COUNT-1,Math.max(center+9,center<farLimit+6?farLimit-1:0));i++)if(!chunks.includes(i))far.push(i);
+  return <group>{chunks.map(i=><Segment key={i} chunk={i} near={Math.abs(i-center)<=2}/>)}{far.map(i=><DistantSegment key={"far-"+i} chunk={i}/>)}</group>;
 }
 

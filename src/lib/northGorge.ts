@@ -6,7 +6,10 @@ export const GORGE_HEAD={x:-626,z:-657};
 export const GORGE_LOOKOUT={x:-636,z:-689,radius:4.5,height:28};
 export const GORGE_FALL_START=31;
 export const GORGE_FALL_END=37;
-export const GORGE_RIVER_END=525;
+export const GORGE_RIVER_END=565;
+const OLD_GORGE_END=525;
+export const GORGE_MOUTH_Z=-920;
+export const GORGE_MOUTH_WIDTH=14;
 export const GORGE_CLIMB=[
   {x:-585,z:-656,y:3},
   {x:-576,z:-665,y:9},
@@ -25,7 +28,12 @@ function bend(s:number){
   const t=Math.max(0,s-45);
   return ease(t/32)*(18*Math.sin(t*.033)+23*Math.sin(t*.012)+9*Math.sin(t*.058));
 }
-export function gorgeChannel(s:number,side=0){
+export function gorgeChannel(s:number,side=0):{x:number;z:number}{
+  if(s>OLD_GORGE_END){
+    const a=gorgeChannel(OLD_GORGE_END),t=clamp((s-OLD_GORGE_END)/(GORGE_RIVER_END-OLD_GORGE_END));
+    const angle=ease(t);
+    return {x:mix(a.x,GORGE_BOUNDS.minX,t)-dirZ*side*(1-angle),z:mix(a.z,GORGE_MOUTH_Z,t)+mix(dirX,-1,angle)*side};
+  }
   const lateral=bend(s)+side;
   return {x:GORGE_HEAD.x+dirX*s-dirZ*lateral,z:GORGE_HEAD.z+dirZ*s+dirX*lateral};
 }
@@ -93,6 +101,11 @@ function ridgeGrade(x:number,z:number,y:number){
   return best<reach?mix(level,y,ease((best-3.2)/(reach-3.2))):y;
 }
 export function gorgeCoordinates(x:number,z:number){
+  const end=gorgeChannel(OLD_GORGE_END);
+  if(x<end.x){
+    const t=clamp((end.x-x)/(end.x-GORGE_BOUNDS.minX)),s=mix(OLD_GORGE_END,GORGE_RIVER_END,t);
+    return {s,side:gorgeChannel(s).z-z};
+  }
   const dx=x-GORGE_HEAD.x,dz=z-GORGE_HEAD.z,s=dx*dirX+dz*dirZ;
   return {s,side:-dx*dirZ+dz*dirX-bend(s)};
 }
@@ -101,7 +114,8 @@ export function gorgeWaterHeight(s:number){
   if(s<=GORGE_FALL_END)return mix(.026,-27,ease((s-GORGE_FALL_START)/(GORGE_FALL_END-GORGE_FALL_START)));
   return -27-(s-GORGE_FALL_END)*.023;
 }
-export function gorgeWaterHalfWidth(s:number){
+export function gorgeWaterHalfWidth(s:number):number{
+  if(s>OLD_GORGE_END)return mix(gorgeWaterHalfWidth(OLD_GORGE_END),GORGE_MOUTH_WIDTH,ease((s-OLD_GORGE_END)/(GORGE_RIVER_END-OLD_GORGE_END)));
   if(s<31)return mix(5.45,3.2,ease(s/30));
   return mix(3.2,5.8,ease((s-34)/18))+.7*ease((s-55)/90)*Math.sin(s*.11);
 }
@@ -131,7 +145,7 @@ function bell(x:number,z:number,cx:number,cz:number,rx:number,rz:number,height:n
 }
 function rawHeight(x:number,z:number){
   const base=mainlandSurfaceHeight(x,z);
-  if(!inGorgeBounds(x,z))return base;
+  if(x<GORGE_BOUNDS.minX||x>GORGE_BOUNDS.maxX||z<GORGE_BOUNDS.minZ||z>GORGE_BOUNDS.maxZ)return base;
   const {s,side}=gorgeCoordinates(x,z);
   // Keep the older river reach at town level. The higher right bank carries
   // the trail, with rocky ribs opposite and forested hills beyond the falls.
@@ -179,7 +193,34 @@ function rawHeight(x:number,z:number){
     y=mix(y,Math.min(y,cut),influence);
   }
   const edge=Math.min(x-GORGE_BOUNDS.minX,GORGE_BOUNDS.maxX-x,z-GORGE_BOUNDS.minZ,GORGE_BOUNDS.maxZ-z);
-  return mix(base,y,ease(edge/16));
+  y=mix(base,y,ease(edge/16));
+  // Cut the outlet all the way through the western boundary. The next
+  // terrain tile samples this exact height profile, including the riverbed.
+  const end=gorgeChannel(OLD_GORGE_END);
+  if(x<end.x+10){
+    const t=clamp((end.x-x)/(end.x-GORGE_BOUNDS.minX)),ss=mix(OLD_GORGE_END,GORGE_RIVER_END,t);
+    const channel=gorgeChannel(ss),width=gorgeWaterHalfWidth(ss),dist=Math.abs(z-channel.z);
+    const bed=gorgeWaterHeight(ss)-4.2;
+    const cut=(1-ease((dist-width-3)/13))*ease((end.x+10-x)/12);
+    y=mix(y,Math.min(y,bed),cut);
+    // Continuous bench for the old ridge trail at the surveyed seam.
+    const bench=(1-ease((Math.abs(z+950)-4)/10))*ease((end.x+10-x)/32);
+    y=mix(y,35,bench);
+  }
+  // The original ridge extension is a graded crest, not an abrupt drop
+  // onto mainland hills. Follow the existing trail's four survey points.
+  const ridgeEnd=GORGE_RIDGE_POINTS[GORGE_RIDGE_POINTS.length-1];
+  const extension=[ridgeEnd,{x:ridgeEnd.x-24,z:ridgeEnd.z+5,y:42},{x:-1090,z:-952,y:38},{x:-1120,z:-950,y:35}];
+  if(x<=ridgeEnd.x+10&&z<-937&&z>-997){
+    let closest=Infinity,level=y;
+    for(let j=1;j<extension.length;j++){
+      const a=extension[j-1],b=extension[j],dx=b.x-a.x,dz=b.z-a.z,t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz));
+      const dist=Math.hypot(x-a.x-t*dx,z-a.z-t*dz);
+      if(dist<closest){closest=dist;level=mix(a.y,b.y,t);}
+    }
+    y=mix(y,level,1-ease((closest-5)/11));
+  }
+  return y;
 }
 // High resolution around the waterfall and walking route; the farther
 // valley uses larger cells. Existing mainland mesh border vertices are retained.
@@ -207,3 +248,4 @@ export function gorgeHeight(x:number,z:number){
   const a=heights[j*width+i],b=heights[j*width+i+1],c=heights[(j+1)*width+i],d=heights[(j+1)*width+i+1];
   return u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v);
 }
+
