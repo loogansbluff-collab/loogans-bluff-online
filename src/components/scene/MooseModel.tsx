@@ -5,7 +5,7 @@ import { Group,MeshStandardMaterial,type BufferGeometry } from "three";
 import { wildlifeTraits } from "@/lib/wildlife";
 import { mooseBody,mooseHead,mooseEar,mooseFrontLeg,mooseRearLeg,mooseAntler,mooseGait,MOOSE_ANTLER } from "@/lib/mooseGeometry";
 type Part={color:string;geometry:BufferGeometry};
-type Motion={speed:number;time:number;alert:boolean};
+type Motion={speed:number;time:number;alert:boolean;bumpLower?:number;bumpLunge?:number};
 const materials=new Map<string,MeshStandardMaterial>();
 function material(color:string){
  let m=materials.get(color);if(!m){m=new MeshStandardMaterial({color,roughness:.91});materials.set(color,m);}return m;
@@ -16,14 +16,14 @@ function parts(items:Part[]){
 export default function MooseModel({motion,pup=false}:{motion:React.RefObject<Motion>;pup?:boolean}){
  const root=useRef<Group>(null),head=useRef<Group>(null),hips=useRef<(Group|null)[]>([]),knees=useRef<(Group|null)[]>([]),ears=useRef<(Group|null)[]>([]);
  useFrame(()=>{
-  const {time,speed,alert}=motion.current,stride=Math.min(1,speed/1.6);
-  if(root.current)root.current.position.y=Math.sin(time*11.6)*.012*stride;
+  const {time,speed,alert,bumpLower=0,bumpLunge=0}=motion.current,stride=Math.min(1,speed/1.6);
+  if(root.current){root.current.position.y=Math.sin(time*11.6)*.012*stride;root.current.position.z=-.38*bumpLunge;root.current.rotation.x=-.10*bumpLower;}
   for(let i=0;i<4;i++){
    const {hip,knee}=mooseGait(time,speed,i);
    if(hips.current[i])hips.current[i]!.rotation.x=hip;
    if(knees.current[i])knees.current[i]!.rotation.x=-knee;
   }
-  if(head.current){head.current.rotation.x=(alert?-.08:0)+Math.sin(time*5.8)*.035*stride;head.current.rotation.y=Math.sin(time*.75)*.035;}
+  if(head.current){head.current.rotation.x=(alert?-.08:0)-.43*bumpLower+Math.sin(time*5.8)*.035*stride;head.current.rotation.y=Math.sin(time*.75)*.035;}
   for(let i=0;i<2;i++)if(ears.current[i])ears.current[i]!.rotation.y=(i===0?-1:1)*Math.sin(time*1.35+i)*.08;
  });
  return <group scale={wildlifeTraits.moose.size*(pup?.46:1)} dispose={null}>

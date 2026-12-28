@@ -73,6 +73,16 @@ export default function HomePage() {
         setTownAwake(true);
       });return;
     }
+    if(wildlife==="moose"){
+      void import("@/lib/westHighway").then(({westRoadPose})=>{
+        // The first moose crosses by Don's Mess. Face its starting bank
+        // from the road so the encounter can be repeated without hunting.
+        const p=westRoadPose(2*232.294473+85);
+        const x=p.x+p.tx*3,z=p.z+p.tz*3;
+        useGameStore.setState({mode:"street",streetEntry:[x,townData.streetSpawn[1],z],streetEntryYaw:Math.atan2(p.tz,-p.tx),selectedId:null});
+        setTownAwake(true);
+      });return;
+    }
     if(wildlife==="highway"){
       void import("@/lib/westHighway").then(({westRoadPose})=>{
         const p=westRoadPose(35),q=westRoadPose(85);
