@@ -179,7 +179,7 @@ function Segment({chunk,detail}:{chunk:number;detail:boolean}){
     {flank&&<mesh geometry={flank} raycast={()=>null}><meshStandardMaterial vertexColors roughness={1}/></mesh>}
     {roads.map((g,i)=><mesh key={i} geometry={g} raycast={()=>null}><meshStandardMaterial color={paints[i]} roughness={.96} polygonOffset={i>0} polygonOffsetFactor={-i}/></mesh>)}
     <Lake chunk={chunk}/>
-    <RuralHomes chunk={chunk}/>
+    <RuralHomes chunk={chunk} detail={detail}/>
     {detail&&<TreeScenery trees={trees} tileSize={160}/>}
     {detail&&westLotsInChunk(chunk).filter(lot=>lot.id<=WEST_OPEN_LOTS).map(lot=><LotMarker key={lot.id} lot={lot}/>)}
     {chunk===WEST_ROADBLOCK_CHUNK&&<EndMarker/>}

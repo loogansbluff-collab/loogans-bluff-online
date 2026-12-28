@@ -105,8 +105,10 @@ export default function HomePage() {
       const params=new URLSearchParams(window.location.search);
       if(params.get("flight")==="1"){
         const {hospitalAirAmbulance}=await import("@/lib/northFacilities");
-        // Preview-only parked aircraft on the surveyed clear home pad.
-        useGameStore.setState({mode:"flight",flightId:hospitalAirAmbulance.id,medicalParked:{x:lot.x,z:lot.z,y:westTerrainSurface(lot.x,lot.z),yaw:Math.atan2(-lot.tx,-lot.tz)-Math.PI,remote:true},medicalExcursion:false,streetEntry:null,streetEntryYaw:null,selectedId:null});
+        // All open lots now have structures; the old centre-of-lot spawn is
+        // no longer safe. Start above the road alongside the named property.
+        const x=lot.roadX,z=lot.roadZ;
+        useGameStore.setState({mode:"flight",flightId:hospitalAirAmbulance.id,medicalParked:{x,z,y:westTerrainSurface(x,z),yaw:Math.atan2(-lot.tx,-lot.tz)-Math.PI,remote:true},medicalExcursion:false,streetEntry:null,streetEntryYaw:null,selectedId:null});
       }else if(params.get("drive")==="1"){
         const {setCarPose}=await import("@/lib/carRentals");
         setCarPose("CAR-05",{x:lot.roadX,z:lot.roadZ,yaw:Math.atan2(-lot.tx,-lot.tz)});

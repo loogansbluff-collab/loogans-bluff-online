@@ -10,13 +10,13 @@ import { appendWestSurfacePolygon } from "@/lib/westSurfacePatch";
 // physical collision meshes independent from camera-dependent small details.
 type V=[number,number,number];
 type MapKind="siding"|"roof"|"brick"|"wood"|"gravel";
-export function texture(kind:MapKind,baseColor?:string){
+export function texture(kind:MapKind,baseColor?:string,noiseCount=11000){
   const canvas=document.createElement("canvas");canvas.width=canvas.height=256;
   const c=canvas.getContext("2d")!;
   const colors={siding:"#778087",roof:"#45474a",brick:"#935b49",wood:"#a88961",gravel:"#9e9583"};
   c.fillStyle=baseColor??colors[kind];c.fillRect(0,0,256,256);
   let seed=917;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
-  for(let i=0;i<11000;i++){
+  for(let i=0;i<noiseCount;i++){
     const a=random(),x=random()*256,y=random()*256;
     c.fillStyle=a<.5?"rgba(12,13,10,.075)":"rgba(255,245,226,.09)";
     c.fillRect(x,y,kind==="wood"||kind==="siding"?4+random()*20:1+random()*3,1+random()*1.7);

@@ -156,7 +156,11 @@ export default function GyroFlightControls(){
     parkedPose.current={x:craft.x,z:craft.z,yaw:craft.yaw,label:medical?(initialMedical?.remote?"CLEAR GROUND":"HOSPITAL ROOF"):pad?.short??"AIRPORT",remote:medical?!!initialMedical?.remote:!!pad,y:medical?(initialMedical?.remote?initialMedical.y:HOSPITAL_ROOF_Y):undefined};landing.current=null;landCheck.current=null;landTimer.current=0;
     position.current.set(craft.x,medical?(parkedPose.current.y??HOSPITAL_ROOF_Y)+parkedY:parkedAltitude+(pad ? .048 : 0),craft.z);
     heading.current=craft.yaw+Math.PI;pitch.current=0;roll.current=0;speed.current=0;stage.current="parked";panelTimer.current=0;fuelSeconds.current=flightFuelSeconds;fuelOut.current=false;obstacleWarning.current=false;warningTimer.current=0;
-    camera.rotation.order="YXZ";camera.position.copy(position.current);camera.rotation.set(0,heading.current,0,"YXZ");
+    // Preview only: a direct west-lot flight starts already hovering above the
+    // highway, never parked inside a completed house or its busy yard.
+    const previewLotFlight=medical&&!!initialMedical?.remote&&process.env.NEXT_PUBLIC_VERCEL_ENV!=="production"&&new URLSearchParams(window.location.search).get("flight")==="1"&&new URLSearchParams(window.location.search).has("westLot");
+    if(previewLotFlight){position.current.y=Math.min(bounds.ceiling-2,Math.max((parkedPose.current.y??0)+42,protectedFlightFloor(craft.x,craft.z)+15));stage.current="airborne";pitch.current=-.18;}
+    camera.rotation.order="YXZ";camera.position.copy(position.current);camera.rotation.set(pitch.current,heading.current,0,"YXZ");
     if(camera instanceof PerspectiveCamera){camera.fov=medical?82:76;camera.near=.22;camera.far=OUTDOOR_VIEW_DISTANCE;camera.updateProjectionMatrix();}
     initialized.current=true;
     westLightningVisual.flightAirborne=false;

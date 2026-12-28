@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {appendWestSurfacePolygon,type SurfacePoint} from "../src/lib/westSurfacePatch";
-import {ruralHomes,ruralRoofColor,builtRuralLot} from "../src/lib/westRuralHomes";
-import {westLotDriveEnd,westLotStakePositions,WEST_TERRAIN_START_X,WEST_CHUNK_LENGTH} from "../src/lib/westHighway";
+import {ruralHomes,ruralRoofColor,builtRuralLot,ruralHomeSpec,RURAL_LAST_BUILDABLE,roofPalette} from "../src/lib/westRuralHomes";
+import {westLotDriveEnd,westLotStakePositions,WEST_TERRAIN_START_X,WEST_CHUNK_LENGTH,WEST_LOT_COUNT} from "../src/lib/westHighway";
 import {westPropertyNames} from "../src/data/westPropertyNames";
 import {WEST_PROPERTY_SIGN as sign,propertySignLayout} from "../src/lib/westPropertySign";
 import {firstFarmhouseYaw,firstFarmhouseBlocked} from "../src/lib/westHighway";
@@ -191,4 +191,20 @@ for(const h of ruralHomes){
   assert(westHighwayWalk(...world(0,5.4)),"driveway walkable");
   if(h.garage)assert(westHighwaySignBlocked(...world(h.garage.x,h.cz)),"garage solid");
 }
-console.log("All 632 driveway meshes, all highway terrain chunks, survey stake clearance, and four new house collision layouts verified.");
+console.log("All 632 driveway meshes, all highway terrain chunks, survey stake clearance, and all accessible house collision layouts verified.");
+
+assert.equal(RURAL_LAST_BUILDABLE,WEST_OPEN_LOTS);
+assert.equal(ruralHomes.length,611);
+assert.equal(ruralHomes.filter(s=>s.unfinished).length,1);
+assert.equal(ruralHomeSpec(612)?.unfinished,true);
+assert.equal(ruralHomeSpec(612)?.rise,0);
+assert.equal(ruralHomeSpec(613),undefined);
+for(let id=1;id<=WEST_LOT_COUNT;id++)assert.equal(builtRuralLot(id),id<=WEST_OPEN_LOTS);
+for(let id=2;id<WEST_OPEN_LOTS;id++){assert.notEqual(ruralRoofColor(id).color,ruralRoofColor(id-1).color);assert(ruralHomeSpec(id)&&!ruralHomeSpec(id)!.unfinished);}
+assert.equal(new Set(Array.from({length:WEST_OPEN_LOTS-1},(_,i)=>ruralRoofColor(i+1).color)).size,roofPalette.length);
+assert(new Set(ruralHomes.map(s=>s.style)).size>=10);
+for(const h of ruralHomes){
+ for(const x of [h.cx-h.width/2,h.cx+h.width/2])for(const z of [h.cz-h.depth/2,h.cz+h.depth/2])assert(Math.hypot(x,z)<10,"house fits survey pad");
+ if(h.garage)for(const x of [h.garage.x-h.garage.w/2,h.garage.x+h.garage.w/2])for(const z of [h.cz-h.garage.d/2,h.cz+h.garage.d/2])assert(Math.hypot(x,z)<10,"garage fits survey pad");
+}
+console.log("611 completed homes plus unfinished Lot 612, all 19 roof colours, no matching adjacent roofs, 20 reserved properties.");
