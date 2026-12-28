@@ -1,7 +1,7 @@
 "use client";
 import { useEffect,useMemo,useRef,useState } from "react";
 import { useFrame,useThree } from "@react-three/fiber";
-import { Group,SpotLight,Vector3,BufferGeometry,Float32BufferAttribute,DoubleSide } from "three";
+import { Group,SpotLight,Vector3 } from "three";
 import { Text } from "@react-three/drei";
 import { useGameStore } from "@/state/gameStore";
 import { goldDen,goldSection,goldSurface,GOLD_START_X,GOLD_END_X,GOLD_COUNT,type GoldDen } from "@/lib/westGoldTrail";
@@ -51,22 +51,6 @@ function Animal({kind,motion,pup=false}:{kind:WildlifeKind;motion:React.RefObjec
    </group>
   </group>
  </group>;
-}
-function Branch({den}:{den:GoldDen}){
- const geometry=useMemo(()=>{
-  const pos:number[]=[],idx:number[]=[];
-  for(let i=0;i<den.points.length-1;i++){
-   const a=den.points[i],b=den.points[i+1],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz),n=Math.ceil(l);
-   for(let k=0;k<=n;k++){
-    const x=a.x+dx*k/n,z=a.z+dz*k/n;
-    for(const side of [-1,1]){const px=x-dz/l*1.48*side,pz=z+dx/l*1.48*side;pos.push(px,goldSurface(px,pz)+.15,pz);}
-    if(k){const q=pos.length/3-4;idx.push(q,q+2,q+1,q+1,q+2,q+3);}
-   }
-  }
-  const g=new BufferGeometry();g.setAttribute("position",new Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g;
- },[den]);
- useEffect(()=>()=>geometry.dispose(),[geometry]);
- return <mesh geometry={geometry}><meshStandardMaterial color="#a38a61" side={DoubleSide} roughness={1}/></mesh>;
 }
 function DenSign({den}:{den:GoldDen}){
  const p=den.points[0],q=den.points[1],dx=q.x-p.x,dz=q.z-p.z,l=Math.hypot(dx,dz);
@@ -197,7 +181,7 @@ export default function Wildlife(){
  return items;},[dens,region.south,region.approach]);
  const roadside=useMemo(()=>Array.from({length:3},(_,i)=>region.road+i-1).filter(id=>id>=0&&id*232.294473+85<WEST_ROADBLOCK_D),[region.road]);
  return <group><spotLight ref={lamp} visible={flash} intensity={105} distance={42} angle={.36} penumbra={.7} decay={1.5}/>
- {dens.map(den=><group key={den.id}><Branch den={den}/><DenSign den={den}/><Cave den={den} cleared={cleared.has(den.id)}/></group>)}
+ {dens.map(den=><group key={den.id}><DenSign den={den}/><Cave den={den} cleared={cleared.has(den.id)}/></group>)}
  {sites.map(site=><group key={site.id}>{!site.den&&!site.original&&<StormDen site={site}/>}<Predator site={site} onDamage={damage} onClear={clear} cleared={cleared.has(site.id)}/>{site.kind==="wolf"&&!site.original&&<Pups site={site}/>}</group>)}
  {roadside.map(id=><RoadAnimal key={id} id={id} kind={roadsideKinds[id%roadsideKinds.length]}/>)}
  </group>;

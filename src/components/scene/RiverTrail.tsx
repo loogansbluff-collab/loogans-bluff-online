@@ -7,6 +7,8 @@ import { Text,useTexture } from "@react-three/drei";
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Quaternion, Vector3, SRGBColorSpace } from "three";
 import { trailPaths, ridgeTrail, ridgeEndBarrier, trailWidth, bridgeJunction, bridgeWalk, benches, warning, entranceSigns, goldRushSign, goldRushSignHeight } from "@/lib/riverTrail";
 
+import { GOLD_START_X } from "@/lib/goldTrailBounds";
+import { GOLD_GRAVEL_COLOR,GOLD_GRAVEL_LIFT,goldGravelShade,goldTrailEdgeHeight } from "@/lib/goldTrailGeometry";
 import { STREET_WIDTH } from "@/lib/streetDimensions";
 import { GORGE_LOOKOUT,gorgeHeight } from "@/lib/northGorge";
 
@@ -69,6 +71,13 @@ function joinedGravel(main: TrailPoint[], connector: TrailPoint[], clip: (x:numb
       const join=.85,h=Math.max(0,join-Math.abs(shade-disc))/join;
       shade=Math.min(shade,disc)-h*h*join*.25;
     }
+    // The western continuation begins at this exact cut, rather than
+    // overlapping the original trail's rounded end cap.
+    if(lookout&&Math.abs(worldZ+950)<7&&worldX<GOLD_START_X+5){
+      const t=Math.max(0,Math.min(1,(GOLD_START_X+5-worldX)/5));
+      const blend=t*t*(3-2*t),center=-950-.06*(worldX-GOLD_START_X);
+      shade=shade*(1-blend)+(Math.abs(worldZ-center)-radius)*blend;
+    }
     // Keep the same flat road and town entrances, with no gravel on asphalt.
     const sdf=Math.max(shade,clip(worldX,worldZ));
     const result={x:worldX,z:worldZ,sdf,shade};
@@ -77,7 +86,7 @@ function joinedGravel(main: TrailPoint[], connector: TrailPoint[], clip: (x:numb
   const pos:number[]=[],colors:number[]=[],indices:number[]=[];
   const vertexIds=new Map<string,number>();
   const palette=["#746346","#ab895b","#cfac79","#c6a16e"].map(t=>new Color(t));
-  const color=new Color();
+  const color=new Color(),goldColor=new Color(GOLD_GRAVEL_COLOR);
   function vertex(p:Sample){
     const id=p.x.toFixed(6)+","+p.z.toFixed(6), existing=vertexIds.get(id);
     if(existing!==undefined)return existing;
@@ -86,8 +95,18 @@ function joinedGravel(main: TrailPoint[], connector: TrailPoint[], clip: (x:numb
     else if(depth<.43) color.copy(palette[1]).lerp(palette[2],(depth-.16)/.27);
     else color.copy(palette[2]).lerp(palette[3],(depth-.43)/.57);
     color.multiplyScalar(1+.035*Math.sin(p.x*2.3+p.z*1.7)*Math.cos(p.z*2.1-p.x*.6));
+    let y=gorgeHeight(p.x,p.z)+(p.z<-640&&p.x<-550?.095:.04);
+    if(lookout&&p.x<GOLD_START_X+19&&Math.abs(p.z+950)<8){
+      const t=Math.max(0,Math.min(1,(GOLD_START_X+19-p.x)/19)),blend=t*t*(3-2*t);
+      color.lerp(goldColor.clone().multiplyScalar(goldGravelShade(p.x)),blend);
+      y+=blend*(GOLD_GRAVEL_LIFT-.095);
+      // Match the other mesh's linearly interpolated two edge heights.
+      if(Math.abs(p.x-GOLD_START_X)<1e-5){
+        y=goldTrailEdgeHeight(GOLD_START_X,p.z);
+      }
+    }
     const n=pos.length/3;
-    pos.push(p.x,gorgeHeight(p.x,p.z)+(p.z<-640&&p.x<-550?.095:.04),p.z);colors.push(color.r,color.g,color.b);vertexIds.set(id,n);return n;
+    pos.push(p.x,y,p.z);colors.push(color.r,color.g,color.b);vertexIds.set(id,n);return n;
   }
   function triangle(a:Sample,b:Sample,c:Sample){
     const input=[a,b,c], output:Sample[]=[];
@@ -110,6 +129,23 @@ function joinedGravel(main: TrailPoint[], connector: TrailPoint[], clip: (x:numb
     const a=sample(x,z),b=sample(x,z+1),c=sample(x+1,z+1),d=sample(x+1,z);
     if(Math.min(a.sdf,b.sdf,c.sdf,d.sdf)>0)continue;
     triangle(a,b,c);triangle(a,c,d);
+  }
+  if(lookout){
+    // Snap the clipped end row to the exact continuation cross-section.
+    // Marching triangles otherwise shorten a corner by part of a grid cell.
+    const seam:number[]=[];
+    for(let i=0;i<pos.length;i+=3)if(Math.abs(pos[i]-GOLD_START_X)<1e-5)seam.push(i);
+    if(seam.length>1){
+      const low=Math.min(...seam.map(i=>pos[i+2])),high=Math.max(...seam.map(i=>pos[i+2]));
+      if(high-low>.01){
+        const tint=goldColor.clone().multiplyScalar(goldGravelShade(GOLD_START_X));
+        for(const i of seam){
+          const z=-950-radius+2*radius*(pos[i+2]-low)/(high-low);
+          pos[i]=GOLD_START_X;pos[i+1]=goldTrailEdgeHeight(GOLD_START_X,z);pos[i+2]=z;
+          colors[i]=tint.r;colors[i+1]=tint.g;colors[i+2]=tint.b;
+        }
+      }
+    }
   }
   const geo=new BufferGeometry();
   geo.setAttribute("position",new Float32BufferAttribute(pos,3));
@@ -296,6 +332,7 @@ export default function RiverTrail() {
       x-trailPaths[0][0].x,
       z-(bridgeJunction.z-STREET_WIDTH/2),
       northClipZ-z,
+      GOLD_START_X-x,
       -1120-x,
     ),true),
     joinedGravel(visiblePath(trailPaths[2],2),trailPaths[3],(x,z)=>Math.max(
@@ -345,4 +382,5 @@ export default function RiverTrail() {
     </group>
   </group>;
 }
+
 

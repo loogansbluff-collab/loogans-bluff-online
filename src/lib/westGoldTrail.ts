@@ -29,13 +29,26 @@ export function goldPath(x:number){
   const d=GOLD_START_X-x,r=goldRiver(x),f=goldFeature(goldSection(x)),w=ease(1-Math.abs(x-f.x)/46);
   // Alternate close riverside gravel and higher, wider forested terraces.
   const setback=8+34*(.5+.5*Math.sin(d/142+1.1))**2;
-  const width=1.65+(f.lookout?3.9*w:0);
+  const width=mix(1.2,1.65,ease(d/20))+(f.lookout?3.9*w:0);
   const z=mix(-950,r.z+r.width+Math.max(width+16,setback*(1-(f.lookout?.72*w:0))),ease(d/110));
   return {z,width,feature:f};
 }
 // One small, deterministic side trail every six chunks (~12 km).
 // Branches sit on the dry south bank, away from the surveyed tributaries.
-export type GoldDen={id:string;kind:"bear"|"wolf";x:number;z:number;y:number;points:{x:number;z:number}[]};
+export type GoldTrailPoint={x:number;z:number};
+export type GoldDen={id:string;kind:"bear"|"wolf";x:number;z:number;y:number;points:GoldTrailPoint[];samples:GoldTrailPoint[]};
+export const GOLD_BRANCH_HALF=1.60;
+// A single gently curved centreline for the gravel, tree clearance and walking.
+function smoothDenPath(points:GoldTrailPoint[]){
+  const result:GoldTrailPoint[]=[];
+  for(let i=0;i<points.length-1;i++){
+    const a=points[Math.max(0,i-1)],b=points[i],c=points[i+1],d=points[Math.min(points.length-1,i+2)];
+    const count=Math.max(2,Math.ceil(Math.hypot(c.x-b.x,c.z-b.z)/.7));
+    const spline=(a:number,b:number,c:number,d:number,t:number)=>.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t);
+    for(let j=0;j<count;j++){const t=j/count;result.push({x:spline(a.x,b.x,c.x,d.x,t),z:spline(a.z,b.z,c.z,d.z,t)});}
+  }
+  result.push(points[points.length-1]);return result;
+}
 const dens=new Map<number,GoldDen>();
 export function goldDen(chunk:number):GoldDen|undefined{
   if(chunk<0||chunk>=GOLD_COUNT||chunk%6!==0)return;
@@ -45,13 +58,13 @@ export function goldDen(chunk:number):GoldDen|undefined{
   const p=goldPath(x),r=goldRiver(x),z=p.z,side=chunk%12===0?1:-1;
   const points=[{x,z},{x:x+side*2,z:z+5},{x:x+side*6,z:z+11},{x:x+side*4,z:z+17},{x:x+side*8,z:z+24},{x:x+side*8,z:z+32}];
   const end=points[points.length-1];
-  const den:GoldDen={id:"gold-"+chunk,kind:chunk%12===0?"bear":"wolf",x:end.x,z:end.z,y:r.y+3.5+Math.min(13,(p.z-r.z-r.width)*.32),points};
+  const den:GoldDen={id:"gold-"+chunk,kind:chunk%12===0?"bear":"wolf",x:end.x,z:end.z,y:r.y+3.5+Math.min(13,(p.z-r.z-r.width)*.32),points,samples:smoothDenPath(points)};
   dens.set(chunk,den);return den;
 }
-function denDistance(den:GoldDen,x:number,z:number){
+export function denDistance(den:GoldDen,x:number,z:number){
   let min=Infinity;
-  for(let i=1;i<den.points.length;i++){
-    const a=den.points[i-1],b=den.points[i],dx=b.x-a.x,dz=b.z-a.z;
+  for(let i=1;i<den.samples.length;i++){
+    const a=den.samples[i-1],b=den.samples[i],dx=b.x-a.x,dz=b.z-a.z;
     const t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz));
     min=Math.min(min,Math.hypot(x-a.x-t*dx,z-a.z-t*dz));
   }
@@ -61,9 +74,16 @@ export function nearGoldDen(x:number,z:number,padding=0){
   if(!inGoldTerrain(x,z))return false;
   const den=goldDen(goldSection(x));if(!den||Math.abs(x-den.x)>22+padding||Math.abs(z-den.z)>38+padding)return false;
   const room=Math.abs(x-den.x)<=2.1+padding&&z>=den.z-3-padding&&z<=den.z+3.5+padding;
-  return room||denDistance(den,x,z)<=1.35+padding;
+  return room||denDistance(den,x,z)<=GOLD_BRANCH_HALF-.25+padding;
 }
 
+// Smooth union of the south-bank footpath and the branch. No stacked gravel
+// and no square mitres at the fork. The same field supplies collision.
+export function goldDenTrailField(den:GoldDen,x:number,z:number){
+  const p=goldPath(x),a=Math.abs(z-p.z)-p.width,b=denDistance(den,x,z)-GOLD_BRANCH_HALF;
+  const blend=1.15,h=Math.max(0,blend-Math.abs(a-b))/blend;
+  return Math.min(a,b)-h*h*blend*.25;
+}
 // Both tributary ribbons and the terrain cut use this one survey.
 // t=0 is the mouth; t=1 is the snow-fed mountain headwater.
 export type GoldRunoffSide=-1|1;
@@ -186,6 +206,8 @@ export function goldWalkHeight(x:number,z:number){
 function goldTrailFootprint(x:number,z:number){
   if(!inGoldTerrain(x,z))return false;
   const p=goldPath(x);
+  const den=goldDen(goldSection(x));
+  if(den&&Math.abs(x-den.x)<32&&Math.abs(z-den.z)<47&&goldDenTrailField(den,x,z)<=-.25)return true;
   return Math.abs(z-p.z)<=p.width-.25||nearGoldDen(x,z);
 }
 // Water has a surface elevation, not a floor. Include the actual snow-fed

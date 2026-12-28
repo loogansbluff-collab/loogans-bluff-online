@@ -6,7 +6,8 @@ import { useFrame } from "@react-three/fiber";
 import { BufferGeometry,Color,Float32BufferAttribute,InstancedMesh,Object3D,ShaderMaterial,DoubleSide } from "three";
 import TreeScenery,{type TreePlacement} from "./TreeScenery";
 import { useGameStore } from "@/state/gameStore";
-import { GOLD_START_X,GOLD_NORTH,GOLD_SOUTH,GOLD_CHUNK,GOLD_COUNT,GOLD_STEP,GOLD_BRIDGE_HALF,goldSpan,nearGoldDen,goldPath,goldRiver,goldFeature,goldRandom,goldRawHeight,goldSurface,goldWalkHeight,goldOnBridge,goldRunoffSides,goldRunoffPoint,goldRunoffVisualPoint,goldRunoffMouth,GOLD_SNOW_OUTLET_T,goldSnowCoverage } from "@/lib/westGoldTrail";
+import { GOLD_START_X,GOLD_NORTH,GOLD_SOUTH,GOLD_CHUNK,GOLD_COUNT,GOLD_STEP,GOLD_BRIDGE_HALF,goldSpan,goldDen,nearGoldDen,goldPath,goldRiver,goldFeature,goldRandom,goldRawHeight,goldSurface,goldWalkHeight,goldOnBridge,goldRunoffSides,goldRunoffPoint,goldRunoffVisualPoint,goldRunoffMouth,GOLD_SNOW_OUTLET_T,goldSnowCoverage } from "@/lib/westGoldTrail";
+import { GOLD_GRAVEL_COLOR,GOLD_GRAVEL_LIFT,goldGravelShade,goldJunctionMesh } from "@/lib/goldTrailGeometry";
 type V=[number,number,number];
 type Item={p:V,s:V,yaw?:number};
 function geom(p:number[],i:number[],c?:number[],uv?:number[]){
@@ -31,14 +32,28 @@ function land(chunk:number){
 }
 function strips(chunk:number){
   const {east,west}=goldSpan(chunk),path:number[]=[],pi:number[]=[],pc:number[]=[],water:number[]=[],wi:number[]=[],uv:number[]=[],stream:number[]=[],si:number[]=[],su:number[]=[],st:number[]=[];
-  const n=Math.ceil((east-west)/1.6),dirt=new Color("#b39f77"),wood=new Color("#82613e"),col=new Color();
-  for(let k=0;k<=n;k++){
-    const x=east-(east-west)*k/n,p=goldPath(x),bridge=goldOnBridge(x);
+  const n=Math.ceil((east-west)/1.6),dirt=new Color(GOLD_GRAVEL_COLOR),wood=new Color("#82613e"),col=new Color();
+  const den=goldDen(chunk),junction=den?goldJunctionMesh(den):null;
+  const xs=Array.from({length:n+1},(_,k)=>east-(east-west)*k/n);
+  if(junction)xs.push(junction.east,junction.west);
+  xs.sort((a,b)=>b-a);
+  const rows=xs.filter((x,i)=>i===0||Math.abs(x-xs[i-1])>1e-7);
+  for(let k=0;k<rows.length;k++){
+    const x=rows[k],p=goldPath(x),bridge=goldOnBridge(x);
     for(const side of [-1,1]){
       const z=p.z+p.width*side,y=bridge?goldWalkHeight(x,p.z):goldSurface(x,z);
-      path.push(x,y+.13,z);col.copy(bridge?wood:dirt).multiplyScalar(bridge?(Math.floor(x*2)%2===0?.87:1.12):.94+.1*goldRandom(k+chunk*19));pc.push(col.r,col.g,col.b);
+      path.push(x,y+GOLD_GRAVEL_LIFT,z);col.copy(bridge?wood:dirt).multiplyScalar(bridge?(Math.floor(x*2)%2===0?.87:1.12):goldGravelShade(x));pc.push(col.r,col.g,col.b);
     }
-    if(k){const a=(k-1)*2;pi.push(a,a+2,a+1,a+1,a+2,a+3);}
+    // The unified junction occupies this entire interval; skip the old
+    // main strip here rather than letting it overlap the fork.
+    if(k&&(!junction||rows[k-1]<=junction.west+1e-7||x>=junction.east-1e-7)){
+      const a=(k-1)*2;pi.push(a,a+2,a+1,a+1,a+2,a+3);
+    }
+  }
+  if(junction){
+    const base=path.length/3;
+    for(const v of junction.vertices){path.push(v.x,v.y,v.z);col.copy(dirt).multiplyScalar(v.shade);pc.push(col.r,col.g,col.b);}
+    for(const id of junction.indices)pi.push(base+id);
   }
   const start=Math.min(east,GOLD_START_X-85),wn=Math.max(0,Math.ceil((start-west)/3));
   for(let k=0;k<=wn&&start>west;k++){
