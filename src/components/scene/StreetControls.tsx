@@ -24,6 +24,7 @@ import { tryBoardRental } from "@/lib/carRentals";
 import { tryBoardGolfCart } from "@/lib/golfCartBoarding";
 import { isStreetBlocked as isBlocked } from "@/lib/streetCollision";
 import { perimeterTransitionBlocked } from "@/lib/streetLayout";
+import { forestBumpAttempt } from "@/lib/forestEncounters";
 import { pedestrianTransitionBlocked } from "@/lib/townPedestrians";
 import { bridgeWalkLift } from "@/lib/bridgePedestrian";
 import { onAirportFootpath } from "@/lib/airportFootpath";
@@ -607,8 +608,10 @@ export default function StreetControls() {
           EAST_WALK_MAX_X,
         );
         if(Math.abs(proposedX-camera.position.x)>1e-6&&castIfWitchBump(proposedX,camera.position.z))return;
+        const bumpX=jump.height<1.25?forestBumpAttempt(camera.position.x,camera.position.z,proposedX,camera.position.z,performance.now()/1000):{blocked:false,fresh:false};
+        if(bumpX.fresh){pressedKeys.current.clear();break;}
         if (
-          !jump.blocks(proposedX, camera.position.z) &&
+          !bumpX.blocked && !jump.blocks(proposedX, camera.position.z) &&
           !isBlocked(proposedX, camera.position.z) &&
           !remoteMedicalBlocked(remoteSite,proposedX,camera.position.z,groundY) &&
           !perimeterTransitionBlocked(camera.position.x,camera.position.z,proposedX,camera.position.z) &&
@@ -622,8 +625,10 @@ export default function StreetControls() {
           ADVENTURE_END_Z,
         );
         if(Math.abs(proposedZ-camera.position.z)>1e-6&&castIfWitchBump(camera.position.x,proposedZ))return;
+        const bumpZ=jump.height<1.25?forestBumpAttempt(camera.position.x,camera.position.z,camera.position.x,proposedZ,performance.now()/1000):{blocked:false,fresh:false};
+        if(bumpZ.fresh){pressedKeys.current.clear();break;}
         if (
-          !jump.blocks(camera.position.x, proposedZ) &&
+          !bumpZ.blocked && !jump.blocks(camera.position.x, proposedZ) &&
           !isBlocked(camera.position.x, proposedZ) &&
           !remoteMedicalBlocked(remoteSite,camera.position.x,proposedZ,groundY) &&
           !perimeterTransitionBlocked(camera.position.x,camera.position.z,camera.position.x,proposedZ) &&

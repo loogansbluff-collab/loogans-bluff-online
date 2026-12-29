@@ -1,9 +1,12 @@
 "use client";
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { AdditiveBlending, BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, Group, InstancedMesh, Object3D, ShaderMaterial, SRGBColorSpace } from "three";
-import { ADVENTURE_END_Z, ENCHANTED_GROVE_Z, ENCHANTED_START_Z, GOBLIN_HIDEOUT_Z, WITCH_DEN_Z, forestLandmarkClearance, enchantedSign, enchantedSignClearance, nearestSouthRoute, routeAtZ } from "@/lib/southAdventure";
+import { ADVENTURE_END_Z, ENCHANTED_GROVE_Z, ENCHANTED_START_Z, GOBLIN_HIDEOUT_Z, WITCH_DEN_Z, forestPropBlocked, onSouthAdventure, southAdventureHeight, forestLandmarkClearance, enchantedSign, enchantedSignClearance, nearestSouthRoute, routeAtZ } from "@/lib/southAdventure";
 import { useGameStore } from "@/state/gameStore";
+import { Html } from "@react-three/drei";
+import { chooseForestRecoil, dwellerProfiles, forestBumpLine, removeForestDweller, takeForestBump, updateForestDweller, type DwellerId } from "@/lib/forestEncounters";
+import ForestGoods from "./ForestGoods";
 import WitchRitual from "./WitchRitual";
 import DeepForest from "./DeepForest";
 import ForestAudio from "./ForestAudio";
@@ -171,32 +174,62 @@ function Fireflies({plants,terrainHeight}:{plants:MagicProp[];terrainHeight:Heig
   </points>;
 }
 
-function ForestDweller({index,elf=false,at}:{index:number;elf?:boolean;at?:number}){
+function ForestDweller({index,elf=false,at}:{index:DwellerId;elf?:boolean;at?:number}){
+  const profile=dwellerProfiles[index],troll=index===4;
   const root=useRef<Group>(null),left=useRef<Group>(null),right=useRef<Group>(null),lArm=useRef<Group>(null),rArm=useRef<Group>(null);
-  const phase=useRef(0),head=useRef<Group>(null);
-  const skin=elf?"#c5b893":index===0?"#8e9b70":"#a98372",coat=elf?"#275f72":index===0?"#564a6e":"#6e4638",hair=elf?"#d6d5bb":index===0?"#b6b8aa":"#553a2c";
+  const phase=useRef(0),head=useRef<Group>(null),patrol=useRef(index*2.3),offset=useRef({x:0,z:0});
+  const reaction=useRef<{elapsed:number;x:number;z:number;dx:number;dz:number;playerX:number;playerZ:number}|null>(null);
+  const [dialogue,setDialogue]=useState("");
+  const carriedGoods=useGameStore(s=>s.forestGoods.length);
+  const skin=elf?"#c5b893":troll?"#849481":index===0?"#8e9b70":index===3?"#7f9861":"#a98372",coat=elf?"#275f72":troll?"#525d3b":index===0?"#564a6e":index===3?"#765d3f":"#6e4638",hair=elf?"#d6d5bb":index===0?"#b6b8aa":"#553a2c";
   const start=at??(elf?704:ENCHANTED_GROVE_Z+(index===0?-6:-18));
-  useFrame(({clock,camera},dt)=>{
+  useEffect(()=>()=>removeForestDweller(index),[index]);
+  useFrame(({camera},rawDt)=>{
     if(!root.current)return;
-    const t=clock.elapsedTime*.63+index*2.3,z=start+Math.sin(t)*5;
-    const p=routeAtZ(z),side=Math.sin(t*.74+index)*Math.min(1.15,p.width-.7);
-    const next=routeAtZ(start+Math.sin(t+.025)*5);
-    const sideNext=Math.sin((t+.025)*.74+index)*Math.min(1.15,next.width-.7);
-    const x=p.x+p.nx*side,pz=p.z+p.nz*side,nx=next.x+next.nx*sideNext,nz=next.z+next.nz*sideNext;
-    phase.current+=Math.min(.07,dt)*10;
-    root.current.position.set(x,p.y+Math.abs(Math.sin(phase.current))*.055,pz);
-    const yaw=Math.atan2(nx-x,nz-pz);root.current.rotation.y+=Math.atan2(Math.sin(yaw-root.current.rotation.y),Math.cos(yaw-root.current.rotation.y))*Math.min(1,dt*7);
+    const dt=Math.min(.07,rawDt),now=performance.now()/1000,active=useGameStore.getState().mode==="street";
+    const impact=takeForestBump(index);
+    if(impact&&active){
+      const {x,z}=root.current.position,d=chooseForestRecoil(x,z,impact.playerX,impact.playerZ);
+      reaction.current={elapsed:0,x,z,dx:d.x,dz:d.z,...impact};
+      const state=useGameStore.getState(),stolen=profile.steals?state.stealForestGood():null;
+      setDialogue(forestBumpLine(index,state.testCharacter,stolen));
+    }
+    let r=reaction.current,t=patrol.current;
+    if(!r&&active){patrol.current+=dt*.63;t=patrol.current;}
+    const p=routeAtZ(start+Math.sin(t)*5),side=Math.sin(t*.74+index)*Math.min(1.15,p.width-.7);
+    const next=routeAtZ(start+Math.sin(t+.025)*5),sideNext=Math.sin((t+.025)*.74+index)*Math.min(1.15,next.width-.7);
+    let bx=p.x+p.nx*side,bz=p.z+p.nz*side;
+    if(forestPropBlocked(bx,bz)){bx=p.x-p.nx*1.15;bz=p.z-p.nz*1.15;}
+    let x=bx,z=bz,yaw=Math.atan2(next.x+next.nx*sideNext-bx,next.z+next.nz*sideNext-bz),hop=0,swing=0;
+    if(r){
+      r.elapsed+=dt;
+      const q=Math.min(1,r.elapsed/.38),ease=1-(1-q)*(1-q);
+      x=r.x+r.dx*ease;z=r.z+r.dz*ease;hop=Math.sin(Math.PI*q)*.27;
+      yaw=Math.atan2(camera.position.x-x,camera.position.z-z);
+      if(r.elapsed>=3.1||!active){offset.current={x:x-bx,z:z-bz};reaction.current=null;setDialogue("");}
+    }else{
+      const f=Math.max(0,1-dt*1.7);offset.current.x*=f;offset.current.z*=f;
+      const ox=bx+offset.current.x,oz=bz+offset.current.z;
+      if(onSouthAdventure(ox,oz)&&!forestPropBlocked(ox,oz)){x=ox;z=oz;}
+      else{offset.current={x:0,z:0};}
+      phase.current+=dt*10;swing=Math.sin(phase.current)*.65;hop=Math.abs(Math.sin(phase.current))*.055;
+    }
+    root.current.position.set(x,southAdventureHeight(x,z)+hop,z);
+    root.current.rotation.y+=Math.atan2(Math.sin(yaw-root.current.rotation.y),Math.cos(yaw-root.current.rotation.y))*Math.min(1,dt*(r?12:7));
+    updateForestDweller(index,x,z,active,camera.position.x,camera.position.z,now);
     if(head.current){
-      const distance=Math.hypot(camera.position.x-x,camera.position.z-pz);
-      const relative=Math.atan2(camera.position.x-x,camera.position.z-pz)-root.current.rotation.y;
+      const distance=Math.hypot(camera.position.x-x,camera.position.z-z),relative=Math.atan2(camera.position.x-x,camera.position.z-z)-root.current.rotation.y;
       const look=distance<8?Math.max(-.95,Math.min(.95,Math.atan2(Math.sin(relative),Math.cos(relative)))):0;
       head.current.rotation.y+=(look-head.current.rotation.y)*Math.min(1,dt*5);
     }
-    const swing=Math.sin(phase.current)*.65;
+    const armLift=r&&r.elapsed<.48?-1.05*Math.sin(Math.PI*Math.min(1,r.elapsed/.48)):0;
     if(left.current)left.current.rotation.x=swing;if(right.current)right.current.rotation.x=-swing;
-    if(lArm.current)lArm.current.rotation.x=-swing*.75;if(rArm.current)rArm.current.rotation.x=swing*.75;
+    if(lArm.current)lArm.current.rotation.x=-swing*.75+armLift;if(rArm.current)rArm.current.rotation.x=swing*.75+armLift;
   });
-  return <group ref={root} scale={elf?[.85,1.19,.85]:[1.12,.78,1.12]}>
+  return <group ref={root} scale={elf?[.85,1.19,.85]:troll?[1.4,1.16,1.4]:index===3?[1.14,.91,1.14]:[1.12,.78,1.12]}>
+    {dialogue&&<Html center position={[0,troll?2.05:2.2,0]} zIndexRange={[46,0]} style={{pointerEvents:"none"}}>
+      <div role="status" aria-live="polite" style={{width:"min(250px,70vw)",padding:"9px 12px",borderRadius:10,border:"2px solid #6d956d",background:"#192b22f2",color:"#f2eed5",fontSize:14,fontWeight:600,lineHeight:1.35,textAlign:"center",boxShadow:"0 3px 10px #0007",pointerEvents:"none"}}><div style={{fontSize:11,color:"#b5df9d",marginBottom:3}}>{profile.name}</div>{dialogue}{profile.steals&&<div style={{fontSize:11,color:"#b5df9d",marginTop:5}}>Goblin goods carried: {carriedGoods}</div>}</div>
+    </Html>}
     <mesh position={[0,.91,0]}><capsuleGeometry args={[.29,.39,4,9]}/><meshStandardMaterial color={coat} emissive={coat} emissiveIntensity={.16} roughness={.95}/></mesh>
     <mesh position={[0,.75,.25]}><boxGeometry args={[.54,.105,.095]}/><meshStandardMaterial color="#29262a"/></mesh>
     <mesh position={[0,.75,.315]}><boxGeometry args={[.135,.12,.04]}/><meshBasicMaterial color="#c7ae73"/></mesh>
@@ -263,6 +296,7 @@ export default function EnchantedForest({terrainHeight}:{terrainHeight:Height}){
       <WitchRitual/>
       <DeepForest/>
       <ForestAudio/>
+      <ForestGoods/>
       <ForestDweller index={3} at={GOBLIN_HIDEOUT_Z+8}/><ForestDweller index={4} at={WITCH_DEN_Z-10}/>
       <ForestDweller index={0}/><ForestDweller index={1}/><ForestDweller index={2} elf/>
       <group ref={lamps} visible={false}>

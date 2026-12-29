@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { ForestGoodId } from "@/lib/forestEncounters";
 import { normalizeHeading } from "@/lib/compass";
 
 export type MedicalParkedPose={x:number;z:number;y:number;yaw:number;remote:boolean};
@@ -14,6 +15,11 @@ type GameState = {
   walkingView: "third" | "first";
   // Earn/purchase mechanics will set this flag in a later gameplay update.
   spellProtected: boolean;
+  // Ordinary, non-monetary preview loot. Separate from wallet-backed assets.
+  forestGoods: ForestGoodId[];
+  claimedForestGoods: ForestGoodId[];
+  collectForestGood: (id: ForestGoodId) => boolean;
+  stealForestGood: () => ForestGoodId | null;
   toggleWalkingView: () => void;
   flightId: string | null;
   rentalCarId: string | null;
@@ -47,12 +53,22 @@ type GameState = {
   requestAerialReset: () => void;
 };
 
-export const useGameStore = create<GameState>((set) => ({
+export const useGameStore = create<GameState>((set,get) => ({
   testCharacter: "larry",
   setTestCharacter: (testCharacter) => set({ testCharacter }),
   mode: "aerial",
   walkingView: "third",
   spellProtected: false,
+  forestGoods: [],
+  claimedForestGoods: [],
+  collectForestGood: id=>{
+    if(get().claimedForestGoods.includes(id))return false;
+    set(state=>({forestGoods:[...state.forestGoods,id],claimedForestGoods:[...state.claimedForestGoods,id]}));return true;
+  },
+  stealForestGood: ()=>{
+    const item=get().forestGoods[0];if(!item)return null;
+    set(state=>({forestGoods:state.forestGoods.filter(g=>g!==item)}));return item;
+  },
   toggleWalkingView: () => set((state) => ({walkingView: state.walkingView === "third" ? "first" : "third"})),
   flightId: null,
   rentalCarId: null,
