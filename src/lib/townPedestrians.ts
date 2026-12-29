@@ -116,54 +116,54 @@ export function advancePedestrian(id:PedestrianId,delta:number,active:boolean,pl
 export function pedestrianRouteYaw(id:PedestrianId){return pedestrianResidents[id].yaw;}
 export const pedestrianDialogues = {
   grandma: {
-    larry: "Hey Larry! Rent a car at the rental lot and explore the countryside.",
-    barry: "Hey Barry! Head to the airport and rent a gyrocopter.",
-    garry: "Hey Garry! Head to the marina and rent a speedboat.",
+    larry: "Larry, check the laundromat. Someone may have left coins in a dryer's coin compartment.",
+    barry: "Barry, try searching the air compressor inside the hardware store.",
+    garry: "Garry, check the sweets counter at the theatre. There may be a gold-wrapped treat waiting for you.",
   },
   pilot: {
-    larry: "Hey Larry! Low on fuel? Touch down on a public landing pad to refuel.",
-    barry: "Hey Barry! Cross the west bridge and follow the highway to the airport.",
-    garry: "Hey Garry! Hold S over a marked landing pad to land. Press W to fly again!",
+    larry: "Larry, take the hospital elevator to the rooftop. There's a helicopter up there you can fly.",
+    barry: "Barry, rent a gyrocopter at the airport. You can discover new places from the air.",
+    garry: "Garry, land your gyrocopter on an available public landing pad to refill its fuel tank.",
   },
-  jogger:{
-    larry:"Watch where you're going, Larry! I'm running from my responsibilities!",
-    barry:"Out of the way, Barry! I'm training for absolutely nothing!",
-    garry:"Move, Garry! I know nothing, saw nothing and I'm saying nothing!",
+  jogger: {
+    larry: "Larry, follow the Gold Rush Trail. Some smaller pathways lead to hidden caves.",
+    barry: "Barry, look for the Scenic River Walk entrances at the northwest and southwest corners of town.",
+    garry: "Garry, press L to switch on your flashlight when exploring dark places.",
   },
-  drunk:{
-    larry:"Morning, Larry! Or is it tomorrow already?",
-    barry:"Watch it, Barry! The sidewalk is moving enough as it is.",
-    garry:"Garry, I'm not lost. The town is!",
+  drunk: {
+    larry: "Larry, check the dumpster behind the sports bar. There might be something a sports fan would treasure.",
+    barry: "Barry, try searching the broken jukebox inside the pawnshop.",
+    garry: "Garry, explore the motel rooms. Previous guests may have left things in their luggage and bags.",
   },
-  dogWalker:{
-    larry:"Watch your step, Larry! My dog has no clues either.",
-    barry:"Barry, that's a leash, not a fishing line!",
-    garry:"No treats for you, Garry. They're for the dog!",
+  dogWalker: {
+    larry: "Larry, be careful around moose. Get too close and they might knock you off the trail.",
+    barry: "Barry, wolf pups may run back to their den when you approach. Give them some space.",
+    garry: "Garry, use the gravel footpath beside the West Highway and cross only at the marked pedestrian crossings.",
   },
-  cyclist:{
-    larry:"Larry! You drunk again? Get out of my way!",
-    barry:"Barry! I said bike lane, not Barry lane!",
-    garry:"Garry! It's a bicycle, not a free taxi!",
+  cyclist: {
+    larry: "Larry, rent a car and head west towards the hospital. You'll get there faster than walking.",
+    barry: "Barry, keep driving west beyond the airport. There are named properties, mountains and lakes to discover.",
+    garry: "Garry, cross the east bridge and follow the signs to the marina. You can operate a speedboat there.",
   },
-  businessman:{
-    larry:"Larry, I'm late for a meeting about another meeting.",
-    barry:"Barry, I've got nothing useful. That's company policy!",
-    garry:"Garry, I'd invoice you for this conversation, but you look broke.",
+  businessman: {
+    larry: "Larry, press Q or G to use your left or right tool while facing an object you want to search.",
+    barry: "Barry, a searchable object shakes when the correct tool makes contact. Watch for that movement.",
+    garry: "Garry, if an object won't respond to your tools, try switching to another character to search it.",
   },
-  pensioner:{
-    larry:"Watch it, Larry! I'm not old, I'm historically significant.",
-    barry:"Barry, I know plenty. I'm just not telling!",
-    garry:"Garry, get off my imaginary lawn!",
+  pensioner: {
+    larry: "Larry, follow the signs towards Mount Everstorm. Respect the closed sections of the mountain trail.",
+    barry: "Barry, thunderstorms can shake the helicopter cockpit. Watch for bridges and other obstacles.",
+    garry: "Garry, look for a golf cart at the golf course. You can use it to explore the cart paths.",
   },
-  shopper:{
-    larry:"Larry, I'm window shopping. Windows are all I can afford!",
-    barry:"Barry, no clues here. Not even a good sale.",
-    garry:"Garry, this bag is empty. Just like my wallet!",
+  shopper: {
+    larry: "Larry, look inside the dumpster behind the medical clinic. There may be something useful in a first-aid kit.",
+    barry: "Barry, use the Town Directory from the town view to locate businesses you haven't visited.",
+    garry: "Garry, search the vinyl records in the Music Hall. You may discover a signed record.",
   },
   diver: {
-    larry: "Hey Larry! Jump onto a dumpster lid, then drop into the open side.",
-    barry: "Hey Barry! Search inside buildings and use your tools on objects.",
-    garry: "Hey Garry! Search around buildings with your tools. Just don't eat what you find!",
+    larry: "Larry, jump onto a dumpster lid, then drop into its open side to search inside.",
+    barry: "Barry, check the dumpster behind the barbershop. I heard there's a gold comb hidden there.",
+    garry: "Garry, look for an oil jug in the dumpster behind Skeeter's Gas. It may hide an unusual find.",
   },
 } satisfies Record<PedestrianId,Record<DialogueCharacter,string>>;
 const TALK_ENTER=1.24,TALK_LEAVE=1.65;
