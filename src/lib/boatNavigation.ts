@@ -49,18 +49,24 @@ function footprintsOverlap(a:Footprint,b:Footprint){
 // its safety envelope against the exact outside buoy boundary, too.
 // All other vessels have fixed collision envelopes; their cosmetic motion
 // cannot cross into the player's hull between physics updates.
-export function canNavigateBoat(p:BoatPose,id:string,_time:number){
+export type BoatCollision="watercraft"|"obstacle"|null;
+export function boatCollision(p:BoatPose,id:string):BoatCollision{
   const c=Math.cos(p.yaw),s=Math.sin(p.yaw);
   const hull={x:p.x-s*.60,z:p.z-c*.60,yaw:p.yaw,hx:1.40,hz:3.65};
+  // Classify vessel contact before fixed terrain so hull-on-hull impact
+  // is recognized even alongside a dock. The driven boat is excluded.
+  if(berthFootprints.some(b=>b.id!==id&&footprintsOverlap(hull,b))||scenicVesselFootprints.some(b=>footprintsOverlap(hull,b)))return "watercraft";
   for(const lx of [-hull.hx,hull.hx])for(const lz of [-hull.hz,hull.hz]){
-    if(!insideBoatBounds(hull.x+c*lx+s*lz,hull.z-s*lx+c*lz))return false;
+    if(!insideBoatBounds(hull.x+c*lx+s*lz,hull.z-s*lx+c*lz))return "obstacle";
   }
   for(const [lx,lz] of [[0,0],[0,-4.25],[0,3.05],[-.85,-3.2],[.85,-3.2],[-1.4,-1.4],[1.4,-1.4],[-1.4,1.5],[1.4,1.5],[-1.15,2.9],[1.15,2.9]]){
     const x=p.x+c*lx+s*lz,z=p.z-s*lx+c*lz;
-    if(!clearWater(x,z)||fixedSolid(x,z))return false;
+    if(!clearWater(x,z)||fixedSolid(x,z))return "obstacle";
   }
-  if(berthFootprints.some(b=>b.id!==id&&footprintsOverlap(hull,b)))return false;
-  return !scenicVesselFootprints.some(b=>footprintsOverlap(hull,b));
+  return null;
+}
+export function canNavigateBoat(p:BoatPose,id:string,_time:number){
+  return boatCollision(p,id)===null;
 }
 export function boatDockDistance(boat:Motorboat,p:BoatPose){
   return Math.hypot(p.x-boat.x,p.z-boat.z);

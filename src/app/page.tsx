@@ -150,6 +150,13 @@ export default function HomePage() {
     });
   },[]);
 
+  const boatCrashNotice = useGameStore((state) => state.boatCrashNotice);
+  useEffect(() => {
+    if (!boatCrashNotice) return;
+    if (mode !== "street") { useGameStore.setState({boatCrashNotice:false}); return; }
+    const timeout=window.setTimeout(()=>useGameStore.setState({boatCrashNotice:false}),10000);
+    return ()=>window.clearTimeout(timeout);
+  }, [boatCrashNotice,mode]);
   const boatFuelOutNotice = useGameStore((state) => state.boatFuelOutNotice);
   useEffect(() => {
     if (!boatFuelOutNotice) return;
@@ -277,6 +284,15 @@ export default function HomePage() {
           <div className="relative w-full max-w-lg rounded-lg border-2 border-red-500 bg-slate-950/95 px-5 py-4 text-center text-white shadow-xl">
             <p className="text-xl font-bold text-red-300">Swift move, X-Lax.</p>
             <p className="mt-1 text-base font-semibold">Now you get to start over again.</p>
+          </div>
+        </div>
+      )}
+      {mode==="street" && boatCrashNotice && (
+        <div role="status" className="pointer-events-none fixed inset-x-0 top-16 z-[80] flex justify-center px-4">
+          <div className="w-full max-w-lg rounded-lg border-2 border-red-500 bg-slate-950/95 px-5 py-4 text-center text-white shadow-xl">
+            <p className="text-xl font-bold text-red-300">Nice parking job, Captain.</p>
+            <p className="mt-1 text-base font-semibold">You crashed into another watercraft. Your boat has been returned to the marina.</p>
+            <p className="mt-2 text-sm text-amber-200">Future crashes will cost points. No points deducted during beta.</p>
           </div>
         </div>
       )}

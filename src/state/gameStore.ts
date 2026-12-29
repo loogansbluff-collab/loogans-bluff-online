@@ -17,6 +17,7 @@ type GameState = {
   golfCartId: string | null;
   fuelOutNotice: boolean;
   boatFuelOutNotice: boolean;
+  boatCrashNotice: boolean;
   flightCrashNotice: boolean;
   medicalParked: MedicalParkedPose | null;
   medicalExcursion: boolean;
@@ -52,6 +53,7 @@ export const useGameStore = create<GameState>((set) => ({
   golfCartId: null,
   fuelOutNotice: false,
   boatFuelOutNotice: false,
+  boatCrashNotice: false,
   flightCrashNotice: false,
   medicalParked: null,
   medicalExcursion: false,
