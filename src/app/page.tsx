@@ -74,10 +74,11 @@ export default function HomePage() {
       return;
     }
     // Preview-only spawn just before the former rainy-mountain closure.
-    if(query.get("enchanted")==="1"||query.get("enchanted")==="grove"||query.get("enchanted")==="deep"||query.get("enchanted")==="gate"||query.get("enchanted")==="den"||query.get("enchanted")==="return"){
-      void import("@/lib/southAdventure").then(({routeAtZ,ENCHANTED_START_Z,ENCHANTED_GROVE_Z,GOBLIN_HIDEOUT_Z,WITCH_DEN_Z,ADVENTURE_END_Z})=>{
-        const z=query.get("enchanted")==="gate"?ADVENTURE_END_Z-8:query.get("enchanted")==="return"?ENCHANTED_GROVE_Z+9:query.get("enchanted")==="den"?WITCH_DEN_Z-8:query.get("enchanted")==="deep"?GOBLIN_HIDEOUT_Z-12:query.get("enchanted")==="grove"?ENCHANTED_GROVE_Z-9:ENCHANTED_START_Z-7;
-        const p=routeAtZ(z),n=routeAtZ(z+(query.get("enchanted")==="return"?-2:2));
+    if(query.get("enchanted")==="1"||query.get("enchanted")==="grove"||query.get("enchanted")==="deep"||query.get("enchanted")==="gate"||query.get("enchanted")==="den"||query.get("enchanted")==="return"||query.get("enchanted")==="film"){
+      void import("@/lib/southAdventure").then(({routeAtZ,ENCHANTED_START_Z,ENCHANTED_GROVE_Z,GOBLIN_HIDEOUT_Z,WITCH_DEN_Z,ADVENTURE_END_Z,forestRecording,FOREST_RECORDING_SPAWN_Z})=>{
+        const film=query.get("enchanted")==="film";forestRecording.entrance=film;
+        const z=film?FOREST_RECORDING_SPAWN_Z:query.get("enchanted")==="gate"?ADVENTURE_END_Z-8:query.get("enchanted")==="return"?ENCHANTED_GROVE_Z+9:query.get("enchanted")==="den"?WITCH_DEN_Z-8:query.get("enchanted")==="deep"?GOBLIN_HIDEOUT_Z-12:query.get("enchanted")==="grove"?ENCHANTED_GROVE_Z-9:ENCHANTED_START_Z-7;
+        const p=routeAtZ(z),n=routeAtZ(film?ENCHANTED_START_Z+4:z+(query.get("enchanted")==="return"?-2:2));
         useGameStore.setState({mode:"street",walkingView:"third",streetEntry:[p.x,townData.streetSpawn[1],p.z],streetEntryYaw:Math.atan2(p.x-n.x,p.z-n.z),selectedId:null});
         setTownAwake(true);
       });return;

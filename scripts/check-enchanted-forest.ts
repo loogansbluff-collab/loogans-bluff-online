@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { ADVENTURE_END_Z, ENCHANTED_START_Z, ENCHANTED_GROVE_Z, southRoute, routeAtZ, onSouthAdventure, southLandHeight, southAdventureHeight, enchantedForestBlend, enchantedSign, enchantedSignClearance, mountainWalkingLight, forestWeather, GOBLIN_HIDEOUT_Z, WITCH_DEN_Z, SPIRIT_POOL_Z, witchRitualSite, witchBodySite, witchContact, witchWarnings, witchFarewells, WITCH_RING_RADIUS, ritualCenter, advanceWitchEncounter, emptyWitchEncounter, WITCH_CONTACT_RADIUS, forestDens, forestDenPoint, forestDenWidth, DEN_MOUTH, DEN_END, forestDenTreeClearance, spiritPoolSite, forestPropBlocked } from "../src/lib/southAdventure";
+import { ADVENTURE_END_Z, ENCHANTED_START_Z, ENCHANTED_GROVE_Z, southRoute, routeAtZ, onSouthAdventure, southLandHeight, southAdventureHeight, enchantedForestBlend, enchantedSign, enchantedSignClearance, mountainWalkingLight, forestWeather, forestRecording, FOREST_RECORDING_SPAWN_Z, GOBLIN_HIDEOUT_Z, WITCH_DEN_Z, SPIRIT_POOL_Z, witchRitualSite, witchBodySite, witchContact, witchWarnings, witchFarewells, WITCH_RING_RADIUS, ritualCenter, advanceWitchEncounter, emptyWitchEncounter, WITCH_CONTACT_RADIUS, forestDens, forestDenPoint, forestDenWidth, DEN_MOUTH, DEN_END, forestDenTreeClearance, spiritPoolSite, forestPropBlocked } from "../src/lib/southAdventure";
 import { isStreetBlocked } from "../src/lib/streetCollision";
 import { clearWalkBoom, needsEyeView, WALK_BOOM } from "../src/lib/thirdPersonCamera";
 import { flightGroundHeight } from "../src/lib/flightObstacles";
@@ -132,3 +132,13 @@ for(const den of forestDens){
   assert.equal(onSouthAdventure(end.x,end.z),false,"cave back wall solid");
 }
 console.log("Hillside den approaches: descent, walkable entrance/interior, back wall, hill and tree clearance passed");
+
+const recording=routeAtZ(FOREST_RECORDING_SPAWN_Z);
+assert.ok(onSouthAdventure(recording.x,recording.z)&&!isStreetBlocked(recording.x,recording.z),"recording spawn walkable");
+assert.ok(recording.z<enchantedSign.z,"spawn before entrance sign");
+assert.equal(enchantedForestBlend(recording.x,recording.z),0,"normal public transition unchanged");
+forestRecording.entrance=true;
+assert.equal(enchantedForestBlend(recording.x,recording.z),1,"recording spawn after rain transition");
+assert.equal(forestWeather(recording.x,recording.z)*(1-enchantedForestBlend(recording.x,recording.z)),0);
+forestRecording.entrance=false;
+console.log("Recording-only dry entrance spawn passed");

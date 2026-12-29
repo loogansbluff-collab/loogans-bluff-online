@@ -256,8 +256,13 @@ export function skywalkBenchBlocked(x:number,z:number){
 }
 // Visual transition, not a spell gate. Spell protection is reserved for a
 // future gameplay system; the new forest is freely explorable in beta.
+// Recording-only preview moves the forest weather transition a few metres
+// earlier so the shot begins on the dry approach. Default is unchanged.
+export const forestRecording={entrance:false};
+export const FOREST_RECORDING_SPAWN_Z=ENCHANTED_START_Z-9;
 export function enchantedForestBlend(x:number,z:number){
-  return smoothStep((z-(ENCHANTED_START_Z-3))/13)*
+  const transition=forestRecording.entrance?smoothStep((z-(ENCHANTED_START_Z-18))/5):smoothStep((z-(ENCHANTED_START_Z-3))/13);
+  return transition*
     (1-smoothStep((Math.abs(x+125)-35)/22))*
     (1-smoothStep((z-ADVENTURE_END_Z-5)/24));
 }
