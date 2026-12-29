@@ -109,7 +109,8 @@ export function forestSite(z:number,side=0){
   const p=routeAtZ(z);return {x:p.x+p.nx*side,y:p.y,z:p.z+p.nz*side,yaw:Math.atan2(-p.nz,p.nx)};
 }
 // Both objects form a compact, centered ritual inside the 2.2m inner ring.
-const ritualCenter=forestSite(ENCHANTED_GROVE_Z);
+export const ritualCenter=forestSite(ENCHANTED_GROVE_Z);
+export const WITCH_RING_RADIUS=4.2;
 function ritualOffset(x:number,z:number){
   const {yaw}=ritualCenter;
   return {...ritualCenter,x:ritualCenter.x+Math.cos(yaw)*x+Math.sin(yaw)*z,z:ritualCenter.z-Math.sin(yaw)*x+Math.cos(yaw)*z};
@@ -118,12 +119,33 @@ export const WITCH_LOCAL_X=-2.0,WITCH_LOCAL_Z=1.30;
 export const witchBodySite=ritualOffset(WITCH_LOCAL_X/2,WITCH_LOCAL_Z/2);
 export const witchRitualSite=ritualOffset(-WITCH_LOCAL_X/2,-WITCH_LOCAL_Z/2);
 export const WITCH_CONTACT_RADIUS=.85;
-export const WITCH_WARNING_RADIUS=5.8;
+
 export const witchWarnings={
   larry:"Larry, bump into me and I will cast thee home!",
   barry:"Barry, if thou bumpeth into me, I shall cast thee yonder to town!",
   garry:"Garry, I know you're daft enough to bump into me, so go on and try it!",
 } as const;
+export const witchFarewells={
+  larry:"Larry, leaving so soon? I haven't cast my spell on you yet!",
+  barry:"Barry, what's the matter, big boy? Scared of the dark?",
+  garry:"Garry, looks like you pooped your pants! Running home to Mummy again?",
+} as const;
+export type WitchGreeting="arrival"|"departure";
+export type WitchEncounter={inside:boolean;greeting:WitchGreeting|null;until:number};
+export const emptyWitchEncounter:WitchEncounter={inside:false,greeting:null,until:0};
+// The ring, rather than distance to either model, is the trigger. Latch the
+// visit and require a short step outside it to rearm, avoiding edge chatter.
+export function advanceWitchEncounter(previous:WitchEncounter,x:number,z:number,active:boolean,now:number):WitchEncounter{
+  const dx=x-ritualCenter.x,dz=z-ritualCenter.z,d=Math.hypot(dx,dz);
+  if(!active||d>10)return emptyWitchEncounter;
+  if(!previous.inside&&d<=WITCH_RING_RADIUS){
+    const towardTown=dx*Math.sin(ritualCenter.yaw)+dz*Math.cos(ritualCenter.yaw);
+    return {inside:true,greeting:towardTown>=0?"arrival":"departure",until:now+5};
+  }
+  const inside=previous.inside&&d<=WITCH_RING_RADIUS+.4;
+  const greeting=inside||now<previous.until?previous.greeting:null;
+  return {inside,greeting,until:previous.until};
+}
 export function witchContact(x:number,z:number,protectedBySpell:boolean){
   return !protectedBySpell&&Math.hypot(x-witchBodySite.x,z-witchBodySite.z)<=WITCH_CONTACT_RADIUS;
 }

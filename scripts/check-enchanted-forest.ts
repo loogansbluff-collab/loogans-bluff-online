@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { ADVENTURE_END_Z, ENCHANTED_START_Z, ENCHANTED_GROVE_Z, southRoute, routeAtZ, onSouthAdventure, southLandHeight, southAdventureHeight, enchantedForestBlend, enchantedSign, enchantedSignClearance, mountainWalkingLight, forestWeather, GOBLIN_HIDEOUT_Z, WITCH_DEN_Z, SPIRIT_POOL_Z, witchRitualSite, witchBodySite, witchContact, witchWarnings, WITCH_CONTACT_RADIUS, forestDens, forestDenPoint, forestDenWidth, DEN_MOUTH, DEN_END, forestDenTreeClearance, spiritPoolSite, forestPropBlocked } from "../src/lib/southAdventure";
+import { ADVENTURE_END_Z, ENCHANTED_START_Z, ENCHANTED_GROVE_Z, southRoute, routeAtZ, onSouthAdventure, southLandHeight, southAdventureHeight, enchantedForestBlend, enchantedSign, enchantedSignClearance, mountainWalkingLight, forestWeather, GOBLIN_HIDEOUT_Z, WITCH_DEN_Z, SPIRIT_POOL_Z, witchRitualSite, witchBodySite, witchContact, witchWarnings, witchFarewells, WITCH_RING_RADIUS, ritualCenter, advanceWitchEncounter, emptyWitchEncounter, WITCH_CONTACT_RADIUS, forestDens, forestDenPoint, forestDenWidth, DEN_MOUTH, DEN_END, forestDenTreeClearance, spiritPoolSite, forestPropBlocked } from "../src/lib/southAdventure";
 import { isStreetBlocked } from "../src/lib/streetCollision";
 import { clearWalkBoom, needsEyeView, WALK_BOOM } from "../src/lib/thirdPersonCamera";
 import { flightGroundHeight } from "../src/lib/flightObstacles";
@@ -71,6 +71,39 @@ assert.equal(witchContact(witchBodySite.x,witchBodySite.z,true),false,"protected
 assert.equal(witchContact(witchRitualSite.x,witchRitualSite.z,false),false,"cauldron does not cast");
 assert.equal(witchContact(witchBodySite.x+WITCH_CONTACT_RADIUS+.01,witchBodySite.z,false),false,"nearby but not touching");
 assert.equal(new Set(Object.values(witchWarnings)).size,3);
+assert.equal(new Set([...Object.values(witchWarnings),...Object.values(witchFarewells)]).size,6);
+const point=(r:number)=>[ritualCenter.x+Math.sin(ritualCenter.yaw)*r,ritualCenter.z+Math.cos(ritualCenter.yaw)*r] as const;
+let encounter=advanceWitchEncounter(emptyWitchEncounter,...point(WITCH_RING_RADIUS+.01),true,0);
+assert.equal(encounter.greeting,null,"no greeting outside the candle ring");
+encounter=advanceWitchEncounter(encounter,...point(WITCH_RING_RADIUS-.01),true,1);
+assert.equal(encounter.greeting,"arrival");
+assert.equal(encounter.until,6);
+encounter=advanceWitchEncounter(encounter,...point(-(WITCH_RING_RADIUS-.01)),true,2);
+assert.equal(encounter.greeting,"arrival","no repeat from walking across the same ring");
+encounter=advanceWitchEncounter(encounter,...point(-(WITCH_RING_RADIUS+.7)),true,3);
+assert.equal(encounter.inside,false);
+assert.equal(encounter.greeting,"arrival","minimum reading time");
+encounter=advanceWitchEncounter(encounter,...point(-(WITCH_RING_RADIUS+.7)),true,7);
+assert.equal(encounter.greeting,null);
+encounter=advanceWitchEncounter(encounter,...point(-(WITCH_RING_RADIUS-.01)),true,8);
+assert.equal(encounter.greeting,"departure","returning from deep forest triggers farewell");
+assert.equal(advanceWitchEncounter(encounter,...point(20),true,9).greeting,null,"clear warning after teleport");
+assert.equal(advanceWitchEncounter(encounter,...point(0),false,9).greeting,null,"clear in vehicle or home");
+for(const direction of [-1,1]){
+  let e=emptyWitchEncounter;
+  for(let distance=8;distance>=2;distance-=.1){
+    const p=routeAtZ(ENCHANTED_GROVE_Z+direction*distance);
+    e=advanceWitchEncounter(e,p.x,p.z,true,8-distance);
+    if(e.greeting){
+      assert.ok(Math.hypot(p.x-ritualCenter.x,p.z-ritualCenter.z)<=WITCH_RING_RADIUS);
+      assert.equal(e.greeting,direction<0?"arrival":"departure","actual town/deep trail direction");
+      break;
+    }
+  }
+  assert.ok(e.greeting,"trail entry reaches the candle ring");
+}
+
+
 for(const [x,z] of [[-125,960],[-180,1050],[-60,1200]]){
   assert.ok(southLandHeight(x,z)>7,"backdrop land above ocean");
   assert.equal(onSouthAdventure(x,z),false,"scenery does not extend player bounds");

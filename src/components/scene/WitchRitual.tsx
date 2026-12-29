@@ -4,13 +4,15 @@ import { useMemo,useRef,useEffect,useState } from "react";
 import { AdditiveBlending,BufferGeometry,Float32BufferAttribute,Group,Mesh,Object3D,ShaderMaterial,Vector2,Vector3 } from "three";
 import ForestSpeechBubble from "./ForestSpeechBubble";
 import { useGameStore } from "@/state/gameStore";
-import { witchRitualSite,witchBodySite,witchWarnings,WITCH_WARNING_RADIUS,WITCH_LOCAL_X,WITCH_LOCAL_Z } from "@/lib/southAdventure";
+import { witchRitualSite,witchBodySite,witchWarnings,witchFarewells,advanceWitchEncounter,emptyWitchEncounter,type WitchGreeting,WITCH_LOCAL_X,WITCH_LOCAL_Z } from "@/lib/southAdventure";
 
 const skin="#8ba86a",robe="#24212f",trim="#59415b";
 const count=54;
 export default function WitchRitual(){
   const character=useGameStore(s=>s.testCharacter),mode=useGameStore(s=>s.mode);
-  const [near,setNear]=useState(false),nearRef=useRef(false);
+  const [greeting,setGreeting]=useState<WitchGreeting|null>(null),encounter=useRef(emptyWitchEncounter);
+  const actor=useRef<Group>(null);
+  const restYaw=Math.atan2(-WITCH_LOCAL_X,-WITCH_LOCAL_Z);
   const root=useRef<Group>(null),head=useRef<Group>(null),arm=useRef<Group>(null),other=useRef<Group>(null),tip=useRef<Object3D>(null),liquid=useRef<ShaderMaterial>(null);
   const bubbles=useRef<(Mesh|null)[]>([]);
   const sparks=useMemo(()=>{const g=new BufferGeometry();g.setAttribute("position",new Float32BufferAttribute(new Float32Array(count*3),3));g.setAttribute("aLife",new Float32BufferAttribute(new Float32Array(count),1));return g;},[]);
@@ -20,15 +22,26 @@ export default function WitchRitual(){
     [.38,.15],[.53,.19],[.68,.34],[.78,.61],[.76,.84],[.68,1.00],[.66,1.10],[.71,1.13],[.76,1.10],[.75,1.04],[.68,1.02],[.61,.80],[.59,.43],[.42,.25],
   ].map(([x,y])=>new Vector2(x,y)),[]);
   useEffect(()=>()=>sparks.dispose(),[sparks]);
-  useFrame(({clock,camera})=>{
+  useFrame(({clock,camera},delta)=>{
     const d=Math.hypot(camera.position.x-witchBodySite.x,camera.position.z-witchBodySite.z);
-    const show=useGameStore.getState().mode==="street"&&d<(nearRef.current?WITCH_WARNING_RADIUS+.65:WITCH_WARNING_RADIUS);
-    if(show!==nearRef.current){nearRef.current=show;setNear(show);}
+    const next=advanceWitchEncounter(encounter.current,camera.position.x,camera.position.z,useGameStore.getState().mode==="street",clock.elapsedTime);
+    if(next.greeting!==encounter.current.greeting)setGreeting(next.greeting);
+    encounter.current=next;
     if(!root.current||d>55)return;
+    // Face the actual player position from either side of the ritual.
+    // While quiet, return to tending the cauldron without moving her feet.
+    let headTurn=0;
+    if(actor.current){
+      const yaw=next.greeting?Math.atan2(camera.position.x-witchBodySite.x,camera.position.z-witchBodySite.z)-witchRitualSite.yaw:restYaw;
+      const shortest=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a));
+      const difference=shortest(yaw-actor.current.rotation.y);
+      actor.current.rotation.y+=difference*(1-Math.exp(-Math.min(.1,delta)*16));
+      if(next.greeting)headTurn=Math.max(-.65,Math.min(.65,shortest(yaw-actor.current.rotation.y)));
+    }
     const t=clock.elapsedTime, cycle=t%4.4,wave=Math.sin(Math.PI*Math.min(1,cycle/2.25));
     if(arm.current){arm.current.rotation.x=-.95-wave*.7;arm.current.rotation.z=-.13+Math.sin(t*3.3)*.19*wave;}
     if(other.current){other.current.rotation.x=-.38-.55*wave;other.current.rotation.z=.34+wave*.25;}
-    if(head.current){head.current.rotation.z=.06*Math.sin(t*1.8);head.current.rotation.y=.10*Math.sin(t*.8);}
+    if(head.current){head.current.rotation.z=.06*Math.sin(t*1.8);head.current.rotation.y=next.greeting?headTurn:.10*Math.sin(t*.8);}
     if(liquid.current)liquid.current.uniforms.uTime.value=t;
     bubbles.current.forEach((b,i)=>{if(!b)return;const phase=(t*(.48+(i%4)*.09)+i*.311)%1,ang=i*2.399+t*.7,r=.12+.44*((i*17)%19)/19;
       b.position.set(Math.cos(ang)*r,1.035+Math.sin(phase*Math.PI)*.19,Math.sin(ang)*r);b.scale.setScalar(.027+.047*Math.sin(phase*Math.PI));b.visible=phase>.08&&phase<.92;});
@@ -56,7 +69,7 @@ export default function WitchRitual(){
     {Array.from({length:18},(_,i)=><mesh key={i} ref={b=>{bubbles.current[i]=b;}}><sphereGeometry args={[1,9,6]}/><meshStandardMaterial color={i%3===0?"#a98843":"#8acb4a"} emissive="#789a32" emissiveIntensity={.18} roughness={.25}/></mesh>)}
     <pointLight position={[0,1.3,0]} color="#8dcd54" intensity={5} distance={5} decay={2}/>
     {/* Original crooked witch, centered on the ring and facing approaching players. */}
-    <group position={[WITCH_LOCAL_X,0,WITCH_LOCAL_Z]}>
+    <group ref={actor} position={[WITCH_LOCAL_X,0,WITCH_LOCAL_Z]} rotation={[0,restYaw,0]}>
       <mesh position={[0,.51,0]}><coneGeometry args={[.48,1.08,12]}/><meshStandardMaterial color={robe} emissive={robe} emissiveIntensity={.14} roughness={.95}/></mesh>
       <mesh position={[0,1.13,0]}><capsuleGeometry args={[.26,.48,5,12]}/><meshStandardMaterial color={robe} emissive={robe} emissiveIntensity={.18}/></mesh>
       <mesh position={[0,.9,0]}><cylinderGeometry args={[.26,.29,.13,14]}/><meshStandardMaterial color={trim}/></mesh>
@@ -87,7 +100,7 @@ export default function WitchRitual(){
           <object3D ref={tip} position={[0,.66,0]}/>
         </group>
       </group>
-      {near&&mode==="street"&&<ForestSpeechBubble position={[0,2.48,0]} text={witchWarnings[character]} tone="witch"/>}
+      {greeting&&mode==="street"&&<ForestSpeechBubble position={[0,2.48,0]} text={(greeting==="arrival"?witchWarnings:witchFarewells)[character]} tone="witch"/>}
       <group ref={other} position={[-.25,1.42,0]}><mesh position={[0,-.24,0]}><capsuleGeometry args={[.11,.32,4,8]}/><meshStandardMaterial color={robe}/></mesh><mesh position={[0,-.49,0]}><sphereGeometry args={[.105,9,7]}/><meshStandardMaterial color={skin} emissive={skin} emissiveIntensity={.18}/></mesh></group>
     </group>
     <points geometry={sparks} frustumCulled={false} raycast={()=>null}>

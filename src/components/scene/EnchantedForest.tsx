@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { AdditiveBlending, BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, Group, InstancedMesh, Object3D, ShaderMaterial, SRGBColorSpace } from "three";
-import { ADVENTURE_END_Z, ENCHANTED_GROVE_Z, ENCHANTED_START_Z, GOBLIN_HIDEOUT_Z, WITCH_DEN_Z, forestPropBlocked, onSouthAdventure, southAdventureHeight, forestLandmarkClearance, forestDenTreeClearance, enchantedSign, enchantedSignClearance, nearestSouthRoute, routeAtZ } from "@/lib/southAdventure";
+import { ADVENTURE_END_Z, ENCHANTED_GROVE_Z, WITCH_RING_RADIUS, ENCHANTED_START_Z, GOBLIN_HIDEOUT_Z, WITCH_DEN_Z, forestPropBlocked, onSouthAdventure, southAdventureHeight, forestLandmarkClearance, forestDenTreeClearance, enchantedSign, enchantedSignClearance, nearestSouthRoute, routeAtZ } from "@/lib/southAdventure";
 import { useGameStore } from "@/state/gameStore";
 import ForestSpeechBubble from "./ForestSpeechBubble";
 import { chooseForestRecoil, FOREST_BOUNCE_SECONDS, FOREST_READ_SECONDS, dwellerProfiles, forestBumpLine, removeForestDweller, takeForestBump, updateForestDweller, type DwellerId } from "@/lib/forestEncounters";
@@ -263,13 +263,13 @@ function MoonstoneGrove({terrainHeight}:{terrainHeight:Height}){
   });
   return <>
     <group position={[p.x,p.y+.06,p.z]} rotation={[-Math.PI/2,0,0]}>
-      {[2.2,3.3,4.2].map((r,i)=><mesh key={r}><torusGeometry args={[r,.025,4,64]}/><meshBasicMaterial color={glowColors[i]} toneMapped={false}/></mesh>)}
+      {[2.2,3.3,WITCH_RING_RADIUS].map((r,i)=><mesh key={r}><torusGeometry args={[r,.025,4,64]}/><meshBasicMaterial color={glowColors[i]} toneMapped={false}/></mesh>)}
       {Array.from({length:12},(_,i)=>{const a=i*Math.PI/6;return <mesh key={i} position={[Math.cos(a)*3.75,Math.sin(a)*3.75,0]} rotation={[0,0,a]}><boxGeometry args={[.45,.065,.03]}/><meshBasicMaterial color="#7cf9dc" toneMapped={false}/></mesh>;})}
     </group>
     {/* Short candles outside the outer rune circle: visible flames, no
         collision or glare, leaving the route around the witch open. */}
     {Array.from({length:8},(_,i)=>{
-      const a=(i+.5)*Math.PI/4,x=p.x+Math.cos(a)*4.42,z=p.z+Math.sin(a)*4.42,h=.25+(i%3)*.055;
+      const a=(i+.5)*Math.PI/4,x=p.x+Math.cos(a)*(WITCH_RING_RADIUS+.22),z=p.z+Math.sin(a)*(WITCH_RING_RADIUS+.22),h=.25+(i%3)*.055;
       return <group key={i} position={[x,southAdventureHeight(x,z)+.025,z]}>
         <mesh position={[0,.035,0]}><cylinderGeometry args={[.15,.18,.07,10]}/><meshStandardMaterial color="#3d343d" roughness={.85}/></mesh>
         <mesh position={[0,h/2+.07,0]}><cylinderGeometry args={[.085,.10,h,10]}/><meshStandardMaterial color="#cdbfaa" emissive="#a66e39" emissiveIntensity={.12} roughness={.76}/></mesh>
