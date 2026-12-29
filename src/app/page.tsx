@@ -64,6 +64,15 @@ export default function HomePage() {
   useEffect(() => {
     if(process.env.NEXT_PUBLIC_VERCEL_ENV==="production")return;
     const query=new URLSearchParams(window.location.search);
+    const marina=query.get("marina");
+    if(marina==="1"||marina==="2"){
+      void import("@/lib/marina").then(({motorboats,marinaPier})=>{
+        const boat=motorboats[Number(marina)-1];if(!boat)return;
+        // Center of the walkable pier, directly facing the selected boat's stern.
+        useGameStore.setState({mode:"street",streetEntry:[marinaPier.x,townData.streetSpawn[1],boat.z],streetEntryYaw:-boat.side*Math.PI/2,selectedId:null});
+        setTownAwake(true);
+      });return;
+    }
     if(query.get("airport")==="1"){
       void import("@/lib/westWorld").then(({westAirportAircraft})=>{
         const craft=westAirportAircraft.find(a=>a.id==="GYRO-01");if(!craft)return;
