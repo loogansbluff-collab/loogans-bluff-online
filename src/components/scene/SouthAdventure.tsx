@@ -10,7 +10,7 @@ import TreeScenery,{type TreePlacement, type TreeKind} from "./TreeScenery";
 import { clipRaisedTriangles } from "@/lib/coastalMesh";
 import { riverLakeSections } from "@/lib/westWorld";
 import { OCEAN_LEVEL,oceanRects,westInletShore,scenicSailboats,scenicMotorboats } from "@/lib/ocean";
-import { ADVENTURE_END_Z,MOUNTAIN_TRAIL_END_Z,ENCHANTED_START_Z,LAKE_NORTH_Z,SKY_START_Z,SKY_END_Z,nearSkywalk,nearestSouthRoute,routeAtZ,shoreZ,skywalkBenches,southLandHeight,southRoute,type RoutePoint } from "@/lib/southAdventure";
+import { ADVENTURE_END_Z,MOUNTAIN_TRAIL_END_Z,ENCHANTED_START_Z,enchantedSignClearance,LAKE_NORTH_Z,SKY_START_Z,SKY_END_Z,nearSkywalk,nearestSouthRoute,routeAtZ,shoreZ,skywalkBenches,southLandHeight,southRoute,type RoutePoint } from "@/lib/southAdventure";
 
 function geometry(pos:number[],indices:number[],colors?:number[]){
   const g=new BufferGeometry();g.setAttribute("position",new Float32BufferAttribute(pos,3));
@@ -271,6 +271,7 @@ function mountainTrees(){
     const y=terrainSurfaceHeight(x,z);
     if(y<1.4||y>95||z<shoreZ(x)+6)return;
     if(z>=ENCHANTED_START_Z&&Math.abs(x+125)<48)return;
+    if(enchantedSignClearance(x,z,r))return;
     if(nearSkywalk(x,z,kind==="fir"?r+1.05:1.6))return;
     if(trees.some(t=>Math.abs(t.x-x)<3&&Math.abs(t.z-z)<3&&Math.hypot(t.x-x,t.z-z)<3))return;
     trees.push({x,y,z,kind,height:h,radius:r,far,variant:rand()*1000});

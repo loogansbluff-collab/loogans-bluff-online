@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { AdditiveBlending, BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, Group, InstancedMesh, Object3D, ShaderMaterial, SRGBColorSpace } from "three";
-import { ADVENTURE_END_Z, ENCHANTED_GROVE_Z, ENCHANTED_START_Z, nearestSouthRoute, routeAtZ } from "@/lib/southAdventure";
+import { ADVENTURE_END_Z, ENCHANTED_GROVE_Z, ENCHANTED_START_Z, enchantedSign, enchantedSignClearance, nearestSouthRoute, routeAtZ } from "@/lib/southAdventure";
 import { useGameStore } from "@/state/gameStore";
 import TreeScenery, { type TreePlacement } from "./TreeScenery";
 
@@ -13,7 +13,7 @@ const offset=(z:number,side:number,distance:number)=>{
   const p=routeAtZ(z);return {x:p.x+p.nx*side*distance,z:p.z+p.nz*side*distance,y:p.y};
 };
 
-function forestSignTexture(){
+function forestSignTexture(leaving:boolean){
   const canvas=document.createElement("canvas");canvas.width=1024;canvas.height=640;
   const c=canvas.getContext("2d")!;
   const g=c.createLinearGradient(0,0,0,640);g.addColorStop(0,"#132d3b");g.addColorStop(1,"#131321");
@@ -22,25 +22,31 @@ function forestSignTexture(){
   c.strokeStyle="#53768b";c.lineWidth=3;c.strokeRect(39,39,946,562);
   c.textAlign="center";c.textBaseline="middle";
   c.shadowColor="#46cca9";c.shadowBlur=15;c.fillStyle="#e2ffee";
-  c.font="bold 108px Georgia, serif";c.fillText("ENCHANTED",512,166,920);c.fillText("FOREST",512,281,920);
+  if(leaving){
+    c.font="bold 76px Georgia, serif";c.fillText("YOU’RE NOW",512,112,920);
+    c.fillText("LEAVING",512,196,920);c.font="bold 69px Georgia, serif";c.fillText("ENCHANTED FOREST",512,286,920);
+  }else{
+    c.font="bold 108px Georgia, serif";c.fillText("ENCHANTED",512,166,920);c.fillText("FOREST",512,281,920);
+  }
   c.shadowBlur=0;c.strokeStyle="#76b0a8";c.beginPath();c.moveTo(120,367);c.lineTo(904,367);c.stroke();
-  c.fillStyle="#ffe1a3";c.font="bold 62px Georgia, serif";c.fillText("Enter with spell",512,448,910);
-  c.fillText("protection only.",512,527,910);
+  c.fillStyle="#ffe1a3";c.font="bold 62px Georgia, serif";
+  if(leaving){c.fillText("Be thankful you weren’t",512,448,910);c.fillText("kidnapped by a goblin.",512,527,910);}
+  else{c.fillText("Enter with spell",512,448,910);c.fillText("protection only.",512,527,910);}
   const t=new CanvasTexture(canvas);t.colorSpace=SRGBColorSpace;t.anisotropy=4;return t;
 }
 
 function Entrance({terrainHeight}:{terrainHeight:Height}){
-  const texture=useMemo(forestSignTexture,[]);
-  useEffect(()=>()=>texture.dispose(),[texture]);
-  const p=routeAtZ(ENCHANTED_START_Z-1.4),sign=offset(p.z,1,p.width+2.9);
+  const [texture,exitTexture]=useMemo(()=>[forestSignTexture(false),forestSignTexture(true)],[]);
+  useEffect(()=>()=>{texture.dispose();exitTexture.dispose();},[texture,exitTexture]);
+  const sign=enchantedSign;
   const portal=routeAtZ(ENCHANTED_START_Z+3.8);
-  const yaw=Math.atan2(-p.nz,p.nx),archYaw=Math.atan2(-portal.nz,portal.nx);
+  const yaw=sign.yaw,archYaw=Math.atan2(-portal.nz,portal.nx);
   return <>
     <group position={[sign.x,terrainHeight(sign.x,sign.z),sign.z]} rotation={[0,yaw,0]}>
       {[-1.64,1.64].map(x=><mesh key={x} position={[x,1.25,0]}><cylinderGeometry args={[.12,.2,2.5,7]}/><meshStandardMaterial color="#30282a" roughness={1}/></mesh>)}
       <mesh position={[0,2.08,0]}><boxGeometry args={[3.75,2.34,.22]}/><meshStandardMaterial color="#292331"/></mesh>
       <mesh position={[0,2.08,.125]}><planeGeometry args={[3.65,2.28]}/><meshBasicMaterial map={texture} toneMapped={false}/></mesh>
-      <mesh position={[0,2.08,-.125]} rotation={[0,Math.PI,0]}><planeGeometry args={[3.65,2.28]}/><meshBasicMaterial map={texture} toneMapped={false}/></mesh>
+      <mesh position={[0,2.08,-.125]} rotation={[0,Math.PI,0]}><planeGeometry args={[3.65,2.28]}/><meshBasicMaterial map={exitTexture} toneMapped={false}/></mesh>
       {[-1.72,1.72].map(x=><mesh key={x} position={[x,3.32,0]}><octahedronGeometry args={[.19]}/><meshBasicMaterial color="#87ffe0" toneMapped={false}/></mesh>)}
     </group>
     <group position={[portal.x,portal.y,portal.z]} rotation={[0,archYaw,0]}>
@@ -62,6 +68,7 @@ function ancientTrees(terrainHeight:Height){
     const hit=nearestSouthRoute(x,z,28);
     const radius=near?2.6+rand()*1.6:2.8+rand()*2.6;
     if(hit&&hit.distance<hit.width+Math.max(2.9,radius*.85))return;
+    if(enchantedSignClearance(x,z,radius))return;
     if(trees.some(t=>Math.hypot(t.x-x,t.z-z)<3.8))return;
     const y=terrainHeight(x,z);
     trees.push({x,y,z,radius,height:near?15+rand()*9:13+rand()*13,kind:rand()<.78?"fir":"oak",far:!near,variant:rand()*1000});
@@ -153,10 +160,10 @@ function Fireflies({plants,terrainHeight}:{plants:MagicProp[];terrainHeight:Heig
 
 function ForestDweller({index,elf=false}:{index:number;elf?:boolean}){
   const root=useRef<Group>(null),left=useRef<Group>(null),right=useRef<Group>(null),lArm=useRef<Group>(null),rArm=useRef<Group>(null);
-  const phase=useRef(0);
+  const phase=useRef(0),head=useRef<Group>(null);
   const skin=elf?"#c5b893":index===0?"#8e9b70":"#a98372",coat=elf?"#275f72":index===0?"#564a6e":"#6e4638",hair=elf?"#d6d5bb":index===0?"#b6b8aa":"#553a2c";
   const start=elf?704:ENCHANTED_GROVE_Z+(index===0?-6:-18);
-  useFrame(({clock},dt)=>{
+  useFrame(({clock,camera},dt)=>{
     if(!root.current)return;
     const t=clock.elapsedTime*.63+index*2.3,z=start+Math.sin(t)*5;
     const p=routeAtZ(z),side=Math.sin(t*.74+index)*Math.min(1.15,p.width-.7);
@@ -166,31 +173,39 @@ function ForestDweller({index,elf=false}:{index:number;elf?:boolean}){
     phase.current+=Math.min(.07,dt)*10;
     root.current.position.set(x,p.y+Math.abs(Math.sin(phase.current))*.055,pz);
     const yaw=Math.atan2(nx-x,nz-pz);root.current.rotation.y+=Math.atan2(Math.sin(yaw-root.current.rotation.y),Math.cos(yaw-root.current.rotation.y))*Math.min(1,dt*7);
+    if(head.current){
+      const distance=Math.hypot(camera.position.x-x,camera.position.z-pz);
+      const relative=Math.atan2(camera.position.x-x,camera.position.z-pz)-root.current.rotation.y;
+      const look=distance<8?Math.max(-.95,Math.min(.95,Math.atan2(Math.sin(relative),Math.cos(relative)))):0;
+      head.current.rotation.y+=(look-head.current.rotation.y)*Math.min(1,dt*5);
+    }
     const swing=Math.sin(phase.current)*.65;
     if(left.current)left.current.rotation.x=swing;if(right.current)right.current.rotation.x=-swing;
     if(lArm.current)lArm.current.rotation.x=-swing*.75;if(rArm.current)rArm.current.rotation.x=swing*.75;
   });
   return <group ref={root} scale={elf?[.85,1.19,.85]:[1.12,.78,1.12]}>
-    <mesh position={[0,.91,0]}><capsuleGeometry args={[.29,.39,4,9]}/><meshStandardMaterial color={coat} roughness={.95}/></mesh>
+    <mesh position={[0,.91,0]}><capsuleGeometry args={[.29,.39,4,9]}/><meshStandardMaterial color={coat} emissive={coat} emissiveIntensity={.16} roughness={.95}/></mesh>
     <mesh position={[0,.75,.25]}><boxGeometry args={[.54,.105,.095]}/><meshStandardMaterial color="#29262a"/></mesh>
     <mesh position={[0,.75,.315]}><boxGeometry args={[.135,.12,.04]}/><meshBasicMaterial color="#c7ae73"/></mesh>
-    <mesh position={[0,1.39,.02]}><sphereGeometry args={[.235,12,9]}/><meshStandardMaterial color={skin}/></mesh>
-    <mesh position={[0,1.33,.235]} scale={[.66,.83,1.2]}><sphereGeometry args={[.105,10,7]}/><meshStandardMaterial color={skin}/></mesh>
+    <group ref={head} position={[0,1.37,0]}><group position={[0,-1.37,0]}>
+    <mesh position={[0,1.39,.02]}><sphereGeometry args={[.235,12,9]}/><meshStandardMaterial color={skin} emissive={skin} emissiveIntensity={.22}/></mesh>
+    <mesh position={[0,1.33,.235]} scale={[.66,.83,1.2]}><sphereGeometry args={[.105,10,7]}/><meshStandardMaterial color={skin} emissive={skin} emissiveIntensity={.22}/></mesh>
     {[-1,1].map(side=><group key={side}>
-      <mesh position={[side*.24,1.42,.01]} rotation={[0,0,-side*.65]}><coneGeometry args={[.10,elf?.36:.22,7]}/><meshStandardMaterial color={skin}/></mesh>
+      <mesh position={[side*.24,1.42,.01]} rotation={[0,0,-side*.65]}><coneGeometry args={[.10,elf?.36:.22,7]}/><meshStandardMaterial color={skin} emissive={skin} emissiveIntensity={.22}/></mesh>
       <mesh position={[side*.084,1.45,.219]}><sphereGeometry args={[.047,8,6]}/><meshBasicMaterial color={elf?"#a7fff6":"#e4e8a2"}/></mesh>
       <mesh position={[side*.084,1.45,.255]}><sphereGeometry args={[.022,6,5]}/><meshBasicMaterial color="#18212b"/></mesh>
-      <mesh position={[side*.09,1.515,.207]} rotation={[0,0,side*.36]}><boxGeometry args={[.13,.042,.048]}/><meshStandardMaterial color={hair}/></mesh>
+      <mesh position={[side*.09,1.515,.207]} rotation={[0,0,side*.36]}><boxGeometry args={[.13,.042,.048]}/><meshStandardMaterial color={hair} emissive={hair} emissiveIntensity={.1}/></mesh>
     </group>)}
-    {!elf&&<mesh position={[0,1.18,.185]} rotation={[0,0,Math.PI]} scale={[1,.9,.65]}><coneGeometry args={[.23,.46,9]}/><meshStandardMaterial color={hair} roughness={1}/></mesh>}
-    <mesh position={[0,1.59,0]}><coneGeometry args={[.31,elf?.53:.32,9]}/><meshStandardMaterial color={coat}/></mesh>
+    {!elf&&<mesh position={[0,1.18,.185]} rotation={[0,0,Math.PI]} scale={[1,.9,.65]}><coneGeometry args={[.23,.46,9]}/><meshStandardMaterial color={hair} emissive={hair} emissiveIntensity={.1} roughness={1}/></mesh>}
+    <mesh position={[0,1.59,0]}><coneGeometry args={[.31,elf?.53:.32,9]}/><meshStandardMaterial color={coat} emissive={coat} emissiveIntensity={.16}/></mesh>
     <mesh position={[0,1.54,0]}><cylinderGeometry args={[.26,.31,.08,10]}/><meshStandardMaterial color="#31323e"/></mesh>
+    </group></group>
     {[-1,1].map(side=><group key={side} ref={side<0?left:right} position={[side*.145,.57,0]}>
       <mesh position={[0,-.22,0]}><capsuleGeometry args={[.106,.27,3,7]}/><meshStandardMaterial color="#34323c"/></mesh><mesh position={[0,-.50,.07]}><boxGeometry args={[.24,.15,.36]}/><meshStandardMaterial color="#302b2b"/></mesh>
     </group>)}
     {[-1,1].map(side=><group key={side} ref={side<0?lArm:rArm} position={[side*.29,1.13,0]} rotation={[0,0,side*.18]}>
-      <mesh position={[0,-.19,0]}><capsuleGeometry args={[.10,.25,3,7]}/><meshStandardMaterial color={coat}/></mesh>
-      <mesh position={[0,-.39,0]}><sphereGeometry args={[.10,8,7]}/><meshStandardMaterial color={skin}/></mesh>
+      <mesh position={[0,-.19,0]}><capsuleGeometry args={[.10,.25,3,7]}/><meshStandardMaterial color={coat} emissive={coat} emissiveIntensity={.16}/></mesh>
+      <mesh position={[0,-.39,0]}><sphereGeometry args={[.10,8,7]}/><meshStandardMaterial color={skin} emissive={skin} emissiveIntensity={.22}/></mesh>
     </group>)}
   </group>;
 }

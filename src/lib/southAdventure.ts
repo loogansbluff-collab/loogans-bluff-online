@@ -73,6 +73,19 @@ export function routeAtZ(z:number):RoutePoint{
   return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z,nx:nx/len,nz:nz/len,width:pathHalfWidth(z)};
 }
 
+// Keep the two-sided entrance board on a surveyed, tree-free shoulder.
+export const ENCHANTED_SIGN_Z=ENCHANTED_START_Z-2.5;
+const signRoute=routeAtZ(ENCHANTED_SIGN_Z);
+export const enchantedSign={
+  x:signRoute.x+signRoute.nx*(signRoute.width+2.15),
+  z:signRoute.z+signRoute.nz*(signRoute.width+2.15),
+  y:signRoute.y,
+  yaw:Math.atan2(-signRoute.nz,signRoute.nx),
+};
+export function enchantedSignClearance(x:number,z:number,padding=0){
+  return Math.hypot(x-enchantedSign.x,z-enchantedSign.z)<3.3+padding;
+}
+
 export type RouteHit=RoutePoint & {distance:number;cross:number};
 export function nearestSouthRoute(x:number,z:number,search=13):RouteHit|null {
   if(z<SKY_START_Z-search||z>ADVENTURE_END_Z+search||x<-170-search||x>-17+search)return null;
@@ -127,6 +140,10 @@ export function enchantedForestBlend(x:number,z:number){
     (1-smoothStep((Math.abs(x+125)-35)/22))*
     (1-smoothStep((z-ADVENTURE_END_Z-5)/24));
 }
+export function mountainWalkingLight(storm:number,magic:number){
+  // Keep the beam continuous across the storm-to-magic transition.
+  return 88*storm+112*magic;
+}
 export function forestWeather(x:number,z:number){
   return smoothStep((z-STORM_START_Z)/34)*(1-smoothStep((Math.abs(x+121)-38)/30));
 }
@@ -155,7 +172,11 @@ export function southLandHeight(x:number,z:number){
   if(z<SKY_END_Z-16)return base;
   const hit=nearestSouthRoute(x,z,26);
   if(!hit||hit.z<SKY_END_Z-15)return base;
-  const flatWidth=hit.z>=ENCHANTED_START_Z?Math.max(3.2,hit.width+1.8):3.2;
+  const normalWidth=hit.z>=ENCHANTED_START_Z?Math.max(3.2,hit.width+1.8):3.2;
+  // A short level shoulder is wide enough for the entire sign plus its posts.
+  // Widen only on the sign's side, not the opposite mountain slope.
+  const shoulder=hit.cross>0?smoothStep(1-Math.max(0,Math.abs(hit.z-ENCHANTED_SIGN_Z)-4)/5):0;
+  const flatWidth=normalWidth+Math.max(0,6.6-normalWidth)*shoulder;
   const weight=(1-smoothStep((hit.distance-flatWidth)/14))*smoothStep((hit.z-(SKY_END_Z-12))/12);
   return base+(hit.y-.12-base)*weight;
 }

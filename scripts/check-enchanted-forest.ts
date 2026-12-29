@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { ADVENTURE_END_Z, ENCHANTED_START_Z, ENCHANTED_GROVE_Z, southRoute, routeAtZ, onSouthAdventure, southLandHeight, southAdventureHeight, enchantedForestBlend } from "../src/lib/southAdventure";
+import { ADVENTURE_END_Z, ENCHANTED_START_Z, ENCHANTED_GROVE_Z, southRoute, routeAtZ, onSouthAdventure, southLandHeight, southAdventureHeight, enchantedForestBlend, enchantedSign, enchantedSignClearance, mountainWalkingLight, forestWeather } from "../src/lib/southAdventure";
 import { isStreetBlocked } from "../src/lib/streetCollision";
 import { clearWalkBoom, needsEyeView, WALK_BOOM } from "../src/lib/thirdPersonCamera";
 import { flightGroundHeight } from "../src/lib/flightObstacles";
@@ -29,3 +29,18 @@ assert.equal(enchantedForestBlend(-250,ENCHANTED_GROVE_Z),0);
 assert.equal(onSouthAdventure(-125,ADVENTURE_END_Z+1),false);
 assert.equal(onSouthAdventure(-170,ENCHANTED_GROVE_Z),false);
 console.log({samples,cameraSamples,routeEnd:ADVENTURE_END_Z});
+
+// Survey all board corners plus the ground under both posts. Sampling the
+// footprint with a margin accounts for the terrain's 1.15 m triangulation.
+const sign=enchantedSign, signGround=southLandHeight(sign.x,sign.z);
+for(let u=-2.1;u<=2.11;u+=.15)for(let v=-.7;v<=.71;v+=.15){
+  const x=sign.x+Math.cos(sign.yaw)*u+Math.sin(sign.yaw)*v;
+  const z=sign.z-Math.sin(sign.yaw)*u+Math.cos(sign.yaw)*v;
+  assert.ok(southLandHeight(x,z)<signGround+.35,"sign terrain clearance");
+  assert.ok(enchantedSignClearance(x,z),"sign tree exclusion");
+}
+for(let z=ENCHANTED_START_Z-7;z<ADVENTURE_END_Z;z+=.25){
+  const p=routeAtZ(z),magic=enchantedForestBlend(p.x,p.z),storm=forestWeather(p.x,p.z)*(1-magic);
+  assert.ok(mountainWalkingLight(storm,magic)>=87.99,"walking light fades at "+z);
+}
+console.log("Entrance board clearance and continuous forest flashlight passed");

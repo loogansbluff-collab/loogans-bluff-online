@@ -5,7 +5,7 @@ import { useFrame,useThree } from "@react-three/fiber";
 import { AmbientLight,BufferGeometry,Color,DirectionalLight,DoubleSide,Float32BufferAttribute,FogExp2,Group,LineBasicMaterial,LineSegments,MeshBasicMaterial,Object3D,SpotLight,Vector3 } from "three";
 import { westWeather } from "@/lib/westHighway";
 import { advanceStormBurst,makeStormBurst,clearWestLightning,stormBoltSegments,stormLightningColor,stormLightningPulse,westLightningVisual } from "@/lib/westStormLightning";
-import { forestWeather,enchantedForestBlend } from "@/lib/southAdventure";
+import { forestWeather,enchantedForestBlend,mountainWalkingLight } from "@/lib/southAdventure";
 import { useGameStore } from "@/state/gameStore";
 
 const COUNT=720;
@@ -56,7 +56,7 @@ export default function SouthWeather(){
   const boltMeshes=useMemo(()=>({core:new BufferGeometry(),halo:new BufferGeometry()}),[]);
   const strike=useRef(makeStormBurst());
   const flashColor=useMemo(()=>new Color(),[]),white=useMemo(()=>new Color("#ffffff"),[]);
-  const magicTint=useMemo(()=>new Color("#a4baf3"),[]),magicSun=useMemo(()=>new Color("#bba4e8"),[]),magicFog=useMemo(()=>new Color("#172137"),[]);
+  const magicTint=useMemo(()=>new Color("#d0d8f6"),[]),magicSun=useMemo(()=>new Color("#d3c5ef"),[]),magicFog=useMemo(()=>new Color("#172137"),[]);
   const direction=useRef(new Vector3()),weather=useRef(0),enchanted=useRef(0),overcast=useRef(0),rainWest=useRef(0),audio=useRef<WeatherAudio|null>(null);
   useEffect(()=>{
     const old=scene.fog;scene.fog=fog;
@@ -104,13 +104,16 @@ export default function SouthWeather(){
     if(boltCore.current){boltCore.current.color.copy(flashColor).lerp(white,.24);boltCore.current.opacity=pulse.bolt;}
     if(boltHalo.current){boltHalo.current.color.copy(flashColor);boltHalo.current.opacity=pulse.bolt*.22;}
     const lightning=cycle<.23?Math.sin(Math.PI*cycle/.23)*.40:0;
-    if(ambient.current){ambient.current.intensity=((.8*(1-w)+.105*w+lightning*w)*(1-.22*o)+pulse.flash*.48)*(1-m)+.32*m;ambient.current.color.copy(white).lerp(flashColor,pulse.flash*.48).lerp(magicTint,m);}
-    if(sun.current){sun.current.intensity=((1*(1-w)+.10*w+lightning*w*.45)*(1-.92*o)+pulse.flash*.42)*(1-m)+.21*m;sun.current.color.copy(white).lerp(flashColor,pulse.flash*.65).lerp(magicSun,m);}
+    if(ambient.current){ambient.current.intensity=((.8*(1-w)+.105*w+lightning*w)*(1-.22*o)+pulse.flash*.48)*(1-m)+.70*m;ambient.current.color.copy(white).lerp(flashColor,pulse.flash*.48).lerp(magicTint,m);}
+    if(sun.current){sun.current.intensity=((1*(1-w)+.10*w+lightning*w*.45)*(1-.92*o)+pulse.flash*.42)*(1-m)+.42*m;sun.current.color.copy(white).lerp(flashColor,pulse.flash*.65).lerp(magicSun,m);}
     fog.color.set(w>.05?"#142229":"#b3bec6").lerp(magicFog,m);
-    fog.density=w*.032+m*.027+rainWest.current*.0015;
+    fog.density=w*.032+m*.019+rainWest.current*.0015;
     if(lamp.current){
-      lamp.current.visible=w>.025&&mode==="street";
-      lamp.current.intensity=88*w;
+      // The storm fades to magic, not to total darkness. Keep the original
+      // automatic walking light on in both regions; the L-key lamp remains separate.
+      const intensity=mountainWalkingLight(w,m);
+      lamp.current.visible=intensity>2.2&&mode==="street";
+      lamp.current.intensity=intensity;
       lamp.current.position.copy(camera.position);lamp.current.position.y-=.16;
       camera.getWorldDirection(direction.current);
       target.position.copy(camera.position).addScaledVector(direction.current,18);
