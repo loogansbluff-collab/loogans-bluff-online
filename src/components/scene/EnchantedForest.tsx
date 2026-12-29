@@ -85,6 +85,16 @@ function ancientTrees(terrainHeight:Height){
   for(let z=ENCHANTED_START_Z+3;z<=ADVENTURE_END_Z+24;z+=7.8)for(let x=-174;x<=-77;x+=7.7){
     if(rand()<.2)continue;plant(x+(rand()-.5)*3.8,z+(rand()-.5)*4,false);
   }
+  // Layered, densely spaced dark firs beyond the final gate. Near rows
+  // silhouette against the sky; distant geometry is the cheaper fir LOD.
+  for(let z=ADVENTURE_END_Z+9;z<ADVENTURE_END_Z+435;z+=12.5){
+    const spread=Math.min(255,85+(z-ADVENTURE_END_Z)*.9);
+    for(let x=-125-spread;x<-125+spread;x+=12){
+      if(rand()<.13)continue;
+      const px=x+(rand()-.5)*7,pz=z+(rand()-.5)*6;
+      trees.push({x:px,y:terrainHeight(px,pz),z:pz,radius:4.4+rand()*4.6,height:18+rand()*15,kind:"fir",far:true,variant:rand()*1000});
+    }
+  }
   return trees;
 }
 

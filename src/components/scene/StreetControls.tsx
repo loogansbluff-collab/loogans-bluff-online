@@ -7,7 +7,7 @@ import { goldWalkHeight } from "@/lib/westGoldTrail";
 import { westGroundHeight } from "@/lib/westHighway";
 
 import { benches, outsidePermittedTrail, trailLimit } from "@/lib/riverTrail";
-import { ADVENTURE_END_Z, onSouthAdventure, skywalkBenches, southAdventureHeight } from "@/lib/southAdventure";
+import { ADVENTURE_END_Z, onSouthAdventure, skywalkBenches, southAdventureHeight,witchContact } from "@/lib/southAdventure";
 import {atCasinoDoor,front} from "@/lib/casino";
 import { gorgeHeight } from "@/lib/northGorge";
 import { flightGroundHeight,remoteFootClear } from "@/lib/flightObstacles";
@@ -89,6 +89,13 @@ export default function StreetControls() {
   const setPlayerPosition = useGameStore((state) => state.setPlayerPosition);
   const setStreetEntry = useGameStore((state) => state.setStreetEntry);
   const setStreetEntryYaw = useGameStore((state) => state.setStreetEntryYaw);
+  const witchNotice=useRef<HTMLDivElement|null>(null),witchNoticeTimer=useRef<number|undefined>(undefined);
+  useEffect(()=>{
+    const el=document.createElement("div");el.setAttribute("role","status");el.setAttribute("aria-live","polite");
+    el.style.cssText="display:none;position:absolute;top:20%;left:50%;transform:translateX(-50%);width:max-content;max-width:85%;padding:12px 18px;background:#241b38eb;border:2px solid #bc9ce9;color:#fff1cd;font:bold 15px Arial;text-align:center;border-radius:10px;box-shadow:0 0 18px #8a5ac966;pointer-events:none;z-index:40";
+    gl.domElement.parentElement?.appendChild(el);witchNotice.current=el;
+    return()=>{if(witchNoticeTimer.current!==undefined)window.clearTimeout(witchNoticeTimer.current);el.remove();witchNotice.current=null;};
+  },[gl]);
   const bridgeTilt = useRef(0);
   const wildlifeShove=useRef<{elapsed:number;x:number;z:number;progress:number;strength:number}|null>(null);
   const savedView=useRef<{view:PerspectiveCamera["view"];aspect:number}|null>(null);
@@ -508,6 +515,26 @@ export default function StreetControls() {
       setPlayerPosition([camera.position.x,camera.position.y,camera.position.z]);
       return;
     }
+    const castIfWitchBump=(x:number,z:number)=>{
+      const state=useGameStore.getState();
+      if(jump.height>1.35||!witchContact(x,z,state.spellProtected))return false;
+      const spawn=townData.streetSpawn;
+      hospitalRooftop.current=false;medicalExcursion.current=false;
+      pressedKeys.current.clear();standing.current=null;wildlifeShove.current=null;clearWildlifeContact();restoreView();
+      jump.height=0;jump.velocity=0;jump.support=null;jump.active=null;
+      camera.position.set(spawn[0],spawn[1],spawn[2]);camera.rotation.set(0,0,0);
+      bridgeTilt.current=0;lastWalkX.current=0;lastWalkZ.current=0;
+      useGameStore.setState({playerPosition:[...spawn],medicalExcursion:false,selectedId:null,streetEntry:null,streetEntryYaw:null});
+      const el=witchNotice.current;
+      if(el){
+        const name=state.testCharacter[0].toUpperCase()+state.testCharacter.slice(1);
+        el.textContent=name+", the witch has cast you back to town! Spell protection required.";
+        el.style.display="block";
+        if(witchNoticeTimer.current!==undefined)window.clearTimeout(witchNoticeTimer.current);
+        witchNoticeTimer.current=window.setTimeout(()=>{el.style.display="none";},5500);
+      }
+      return true;
+    };
     for (let i = 0; i < steps; i++) {
       if (jump.locked) {
         pressedKeys.current.clear();
@@ -579,6 +606,7 @@ export default function StreetControls() {
           WEST_WALK_MIN_X,
           EAST_WALK_MAX_X,
         );
+        if(Math.abs(proposedX-camera.position.x)>1e-6&&castIfWitchBump(proposedX,camera.position.z))return;
         if (
           !jump.blocks(proposedX, camera.position.z) &&
           !isBlocked(proposedX, camera.position.z) &&
@@ -593,6 +621,7 @@ export default function StreetControls() {
           trailLimit,
           ADVENTURE_END_Z,
         );
+        if(Math.abs(proposedZ-camera.position.z)>1e-6&&castIfWitchBump(camera.position.x,proposedZ))return;
         if (
           !jump.blocks(camera.position.x, proposedZ) &&
           !isBlocked(camera.position.x, proposedZ) &&

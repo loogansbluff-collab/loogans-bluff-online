@@ -109,12 +109,26 @@ export function forestLandmarkClearance(x:number,z:number,padding=0){
 export function forestSite(z:number,side=0){
   const p=routeAtZ(z);return {x:p.x+p.nx*side,y:p.y,z:p.z+p.nz*side,yaw:Math.atan2(-p.nz,p.nx)};
 }
-export const witchRitualSite=forestSite(ENCHANTED_GROVE_Z,2.65);
-const witchBodySite=forestSite(ENCHANTED_GROVE_Z,4.6);
+export const witchRitualSite=forestSite(ENCHANTED_GROVE_Z,1.35);
+export const WITCH_LOCAL_Z=-1.55;
+export const witchBodySite={
+  x:witchRitualSite.x+Math.sin(witchRitualSite.yaw)*WITCH_LOCAL_Z,
+  z:witchRitualSite.z+Math.cos(witchRitualSite.yaw)*WITCH_LOCAL_Z,
+};
+export const WITCH_CONTACT_RADIUS=.85;
+export const WITCH_WARNING_RADIUS=5.8;
+export const witchWarnings={
+  larry:"Larry, bump into me and I will cast thee home!",
+  barry:"Barry, if thou bumpeth into me, I shall cast thee yonder to town!",
+  garry:"Garry, I know you're daft enough to bump into me, so go on and try it!",
+} as const;
+export function witchContact(x:number,z:number,protectedBySpell:boolean){
+  return !protectedBySpell&&Math.hypot(x-witchBodySite.x,z-witchBodySite.z)<=WITCH_CONTACT_RADIUS;
+}
 export const witchDenSite=forestSite(WITCH_DEN_Z,3.4);
 export const spiritPoolSite=forestSite(SPIRIT_POOL_Z,2.65);
 export function forestPropBlocked(x:number,z:number){
-  return [{...witchRitualSite,r:1.28},{...witchBodySite,r:.55},{...spiritPoolSite,r:1.45}].some(p=>Math.hypot(x-p.x,z-p.z)<p.r);
+  return [{...witchRitualSite,r:1.28},{...witchBodySite,r:WITCH_CONTACT_RADIUS},{...spiritPoolSite,r:1.45}].some(p=>Math.hypot(x-p.x,z-p.z)<p.r);
 }
 export type RouteHit=RoutePoint & {distance:number;cross:number};
 export function nearestSouthRoute(x:number,z:number,search=13):RouteHit|null {
@@ -198,7 +212,12 @@ export function southLandHeight(x:number,z:number){
     hills=Math.max(hills,h*Math.pow(field,1.4));
   }
   const rough=.94+.05*Math.sin(x*.12+z*.07)+.035*Math.sin(x*.31-z*.22)+.025*Math.sin(z*.66+x*.27);
-  const base=(2.8+hills*rough)*boundary-.16;
+  // Forested southern horizon beyond the sealed gate. No changes to the
+  // walkable route or the coastal water elsewhere in the world.
+  const distantForest=smoothStep((z-ADVENTURE_END_Z)/30)*
+    smoothStep((x+440)/80)*smoothStep((160-x)/70);
+  const rolling=13+6*Math.sin(x*.018+z*.014)+4*Math.cos(x*.033-z*.018)+2.5*Math.sin(z*.065);
+  const base=(2.8+hills*rough)*boundary-.16+distantForest*Math.max(7,rolling);
   if(z<SKY_END_Z-16)return base;
   const hit=nearestSouthRoute(x,z,26);
   if(!hit||hit.z<SKY_END_Z-15)return base;

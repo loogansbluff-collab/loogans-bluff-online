@@ -12,6 +12,8 @@ type GameState = {
   setTestCharacter: (character: "larry" | "barry" | "garry") => void;
   mode: GameMode;
   walkingView: "third" | "first";
+  // Earn/purchase mechanics will set this flag in a later gameplay update.
+  spellProtected: boolean;
   toggleWalkingView: () => void;
   flightId: string | null;
   rentalCarId: string | null;
@@ -50,6 +52,7 @@ export const useGameStore = create<GameState>((set) => ({
   setTestCharacter: (testCharacter) => set({ testCharacter }),
   mode: "aerial",
   walkingView: "third",
+  spellProtected: false,
   toggleWalkingView: () => set((state) => ({walkingView: state.walkingView === "third" ? "first" : "third"})),
   flightId: null,
   rentalCarId: null,

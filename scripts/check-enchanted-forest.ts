@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { ADVENTURE_END_Z, ENCHANTED_START_Z, ENCHANTED_GROVE_Z, southRoute, routeAtZ, onSouthAdventure, southLandHeight, southAdventureHeight, enchantedForestBlend, enchantedSign, enchantedSignClearance, mountainWalkingLight, forestWeather, GOBLIN_HIDEOUT_Z, WITCH_DEN_Z, SPIRIT_POOL_Z, witchRitualSite, spiritPoolSite, forestPropBlocked } from "../src/lib/southAdventure";
+import { ADVENTURE_END_Z, ENCHANTED_START_Z, ENCHANTED_GROVE_Z, southRoute, routeAtZ, onSouthAdventure, southLandHeight, southAdventureHeight, enchantedForestBlend, enchantedSign, enchantedSignClearance, mountainWalkingLight, forestWeather, GOBLIN_HIDEOUT_Z, WITCH_DEN_Z, SPIRIT_POOL_Z, witchRitualSite, witchBodySite, witchContact, witchWarnings, WITCH_CONTACT_RADIUS, spiritPoolSite, forestPropBlocked } from "../src/lib/southAdventure";
 import { isStreetBlocked } from "../src/lib/streetCollision";
 import { clearWalkBoom, needsEyeView, WALK_BOOM } from "../src/lib/thirdPersonCamera";
 import { flightGroundHeight } from "../src/lib/flightObstacles";
@@ -10,7 +10,7 @@ for(let z=ENCHANTED_START_Z-5;z<ADVENTURE_END_Z-1;z+=.5){
   for(const side of [-1,0,1]){
     const off=(p.width-.65)*side,x=p.x+p.nx*off,pz=p.z+p.nz*off;
     assert.ok(onSouthAdventure(x,pz), "walkable path "+z);
-    assert.equal(isStreetBlocked(x,pz),false,"street collision "+z);
+    assert.equal(isStreetBlocked(x,pz),forestPropBlocked(x,pz),"street collision "+z);
     assert.ok(Math.abs(southAdventureHeight(x,pz)-p.y)<.16,"path elevation "+z);
     assert.ok(southLandHeight(x,pz)<southAdventureHeight(x,pz),"terrain below path "+z);
     samples++;
@@ -54,3 +54,16 @@ for(const z of [ENCHANTED_GROVE_Z,GOBLIN_HIDEOUT_Z,WITCH_DEN_Z,SPIRIT_POOL_Z]){
 assert.ok(forestPropBlocked(witchRitualSite.x,witchRitualSite.z));
 assert.ok(forestPropBlocked(spiritPoolSite.x,spiritPoolSite.z));
 console.log("Landmarks connected, cauldron and pool solid");
+
+const grove=routeAtZ(ENCHANTED_GROVE_Z);
+assert.ok(Math.hypot(witchBodySite.x-grove.x,witchBodySite.z-grove.z)<2.2,"witch inside innermost ring");
+assert.ok(witchContact(witchBodySite.x,witchBodySite.z,false),"unprotected collision casts");
+assert.equal(witchContact(witchBodySite.x,witchBodySite.z,true),false,"protected collision safe");
+assert.equal(witchContact(witchRitualSite.x,witchRitualSite.z,false),false,"cauldron does not cast");
+assert.equal(witchContact(witchBodySite.x+WITCH_CONTACT_RADIUS+.01,witchBodySite.z,false),false,"nearby but not touching");
+assert.equal(new Set(Object.values(witchWarnings)).size,3);
+for(const [x,z] of [[-125,960],[-180,1050],[-60,1200]]){
+  assert.ok(southLandHeight(x,z)>7,"backdrop land above ocean");
+  assert.equal(onSouthAdventure(x,z),false,"scenery does not extend player bounds");
+}
+console.log("Witch position, spell protection and forest horizon passed");

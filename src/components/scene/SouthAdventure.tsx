@@ -232,7 +232,7 @@ function axis(min:number,max:number,denseMin:number,denseMax:number){
   }
   return out;
 }
-const terrainX=axis(-645,180,-173,-63),terrainZ=axis(229,ADVENTURE_END_Z+50,461,ADVENTURE_END_Z+10);
+const terrainX=axis(-645,180,-173,-63),terrainZ=axis(229,ADVENTURE_END_Z+500,461,ADVENTURE_END_Z+10);
 function terrainSurfaceHeight(x:number,z:number){
   function index(a:number[],v:number){let lo=0,hi=a.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(a[m]<=v)lo=m;else hi=m;}return lo;}
   const i=index(terrainX,x),j=index(terrainZ,z),x0=terrainX[i],x1=terrainX[i+1],z0=terrainZ[j],z1=terrainZ[j+1];
@@ -253,6 +253,7 @@ function mountainTerrain(){
     col.lerp(snow,Math.max(0,Math.min(1,(y-snowline)/26))*(1-Math.min(.45,slope*.08)));
     col.multiplyScalar(.90+.10*Math.sin(x*.12+z*.19)*Math.cos(z*.11));
     if(z>=ENCHANTED_START_Z&&Math.abs(x+125)<53)col.lerp(forestFloor,Math.min(1,(z-ENCHANTED_START_Z)/15)*Math.max(0,Math.min(1,1-(Math.abs(x+125)-34)/19)));
+    if(z>ADVENTURE_END_Z)col.lerp(forestFloor,Math.min(1,(z-ADVENTURE_END_Z)/18)*Math.max(0,Math.min(1,(x+440)/65,(160-x)/65)));
     pos.push(x,y,z);colors.push(col.r,col.g,col.b);
     if(i&&j){
       const d=j*xx.length+i,c=d-1,b=d-xx.length,a=b-1;

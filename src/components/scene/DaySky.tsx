@@ -2,7 +2,7 @@
 
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
-import { forestWeather, enchantedForestBlend } from "@/lib/southAdventure";
+import { forestWeather, enchantedForestBlend, ADVENTURE_END_Z, smoothStep } from "@/lib/southAdventure";
 import { westWeather } from "@/lib/westHighway";
 import { westLightningVisual } from "@/lib/westStormLightning";
 import { useGameStore } from "@/state/gameStore";
@@ -50,6 +50,7 @@ const skyColor = `
   uniform float uTime;
   uniform float uForest;
   uniform float uEnchanted;
+  uniform float uDeepForest;
   uniform float uWest; uniform float uOvercast;
   uniform float uWestFlash; uniform vec3 uWestLightningColor;
   float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -107,8 +108,8 @@ const skyColor = `
       night+=vec3(.032,.020,.060)*smoothstep(.35,.8,veil);
       vec2 starUV=vec2(atan(ray.x,ray.z),ray.y)*vec2(94.,90.);
       float starSeed=hash(floor(starUV));
-      float star=(1.-smoothstep(.07,.24,length(fract(starUV)-.5)))*step(.974,starSeed)*smoothstep(.05,.35,h);
-      night+=vec3(.42,.62,.83)*star*(.7+.3*sin(uTime*1.1+starSeed*300.));
+      float star=(1.-smoothstep(.07,.24,length(fract(starUV)-.5)))*step(mix(.974,.930,uDeepForest),starSeed)*smoothstep(.035,.27,h);
+      night+=vec3(.42,.62,.83)*star*(.7+.3*sin(uTime*1.1+starSeed*300.))*(1.+.35*uDeepForest);
       sky=mix(sky,night,uEnchanted);
     }
     gl_FragColor = vec4(sky,1.);
@@ -169,7 +170,7 @@ export default function DaySky() {
   const stormMaterial = useRef<ShaderMaterial>(null);
   const daylightCloudMaterial = useRef<ShaderMaterial>(null);
   const forestBlend = useRef(0),enchantedBlend=useRef(0),westBlend=useRef(0);
-  const uniforms = useMemo(() => ({uTime:{value:0},uForest:{value:0},uEnchanted:{value:0},uWest:{value:0},uOvercast:{value:0},uWestFlash:{value:0},uWestLightningColor:{value:new Color("#ff9145")}}),[]);
+  const uniforms = useMemo(() => ({uTime:{value:0},uForest:{value:0},uEnchanted:{value:0},uDeepForest:{value:0},uWest:{value:0},uOvercast:{value:0},uWestFlash:{value:0},uWestLightningColor:{value:new Color("#ff9145")}}),[]);
   const cloudUniforms=useMemo(()=>({uForest:{value:0},uTime:{value:0},uWestCloud:{value:1},uWest:{value:0}}),[]);
   const clouds = useMemo(cloudBank, []);
   useFrame(({ camera, clock }, delta) => {
@@ -194,6 +195,7 @@ export default function DaySky() {
     }
     if(stormMaterial.current){
       stormMaterial.current.uniforms.uEnchanted.value=enchantedBlend.current;
+      stormMaterial.current.uniforms.uDeepForest.value=enchantedBlend.current*smoothStep((camera.position.z-(ADVENTURE_END_Z-38))/27);
       stormMaterial.current.uniforms.uWest.value=west.west;
       stormMaterial.current.uniforms.uOvercast.value=westBlend.current;
       stormMaterial.current.uniforms.uWestFlash.value=westLightningVisual.flash;
