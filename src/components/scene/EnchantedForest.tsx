@@ -258,13 +258,30 @@ function ForestDweller({index,elf=false,at}:{index:DwellerId;elf?:boolean;at?:nu
 
 function MoonstoneGrove({terrainHeight}:{terrainHeight:Height}){
   const p=routeAtZ(ENCHANTED_GROVE_Z),crystal=offset(p.z,1,p.width+2.2),y=terrainHeight(crystal.x,crystal.z);
-  const core=useRef<Group>(null);
-  useFrame(({clock})=>{if(core.current){core.current.rotation.y=clock.elapsedTime*.32;core.current.position.y=2.75+Math.sin(clock.elapsedTime*.8)*.18;}});
+  const core=useRef<Group>(null),flames=useRef<(Group|null)[]>([]);
+  useFrame(({clock})=>{if(core.current){core.current.rotation.y=clock.elapsedTime*.32;core.current.position.y=2.75+Math.sin(clock.elapsedTime*.8)*.18;}
+    const t=clock.elapsedTime;
+    flames.current.forEach((f,i)=>{if(!f)return;const flicker=.82+.14*Math.sin(t*8.3+i*2.1)+.08*Math.sin(t*13.7+i*.87);f.scale.set(1/flicker**.35,flicker,1/flicker**.35);f.rotation.z=.09*Math.sin(t*5.1+i);});
+  });
   return <>
     <group position={[p.x,p.y+.06,p.z]} rotation={[-Math.PI/2,0,0]}>
       {[2.2,3.3,4.2].map((r,i)=><mesh key={r}><torusGeometry args={[r,.025,4,64]}/><meshBasicMaterial color={glowColors[i]} toneMapped={false}/></mesh>)}
       {Array.from({length:12},(_,i)=>{const a=i*Math.PI/6;return <mesh key={i} position={[Math.cos(a)*3.75,Math.sin(a)*3.75,0]} rotation={[0,0,a]}><boxGeometry args={[.45,.065,.03]}/><meshBasicMaterial color="#7cf9dc" toneMapped={false}/></mesh>;})}
     </group>
+    {/* Short candles outside the outer rune circle: visible flames, no
+        collision or glare, leaving the route around the witch open. */}
+    {Array.from({length:8},(_,i)=>{
+      const a=(i+.5)*Math.PI/4,x=p.x+Math.cos(a)*4.42,z=p.z+Math.sin(a)*4.42,h=.25+(i%3)*.055;
+      return <group key={i} position={[x,southAdventureHeight(x,z)+.025,z]}>
+        <mesh position={[0,.035,0]}><cylinderGeometry args={[.15,.18,.07,10]}/><meshStandardMaterial color="#3d343d" roughness={.85}/></mesh>
+        <mesh position={[0,h/2+.07,0]}><cylinderGeometry args={[.085,.10,h,10]}/><meshStandardMaterial color="#cdbfaa" emissive="#a66e39" emissiveIntensity={.12} roughness={.76}/></mesh>
+        <mesh position={[0,h+.08,0]}><cylinderGeometry args={[.012,.014,.045,6]}/><meshBasicMaterial color="#35242b"/></mesh>
+        <group ref={f=>{flames.current[i]=f;}} position={[0,h+.12,0]}>
+          <mesh position={[0,.065,0]} scale={[.068,.113,.068]}><sphereGeometry args={[1,8,8]}/><meshBasicMaterial color="#f9a947" toneMapped={false}/></mesh>
+          <mesh position={[0,.036,0]} scale={[.035,.064,.035]}><sphereGeometry args={[1,8,8]}/><meshBasicMaterial color="#fff3bf" toneMapped={false}/></mesh>
+        </group>
+      </group>;
+    })}
     <group position={[crystal.x,y,crystal.z]}>
       <mesh position={[0,.29,0]}><cylinderGeometry args={[.98,1.23,.58,9]}/><meshStandardMaterial color="#39434a" roughness={.85}/></mesh>
       <mesh position={[0,.65,0]}><torusGeometry args={[.76,.055,6,28]}/><meshBasicMaterial color="#7dfbd5"/></mesh>

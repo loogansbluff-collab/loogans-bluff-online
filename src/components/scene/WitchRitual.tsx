@@ -4,7 +4,7 @@ import { useMemo,useRef,useEffect,useState } from "react";
 import { AdditiveBlending,BufferGeometry,Float32BufferAttribute,Group,Mesh,Object3D,ShaderMaterial,Vector2,Vector3 } from "three";
 import { Html } from "@react-three/drei";
 import { useGameStore } from "@/state/gameStore";
-import { witchRitualSite,witchBodySite,witchWarnings,WITCH_WARNING_RADIUS,WITCH_LOCAL_Z } from "@/lib/southAdventure";
+import { witchRitualSite,witchBodySite,witchWarnings,WITCH_WARNING_RADIUS,WITCH_LOCAL_X } from "@/lib/southAdventure";
 
 const skin="#8ba86a",robe="#24212f",trim="#59415b";
 const count=54;
@@ -55,8 +55,8 @@ export default function WitchRitual(){
     </mesh>
     {Array.from({length:18},(_,i)=><mesh key={i} ref={b=>{bubbles.current[i]=b;}}><sphereGeometry args={[1,9,6]}/><meshStandardMaterial color={i%3===0?"#a98843":"#8acb4a"} emissive="#789a32" emissiveIntensity={.18} roughness={.25}/></mesh>)}
     <pointLight position={[0,1.3,0]} color="#8dcd54" intensity={5} distance={5} decay={2}/>
-    {/* Original crooked witch, facing the player-side of the cauldron. */}
-    <group position={[0,0,WITCH_LOCAL_Z]}>
+    {/* Original crooked witch, centered on the ring and facing approaching players. */}
+    <group position={[WITCH_LOCAL_X,0,0]}>
       <mesh position={[0,.51,0]}><coneGeometry args={[.48,1.08,12]}/><meshStandardMaterial color={robe} emissive={robe} emissiveIntensity={.14} roughness={.95}/></mesh>
       <mesh position={[0,1.13,0]}><capsuleGeometry args={[.26,.48,5,12]}/><meshStandardMaterial color={robe} emissive={robe} emissiveIntensity={.18}/></mesh>
       <mesh position={[0,.9,0]}><cylinderGeometry args={[.26,.29,.13,14]}/><meshStandardMaterial color={trim}/></mesh>
@@ -78,7 +78,7 @@ export default function WitchRitual(){
         <mesh position={[.02,.47,0]} rotation={[0,0,-.17]}><coneGeometry args={[.30,.56,20]}/><meshStandardMaterial color="#2e273b" emissive="#352942" emissiveIntensity={.15}/></mesh>
         <mesh position={[.015,.29,0]}><cylinderGeometry args={[.263,.29,.075,20]}/><meshStandardMaterial color="#70545b"/></mesh>
       </group>
-      <group ref={arm} position={[-.25,1.42,0]}>
+      <group ref={arm} position={[.25,1.42,0]}>
         <mesh position={[0,-.22,0]}><capsuleGeometry args={[.105,.31,4,8]}/><meshStandardMaterial color={robe} emissive={robe} emissiveIntensity={.14}/></mesh>
         <mesh position={[0,-.48,0]}><sphereGeometry args={[.095,9,7]}/><meshStandardMaterial color={skin} emissive={skin} emissiveIntensity={.18}/></mesh>
         <group position={[0,-.48,.06]} rotation={[Math.PI/2,0,.08]}>
@@ -90,7 +90,7 @@ export default function WitchRitual(){
       {near&&mode==="street"&&<Html center position={[0,2.62,0]} zIndexRange={[45,0]} style={{pointerEvents:"none"}}>
         <div role="status" aria-live="polite" style={{width:"min(255px,70vw)",padding:"10px 13px",border:"2px solid #8b7bab",borderRadius:12,background:"#221b31f2",color:"#fcf3da",textAlign:"center",fontSize:14,fontWeight:650,lineHeight:1.4,boxShadow:"0 4px 12px #0008",pointerEvents:"none"}}>{witchWarnings[character]}</div>
       </Html>}
-      <group ref={other} position={[.25,1.42,0]}><mesh position={[0,-.24,0]}><capsuleGeometry args={[.11,.32,4,8]}/><meshStandardMaterial color={robe}/></mesh><mesh position={[0,-.49,0]}><sphereGeometry args={[.105,9,7]}/><meshStandardMaterial color={skin} emissive={skin} emissiveIntensity={.18}/></mesh></group>
+      <group ref={other} position={[-.25,1.42,0]}><mesh position={[0,-.24,0]}><capsuleGeometry args={[.11,.32,4,8]}/><meshStandardMaterial color={robe}/></mesh><mesh position={[0,-.49,0]}><sphereGeometry args={[.105,9,7]}/><meshStandardMaterial color={skin} emissive={skin} emissiveIntensity={.18}/></mesh></group>
     </group>
     <points geometry={sparks} frustumCulled={false} raycast={()=>null}>
       <shaderMaterial transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} vertexShader={`attribute float aLife;varying float vLife;void main(){vLife=aLife;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=aLife>0.?clamp(58./max(1.,-p.z),2.,12.):0.;}`} fragmentShader={`varying float vLife;void main(){float d=length(gl_PointCoord-.5)*2.;float a=exp(-d*d*7.)*vLife;gl_FragColor=vec4(mix(vec3(.58,.92,.38),vec3(1.,.88,1.),exp(-d*d*30.)),a);}`}/>

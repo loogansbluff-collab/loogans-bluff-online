@@ -48,7 +48,7 @@ console.log("Entrance board clearance and continuous forest flashlight passed");
 assert.ok(ADVENTURE_END_Z>SPIRIT_POOL_Z+10);
 for(const z of [ENCHANTED_GROVE_Z,GOBLIN_HIDEOUT_Z,WITCH_DEN_Z,SPIRIT_POOL_Z]){
   const p=routeAtZ(z);
-  assert.equal(isStreetBlocked(p.x,p.z),false,"landmark route open");
+  assert.equal(isStreetBlocked(p.x,p.z),z===ENCHANTED_GROVE_Z,"only the centered witch blocks the central landmark route");
   assert.equal(enchantedForestBlend(p.x,p.z),1,"landmark lighting");
 }
 assert.ok(forestPropBlocked(witchRitualSite.x,witchRitualSite.z));
@@ -56,7 +56,15 @@ assert.ok(forestPropBlocked(spiritPoolSite.x,spiritPoolSite.z));
 console.log("Landmarks connected, cauldron and pool solid");
 
 const grove=routeAtZ(ENCHANTED_GROVE_Z);
-assert.ok(Math.hypot(witchBodySite.x-grove.x,witchBodySite.z-grove.z)<2.2,"witch inside innermost ring");
+assert.equal(witchBodySite.x,grove.x,"witch exactly centered in the ring");
+assert.equal(witchBodySite.z,grove.z,"witch exactly centered in the ring");
+assert.ok(Math.hypot(witchRitualSite.x-grove.x,witchRitualSite.z-grove.z)>WITCH_CONTACT_RADIUS+1.28,"cauldron cannot block witch contact");
+for(let z=ENCHANTED_GROVE_Z-6;z<=ENCHANTED_GROVE_Z+6;z+=.25){
+  const p=routeAtZ(z),x=p.x-p.nx*2.1,pz=p.z-p.nz*2.1;
+  assert.ok(onSouthAdventure(x,pz)&&!isStreetBlocked(x,pz),"clear bypass along opposite side of ring");
+  assert.equal(witchContact(x,pz,false),false,"walking around is safe");
+}
+
 assert.ok(witchContact(witchBodySite.x,witchBodySite.z,false),"unprotected collision casts");
 assert.equal(witchContact(witchBodySite.x,witchBodySite.z,true),false,"protected collision safe");
 assert.equal(witchContact(witchRitualSite.x,witchRitualSite.z,false),false,"cauldron does not cast");
