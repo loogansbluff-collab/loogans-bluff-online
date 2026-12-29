@@ -13,7 +13,7 @@ export function makeGreenShirt() {
   return texture;
 }
 
-function HeldTool({ side }: { side: -1 | 1 }) {
+export function HeldTool({ side }: { side: -1 | 1 }) {
   const blade = useMemo(() => {
     const s = new Shape();
     s.moveTo(-0.024, 0.16);

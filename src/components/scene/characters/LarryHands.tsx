@@ -30,7 +30,7 @@ export function makePlaid() {
 }
 
 // Tool geometry is visual only. Each tool follows its existing walking hand.
-function HeldTool({ side }: { side: -1 | 1 }) {
+export function HeldTool({ side }: { side: -1 | 1 }) {
   const crowbar = useMemo(() => new CatmullRomCurve3([
     new Vector3(0, -0.018, 0),
     new Vector3(0, 0.10, 0),

@@ -9,8 +9,8 @@ import { useMemo,useEffect } from "react";
 import { northFacilityLots,hospitalEntrances,hospitalRoofPad,hospitalRampHeight } from "@/lib/northFacilities";
 type V=[number,number,number];
 type Handler=(event:ThreeEvent<PointerEvent>)=>void;
-function Block({at,size,color,rough=.8}:{at:V;size:V;color:string;rough?:number}){
-  return <mesh position={at}><boxGeometry args={size}/><meshStandardMaterial color={color} roughness={rough}/></mesh>;
+function Block({at,size,color,rough=.8,surface=false}:{at:V;size:V;color:string;rough?:number;surface?:boolean}){
+  return <mesh position={at}><boxGeometry args={size}/><meshStandardMaterial color={color} roughness={rough} polygonOffset={surface} polygonOffsetFactor={surface?-1:0} polygonOffsetUnits={surface?-2:0}/></mesh>;
 }
 function Sign({at,w,h,lines,bg="#243b50",ink="#f5f6f4",font=.35,depth=.075,spacing=1.35}:{at:V;w:number;h:number;lines:string[];bg?:string;ink?:string;font?:number;depth?:number;spacing?:number}){
   return <group position={at}>
@@ -84,8 +84,8 @@ function HospitalApproaches(){
   useEffect(()=>()=>ramp.dispose(),[ramp]);
   const length=l.minZ-l.doorZ;
   return <>
-    {hospitalEntrances.filter(e=>e.kind!=="emergency").map(e=><Block key={e.kind} at={[e.x,.05,(l.doorZ+l.minZ)/2]} size={[e.halfWidth*2,.10,length]} color="#b5b7b2"/>)}
-    <mesh geometry={ramp}><meshStandardMaterial color="#c2c4bf" roughness={.96} side={DoubleSide}/></mesh>
+    {hospitalEntrances.filter(e=>e.kind!=="emergency").map(e=><Block key={e.kind} at={[e.x,.05,(l.doorZ+l.minZ)/2]} size={[e.halfWidth*2,.10,length]} color="#b5b7b2" surface/>)}
+    <mesh geometry={ramp}><meshStandardMaterial color="#c2c4bf" roughness={.96} side={DoubleSide} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-2}/></mesh>
     {[-1,1].map(side=><group key={side}>
       {Array.from({length:4},(_,i)=>{
         const z=l.doorZ+.6+i*(length-1.2)/3;

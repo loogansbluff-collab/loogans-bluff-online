@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef } from "react";
 import type { ComponentType } from "react";
 import { DataTexture, Group, MathUtils, PerspectiveCamera, Vector3 } from "three";
 
+import { thirdPersonVisual } from "@/lib/thirdPersonCamera";
 import { useGameStore } from "@/state/gameStore";
 
 import { LarryHand, makePlaid } from "@/components/scene/characters/LarryHands";
@@ -29,7 +30,7 @@ function tapAmount(elapsed: number) {
   return t < 0.35 ? Math.sin(t / 0.35 * Math.PI / 2) : Math.cos((t - 0.35) / 0.65 * Math.PI / 2);
 }
 
-function Arms({ visuals }: { visuals: CharacterVisuals }) {
+function Arms({ visuals, worldFallback = false }: { visuals: CharacterVisuals; worldFallback?: boolean }) {
   const { Hand, makeTexture } = visuals;
   const plaid = useMemo(makeTexture, [makeTexture]);
   useEffect(() => () => plaid.dispose(), [plaid]);
@@ -51,6 +52,7 @@ function Arms({ visuals }: { visuals: CharacterVisuals }) {
       if (event.isTrusted && !document.pointerLockElement) return;
       event.preventDefault();
       action.current = { side: event.code === "KeyQ" ? -1 : 1, elapsed: 0, impactSent: false };
+      if (mode === "street") window.dispatchEvent(new CustomEvent("loogans-tool-swing", { detail: { side: action.current.side } }));
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -59,6 +61,7 @@ function Arms({ visuals }: { visuals: CharacterVisuals }) {
   useFrame(({ camera }, delta) => {
     if (!rig.current || !left.current || !right.current) return;
 
+    rig.current.visible = !worldFallback || thirdPersonVisual.fallback;
     camera.getWorldPosition(rig.current.position);
     camera.getWorldQuaternion(rig.current.quaternion);
     const position = rig.current.position;
@@ -119,6 +122,7 @@ function Arms({ visuals }: { visuals: CharacterVisuals }) {
 
 export default function FirstPersonHands() {
   const character = useGameStore(state => state.testCharacter);
+  const useWorldView = useGameStore(state => state.mode === "street" && state.walkingView === "third");
   useEffect(() => {
     const onSelect = (event: KeyboardEvent) => {
       if (event.code !== "Digit1" && event.code !== "Digit2" && event.code !== "Digit3") return;
@@ -134,11 +138,14 @@ export default function FirstPersonHands() {
     window.addEventListener("keydown", onSelect);
     return () => window.removeEventListener("keydown", onSelect);
   }, []);
+  const visuals = character === "garry" ? GARRY_VISUALS : character === "barry" ? BARRY_VISUALS : LARRY_VISUALS;
+  // ThirdPersonView renders the world once; priority 2 draws only this HUD.
+  // Preserve the original depth-independent hands during automatic eye fallback.
   return (
-    <Hud>
+    <Hud renderPriority={useWorldView ? 2 : 1}>
       <ambientLight intensity={1.5} />
       <directionalLight position={[2, 4, 3]} intensity={1.5} />
-      <Arms key={character} visuals={character === "garry" ? GARRY_VISUALS : character === "barry" ? BARRY_VISUALS : LARRY_VISUALS} />
+      <Arms key={character} visuals={visuals} worldFallback={useWorldView} />
     </Hud>
   );
 }

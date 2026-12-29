@@ -1,6 +1,6 @@
 // A small shared spatial index for visible scenery, not a scene-wide raycast.
 // Tree placements and bridge supports are registered by their renderers.
-export type FlightBox={x:number;z:number;low:number;high:number;hx:number;hz:number;yaw?:number};
+export type FlightBox={x:number;z:number;low:number;high:number;hx:number;hz:number;yaw?:number;walkCameraIgnore?:boolean};
 type Tree={x:number;z:number;y?:number;height:number;radius:number;kind:string;far?:boolean};
 type Entry={kind:"box";box:FlightBox}|{kind:"tree";tree:Tree};
 type Point={x:number;y:number;z:number};
@@ -79,10 +79,10 @@ export function sceneFlightObstacleAt(p:Point,heading:number,margin=0,kind:Fligh
   return false;
 }
 
-export function flightAreaBlocked(x:number,z:number,r:number,low:number,high:number){
+export function flightAreaBlocked(x:number,z:number,r:number,low:number,high:number,walkingCamera=false){
   for(let ix=Math.floor((x-r)/cell);ix<=Math.floor((x+r)/cell);ix++)for(let iz=Math.floor((z-r)/cell);iz<=Math.floor((z+r)/cell);iz++){
     const entries=bins.get(key(ix,iz));if(!entries)continue;
-    for(const e of entries)if(e.kind==="box"?diskBox(x,z,r,low,high,e.box,0):diskTree(x,z,r,low,high,e.tree,0))return true;
+    for(const e of entries)if(e.kind==="box"?(!walkingCamera||!e.box.walkCameraIgnore)&&diskBox(x,z,r,low,high,e.box,0):diskTree(x,z,r,low,high,e.tree,0))return true;
   }
   return false;
 }

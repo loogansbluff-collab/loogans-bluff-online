@@ -42,6 +42,8 @@ export default function MobileControls() {
   const mode = useGameStore((state) => state.mode);
   const character = useGameStore((state) => state.testCharacter);
   const setCharacter = useGameStore((state) => state.setTestCharacter);
+  const walkingView = useGameStore((state) => state.walkingView);
+  const toggleWalkingView = useGameStore((state) => state.toggleWalkingView);
   const [touchCapable, setTouchCapable] = useState(false);
   const [mouseLocked, setMouseLocked] = useState(false);
 
@@ -153,6 +155,7 @@ export default function MobileControls() {
             <button type="button" aria-label="Use right tool" className={actionButtonClass} onClick={() => fireKey("KeyG", "keydown")}>RIGHT</button>
           </div>
 
+          {mode === "street" && <button type="button" aria-label="Switch walking camera" className={actionButtonClass} onClick={toggleWalkingView}>{walkingView === "third" ? "1ST PERSON" : "3RD PERSON"}</button>}
           {mode==="street"&&<button type="button" aria-label="Toggle flashlight" className={actionButtonClass} onClick={()=>fireKey("KeyL","keydown")}>LIGHT</button>}
           {canEnter ? (
             <button
