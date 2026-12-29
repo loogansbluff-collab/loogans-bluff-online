@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { ADVENTURE_END_Z, ENCHANTED_START_Z, ENCHANTED_GROVE_Z, southRoute, routeAtZ, onSouthAdventure, southLandHeight, southAdventureHeight, enchantedForestBlend, enchantedSign, enchantedSignClearance, mountainWalkingLight, forestWeather } from "../src/lib/southAdventure";
+import { ADVENTURE_END_Z, ENCHANTED_START_Z, ENCHANTED_GROVE_Z, southRoute, routeAtZ, onSouthAdventure, southLandHeight, southAdventureHeight, enchantedForestBlend, enchantedSign, enchantedSignClearance, mountainWalkingLight, forestWeather, GOBLIN_HIDEOUT_Z, WITCH_DEN_Z, SPIRIT_POOL_Z, witchRitualSite, spiritPoolSite, forestPropBlocked } from "../src/lib/southAdventure";
 import { isStreetBlocked } from "../src/lib/streetCollision";
 import { clearWalkBoom, needsEyeView, WALK_BOOM } from "../src/lib/thirdPersonCamera";
 import { flightGroundHeight } from "../src/lib/flightObstacles";
@@ -44,3 +44,13 @@ for(let z=ENCHANTED_START_Z-7;z<ADVENTURE_END_Z;z+=.25){
   assert.ok(mountainWalkingLight(storm,magic)>=87.99,"walking light fades at "+z);
 }
 console.log("Entrance board clearance and continuous forest flashlight passed");
+
+assert.ok(ADVENTURE_END_Z>SPIRIT_POOL_Z+10);
+for(const z of [ENCHANTED_GROVE_Z,GOBLIN_HIDEOUT_Z,WITCH_DEN_Z,SPIRIT_POOL_Z]){
+  const p=routeAtZ(z);
+  assert.equal(isStreetBlocked(p.x,p.z),false,"landmark route open");
+  assert.equal(enchantedForestBlend(p.x,p.z),1,"landmark lighting");
+}
+assert.ok(forestPropBlocked(witchRitualSite.x,witchRitualSite.z));
+assert.ok(forestPropBlocked(spiritPoolSite.x,spiritPoolSite.z));
+console.log("Landmarks connected, cauldron and pool solid");

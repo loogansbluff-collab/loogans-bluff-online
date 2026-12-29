@@ -11,7 +11,10 @@ export const STORM_START_Z=487;
 export const MOUNTAIN_TRAIL_END_Z=654;
 export const ENCHANTED_START_Z=MOUNTAIN_TRAIL_END_Z;
 export const ENCHANTED_GROVE_Z=777;
-export const ADVENTURE_END_Z=794;
+export const GOBLIN_HIDEOUT_Z=833;
+export const WITCH_DEN_Z=882;
+export const SPIRIT_POOL_Z=915;
+export const ADVENTURE_END_Z=932;
 
 // A single continuous, gently rolling pedestrian route. The existing gravel
 // surface meets the grey deck exactly, without moving its original endpoint.
@@ -35,7 +38,10 @@ export const LOOKOUTS=[214,258,309,355,404] as const;
 export function pathHalfWidth(z:number){
   if(z>=ENCHANTED_START_Z){
     const entrance=smoothStep((z-ENCHANTED_START_Z)/8);
-    return 1.35+1.15*entrance+3.6*smoothStep(1-Math.abs(z-ENCHANTED_GROVE_Z)/13);
+    const grove=3.6*smoothStep(1-Math.abs(z-ENCHANTED_GROVE_Z)/13);
+    const den=3.3*smoothStep(1-Math.abs(z-WITCH_DEN_Z)/15);
+    const pool=2.7*smoothStep(1-Math.abs(z-SPIRIT_POOL_Z)/13);
+    return 1.35+1.15*entrance+Math.max(grove,den,pool);
   }
   if(z>=SKY_END_Z+8)return 1.35;
   const base=1.2+.7*smoothStep((z-SKY_START_Z)/12)-.55*smoothStep((z-SKY_END_Z+8)/16);
@@ -49,11 +55,20 @@ const raw=Array.from({length:count+1},(_,i)=>curve.getPointAt(i/count));
 const enchantedCurve=new CatmullRomCurve3([
   [-125,4.7,ENCHANTED_START_Z],[-121.4,4.8,664],[-115,5.6,677],
   [-124,6.4,690],[-137,7.1,705],[-141,8.2,719],[-128,8.9,734],
-  [-115,9.6,748],[-111,10.2,762],[-121,10.5,ENCHANTED_GROVE_Z],[-125,10.5,ADVENTURE_END_Z],
+  [-115,9.6,748],[-111,10.2,762],[-121,10.5,ENCHANTED_GROVE_Z],[-125,10.5,794],
 ].map(([x,y,z])=>new Vector3(x,y,z)),false,"centripetal");
 enchantedCurve.arcLengthDivisions=600;
 const forestCount=Math.ceil(enchantedCurve.getLength()/.5);
 for(let i=1;i<=forestCount;i++)raw.push(enchantedCurve.getPointAt(i/forestCount));
+// Keep the existing route and extend from the former endpoint.
+const deepCurve=new CatmullRomCurve3([
+  [-125,10.5,794],[-130,10.7,808],[-122,11.5,821],[-117,12.1,GOBLIN_HIDEOUT_Z],
+  [-117,12.4,845],[-128,12.8,860],[-135,13.3,WITCH_DEN_Z],[-132,13.8,901],
+  [-123,14.3,SPIRIT_POOL_Z],[-125,14.4,ADVENTURE_END_Z],
+].map(([x,y,z])=>new Vector3(x,y,z)),false,"centripetal");
+deepCurve.arcLengthDivisions=600;
+const deepCount=Math.ceil(deepCurve.getLength()/.5);
+for(let i=1;i<=deepCount;i++)raw.push(deepCurve.getPointAt(i/deepCount));
 // Insert exact architectural boundaries in the rendered strip.
 for(const z of [SKY_END_Z,SKY_END_Z+8,...LOOKOUTS]){
   const i=raw.findIndex(p=>p.z>=z);
@@ -86,6 +101,21 @@ export function enchantedSignClearance(x:number,z:number,padding=0){
   return Math.hypot(x-enchantedSign.x,z-enchantedSign.z)<3.3+padding;
 }
 
+export function forestLandmarkClearance(x:number,z:number,padding=0){
+  return [ENCHANTED_GROVE_Z,GOBLIN_HIDEOUT_Z,WITCH_DEN_Z,SPIRIT_POOL_Z].some((at,i)=>{
+    const p=routeAtZ(at);return Math.hypot(x-p.x,z-p.z)<[8,9.6,9,8][i]+padding;
+  });
+}
+export function forestSite(z:number,side=0){
+  const p=routeAtZ(z);return {x:p.x+p.nx*side,y:p.y,z:p.z+p.nz*side,yaw:Math.atan2(-p.nz,p.nx)};
+}
+export const witchRitualSite=forestSite(ENCHANTED_GROVE_Z,2.65);
+const witchBodySite=forestSite(ENCHANTED_GROVE_Z,4.6);
+export const witchDenSite=forestSite(WITCH_DEN_Z,3.4);
+export const spiritPoolSite=forestSite(SPIRIT_POOL_Z,2.65);
+export function forestPropBlocked(x:number,z:number){
+  return [{...witchRitualSite,r:1.28},{...witchBodySite,r:.55},{...spiritPoolSite,r:1.45}].some(p=>Math.hypot(x-p.x,z-p.z)<p.r);
+}
 export type RouteHit=RoutePoint & {distance:number;cross:number};
 export function nearestSouthRoute(x:number,z:number,search=13):RouteHit|null {
   if(z<SKY_START_Z-search||z>ADVENTURE_END_Z+search||x<-170-search||x>-17+search)return null;

@@ -232,7 +232,7 @@ function axis(min:number,max:number,denseMin:number,denseMax:number){
   }
   return out;
 }
-const terrainX=axis(-645,180,-173,-63),terrainZ=axis(229,850,461,ADVENTURE_END_Z+4);
+const terrainX=axis(-645,180,-173,-63),terrainZ=axis(229,ADVENTURE_END_Z+50,461,ADVENTURE_END_Z+10);
 function terrainSurfaceHeight(x:number,z:number){
   function index(a:number[],v:number){let lo=0,hi=a.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(a[m]<=v)lo=m;else hi=m;}return lo;}
   const i=index(terrainX,x),j=index(terrainZ,z),x0=terrainX[i],x1=terrainX[i+1],z0=terrainZ[j],z1=terrainZ[j+1];

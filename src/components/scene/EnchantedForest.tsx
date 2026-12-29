@@ -2,8 +2,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { AdditiveBlending, BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, Group, InstancedMesh, Object3D, ShaderMaterial, SRGBColorSpace } from "three";
-import { ADVENTURE_END_Z, ENCHANTED_GROVE_Z, ENCHANTED_START_Z, enchantedSign, enchantedSignClearance, nearestSouthRoute, routeAtZ } from "@/lib/southAdventure";
+import { ADVENTURE_END_Z, ENCHANTED_GROVE_Z, ENCHANTED_START_Z, GOBLIN_HIDEOUT_Z, WITCH_DEN_Z, forestLandmarkClearance, enchantedSign, enchantedSignClearance, nearestSouthRoute, routeAtZ } from "@/lib/southAdventure";
 import { useGameStore } from "@/state/gameStore";
+import WitchRitual from "./WitchRitual";
+import DeepForest from "./DeepForest";
+import ForestAudio from "./ForestAudio";
 import TreeScenery, { type TreePlacement } from "./TreeScenery";
 
 type Height=(x:number,z:number)=>number;
@@ -68,7 +71,7 @@ function ancientTrees(terrainHeight:Height){
     const hit=nearestSouthRoute(x,z,28);
     const radius=near?2.6+rand()*1.6:2.8+rand()*2.6;
     if(hit&&hit.distance<hit.width+Math.max(2.9,radius*.85))return;
-    if(enchantedSignClearance(x,z,radius))return;
+    if(enchantedSignClearance(x,z,radius)||forestLandmarkClearance(x,z,radius*.65))return;
     if(trees.some(t=>Math.hypot(t.x-x,t.z-z)<3.8))return;
     const y=terrainHeight(x,z);
     trees.push({x,y,z,radius,height:near?15+rand()*9:13+rand()*13,kind:rand()<.78?"fir":"oak",far:!near,variant:rand()*1000});
@@ -134,7 +137,7 @@ function Fireflies({plants,terrainHeight}:{plants:MagicProp[];terrainHeight:Heig
   const material=useRef<ShaderMaterial>(null);
   const geometry=useMemo(()=>{
     const pos:number[]=[],hue:number[]=[],seed:number[]=[],sizes:number[]=[];
-    for(let i=0;i<640;i++){
+    for(let i=0;i<980;i++){
       const z=ENCHANTED_START_Z+random(i*23+231)*(ADVENTURE_END_Z-ENCHANTED_START_Z+6);
       const p=routeAtZ(z),side=i%2===0?1:-1,dist=1.1+random(i*41+50)*18;
       const x=p.x+p.nx*side*dist,pz=p.z+p.nz*side*dist;
@@ -158,11 +161,11 @@ function Fireflies({plants,terrainHeight}:{plants:MagicProp[];terrainHeight:Heig
   </points>;
 }
 
-function ForestDweller({index,elf=false}:{index:number;elf?:boolean}){
+function ForestDweller({index,elf=false,at}:{index:number;elf?:boolean;at?:number}){
   const root=useRef<Group>(null),left=useRef<Group>(null),right=useRef<Group>(null),lArm=useRef<Group>(null),rArm=useRef<Group>(null);
   const phase=useRef(0),head=useRef<Group>(null);
   const skin=elf?"#c5b893":index===0?"#8e9b70":"#a98372",coat=elf?"#275f72":index===0?"#564a6e":"#6e4638",hair=elf?"#d6d5bb":index===0?"#b6b8aa":"#553a2c";
-  const start=elf?704:ENCHANTED_GROVE_Z+(index===0?-6:-18);
+  const start=at??(elf?704:ENCHANTED_GROVE_Z+(index===0?-6:-18));
   useFrame(({clock,camera},dt)=>{
     if(!root.current)return;
     const t=clock.elapsedTime*.63+index*2.3,z=start+Math.sin(t)*5;
@@ -247,6 +250,10 @@ export default function EnchantedForest({terrainHeight}:{terrainHeight:Height}){
       <MagicPlants mushrooms={mushrooms} crystals={crystals}/>
       <Fireflies plants={mushrooms} terrainHeight={terrainHeight}/>
       <MoonstoneGrove terrainHeight={terrainHeight}/>
+      <WitchRitual/>
+      <DeepForest/>
+      <ForestAudio/>
+      <ForestDweller index={3} at={GOBLIN_HIDEOUT_Z+8}/><ForestDweller index={4} at={WITCH_DEN_Z-10}/>
       <ForestDweller index={0}/><ForestDweller index={1}/><ForestDweller index={2} elf/>
       <group ref={lamps} visible={false}>
         <pointLight position={[entrance.x,entrance.y+2.1,entrance.z]} color="#56edc8" intensity={15} distance={15} decay={2}/>
