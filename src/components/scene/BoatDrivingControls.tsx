@@ -8,6 +8,7 @@ import { CanvasTexture,ExtrudeGeometry,Group,MathUtils,MeshBasicMaterial,Perspec
 import { useGameStore } from "@/state/gameStore";
 import { motorboats,type Motorboat } from "@/lib/marina";
 import { boatDockDistance,boatExit,canNavigateBoat,knotsPerMetreSecond,type BoatPose } from "@/lib/boatNavigation";
+import { BOAT_FUEL_SECONDS,boatFuelRemaining,boatFuelWarning,boatFuelTime } from "@/lib/boatFuel";
 import { headingDegreesText,headingLabel,normalizeHeading } from "@/lib/compass";
 import { OCEAN_LEVEL } from "@/lib/ocean";
 import { townData } from "@/data/town";
@@ -18,7 +19,7 @@ import { createBoatEngineAudio,type BoatEngineAudio } from "@/lib/boatEngineAudi
 const clamp=MathUtils.clamp;
 const commands=new Set(["KeyW","KeyS","KeyA","KeyD","Space","KeyE"]);
 const TAU=Math.PI*2;
-type Telemetry={speed:number;rpm:number;yaw:number;distance:number;homeHeading:number;status:string};
+type Telemetry={speed:number;rpm:number;yaw:number;distance:number;homeHeading:number;status:string;fuel:number};
 function makePanel(){
   const canvas=document.createElement("canvas");canvas.width=1440;canvas.height=310;
   const ctx=canvas.getContext("2d")!,texture=new CanvasTexture(canvas);
@@ -65,11 +66,16 @@ function paintPanel(ctx:CanvasRenderingContext2D,b:Motorboat,t:Telemetry){
   ctx.fillStyle="#fb826b";ctx.beginPath();ctx.moveTo(cx,cy-52);ctx.lineTo(cx-8,cy-20);ctx.lineTo(cx+8,cy-20);ctx.closePath();ctx.fill();
   ctx.textAlign="center";ctx.font="bold 37px monospace";ctx.fillStyle="#e0efd9";ctx.fillText(headingDegreesText(heading)+" "+headingLabel(heading),cx,253);
   ctx.fillStyle="#0b202b";ctx.fillRect(634,25,512,260);ctx.strokeStyle="#66848c";ctx.strokeRect(634,25,512,260);
-  ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="bold 24px Arial";ctx.fillStyle="#b2d9d5";ctx.fillText(b.id+" • "+b.name.toUpperCase(),890,54,477);
-  ctx.font="bold 35px monospace";ctx.fillStyle="#ffdb99";ctx.fillText(t.distance<15?"BERTH NEARBY":Math.round(t.distance)+" m TO BERTH",890,110,465);
-  ctx.font="bold 25px monospace";ctx.fillStyle="#b4e0d4";ctx.fillText("HOME "+headingDegreesText(t.homeHeading)+" "+headingLabel(t.homeHeading),890,154);
-  ctx.font="bold 23px Arial";ctx.fillStyle="#eff0dc";ctx.fillText(t.status,890,211,474);
-  ctx.font="bold 20px Arial";ctx.fillStyle="#80b8b9";ctx.fillText(t.speed<-.1?"REVERSE":t.speed>.1?"UNDER WAY":"NEUTRAL",890,255);
+  ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="bold 24px Arial";ctx.fillStyle="#b2d9d5";ctx.fillText(b.id+" • "+b.name.toUpperCase(),890,46,477);
+  ctx.font="bold 30px monospace";ctx.fillStyle="#ffdb99";ctx.fillText(t.distance<15?"BERTH NEARBY":Math.round(t.distance)+" m TO BERTH",890,82,465);
+  ctx.font="bold 23px monospace";ctx.fillStyle="#b4e0d4";ctx.fillText("HOME "+headingDegreesText(t.homeHeading)+" "+headingLabel(t.homeHeading),890,116);
+  const warning=boatFuelWarning(t.fuel),fuelColor=warning==="critical"||warning==="empty"?"#ff7566":warning==="low"?"#ffcb65":"#80e1a0";
+  ctx.font="bold 30px monospace";ctx.fillStyle=fuelColor;ctx.fillText("FUEL "+boatFuelTime(t.fuel)+"  "+Math.ceil(t.fuel/BOAT_FUEL_SECONDS*100)+"%",890,151,474);
+  ctx.fillStyle="#273e46";ctx.fillRect(665,174,450,18);
+  ctx.fillStyle=fuelColor;ctx.fillRect(665,174,450*t.fuel/BOAT_FUEL_SECONDS,18);
+  ctx.strokeStyle="#a3b9bc";ctx.lineWidth=2;ctx.strokeRect(665,174,450,18);
+  ctx.font="bold 23px Arial";ctx.fillStyle=warning==="normal"?"#eff0dc":fuelColor;ctx.fillText(warning==="critical"?"CRITICAL FUEL • RETURN NOW":warning==="low"?"LOW FUEL • HEAD TO BERTH":t.status,890,222,474);
+  ctx.font="bold 20px Arial";ctx.fillStyle="#80b8b9";ctx.fillText(t.speed<-.1?"REVERSE":t.speed>.1?"UNDER WAY":"NEUTRAL",890,257);
 }
 function makeBow(){
   const shape=new Shape();
@@ -92,15 +98,15 @@ export default function BoatDrivingControls(){
   const {camera,gl}=useThree(),id=useGameStore(s=>s.boatId),boat=motorboats.find(b=>b.id===id);
   const panel=useMemo(makePanel,[]),bow=useMemo(makeBow,[]),wakeTexture=useMemo(makeWake,[]);
   const cockpit=useRef<Group>(null),wake=useRef<Group>(null),wakeMaterial=useRef<MeshBasicMaterial>(null),wheel=useRef<Group>(null);
-  const engine=useRef<BoatEngineAudio|null>(null);
+  const engine=useRef<BoatEngineAudio|null>(null),fuelStartedAt=useRef(0);
   const keys=useRef(new Set<string>()),pose=useRef<BoatPose>({x:0,z:0,yaw:0}),speed=useRef(0),rpm=useRef(0),mouseDelta=useRef(0),exitRequested=useRef(false),touch=useRef<{id:number;x:number}|null>(null),initialized=useRef(false),panelTime=useRef(0),message=useRef("READY • HOLD W");
   useEffect(()=>()=>{panel.texture.dispose();bow.dispose();wakeTexture.dispose();},[panel,bow,wakeTexture]);
   useEffect(()=>{
     if(!boat){useGameStore.setState({mode:"street",boatId:null});return;}
-    pose.current={x:boat.x,z:boat.z,yaw:boat.yaw};speed.current=0;rpm.current=780;panelTime.current=0;mouseDelta.current=0;exitRequested.current=false;message.current="READY • HOLD W";initialized.current=true;
+    pose.current={x:boat.x,z:boat.z,yaw:boat.yaw};speed.current=0;rpm.current=780;panelTime.current=0;mouseDelta.current=0;exitRequested.current=false;message.current="READY • HOLD W";fuelStartedAt.current=performance.now();initialized.current=true;
     camera.rotation.order="YXZ";camera.position.set(boat.x,1.87,boat.z);camera.rotation.set(-.035,boat.yaw,0);
     if(camera instanceof PerspectiveCamera){camera.fov=75;camera.near=.20;camera.far=OUTDOOR_VIEW_DISTANCE;camera.updateProjectionMatrix();}
-    paintPanel(panel.ctx,boat,{speed:0,rpm:780,yaw:boat.yaw,distance:0,homeHeading:normalizeHeading(-boat.yaw*180/Math.PI),status:message.current});panel.texture.needsUpdate=true;
+    paintPanel(panel.ctx,boat,{speed:0,rpm:780,yaw:boat.yaw,distance:0,homeHeading:normalizeHeading(-boat.yaw*180/Math.PI),status:message.current,fuel:BOAT_FUEL_SECONDS});panel.texture.needsUpdate=true;
     const sound=createBoatEngineAudio(boat.rentalTier==="premium");engine.current=sound;sound?.resume();
     const down=(e:KeyboardEvent)=>{
       if(!commands.has(e.code)||e.target instanceof HTMLElement&&e.target.closest("input,textarea,select,[contenteditable=true]"))return;
@@ -124,13 +130,19 @@ export default function BoatDrivingControls(){
   useFrame(({clock},delta)=>{
     if(!boat||!initialized.current)return;
     const dt=Math.min(delta,.075),p=pose.current,k=keys.current,time=clock.elapsedTime,distance=boatDockDistance(boat,p);
+    const fuel=boatFuelRemaining(fuelStartedAt.current,performance.now());
+    if(fuel<=0){
+      initialized.current=false;speed.current=0;rpm.current=0;k.clear();
+      const q=boatExit(boat);
+      useGameStore.setState({mode:"street",boatId:null,streetEntry:[q.x,townData.streetSpawn[1],q.z],streetEntryYaw:q.yaw,boatFuelOutNotice:true});return;
+    }
     if(exitRequested.current){
       exitRequested.current=false;
       if(Math.abs(speed.current)>.65)message.current="STOP FIRST";
       else if(distance>12)message.current="RETURN TO YOUR BERTH";
       else{
         const q=boatExit(boat);
-        useGameStore.setState({mode:"street",boatId:null,streetEntry:[q.x,townData.streetSpawn[1],q.z],streetEntryYaw:q.yaw});return;
+        useGameStore.setState({mode:"street",boatId:null,streetEntry:[q.x,townData.streetSpawn[1],q.z],streetEntryYaw:q.yaw,boatFuelOutNotice:false});return;
       }
     }
     const steer=(k.has("KeyA")?1:0)-(k.has("KeyD")?1:0);
@@ -169,7 +181,7 @@ export default function BoatDrivingControls(){
     panelTime.current+=dt;
     if(panelTime.current>.075){panelTime.current=0;
       const dx=boat.x-p.x,dz=boat.z-p.z,home=normalizeHeading(Math.atan2(dx,-dz)*180/Math.PI);
-      paintPanel(panel.ctx,boat,{speed:speed.current,rpm:rpm.current,yaw:p.yaw,distance:boatDockDistance(boat,p),homeHeading:home,status:message.current});panel.texture.needsUpdate=true;
+      paintPanel(panel.ctx,boat,{speed:speed.current,rpm:rpm.current,yaw:p.yaw,distance:boatDockDistance(boat,p),homeHeading:home,status:message.current,fuel});panel.texture.needsUpdate=true;
     }
     useGameStore.getState().setPlayerPosition([p.x,camera.position.y,p.z]);
   },-1);
