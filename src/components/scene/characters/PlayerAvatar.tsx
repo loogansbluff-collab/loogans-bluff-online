@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, type RefObject } from "react";
-import { Group, type Texture } from "three";
-import { HeldTool as LarryTool, makePlaid } from "./LarryHands";
-import { HeldTool as BarryTool, makeBlueCoveralls } from "./BarryHands";
-import { HeldTool as GarryTool, makeGreenShirt } from "./GarryHands";
+import { Group, LinearFilter, LinearMipmapLinearFilter, type Texture } from "three";
+import { makePlaid } from "./LarryHands";
+import { makeBlueCoveralls } from "./BarryHands";
+import { makeGreenShirt } from "./GarryHands";
 
 type Character="larry"|"barry"|"garry";
 type Vec=[number,number,number];
@@ -24,9 +24,17 @@ function Spike({p,r,c}:{p:Vec;r:Vec;c:string}){
 
 export default function PlayerAvatar({character,limbs}:{character:Character;limbs:Limbs}){
   const larry=character==="larry",barry=character==="barry",garry=character==="garry";
-  const fabric=useMemo(()=>larry?makePlaid():barry?makeBlueCoveralls():makeGreenShirt(),[larry,barry]);
+  const fabric=useMemo(()=>{
+    const texture=larry?makePlaid():barry?makeBlueCoveralls():makeGreenShirt();
+    // World-space clothing is seen from much farther away than the HUD.
+    // Mipmaps and linear sampling keep the fine cloth pattern from shimmering.
+    texture.generateMipmaps=true;
+    texture.minFilter=LinearMipmapLinearFilter;
+    texture.magFilter=LinearFilter;
+    texture.needsUpdate=true;
+    return texture;
+  },[larry,barry]);
   useEffect(()=>()=>fabric.dispose(),[fabric]);
-  const Tool=larry?LarryTool:barry?BarryTool:GarryTool;
   const trousers=barry?"#265399":garry?"#8b7457":"#34435a";
   const hair=larry?"#c9342d":barry?"#1e2025":"#7d6554";
   const width=garry?.25:larry?.23:.20;
@@ -48,7 +56,7 @@ export default function PlayerAvatar({character,limbs}:{character:Character;limb
       <Oval p={[side*.025,-.31,.008]} s={[.061,.12,.06]} c={garry?skin:"#ffffff"} map={garry?undefined:fabric}/>
       {!garry&&<Box p={[side*.025,-.385,.008]} s={[.10,.042,.105]} c={cuff}/>}
       <Oval p={[side*.027,-.43,.025]} s={[.056,.067,.054]} c={skin}/>
-      <group position={[side*.027,-.43,.035]} rotation={[0,Math.PI,0]} scale={.82}><Tool side={side<0?1:-1}/></group>
+      {/* Tools are stowed in third person; the original eye-view rig draws them for close work. */}
     </group>)}
     <Oval p={[0,1.45,0]} s={[.075,.12,.075]} c={skin}/>
     <group position={[0,1.64,0]}>
