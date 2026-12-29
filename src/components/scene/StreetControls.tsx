@@ -29,6 +29,7 @@ import { bridgeWalkLift } from "@/lib/bridgePedestrian";
 import { onAirportFootpath } from "@/lib/airportFootpath";
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
 import GameMouseLook from "@/components/scene/GameMouseLook";
+import ThirdPersonView from "./ThirdPersonView";
 import { DumpsterSearch } from "./BluffDisposal";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
@@ -82,6 +83,7 @@ function remoteMedicalBlocked(site:MedicalParkedPose|null,x:number,z:number,grou
 
 export default function StreetControls() {
   const { camera, gl } = useThree();
+  const walkingView = useGameStore((state) => state.walkingView);
   const setMode = useGameStore((state) => state.setMode);
   const requestFocus = useGameStore((state) => state.requestFocus);
   const setPlayerPosition = useGameStore((state) => state.setPlayerPosition);
@@ -222,6 +224,14 @@ export default function StreetControls() {
 
     const onKeyDown = (event: KeyboardEvent) => {
       if(document.querySelector("#casino-lobby[open]"))return;
+      if (event.code === "KeyV") {
+        if (event.repeat || event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented) return;
+        if (event.target instanceof HTMLElement && (event.target.isContentEditable || event.target.closest("input,textarea,select,[role=dialog]"))) return;
+        if (useGameStore.getState().mode !== "street") return;
+        event.preventDefault();
+        useGameStore.getState().toggleWalkingView();
+        return;
+      }
       if (event.code === "KeyE" && !event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey) {
         sit();
         return;
@@ -665,6 +675,7 @@ export default function StreetControls() {
     <>
       <GameMouseLook />
       <DumpsterSearch jump={jump} />
+      {walkingView === "third" && <ThirdPersonView forceEye={() => jump.locked || !!standing.current || hospitalRooftop.current || medicalExcursion.current} airborne={() => jump.airborne} />}
     </>
   );
 }

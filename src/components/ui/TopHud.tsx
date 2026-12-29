@@ -6,6 +6,7 @@ import { useGameStore } from "@/state/gameStore";
 
 export default function TopHud() {
   const mode = useGameStore((state) => state.mode);
+  const walkingView = useGameStore((state) => state.walkingView);
   const setMode = useGameStore((state) => state.setMode);
   const requestFocus = useGameStore((state) => state.requestFocus);
   const [touchCapable, setTouchCapable] = useState(false);
@@ -37,6 +38,8 @@ export default function TopHud() {
   };
 
   const mobileTouchOnly = touchCapable && !keyboardActive;
+
+  if (mode === "street" && !mobileTouchOnly) return <div className="pointer-events-none fixed bottom-3 left-1/2 z-[65] hidden w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 rounded-md bg-slate-950/80 px-3 py-1.5 text-center text-xs font-medium text-white [@media(pointer:fine)]:block">WASD: move · Mouse: look · V: {walkingView === "third" ? "first-person" : "third-person"} view</div>;
 
   // Touch-only players have no Escape key or mouse wheel; retain their exit control.
   if (mode === "flight" || mode === "drive" || mode === "boat" || mode === "golfCart" || (mode !== "aerial" && !mobileTouchOnly)) return null;

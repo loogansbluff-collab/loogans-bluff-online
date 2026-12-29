@@ -20,7 +20,7 @@ export function makeBlueCoveralls() {
   return texture;
 }
 
-function HeldTool({ side }: { side: -1 | 1 }) {
+export function HeldTool({ side }: { side: -1 | 1 }) {
   const jaw = useMemo(() => {
     const s = new Shape();
     s.moveTo(-0.022, 0.18);

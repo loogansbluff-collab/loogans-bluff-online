@@ -11,6 +11,8 @@ type GameState = {
   testCharacter: "larry" | "barry" | "garry";
   setTestCharacter: (character: "larry" | "barry" | "garry") => void;
   mode: GameMode;
+  walkingView: "third" | "first";
+  toggleWalkingView: () => void;
   flightId: string | null;
   rentalCarId: string | null;
   boatId: string | null;
@@ -47,6 +49,8 @@ export const useGameStore = create<GameState>((set) => ({
   testCharacter: "larry",
   setTestCharacter: (testCharacter) => set({ testCharacter }),
   mode: "aerial",
+  walkingView: "third",
+  toggleWalkingView: () => set((state) => ({walkingView: state.walkingView === "third" ? "first" : "third"})),
   flightId: null,
   rentalCarId: null,
   boatId: null,
