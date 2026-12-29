@@ -4,18 +4,10 @@ import { useEffect, useState } from "react";
 import { captureEntryMouse } from "@/lib/gameMouseLock";
 import { useGameStore } from "@/state/gameStore";
 
-const CHARACTERS = [
-  { id: "larry", name: "Larry", color: "bg-red-700 hover:bg-red-600" },
-  { id: "barry", name: "Barry", color: "bg-blue-700 hover:bg-blue-600" },
-  { id: "garry", name: "Garry", color: "bg-green-700 hover:bg-green-600" },
-] as const;
-
 export default function TopHud() {
   const mode = useGameStore((state) => state.mode);
   const walkingView = useGameStore((state) => state.walkingView);
   const setMode = useGameStore((state) => state.setMode);
-  const character = useGameStore((state) => state.testCharacter);
-  const setCharacter = useGameStore((state) => state.setTestCharacter);
   const requestFocus = useGameStore((state) => state.requestFocus);
   const [touchCapable, setTouchCapable] = useState(false);
   const [keyboardActive, setKeyboardActive] = useState(false);
@@ -62,31 +54,6 @@ export default function TopHud() {
     >
       {mode === "aerial" ? (
         <div className="grid grid-cols-2 gap-2">
-          <div
-            role="group"
-            aria-label="Choose your character"
-            className="pointer-events-auto absolute inset-x-0 bottom-full mb-14 rounded-lg border border-white/25 bg-slate-950/90 p-2 text-white shadow-xl"
-          >
-            <p className="mb-1.5 text-xs font-semibold sm:text-sm">Choose your character</p>
-            <div className="grid grid-cols-3 gap-2">
-              {CHARACTERS.map(({ id, name, color }) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={character === id}
-                  onPointerDown={(event) => event.stopPropagation()}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    setCharacter(id);
-                  }}
-                  className={`flex min-h-9 items-center justify-center gap-1 rounded-md px-2 py-1 text-sm font-bold text-white ${color} ${character === id ? "ring-2 ring-inset ring-white" : "opacity-80"} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white`}
-                >
-                  {character === id && <span aria-hidden="true">✓</span>}
-                  {name}
-                </button>
-              ))}
-            </div>
-          </div>
           <button
             type="button"
             onClick={(event) => {
