@@ -2,7 +2,7 @@
 // original solid-building collision box; pedestrian restrictions are never
 // used to obstruct the rendering camera.
 import { HOSPITAL_X,HOSPITAL_Z,HOSPITAL_ROOF_Y,HOSPITAL_ROOF_LIFT,HOSPITAL_ELEVATOR_X,HOSPITAL_ELEVATOR_FRONT,hospitalWalls,hospitalDesk,airAmbulanceBillboard,hospitalPilotPosition } from "./hospitalInterior";
-import { HOSPITAL_WALK_PROFILE,HOSPITAL_ROOF_PROFILE,OUTDOOR_WALK_PROFILE } from "./thirdPersonCamera";
+import { HOSPITAL_WALK_PROFILE,HOSPITAL_ROOF_PROFILE,HOSPITAL_APPROACH_PROFILE,OUTDOOR_WALK_PROFILE } from "./thirdPersonCamera";
 
 type Box={x:number;z:number;w:number;d:number;low:number;high:number};
 const box=(x:number,z:number,w:number,d:number,low:number,high:number):Box=>({x,z,w,d,low,high});
@@ -41,6 +41,10 @@ export function hospitalCameraProfile(x:number,y:number,z:number){
     if(y>roof)return HOSPITAL_ROOF_PROFILE;
     if(y<4)return HOSPITAL_WALK_PROFILE;
   }
+  // Keep compact collision recovery active across the entire approach and
+  // beyond one normal camera boom from the hospital shell. Turning away
+  // from a closed service door must not cross into the outdoor fallback.
+  if(y<4&&a<=22.7&&b>=-15.7&&b<=18.7)return HOSPITAL_APPROACH_PROFILE;
   return OUTDOOR_WALK_PROFILE;
 }
 export function hospitalCameraBlocked(x:number,z:number,r:number,low:number,high:number,eyeX:number,eyeY:number,eyeZ:number,aircraftParked:boolean){

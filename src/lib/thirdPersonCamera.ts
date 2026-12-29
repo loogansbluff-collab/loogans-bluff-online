@@ -31,6 +31,7 @@ export function needsEyeView(distance: number, wasEye: boolean) {
 // the boom and choosing a side angle only when real walls obstruct it.
 export type WalkCameraProfile = {maxBoom:number; lift:number; minBoom:number; recoverBoom:number};
 export const HOSPITAL_WALK_PROFILE:WalkCameraProfile = {maxBoom:3.6,lift:.72,minBoom:1.35,recoverBoom:1.6};
+export const HOSPITAL_APPROACH_PROFILE:WalkCameraProfile = {maxBoom:5.4,lift:1.45,minBoom:1.35,recoverBoom:1.6};
 export const HOSPITAL_ROOF_PROFILE:WalkCameraProfile = {maxBoom:5.4,lift:1.45,minBoom:1.35,recoverBoom:1.6};
 export const OUTDOOR_WALK_PROFILE:WalkCameraProfile = {maxBoom:WALK_BOOM,lift:1.45,minBoom:MIN_WALK_BOOM,recoverBoom:RECOVER_WALK_BOOM};
 export function compactWalkPose(x:number,z:number,yaw:number,previousOffset:number,profile:WalkCameraProfile,blocked:(x:number,z:number,d:number)=>boolean){

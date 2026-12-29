@@ -3,7 +3,7 @@ import { townData } from "../src/data/town";
 import { flightAreaBlocked } from "../src/lib/flightSceneObstacles";
 import { flightGroundHeight } from "../src/lib/flightObstacles";
 import { hospitalCameraBlocked,hospitalCameraProfile } from "../src/lib/hospitalCamera";
-import { compactWalkPose,HOSPITAL_WALK_PROFILE,HOSPITAL_ROOF_PROFILE,OUTDOOR_WALK_PROFILE } from "../src/lib/thirdPersonCamera";
+import { compactWalkPose,HOSPITAL_WALK_PROFILE,HOSPITAL_ROOF_PROFILE,HOSPITAL_APPROACH_PROFILE,OUTDOOR_WALK_PROFILE } from "../src/lib/thirdPersonCamera";
 import { HOSPITAL_X,HOSPITAL_Z,HOSPITAL_ROOF_Y,HOSPITAL_GROUND_ARRIVAL,HOSPITAL_ROOF_ARRIVAL,hospitalGroundSurface,hospitalRoofWalk,hospitalPilotExit } from "../src/lib/hospitalInterior";
 const eye=townData.streetSpawn[1];
 assert.equal(hospitalCameraProfile(0,eye,46),OUTDOOR_WALK_PROFILE);
@@ -45,3 +45,21 @@ for(const level of ["ground","roof"] as const){
  console.log(level,{tested,short,min});
  assert.ok(short/tested<.03,level+" must retain full-body view at almost every surveyed position");
 }
+
+
+// Emergency and outpatient doors stay locked. A full 360-degree turn near
+// each service door, all the way out to the parking lot, must keep the body.
+let approachChecks=0;
+for(const door of [-10,0,10]){
+  for(let z=9.4;z<=18.65;z+=.25)for(let lateral=-1;lateral<=1;lateral+=.5){
+    for(let i=0;i<16;i++){
+      const x=HOSPITAL_X+door+lateral,wz=HOSPITAL_Z+z;
+      const y=eye+(door===10?.35:0);
+      const profile=hospitalCameraProfile(x,y,wz);
+      assert.ok(profile===HOSPITAL_WALK_PROFILE||profile===HOSPITAL_APPROACH_PROFILE);
+      assert.ok(check(x,wz,y,i*Math.PI/8)>=1.6,"service-door turn must remain third person");
+      approachChecks++;
+    }
+  }
+}
+console.log({approachChecks});
