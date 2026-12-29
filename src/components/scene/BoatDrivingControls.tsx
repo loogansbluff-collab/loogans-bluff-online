@@ -7,7 +7,7 @@ import { useEffect,useMemo,useRef } from "react";
 import { CanvasTexture,ExtrudeGeometry,Group,MathUtils,MeshBasicMaterial,PerspectiveCamera,Shape,SRGBColorSpace } from "three";
 import { useGameStore } from "@/state/gameStore";
 import { motorboats,type Motorboat } from "@/lib/marina";
-import { boatDockDistance,boatExit,canNavigateBoat,knotsPerMetreSecond,type BoatPose } from "@/lib/boatNavigation";
+import { boatDockDistance,boatExit,boatCollision,knotsPerMetreSecond,type BoatPose } from "@/lib/boatNavigation";
 import { BOAT_FUEL_SECONDS,boatFuelRemaining,boatFuelWarning,boatFuelTime } from "@/lib/boatFuel";
 import { headingDegreesText,headingLabel,normalizeHeading } from "@/lib/compass";
 import { OCEAN_LEVEL } from "@/lib/ocean";
@@ -131,18 +131,20 @@ export default function BoatDrivingControls(){
     if(!boat||!initialized.current)return;
     const dt=Math.min(delta,.075),p=pose.current,k=keys.current,time=clock.elapsedTime,distance=boatDockDistance(boat,p);
     const fuel=boatFuelRemaining(fuelStartedAt.current,performance.now());
-    if(fuel<=0){
-      initialized.current=false;speed.current=0;rpm.current=0;k.clear();
+    // Shared recovery for every rental. The idle boat model returns to its
+    // berth when boatId clears. Wallet deductions are deliberately disabled in beta.
+    const recoverToMarina=(reason:"fuel"|"collision"|"returned")=>{
+      initialized.current=false;speed.current=0;rpm.current=0;k.clear();mouseDelta.current=0;
       const q=boatExit(boat);
-      useGameStore.setState({mode:"street",boatId:null,streetEntry:[q.x,townData.streetSpawn[1],q.z],streetEntryYaw:q.yaw,boatFuelOutNotice:true});return;
-    }
+      useGameStore.setState({mode:"street",boatId:null,streetEntry:[q.x,townData.streetSpawn[1],q.z],streetEntryYaw:q.yaw,boatFuelOutNotice:reason==="fuel",boatCrashNotice:reason==="collision"});
+    };
+    if(fuel<=0){recoverToMarina("fuel");return;}
     if(exitRequested.current){
       exitRequested.current=false;
       if(Math.abs(speed.current)>.65)message.current="STOP FIRST";
       else if(distance>12)message.current="RETURN TO YOUR BERTH";
       else{
-        const q=boatExit(boat);
-        useGameStore.setState({mode:"street",boatId:null,streetEntry:[q.x,townData.streetSpawn[1],q.z],streetEntryYaw:q.yaw,boatFuelOutNotice:false});return;
+        recoverToMarina("returned");return;
       }
     }
     const steer=(k.has("KeyA")?1:0)-(k.has("KeyD")?1:0);
@@ -153,7 +155,9 @@ export default function BoatDrivingControls(){
     const turnSteps=Math.max(1,Math.ceil(Math.abs(yawChange)/.055));
     for(let i=0;i<turnSteps;i++){
       const next={...p,yaw:p.yaw+yawChange/turnSteps};
-      if(!canNavigateBoat(next,boat.id,time))break;
+      const contact=boatCollision(next,boat.id);
+      if(contact==="watercraft"&&Math.abs(yawChange)>.000001){recoverToMarina("collision");return;}
+      if(contact)break;
       p.yaw=next.yaw;
     }
     const throttle=k.has("KeyW")&&!k.has("KeyS"),reverse=k.has("KeyS")&&!k.has("KeyW"),stop=k.has("Space");
@@ -165,7 +169,9 @@ export default function BoatDrivingControls(){
     for(let i=0;i<steps;i++){
       if(Math.abs(speed.current)<.012)break;
       const travel=speed.current*dt/steps,next={x:p.x-Math.sin(p.yaw)*travel,z:p.z-Math.cos(p.yaw)*travel,yaw:p.yaw};
-      if(!canNavigateBoat(next,boat.id,time)){speed.current=0;collision=true;message.current="SHALLOW WATER / OBSTACLE";break;}
+      const contact=boatCollision(next,boat.id);
+      if(contact==="watercraft"){recoverToMarina("collision");return;}
+      if(contact){speed.current=0;collision=true;message.current="SHALLOW WATER / OBSTACLE";break;}
       p.x=next.x;p.z=next.z;
     }
     if(!collision&&(Math.abs(speed.current)>.25||throttle||reverse))message.current=boatDockDistance(boat,p)<12?"BERTH • STOP & E":"OCEAN EXPLORATION";
