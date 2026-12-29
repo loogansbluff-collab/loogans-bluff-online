@@ -8,7 +8,7 @@ import { makeGreenShirt } from "./GarryHands";
 
 type Character="larry"|"barry"|"garry";
 type Vec=[number,number,number];
-type Limb="leftLeg"|"rightLeg"|"leftArm"|"rightArm";
+export type Limb="leftLeg"|"rightLeg"|"leftArm"|"rightArm"|"leftElbow"|"rightElbow"|"head";
 type Limbs=RefObject<Record<Limb,Group|null>>;
 const skin="#d99a72";
 const ignoreRaycast=()=>{};
@@ -52,14 +52,16 @@ export default function PlayerAvatar({character,limbs}:{character:Character;limb
       <Oval p={[0,-.72,.055]} s={[.091,.07,.145]} c="#302b29"/>
     </group>)}
     {[-1,1].map(side=><group key={side} position={[side*(width+.026),1.33,.01]} rotation={[0,0,side*.11]} ref={assign(side<0?"rightArm":"leftArm")}>
-      <Oval p={[side*.018,-.13,0]} s={[.077,.17,.076]} c="#ffffff" map={fabric}/>
-      <Oval p={[side*.025,-.31,.008]} s={[.061,.12,.06]} c={garry?skin:"#ffffff"} map={garry?undefined:fabric}/>
-      {!garry&&<Box p={[side*.025,-.385,.008]} s={[.10,.042,.105]} c={cuff}/>}
-      <Oval p={[side*.027,-.43,.025]} s={[.056,.067,.054]} c={skin}/>
+      <Oval p={[0,-.115,0]} s={[.077,.165,.076]} c="#ffffff" map={fabric}/>
+      <group position={[0,-.23,0]} ref={assign(side<0?"rightElbow":"leftElbow")}>
+        <Oval p={[0,-.075,.008]} s={[.061,.12,.06]} c={garry?skin:"#ffffff"} map={garry?undefined:fabric}/>
+        {!garry&&<Box p={[0,-.155,.008]} s={[.10,.042,.105]} c={cuff}/>}
+        <Oval p={[0,-.20,.012]} s={[.056,.067,.054]} c={skin}/>
+      </group>
       {/* Tools are stowed in third person; the original eye-view rig draws them for close work. */}
     </group>)}
     <Oval p={[0,1.45,0]} s={[.075,.12,.075]} c={skin}/>
-    <group position={[0,1.64,0]}>
+    <group position={[0,1.64,0]} ref={assign("head")}>
       <Oval p={[0,0,0]} s={[garry?.17:.145,.19,.145]} c={skin}/>
       {garry?<Oval p={[0,.00,-.095]} s={[.155,.12,.065]} c={hair}/>:
         <><Oval p={[0,.115,-.025]} s={[.151,.085,.135]} c={hair}/>{[-.13,-.065,0,.065,.13].map((x,i)=><Spike key={x} p={[x,.20+(i%2)*.018,-.025]} r={[-.18,0,-x*2.6]} c={hair}/>)}</>}

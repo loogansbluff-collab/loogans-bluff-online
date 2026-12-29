@@ -2,20 +2,22 @@
 
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
-import { Euler, Group, MathUtils, PerspectiveCamera, Vector3 } from "three";
+import { Euler, Group, MathUtils, PerspectiveCamera, Quaternion, Vector3 } from "three";
 import { townData } from "@/data/town";
 import { flightAreaBlocked } from "@/lib/flightSceneObstacles";
 import { flightGroundHeight } from "@/lib/flightObstacles";
 import { clearWalkBoom, compactWalkPose, needsEyeView, WALK_BOOM, OUTDOOR_WALK_PROFILE, thirdPersonVisual } from "@/lib/thirdPersonCamera";
 import { hospitalCameraBlocked,hospitalCameraProfile } from "@/lib/hospitalCamera";
 import { useGameStore } from "@/state/gameStore";
-import PlayerAvatar from "./characters/PlayerAvatar";
+import PlayerAvatar,{type Limb} from "./characters/PlayerAvatar";
+import { avatarIdlePose } from "@/lib/avatarIdle";
+import { makeAvatarArmSolver } from "@/lib/avatarArmPose";
 
 type Props = {forceEye: () => boolean; airborne: () => boolean};
 
 export default function ThirdPersonView({forceEye, airborne}: Props) {
   const body = useRef<Group>(null);
-  const limbs = useRef<{leftLeg: Group|null; rightLeg: Group|null; leftArm: Group|null; rightArm: Group|null}>({leftLeg:null,rightLeg:null,leftArm:null,rightArm:null});
+  const limbs = useRef<Record<Limb,Group|null>>({leftLeg:null,rightLeg:null,leftArm:null,rightArm:null,leftElbow:null,rightElbow:null,head:null});
   const character = useGameStore(s=>s.testCharacter);
   const chase = useMemo(()=>new PerspectiveCamera(),[]);
   const angles = useMemo(()=>new Euler(0,0,0,"YXZ"),[]);
@@ -25,6 +27,10 @@ export default function ThirdPersonView({forceEye, airborne}: Props) {
   const cameraOffset = useRef(0);
   const gait = useRef({phase:0,amount:0});
   const swing = useRef({side:0,elapsed:1});
+  const idle = useRef({seconds:0,yaw:0,character});
+  const armSolver=useMemo(makeAvatarArmSolver,[]);
+  const scratchTarget=useMemo(()=>new Vector3(),[]);
+  const restElbow=useMemo(()=>new Quaternion(),[]);
 
   useEffect(()=>{
     const begin=(event:Event)=>{
@@ -71,19 +77,38 @@ export default function ThirdPersonView({forceEye, airborne}: Props) {
     body.current.rotation.y=yaw+Math.PI;
     const last=previous.current;
     const distance=last?Math.hypot(eye.x-last.x,eye.z-last.z):0;
+    const verticalMotion=last?Math.abs(eye.y-last.y):0;
     if(last) last.copy(eye);else previous.current=eye.clone();
     const speed=distance<2&&dt>0?distance/dt:0;
     gait.current.amount=MathUtils.damp(gait.current.amount,MathUtils.clamp(speed/7,0,1),11,dt);
     gait.current.phase+=Math.min(distance,.7)*5.5;
     const step=Math.sin(gait.current.phase)*gait.current.amount*.64;
     const jumping=airborne();
-    const {leftLeg,rightLeg,leftArm,rightArm}=limbs.current;
+    const {leftLeg,rightLeg,leftArm,rightArm,leftElbow,rightElbow,head}=limbs.current;
     if(leftLeg) leftLeg.rotation.x=jumping?-.42:step;
     if(rightLeg) rightLeg.rotation.x=jumping?.31:-step;
     swing.current.elapsed+=dt;
     const arc=Math.sin(Math.PI*Math.min(1,swing.current.elapsed/.42))*1.25;
-    if(leftArm) leftArm.rotation.x=jumping?-.37:-step*.65-(swing.current.side===-1?arc:0);
-    if(rightArm) rightArm.rotation.x=jumping?-.37:step*.65-(swing.current.side===1?arc:0);
+    const turn=Math.abs(MathUtils.euclideanModulo(yaw-idle.current.yaw+Math.PI,2*Math.PI)-Math.PI);
+    if(fallback||jumping||speed>.16||distance>2||verticalMotion>.04||turn>.012||swing.current.elapsed<.54||idle.current.character!==character)idle.current.seconds=0;
+    else idle.current.seconds+=dt;
+    idle.current.yaw=yaw;idle.current.character=character;
+    const poseIdle=avatarIdlePose(idle.current.seconds);
+    if(head)head.rotation.y=MathUtils.damp(head.rotation.y,poseIdle.headYaw,14,dt);
+    const poseArm=(arm:Group|null,elbow:Group|null,side:-1|1,walk:number)=>{
+      if(!arm||!elbow)return;
+      arm.rotation.set(jumping?-.37:walk-(swing.current.side===-side?arc:0),0,side*.11);
+      elbow.quaternion.copy(restElbow);
+      if(poseIdle.scratchSide===side&&poseIdle.scratch>0){
+        // Contact the opposite side of the scalp with an outward-bent elbow.
+        scratchTarget.set(side*(character==="garry"?.205:.185),1.68+poseIdle.scratchWiggle,-.035+poseIdle.scratchWiggle*.7);
+        const scratch=armSolver(arm.position,scratchTarget,side);
+        arm.quaternion.slerp(scratch.shoulder,poseIdle.scratch);
+        elbow.quaternion.slerp(scratch.elbow,poseIdle.scratch);
+      }
+    };
+    poseArm(leftArm,leftElbow,1,-step*.65);
+    poseArm(rightArm,rightElbow,-1,step*.65);
     if(fallback)return;
 
     chase.fov=camera.fov;chase.aspect=camera.aspect;chase.near=camera.near;chase.far=camera.far;

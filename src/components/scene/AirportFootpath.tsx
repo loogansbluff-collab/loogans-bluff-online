@@ -2,19 +2,18 @@
 import { useEffect,useMemo } from "react";
 import { BufferGeometry,Float32BufferAttribute,DoubleSide } from "three";
 import { AIRPORT_PATH_WIDTH,airportTrailSections,airportPathCrossings } from "@/lib/airportFootpath";
+import { footpathRibbon } from "@/lib/footpathRibbon";
 function makeTrail(){
   const pos:number[]=[],idx:number[]=[];
   for(const points of airportTrailSections){
     const base=pos.length/3;
-    for(let i=0;i<points.length;i++){
-      const p=points[i],a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)];
-      const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz)||1;
-      const nx=-dz/len*AIRPORT_PATH_WIDTH/2,nz=dx/len*AIRPORT_PATH_WIDTH/2;
-      // Keep the bridge seam at its original elevation. Give the gravel
-      // its own depth layer above road asphalt and shoulder markings.
+    const edges=footpathRibbon(points,AIRPORT_PATH_WIDTH/2);
+    for(let i=0;i<edges.length;i++){
+      const {left,right}=edges[i];
+      // Keep the bridge seam at its original elevation.
       const hospitalBranch=points===airportTrailSections[2]||points===airportTrailSections[3];
       const y=points===airportTrailSections[0]&&i===0?.1665:hospitalBranch?.105:.095;
-      pos.push(p.x+nx,y,p.z+nz,p.x-nx,y,p.z-nz);
+      pos.push(left.x,y,left.z,right.x,y,right.z);
       if(i){const q=base+(i-1)*2;idx.push(q,q+2,q+1,q+1,q+2,q+3);}
     }
   }
