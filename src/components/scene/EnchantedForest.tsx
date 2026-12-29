@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { AdditiveBlending, BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, Group, InstancedMesh, Object3D, ShaderMaterial, SRGBColorSpace } from "three";
 import { ADVENTURE_END_Z, ENCHANTED_GROVE_Z, ENCHANTED_START_Z, GOBLIN_HIDEOUT_Z, WITCH_DEN_Z, forestPropBlocked, onSouthAdventure, southAdventureHeight, forestLandmarkClearance, forestDenTreeClearance, enchantedSign, enchantedSignClearance, nearestSouthRoute, routeAtZ } from "@/lib/southAdventure";
 import { useGameStore } from "@/state/gameStore";
-import { Html } from "@react-three/drei";
+import ForestSpeechBubble from "./ForestSpeechBubble";
 import { chooseForestRecoil, FOREST_BOUNCE_SECONDS, FOREST_READ_SECONDS, dwellerProfiles, forestBumpLine, removeForestDweller, takeForestBump, updateForestDweller, type DwellerId } from "@/lib/forestEncounters";
 import ForestGoods from "./ForestGoods";
 import WitchRitual from "./WitchRitual";
@@ -227,9 +227,7 @@ function ForestDweller({index,elf=false,at}:{index:DwellerId;elf?:boolean;at?:nu
     if(lArm.current)lArm.current.rotation.x=-swing*.75+armLift;if(rArm.current)rArm.current.rotation.x=swing*.75+armLift;
   });
   return <group ref={root} scale={elf?[.85,1.19,.85]:troll?[1.4,1.16,1.4]:index===3?[1.14,.91,1.14]:[1.12,.78,1.12]}>
-    {dialogue&&<Html center position={[0,troll?2.05:2.2,0]} zIndexRange={[46,0]} style={{pointerEvents:"none"}}>
-      <div role="status" aria-live="polite" style={{width:"min(250px,70vw)",padding:"9px 12px",borderRadius:10,border:"2px solid #6d956d",background:"#192b22f2",color:"#f2eed5",fontSize:14,fontWeight:600,lineHeight:1.35,textAlign:"center",boxShadow:"0 3px 10px #0007",pointerEvents:"none"}}><div style={{fontSize:11,color:"#b5df9d",marginBottom:3}}>{profile.name}</div>{dialogue}{profile.steals&&<div style={{fontSize:11,color:"#b5df9d",marginTop:5}}>Goblin goods carried: {carriedGoods}</div>}</div>
-    </Html>}
+    {dialogue&&<ForestSpeechBubble position={[0,elf?1.92:1.82,0]} text={dialogue} name={profile.name} detail={profile.steals?"Goblin goods carried: "+carriedGoods:undefined}/>}
     <mesh position={[0,.91,0]}><capsuleGeometry args={[.29,.39,4,9]}/><meshStandardMaterial color={coat} emissive={coat} emissiveIntensity={.16} roughness={.95}/></mesh>
     <mesh position={[0,.75,.25]}><boxGeometry args={[.54,.105,.095]}/><meshStandardMaterial color="#29262a"/></mesh>
     <mesh position={[0,.75,.315]}><boxGeometry args={[.135,.12,.04]}/><meshBasicMaterial color="#c7ae73"/></mesh>

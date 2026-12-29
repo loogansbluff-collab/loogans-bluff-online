@@ -38,7 +38,7 @@ export default function ThirdPersonView({forceEye, airborne}: Props) {
       if(side===-1||side===1) swing.current={side,elapsed:0};
     };
     window.addEventListener("loogans-tool-swing",begin);
-    return ()=>{window.removeEventListener("loogans-tool-swing",begin);thirdPersonVisual.fallback=false;};
+    return ()=>{window.removeEventListener("loogans-tool-swing",begin);thirdPersonVisual.fallback=false;thirdPersonVisual.renderCamera=null;};
   },[]);
 
   // StreetControls has priority -1; the unchanged eye camera holds the exact
@@ -109,7 +109,7 @@ export default function ThirdPersonView({forceEye, airborne}: Props) {
     };
     poseArm(leftArm,leftElbow,1,-step*.65);
     poseArm(rightArm,rightElbow,-1,step*.65);
-    if(fallback)return;
+    if(fallback){thirdPersonVisual.renderCamera=null;return;}
 
     chase.fov=camera.fov;chase.aspect=camera.aspect;chase.near=camera.near;chase.far=camera.far;
     const chaseYaw=yaw+cameraOffset.current;
@@ -123,6 +123,8 @@ export default function ThirdPersonView({forceEye, airborne}: Props) {
       const v=camera.view;chase.setViewOffset(v.fullWidth,v.fullHeight,v.offsetX,v.offsetY,v.width,v.height);
     }else if(chase.view?.enabled) chase.clearViewOffset();
     chase.updateProjectionMatrix();
+    chase.updateMatrixWorld(true);
+    thirdPersonVisual.renderCamera=chase;
   },-.5);
 
   // Take over the one normal render pass only when this component is mounted.

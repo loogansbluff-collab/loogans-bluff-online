@@ -2,9 +2,9 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo,useRef,useEffect,useState } from "react";
 import { AdditiveBlending,BufferGeometry,Float32BufferAttribute,Group,Mesh,Object3D,ShaderMaterial,Vector2,Vector3 } from "three";
-import { Html } from "@react-three/drei";
+import ForestSpeechBubble from "./ForestSpeechBubble";
 import { useGameStore } from "@/state/gameStore";
-import { witchRitualSite,witchBodySite,witchWarnings,WITCH_WARNING_RADIUS,WITCH_LOCAL_X } from "@/lib/southAdventure";
+import { witchRitualSite,witchBodySite,witchWarnings,WITCH_WARNING_RADIUS,WITCH_LOCAL_X,WITCH_LOCAL_Z } from "@/lib/southAdventure";
 
 const skin="#8ba86a",robe="#24212f",trim="#59415b";
 const count=54;
@@ -56,7 +56,7 @@ export default function WitchRitual(){
     {Array.from({length:18},(_,i)=><mesh key={i} ref={b=>{bubbles.current[i]=b;}}><sphereGeometry args={[1,9,6]}/><meshStandardMaterial color={i%3===0?"#a98843":"#8acb4a"} emissive="#789a32" emissiveIntensity={.18} roughness={.25}/></mesh>)}
     <pointLight position={[0,1.3,0]} color="#8dcd54" intensity={5} distance={5} decay={2}/>
     {/* Original crooked witch, centered on the ring and facing approaching players. */}
-    <group position={[WITCH_LOCAL_X,0,0]}>
+    <group position={[WITCH_LOCAL_X,0,WITCH_LOCAL_Z]}>
       <mesh position={[0,.51,0]}><coneGeometry args={[.48,1.08,12]}/><meshStandardMaterial color={robe} emissive={robe} emissiveIntensity={.14} roughness={.95}/></mesh>
       <mesh position={[0,1.13,0]}><capsuleGeometry args={[.26,.48,5,12]}/><meshStandardMaterial color={robe} emissive={robe} emissiveIntensity={.18}/></mesh>
       <mesh position={[0,.9,0]}><cylinderGeometry args={[.26,.29,.13,14]}/><meshStandardMaterial color={trim}/></mesh>
@@ -87,9 +87,7 @@ export default function WitchRitual(){
           <object3D ref={tip} position={[0,.66,0]}/>
         </group>
       </group>
-      {near&&mode==="street"&&<Html center position={[0,2.62,0]} zIndexRange={[45,0]} style={{pointerEvents:"none"}}>
-        <div role="status" aria-live="polite" style={{width:"min(255px,70vw)",padding:"10px 13px",border:"2px solid #8b7bab",borderRadius:12,background:"#221b31f2",color:"#fcf3da",textAlign:"center",fontSize:14,fontWeight:650,lineHeight:1.4,boxShadow:"0 4px 12px #0008",pointerEvents:"none"}}>{witchWarnings[character]}</div>
-      </Html>}
+      {near&&mode==="street"&&<ForestSpeechBubble position={[0,2.48,0]} text={witchWarnings[character]} tone="witch"/>}
       <group ref={other} position={[-.25,1.42,0]}><mesh position={[0,-.24,0]}><capsuleGeometry args={[.11,.32,4,8]}/><meshStandardMaterial color={robe}/></mesh><mesh position={[0,-.49,0]}><sphereGeometry args={[.105,9,7]}/><meshStandardMaterial color={skin} emissive={skin} emissiveIntensity={.18}/></mesh></group>
     </group>
     <points geometry={sparks} frustumCulled={false} raycast={()=>null}>

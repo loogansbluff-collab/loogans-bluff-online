@@ -108,11 +108,15 @@ export function forestLandmarkClearance(x:number,z:number,padding=0){
 export function forestSite(z:number,side=0){
   const p=routeAtZ(z);return {x:p.x+p.nx*side,y:p.y,z:p.z+p.nz*side,yaw:Math.atan2(-p.nz,p.nx)};
 }
-// The witch stands at the exact common centre of all three magic rings.
-export const witchBodySite=forestSite(ENCHANTED_GROVE_Z);
-export const WITCH_LOCAL_X=-2.65;
-// The cauldron is to the side, leaving a direct approach to the witch.
-export const witchRitualSite=forestSite(ENCHANTED_GROVE_Z,-WITCH_LOCAL_X);
+// Both objects form a compact, centered ritual inside the 2.2m inner ring.
+const ritualCenter=forestSite(ENCHANTED_GROVE_Z);
+function ritualOffset(x:number,z:number){
+  const {yaw}=ritualCenter;
+  return {...ritualCenter,x:ritualCenter.x+Math.cos(yaw)*x+Math.sin(yaw)*z,z:ritualCenter.z-Math.sin(yaw)*x+Math.cos(yaw)*z};
+}
+export const WITCH_LOCAL_X=-2.0,WITCH_LOCAL_Z=1.30;
+export const witchBodySite=ritualOffset(WITCH_LOCAL_X/2,WITCH_LOCAL_Z/2);
+export const witchRitualSite=ritualOffset(-WITCH_LOCAL_X/2,-WITCH_LOCAL_Z/2);
 export const WITCH_CONTACT_RADIUS=.85;
 export const WITCH_WARNING_RADIUS=5.8;
 export const witchWarnings={

@@ -3,7 +3,7 @@ export const WALK_BOOM = 5.4;
 export const MIN_WALK_BOOM = 2.6;
 export const WALK_BOOM_STEP = .45;
 export const RECOVER_WALK_BOOM = 3.05;
-export const thirdPersonVisual = {fallback: false};
+export const thirdPersonVisual = {fallback: false, renderCamera: null as import("three").Camera | null};
 
 // Probe actual 3D obstacles independently of pedestrian permissions. The
 // camera can overhang sidewalks, walking boundaries, and water. Movement rules
