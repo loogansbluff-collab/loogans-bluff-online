@@ -73,6 +73,15 @@ export default function HomePage() {
       setTownAwake(true);
       return;
     }
+    // Preview-only spawn just before the former rainy-mountain closure.
+    if(query.get("enchanted")==="1"||query.get("enchanted")==="grove"){
+      void import("@/lib/southAdventure").then(({routeAtZ,ENCHANTED_START_Z,ENCHANTED_GROVE_Z})=>{
+        const z=query.get("enchanted")==="grove"?ENCHANTED_GROVE_Z-9:ENCHANTED_START_Z-7;
+        const p=routeAtZ(z),n=routeAtZ(z+2);
+        useGameStore.setState({mode:"street",walkingView:"third",streetEntry:[p.x,townData.streetSpawn[1],p.z],streetEntryYaw:Math.atan2(p.x-n.x,p.z-n.z),selectedId:null});
+        setTownAwake(true);
+      });return;
+    }
     const wildlife=query.get("wildlife");
     if(wildlife==="bear"||wildlife==="wolf"){
       void import("@/lib/westGoldTrail").then(({goldDen})=>{

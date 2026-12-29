@@ -3,13 +3,14 @@
 import { useEffect,useMemo,useRef,useLayoutEffect } from "react";
 import { useFrame } from "@react-three/fiber";
 import { BufferGeometry,CanvasTexture,Color,DoubleSide,ExtrudeGeometry,Float32BufferAttribute,Group,InstancedMesh,Object3D,DataTexture,LinearFilter,LinearMipmapLinearFilter,RepeatWrapping,Shape,SRGBColorSpace } from "three";
+import EnchantedForest from "./EnchantedForest";
 import { Text } from "@react-three/drei";
 import { registerFlightBoxes } from "@/lib/flightSceneObstacles";
 import TreeScenery,{type TreePlacement, type TreeKind} from "./TreeScenery";
 import { clipRaisedTriangles } from "@/lib/coastalMesh";
 import { riverLakeSections } from "@/lib/westWorld";
 import { OCEAN_LEVEL,oceanRects,westInletShore,scenicSailboats,scenicMotorboats } from "@/lib/ocean";
-import { ADVENTURE_END_Z,LAKE_NORTH_Z,SKY_START_Z,SKY_END_Z,nearSkywalk,nearestSouthRoute,routeAtZ,shoreZ,skywalkBenches,southLandHeight,southRoute,type RoutePoint } from "@/lib/southAdventure";
+import { ADVENTURE_END_Z,MOUNTAIN_TRAIL_END_Z,ENCHANTED_START_Z,LAKE_NORTH_Z,SKY_START_Z,SKY_END_Z,nearSkywalk,nearestSouthRoute,routeAtZ,shoreZ,skywalkBenches,southLandHeight,southRoute,type RoutePoint } from "@/lib/southAdventure";
 
 function geometry(pos:number[],indices:number[],colors?:number[]){
   const g=new BufferGeometry();g.setAttribute("position",new Float32BufferAttribute(pos,3));
@@ -25,12 +26,15 @@ function surface(points:RoutePoint[],concrete:boolean){
   const bands=concrete?[-1,-.86,0,.86,1]:[-1,-.84,-.55,0,.55,.84,1];
   const palette=(concrete?["#969b9e","#b9bdbd","#b4b9ba","#b9bdbd","#969b9e"]:["#363d31","#5b5945","#91846d","#9b8b72","#91846d","#5b5945","#363d31"]).map(t=>new Color(t));
   let color=new Color();
+  const forestEdge=new Color("#142c31"),forestPath=new Color("#50505d");
   for(let i=0;i<points.length;i++){
     const p=points[i];
     bands.forEach((u,j)=>{
       const sway=concrete?0:.025*Math.sin(i*1.31+j*1.7);
       pos.push(p.x+p.nx*u*(p.width+sway),p.y,p.z+p.nz*u*(p.width+sway));
-      color.copy(palette[j]).multiplyScalar(1+(concrete?.024:.055)*Math.sin(i*.83+j*1.38));col.push(color.r,color.g,color.b);
+      color.copy(palette[j]).multiplyScalar(1+(concrete?.024:.055)*Math.sin(i*.83+j*1.38));
+      if(p.z>=ENCHANTED_START_Z)color.lerp(j===0||j===bands.length-1?forestEdge:forestPath,Math.min(1,(p.z-ENCHANTED_START_Z)/9));
+      col.push(color.r,color.g,color.b);
       if(i&&j){const d=i*bands.length+j,c=d-1,b=d-bands.length,a=b-1;ids.push(a,b,c,b,d,c);}
     });
   }
@@ -125,48 +129,6 @@ function MountainWarning(){
     <mesh position={[0,1.80,.102]}>
       <planeGeometry args={[2.75,1.90]}/>
       <meshStandardMaterial map={face} roughness={.92} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-2}/>
-    </mesh>
-  </group>;
-}
-
-// Temporary trail closure. Keep all its lettering on one texture so the
-// sign stays stable in motion, including when viewed through the rain.
-function washoutSignTexture(){
-  const canvas=document.createElement("canvas");canvas.width=1100;canvas.height=620;
-  const ctx=canvas.getContext("2d")!;
-  ctx.fillStyle="#e99b36";ctx.fillRect(0,0,1100,620);
-  ctx.fillStyle="#2a2622";ctx.fillRect(24,24,1052,572);
-  for(let x=-80;x<1100;x+=135){
-    ctx.fillStyle="#e99b36";
-    ctx.beginPath();ctx.moveTo(x,24);ctx.lineTo(x+75,24);ctx.lineTo(x+120,76);ctx.lineTo(x+45,76);ctx.closePath();ctx.fill();
-    ctx.beginPath();ctx.moveTo(x,544);ctx.lineTo(x+75,544);ctx.lineTo(x+120,596);ctx.lineTo(x+45,596);ctx.closePath();ctx.fill();
-  }
-  ctx.fillStyle="#962c26";ctx.fillRect(48,92,1004,128);
-  ctx.textAlign="center";ctx.textBaseline="middle";
-  function line(text:string,y:number,size:number,color:string,bold=false){
-    ctx.font=(bold?"bold ":"")+size+"px Arial, sans-serif";
-    ctx.fillStyle=color;ctx.fillText(text,550,y,978);
-  }
-  line("WARNING",156,86,"#fff2d5",true);
-  line("The storm washed out the pathway.",291,57,"#fff0d3");
-  line("And the last player.",367,69,"#ffd784",true);
-  line("CHECK BACK SOON.",474,64,"#fff0d3",true);
-  const texture=new CanvasTexture(canvas);texture.colorSpace=SRGBColorSpace;texture.anisotropy=4;
-  return texture;
-}
-function WashoutRoadblock(){
-  const p=routeAtZ(ADVENTURE_END_Z-.48);
-  const face=useMemo(washoutSignTexture,[]);
-  useEffect(()=>()=>face.dispose(),[face]);
-  return <group position={[p.x,p.y,p.z]} rotation={[0,Math.atan2(-p.nz,p.nx),0]}>
-    {[-1.02,1.02].map(x=><group key={x}>
-      <mesh position={[x,.66,0]}><boxGeometry args={[.12,1.32,.14]}/><meshStandardMaterial color="#b17435" roughness={.92}/></mesh>
-      <mesh position={[x,.10,0]}><boxGeometry args={[.42,.16,.75]}/><meshStandardMaterial color="#51483a" roughness={.98}/></mesh>
-    </group>)}
-    <mesh position={[0,1.31,0]}><boxGeometry args={[2.55,1.435,.14]}/><meshStandardMaterial color="#e99b36" roughness={.94}/></mesh>
-    <mesh position={[0,1.31,.092]}>
-      <planeGeometry args={[2.55,1.435]}/>
-      <meshStandardMaterial map={face} emissiveMap={face} emissive="#ffffff" emissiveIntensity={.16} roughness={.94} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-2}/>
     </mesh>
   </group>;
 }
@@ -270,7 +232,7 @@ function axis(min:number,max:number,denseMin:number,denseMax:number){
   }
   return out;
 }
-const terrainX=axis(-645,180,-173,-63),terrainZ=axis(229,850,461,668);
+const terrainX=axis(-645,180,-173,-63),terrainZ=axis(229,850,461,ADVENTURE_END_Z+4);
 function terrainSurfaceHeight(x:number,z:number){
   function index(a:number[],v:number){let lo=0,hi=a.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(a[m]<=v)lo=m;else hi=m;}return lo;}
   const i=index(terrainX,x),j=index(terrainZ,z),x0=terrainX[i],x1=terrainX[i+1],z0=terrainZ[j],z1=terrainZ[j+1];
@@ -281,7 +243,7 @@ function terrainSurfaceHeight(x:number,z:number){
 function mountainTerrain(){
   const xx=terrainX,zz=terrainZ;
   const pos:number[]=[],ids:number[]=[],colors:number[]=[];
-  const leaf=new Color("#334b3b"),rock=new Color("#68767a"),snow=new Color("#e1e7e8"),sand=new Color("#6e6857"),col=new Color();
+  const leaf=new Color("#334b3b"),rock=new Color("#68767a"),snow=new Color("#e1e7e8"),sand=new Color("#6e6857"),forestFloor=new Color("#263135"),col=new Color();
   for(let j=0;j<zz.length;j++)for(let i=0;i<xx.length;i++){
     const x=xx[i],z=zz[j],y=southLandHeight(x,z);
     const slope=Math.hypot(southLandHeight(x+1,z)-southLandHeight(x-1,z),southLandHeight(x,z+1)-southLandHeight(x,z-1))*.5;
@@ -290,6 +252,7 @@ function mountainTerrain(){
     if(y<2.2)col.lerp(sand,Math.max(0,1-y/2.2));
     col.lerp(snow,Math.max(0,Math.min(1,(y-snowline)/26))*(1-Math.min(.45,slope*.08)));
     col.multiplyScalar(.90+.10*Math.sin(x*.12+z*.19)*Math.cos(z*.11));
+    if(z>=ENCHANTED_START_Z&&Math.abs(x+125)<53)col.lerp(forestFloor,Math.min(1,(z-ENCHANTED_START_Z)/15)*Math.max(0,Math.min(1,1-(Math.abs(x+125)-34)/19)));
     pos.push(x,y,z);colors.push(col.r,col.g,col.b);
     if(i&&j){
       const d=j*xx.length+i,c=d-1,b=d-xx.length,a=b-1;
@@ -307,13 +270,14 @@ function mountainTrees(){
   const put=(x:number,z:number,kind:TreeKind,h:number,r:number,far=false)=>{
     const y=terrainSurfaceHeight(x,z);
     if(y<1.4||y>95||z<shoreZ(x)+6)return;
+    if(z>=ENCHANTED_START_Z&&Math.abs(x+125)<48)return;
     if(nearSkywalk(x,z,kind==="fir"?r+1.05:1.6))return;
     if(trees.some(t=>Math.abs(t.x-x)<3&&Math.abs(t.z-z)<3&&Math.hypot(t.x-x,t.z-z)<3))return;
     trees.push({x,y,z,kind,height:h,radius:r,far,variant:rand()*1000});
   };
   // Lower valley: dense trees flanking the trail with taller leaf canopies
   // arching overhead. All trunks and low boughs stay beyond the walk.
-  for(let z=493;z<ADVENTURE_END_Z+14;z+=4.3){
+  for(let z=493;z<MOUNTAIN_TRAIL_END_Z;z+=4.3){
     const p=routeAtZ(z);
     for(const side of [-1,1]){
       const d=3.9+rand()*1.5,kind:TreeKind=rand()<.75?"fir":"oak";
@@ -412,7 +376,6 @@ export default function SouthAdventure(){
   const parts=useMemo(bridgeParts,[]),trees=useMemo(mountainTrees,[]);
   useLayoutEffect(()=>registerFlightBoxes([...parts.piers,...parts.caps,...parts.posts].map(b=>({x:b.x,z:b.z,low:b.y-b.h/2,high:b.y+b.h/2,hx:b.w/2,hz:b.d/2,yaw:b.yaw??0}))),[parts]);
   useEffect(()=>()=>{geometries.deck.dispose();geometries.underside.dispose();geometries.path.dispose();geometries.terrain.dispose();[...geometries.edges,...geometries.rails].forEach(g=>g.dispose());},[geometries]);
-  const end=routeAtZ(ADVENTURE_END_Z-0.48);
   return <group>
     <Lake/>
     <mesh geometry={geometries.terrain} raycast={()=>null}><meshStandardMaterial vertexColors roughness={1}/></mesh>
@@ -430,12 +393,7 @@ export default function SouthAdventure(){
     <TreeScenery trees={trees}/>
     <LakeSpeedboats/>
     <LakeSailboats/>
-    {/* A fallen trunk closes the unfinished mountain route without a sharp
-        floating trail end. Further exploration can open this later. */}
-    <group position={[end.x,end.y+.33,end.z]} rotation={[0,Math.atan2(end.nx,end.nz),Math.PI/2]}>
-      <mesh><cylinderGeometry args={[.31,.37,3.8,9]}/><meshStandardMaterial color="#51483a" roughness={1}/></mesh>
-    </group>
-    <WashoutRoadblock/>
+    <EnchantedForest terrainHeight={terrainSurfaceHeight}/>
   </group>;
 }
 

@@ -8,7 +8,10 @@ export const SKY_START_Z=end.z;
 export const LAKE_NORTH_Z=198;
 export const SKY_END_Z=482;
 export const STORM_START_Z=487;
-export const ADVENTURE_END_Z=654;
+export const MOUNTAIN_TRAIL_END_Z=654;
+export const ENCHANTED_START_Z=MOUNTAIN_TRAIL_END_Z;
+export const ENCHANTED_GROVE_Z=777;
+export const ADVENTURE_END_Z=794;
 
 // A single continuous, gently rolling pedestrian route. The existing gravel
 // surface meets the grey deck exactly, without moving its original endpoint.
@@ -20,7 +23,7 @@ const knots=[
   [-100,20,438],[-111,12,466],[-115,8.5,SKY_END_Z],
   [-119,7,497],[-135,6.1,516],[-130,5.2,536],
   [-111,4.4,555],[-103,3.2,579],[-118,3.8,603],
-  [-133,5.2,625],[-125,4.7,ADVENTURE_END_Z],
+  [-133,5.2,625],[-125,4.7,MOUNTAIN_TRAIL_END_Z],
 ].map(([x,y,z])=>new Vector3(x,y,z));
 const curve=new CatmullRomCurve3(knots,false,"centripetal");
 curve.arcLengthDivisions=1400;
@@ -30,6 +33,10 @@ export const smoothStep=(t:number)=>{const a=clamp(t);return a*a*(3-2*a);};
 export const LOOKOUTS=[214,258,309,355,404] as const;
 
 export function pathHalfWidth(z:number){
+  if(z>=ENCHANTED_START_Z){
+    const entrance=smoothStep((z-ENCHANTED_START_Z)/8);
+    return 1.35+1.15*entrance+3.6*smoothStep(1-Math.abs(z-ENCHANTED_GROVE_Z)/13);
+  }
   if(z>=SKY_END_Z+8)return 1.35;
   const base=1.2+.7*smoothStep((z-SKY_START_Z)/12)-.55*smoothStep((z-SKY_END_Z+8)/16);
   const extra=Math.max(...LOOKOUTS.map(at=>2.35*smoothStep(1-Math.abs(z-at)/10)));
@@ -37,6 +44,16 @@ export function pathHalfWidth(z:number){
 }
 export type RoutePoint={x:number;y:number;z:number;nx:number;nz:number;width:number};
 const raw=Array.from({length:count+1},(_,i)=>curve.getPointAt(i/count));
+// Append a separate curve so the already tested skywalk and rainy mountain
+// retain their original survey. The new forest path meets the old closure.
+const enchantedCurve=new CatmullRomCurve3([
+  [-125,4.7,ENCHANTED_START_Z],[-121.4,4.8,664],[-115,5.6,677],
+  [-124,6.4,690],[-137,7.1,705],[-141,8.2,719],[-128,8.9,734],
+  [-115,9.6,748],[-111,10.2,762],[-121,10.5,ENCHANTED_GROVE_Z],[-125,10.5,ADVENTURE_END_Z],
+].map(([x,y,z])=>new Vector3(x,y,z)),false,"centripetal");
+enchantedCurve.arcLengthDivisions=600;
+const forestCount=Math.ceil(enchantedCurve.getLength()/.5);
+for(let i=1;i<=forestCount;i++)raw.push(enchantedCurve.getPointAt(i/forestCount));
 // Insert exact architectural boundaries in the rendered strip.
 for(const z of [SKY_END_Z,SKY_END_Z+8,...LOOKOUTS]){
   const i=raw.findIndex(p=>p.z>=z);
@@ -103,6 +120,13 @@ export function skywalkBenchBlocked(x:number,z:number){
   }
   return false;
 }
+// Visual transition, not a spell gate. Spell protection is reserved for a
+// future gameplay system; the new forest is freely explorable in beta.
+export function enchantedForestBlend(x:number,z:number){
+  return smoothStep((z-(ENCHANTED_START_Z-3))/13)*
+    (1-smoothStep((Math.abs(x+125)-35)/22))*
+    (1-smoothStep((z-ADVENTURE_END_Z-5)/24));
+}
 export function forestWeather(x:number,z:number){
   return smoothStep((z-STORM_START_Z)/34)*(1-smoothStep((Math.abs(x+121)-38)/30));
 }
@@ -131,6 +155,7 @@ export function southLandHeight(x:number,z:number){
   if(z<SKY_END_Z-16)return base;
   const hit=nearestSouthRoute(x,z,26);
   if(!hit||hit.z<SKY_END_Z-15)return base;
-  const weight=(1-smoothStep((hit.distance-3.2)/14))*smoothStep((hit.z-(SKY_END_Z-12))/12);
+  const flatWidth=hit.z>=ENCHANTED_START_Z?Math.max(3.2,hit.width+1.8):3.2;
+  const weight=(1-smoothStep((hit.distance-flatWidth)/14))*smoothStep((hit.z-(SKY_END_Z-12))/12);
   return base+(hit.y-.12-base)*weight;
 }

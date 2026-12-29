@@ -5,7 +5,7 @@ import { useFrame,useThree } from "@react-three/fiber";
 import { AmbientLight,BufferGeometry,Color,DirectionalLight,DoubleSide,Float32BufferAttribute,FogExp2,Group,LineBasicMaterial,LineSegments,MeshBasicMaterial,Object3D,SpotLight,Vector3 } from "three";
 import { westWeather } from "@/lib/westHighway";
 import { advanceStormBurst,makeStormBurst,clearWestLightning,stormBoltSegments,stormLightningColor,stormLightningPulse,westLightningVisual } from "@/lib/westStormLightning";
-import { forestWeather } from "@/lib/southAdventure";
+import { forestWeather,enchantedForestBlend } from "@/lib/southAdventure";
 import { useGameStore } from "@/state/gameStore";
 
 const COUNT=720;
@@ -56,7 +56,8 @@ export default function SouthWeather(){
   const boltMeshes=useMemo(()=>({core:new BufferGeometry(),halo:new BufferGeometry()}),[]);
   const strike=useRef(makeStormBurst());
   const flashColor=useMemo(()=>new Color(),[]),white=useMemo(()=>new Color("#ffffff"),[]);
-  const direction=useRef(new Vector3()),weather=useRef(0),overcast=useRef(0),rainWest=useRef(0),audio=useRef<WeatherAudio|null>(null);
+  const magicTint=useMemo(()=>new Color("#a4baf3"),[]),magicSun=useMemo(()=>new Color("#bba4e8"),[]),magicFog=useMemo(()=>new Color("#172137"),[]);
+  const direction=useRef(new Vector3()),weather=useRef(0),enchanted=useRef(0),overcast=useRef(0),rainWest=useRef(0),audio=useRef<WeatherAudio|null>(null);
   useEffect(()=>{
     const old=scene.fog;scene.fog=fog;
     const start=()=>{
@@ -79,7 +80,8 @@ export default function SouthWeather(){
     overcast.current+=((active?west.overcast:0)-overcast.current)*Math.min(1,dt*2);
     rainWest.current+=((active?west.rain:0)-rainWest.current)*Math.min(1,dt*2);
     weather.current+=(wanted-weather.current)*Math.min(1,dt*3);
-    const w=weather.current,o=overcast.current,r=Math.max(w,rainWest.current),time=clock.elapsedTime,cycle=time%23;
+    enchanted.current+=((active?enchantedForestBlend(camera.position.x,camera.position.z):0)-enchanted.current)*Math.min(1,dt*2.5);
+    const m=enchanted.current,w=weather.current*(1-m),o=overcast.current,r=Math.max(w,rainWest.current),time=clock.elapsedTime,cycle=time%23;
     // Strike shortly after entering the rain, in the middle, and near the
     // far edge. A parked aircraft does not consume the flight burst.
     const event=strike.current,storm=active&&west.rain>.08?west.storm:-1;
@@ -102,10 +104,10 @@ export default function SouthWeather(){
     if(boltCore.current){boltCore.current.color.copy(flashColor).lerp(white,.24);boltCore.current.opacity=pulse.bolt;}
     if(boltHalo.current){boltHalo.current.color.copy(flashColor);boltHalo.current.opacity=pulse.bolt*.22;}
     const lightning=cycle<.23?Math.sin(Math.PI*cycle/.23)*.40:0;
-    if(ambient.current){ambient.current.intensity=(.8*(1-w)+.105*w+lightning*w)*(1-.22*o)+pulse.flash*.48;ambient.current.color.copy(white).lerp(flashColor,pulse.flash*.48);}
-    if(sun.current){sun.current.intensity=(1*(1-w)+.10*w+lightning*w*.45)*(1-.92*o)+pulse.flash*.42;sun.current.color.copy(white).lerp(flashColor,pulse.flash*.65);}
-    fog.color.set(w>.05?"#142229":"#b3bec6");
-    fog.density=w*.032+rainWest.current*.0015;
+    if(ambient.current){ambient.current.intensity=((.8*(1-w)+.105*w+lightning*w)*(1-.22*o)+pulse.flash*.48)*(1-m)+.32*m;ambient.current.color.copy(white).lerp(flashColor,pulse.flash*.48).lerp(magicTint,m);}
+    if(sun.current){sun.current.intensity=((1*(1-w)+.10*w+lightning*w*.45)*(1-.92*o)+pulse.flash*.42)*(1-m)+.21*m;sun.current.color.copy(white).lerp(flashColor,pulse.flash*.65).lerp(magicSun,m);}
+    fog.color.set(w>.05?"#142229":"#b3bec6").lerp(magicFog,m);
+    fog.density=w*.032+m*.027+rainWest.current*.0015;
     if(lamp.current){
       lamp.current.visible=w>.025&&mode==="street";
       lamp.current.intensity=88*w;
