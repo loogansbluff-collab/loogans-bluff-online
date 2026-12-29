@@ -675,7 +675,7 @@ export default function StreetControls() {
     <>
       <GameMouseLook />
       <DumpsterSearch jump={jump} />
-      {walkingView === "third" && <ThirdPersonView forceEye={() => jump.locked || !!standing.current || hospitalRooftop.current || medicalExcursion.current} airborne={() => jump.airborne} />}
+      {walkingView === "third" && <ThirdPersonView forceEye={() => jump.locked || !!standing.current || medicalExcursion.current} airborne={() => jump.airborne} />}
     </>
   );
 }

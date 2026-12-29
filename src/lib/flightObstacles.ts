@@ -33,7 +33,7 @@ for(const b of oceanNavigationBuoys)marineBoxes.push({x:b.x,z:b.z,hx:1.14,hz:1.1
 registerFlightBoxes(marineBoxes);
 
 // Ordinary building collision, independent of the special rooftop landing.
-registerFlightBoxes(townData.buildings.map(b=>({x:b.position[0],z:b.position[2],hx:(b.id==="LB-HOME-004"?12:b.size[0])/2,hz:(b.id==="LB-HOME-004"?4.8:b.size[2])/2,low:b.position[1],high:b.position[1]+(b.id==="LB-HOSPITAL-001"?HOSPITAL_ROOF_Y:b.size[1]+.35)})));
+registerFlightBoxes(townData.buildings.map(b=>({x:b.position[0],z:b.position[2],hx:(b.id==="LB-HOME-004"?12:b.size[0])/2,hz:(b.id==="LB-HOME-004"?4.8:b.size[2])/2,low:b.position[1],high:b.position[1]+(b.id==="LB-HOSPITAL-001"?HOSPITAL_ROOF_Y:b.size[1]+.35),walkCameraIgnore:b.id==="LB-HOSPITAL-001"})));
 export function protectedFlightFloor(x:number,z:number){
   let floor=2.6;
   if(inGoldTerrain(x,z))floor=Math.min(floor,goldRiver(x).y+8);

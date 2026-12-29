@@ -6,6 +6,7 @@ import { townData } from "../src/data/town";
 import { clearWalkBoom, needsEyeView, WALK_BOOM } from "../src/lib/thirdPersonCamera";
 import { flightAreaBlocked } from "../src/lib/flightSceneObstacles";
 import { flightGroundHeight } from "../src/lib/flightObstacles";
+import { hospitalCameraBlocked } from "../src/lib/hospitalCamera";
 import { isStreetBlocked } from "../src/lib/streetCollision";
 import { trailPaths } from "../src/lib/riverTrail";
 import { southRoute, southAdventureHeight } from "../src/lib/southAdventure";
@@ -41,7 +42,7 @@ function scan(name: string, points: readonly Point[], steepTerrainAllowed = fals
       const yaw = direction * Math.PI / 4;
       const boom = clearWalkBoom(x,z,yaw,(px,pz,distance) => {
         const h = y + 1.45 * distance / WALK_BOOM;
-        return flightAreaBlocked(px,pz,.24,h-.24,h+.24) || flightGroundHeight(px,pz)>h-.24;
+        return flightAreaBlocked(px,pz,.24,h-.24,h+.24,true) || hospitalCameraBlocked(px,pz,.24,h-.24,h+.24,x,y,z,true) || flightGroundHeight(px,pz)>h-.24;
       });
       const oldBoom = clearWalkBoom(x,z,yaw,(px,pz)=>isStreetBlocked(px,pz));
       if (needsEyeView(oldBoom,false)) oldBoundaryFallbacks++;

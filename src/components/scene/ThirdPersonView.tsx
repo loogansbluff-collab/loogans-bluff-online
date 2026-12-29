@@ -6,7 +6,8 @@ import { Euler, Group, MathUtils, PerspectiveCamera, Vector3 } from "three";
 import { townData } from "@/data/town";
 import { flightAreaBlocked } from "@/lib/flightSceneObstacles";
 import { flightGroundHeight } from "@/lib/flightObstacles";
-import { clearWalkBoom, needsEyeView, WALK_BOOM, thirdPersonVisual } from "@/lib/thirdPersonCamera";
+import { clearWalkBoom, compactWalkPose, needsEyeView, WALK_BOOM, OUTDOOR_WALK_PROFILE, thirdPersonVisual } from "@/lib/thirdPersonCamera";
+import { hospitalCameraBlocked,hospitalCameraProfile } from "@/lib/hospitalCamera";
 import { useGameStore } from "@/state/gameStore";
 import PlayerAvatar from "./characters/PlayerAvatar";
 
@@ -21,6 +22,7 @@ export default function ThirdPersonView({forceEye, airborne}: Props) {
   const target = useMemo(()=>new Vector3(),[]);
   const previous = useRef<Vector3|null>(null);
   const boom = useRef(WALK_BOOM);
+  const cameraOffset = useRef(0);
   const gait = useRef({phase:0,amount:0});
   const swing = useRef({side:0,elapsed:1});
 
@@ -41,16 +43,28 @@ export default function ThirdPersonView({forceEye, airborne}: Props) {
     const eye=camera.position;
     angles.setFromQuaternion(camera.quaternion,"YXZ");
     const yaw=angles.y;
-    const available=forceEye() ? 0 : clearWalkBoom(eye.x,eye.z,yaw,(x,z,distance)=>{
-      // Test the actual elevated camera position against indexed scenery.
-      // The ordinary road/walking masks must not shorten the camera boom.
-      const y=eye.y+1.45*distance/WALK_BOOM;
+    const profile=hospitalCameraProfile(eye.x,eye.y,eye.z);
+    const compact=profile!==OUTDOOR_WALK_PROFILE;
+    const parked=!useGameStore.getState().medicalParked?.remote;
+    const blocked=(x:number,z:number,distance:number)=>{
+      const y=eye.y+profile.lift*distance/profile.maxBoom;
       const padding=.24;
-      return flightAreaBlocked(x,z,padding,y-padding,y+padding) || flightGroundHeight(x,z)>y-padding;
-    });
+      return flightAreaBlocked(x,z,padding,y-padding,y+padding,true)
+        || hospitalCameraBlocked(x,z,padding,y-padding,y+padding,eye.x,eye.y,eye.z,parked)
+        || flightGroundHeight(x,z)>y-padding;
+    };
+    const pose=forceEye()?{offset:0,distance:0}:compact
+      ?compactWalkPose(eye.x,eye.z,yaw,cameraOffset.current,profile,blocked)
+      :{offset:0,distance:clearWalkBoom(eye.x,eye.z,yaw,blocked)};
+    const available=pose.distance;
     // Contract immediately at obstacles, extend gradually to avoid snapping.
+    // Changing sides requires a fresh clearance result rather than sweeping
+    // the camera through a wall between two safe viewpoints.
     boom.current=Math.min(available, MathUtils.damp(boom.current,available,9,dt));
-    const fallback=needsEyeView(boom.current,thirdPersonVisual.fallback);
+    cameraOffset.current=pose.offset;
+    const fallback=compact
+      ?boom.current<(thirdPersonVisual.fallback?profile.recoverBoom:profile.minBoom)
+      :needsEyeView(boom.current,thirdPersonVisual.fallback);
     thirdPersonVisual.fallback=fallback;
     body.current.visible=!fallback;
     body.current.position.set(eye.x,eye.y-townData.streetSpawn[1],eye.z);
@@ -73,10 +87,12 @@ export default function ThirdPersonView({forceEye, airborne}: Props) {
     if(fallback)return;
 
     chase.fov=camera.fov;chase.aspect=camera.aspect;chase.near=camera.near;chase.far=camera.far;
-    chase.position.set(eye.x+Math.sin(yaw)*boom.current,eye.y+1.45*(boom.current/WALK_BOOM),eye.z+Math.cos(yaw)*boom.current);
+    const chaseYaw=yaw+cameraOffset.current;
+    chase.position.set(eye.x+Math.sin(chaseYaw)*boom.current,eye.y+profile.lift*(boom.current/profile.maxBoom),eye.z+Math.cos(chaseYaw)*boom.current);
     // Keep the body in frame while permitting the player to look up/down.
     const pitch=MathUtils.clamp(angles.x,-.65,.48);
-    target.set(eye.x-Math.sin(yaw)*4,eye.y+Math.tan(pitch)*4-.28,eye.z-Math.cos(yaw)*4);
+    if(compact) target.set(eye.x-Math.sin(yaw)*.42,eye.y-.65+Math.tan(pitch)*.65,eye.z-Math.cos(yaw)*.42);
+    else target.set(eye.x-Math.sin(yaw)*4,eye.y+Math.tan(pitch)*4-.28,eye.z-Math.cos(yaw)*4);
     chase.lookAt(target);
     if(camera.view?.enabled) {
       const v=camera.view;chase.setViewOffset(v.fullWidth,v.fullHeight,v.offsetX,v.offsetY,v.width,v.height);
