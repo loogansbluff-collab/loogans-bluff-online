@@ -64,6 +64,16 @@ export default function HomePage() {
   useEffect(() => {
     if(process.env.NEXT_PUBLIC_VERCEL_ENV==="production")return;
     const query=new URLSearchParams(window.location.search);
+    if(query.get("airport")==="1"){
+      void import("@/lib/westWorld").then(({westAirportAircraft})=>{
+        const craft=westAirportAircraft.find(a=>a.id==="GYRO-01");if(!craft)return;
+        const c=Math.cos(craft.yaw),s=Math.sin(craft.yaw);
+        // Stand just beyond the door-open range, looking directly at the pilot door.
+        const x=craft.x-6.6*c+.47*s,z=craft.z+6.6*s+.47*c;
+        useGameStore.setState({mode:"street",streetEntry:[x,townData.streetSpawn[1],z],streetEntryYaw:Math.atan2(-c,s),selectedId:null});
+        setTownAwake(true);
+      });return;
+    }
     const wildlife=query.get("wildlife");
     if(wildlife==="bear"||wildlife==="wolf"){
       void import("@/lib/westGoldTrail").then(({goldDen})=>{
