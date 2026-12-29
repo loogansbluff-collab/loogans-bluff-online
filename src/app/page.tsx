@@ -150,6 +150,13 @@ export default function HomePage() {
     });
   },[]);
 
+  const boatFuelOutNotice = useGameStore((state) => state.boatFuelOutNotice);
+  useEffect(() => {
+    if (!boatFuelOutNotice) return;
+    if (mode !== "street") { useGameStore.setState({boatFuelOutNotice:false}); return; }
+    const timeout=window.setTimeout(()=>useGameStore.setState({boatFuelOutNotice:false}),12000);
+    return ()=>window.clearTimeout(timeout);
+  }, [boatFuelOutNotice,mode]);
   const fuelOutNotice = useGameStore((state) => state.fuelOutNotice);
   const flightCrashNotice = useGameStore((state) => state.flightCrashNotice);
   useEffect(() => {
@@ -270,6 +277,15 @@ export default function HomePage() {
           <div className="relative w-full max-w-lg rounded-lg border-2 border-red-500 bg-slate-950/95 px-5 py-4 text-center text-white shadow-xl">
             <p className="text-xl font-bold text-red-300">Swift move, X-Lax.</p>
             <p className="mt-1 text-base font-semibold">Now you get to start over again.</p>
+          </div>
+        </div>
+      )}
+      {mode==="street" && boatFuelOutNotice && (
+        <div role="status" className="pointer-events-none fixed inset-x-0 top-16 z-[80] flex justify-center px-4">
+          <div className="w-full max-w-lg rounded-lg border-2 border-amber-400 bg-slate-950/95 px-5 py-4 text-center text-white shadow-xl">
+            <p className="text-xl font-bold text-amber-300">Congratulations, Captain.</p>
+            <p className="mt-1 text-base font-semibold">You ran out of fuel. Your boat has been returned to the marina.</p>
+            <p className="mt-2 text-sm text-amber-200">Next time, keep an eye on the fuel gauge. No points deducted during beta.</p>
           </div>
         </div>
       )}
