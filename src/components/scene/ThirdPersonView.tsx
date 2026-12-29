@@ -4,8 +4,9 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { Euler, Group, MathUtils, PerspectiveCamera, Vector3 } from "three";
 import { townData } from "@/data/town";
-import { isStreetBlocked } from "@/lib/streetCollision";
-import { clearWalkBoom, MIN_WALK_BOOM, WALK_BOOM, thirdPersonVisual } from "@/lib/thirdPersonCamera";
+import { flightAreaBlocked } from "@/lib/flightSceneObstacles";
+import { flightGroundHeight } from "@/lib/flightObstacles";
+import { clearWalkBoom, needsEyeView, WALK_BOOM, thirdPersonVisual } from "@/lib/thirdPersonCamera";
 import { useGameStore } from "@/state/gameStore";
 import PlayerAvatar from "./characters/PlayerAvatar";
 
@@ -40,10 +41,16 @@ export default function ThirdPersonView({forceEye, airborne}: Props) {
     const eye=camera.position;
     angles.setFromQuaternion(camera.quaternion,"YXZ");
     const yaw=angles.y;
-    const available=forceEye() ? 0 : clearWalkBoom(eye.x,eye.z,yaw,isStreetBlocked);
+    const available=forceEye() ? 0 : clearWalkBoom(eye.x,eye.z,yaw,(x,z,distance)=>{
+      // Test the actual elevated camera position against indexed scenery.
+      // The ordinary road/walking masks must not shorten the camera boom.
+      const y=eye.y+1.45*distance/WALK_BOOM;
+      const padding=.24;
+      return flightAreaBlocked(x,z,padding,y-padding,y+padding) || flightGroundHeight(x,z)>y-padding;
+    });
     // Contract immediately at obstacles, extend gradually to avoid snapping.
     boom.current=Math.min(available, MathUtils.damp(boom.current,available,9,dt));
-    const fallback=boom.current<MIN_WALK_BOOM;
+    const fallback=needsEyeView(boom.current,thirdPersonVisual.fallback);
     thirdPersonVisual.fallback=fallback;
     body.current.visible=!fallback;
     body.current.position.set(eye.x,eye.y-townData.streetSpawn[1],eye.z);
