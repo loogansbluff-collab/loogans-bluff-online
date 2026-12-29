@@ -64,6 +64,15 @@ export default function HomePage() {
   useEffect(() => {
     if(process.env.NEXT_PUBLIC_VERCEL_ENV==="production")return;
     const query=new URLSearchParams(window.location.search);
+    // Preview-only direct walking test. Keep the public postcard flow unchanged.
+    if(query.get("cameraTest")==="1"){
+      useGameStore.setState({
+        mode:"street", walkingView:"third", testCharacter:"larry",
+        streetEntry:[...townData.streetSpawn], streetEntryYaw:0, selectedId:null
+      });
+      setTownAwake(true);
+      return;
+    }
     const wildlife=query.get("wildlife");
     if(wildlife==="bear"||wildlife==="wolf"){
       void import("@/lib/westGoldTrail").then(({goldDen})=>{
