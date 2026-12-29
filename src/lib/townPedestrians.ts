@@ -141,9 +141,9 @@ export const pedestrianDialogues = {
     garry:"No treats for you, Garry. They're for the dog!",
   },
   cyclist:{
-    larry:"Watch out, Larry! My brakes cost more than my bike.",
-    barry:"Barry, I'd give you a clue, but I'm two-tired.",
-    garry:"Garry! The pedals go round, not my patience!",
+    larry:"Larry! You drunk again? Get out of my way!",
+    barry:"Barry! I said bike lane, not Barry lane!",
+    garry:"Garry! It's a bicycle, not a free taxi!",
   },
   businessman:{
     larry:"Larry, I'm late for a meeting about another meeting.",
