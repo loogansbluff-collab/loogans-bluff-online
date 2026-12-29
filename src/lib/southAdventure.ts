@@ -39,9 +39,8 @@ export function pathHalfWidth(z:number){
   if(z>=ENCHANTED_START_Z){
     const entrance=smoothStep((z-ENCHANTED_START_Z)/8);
     const grove=3.6*smoothStep(1-Math.abs(z-ENCHANTED_GROVE_Z)/13);
-    const den=3.3*smoothStep(1-Math.abs(z-WITCH_DEN_Z)/15);
     const pool=2.7*smoothStep(1-Math.abs(z-SPIRIT_POOL_Z)/13);
-    return 1.35+1.15*entrance+Math.max(grove,den,pool);
+    return 1.35+1.15*entrance+Math.max(grove,pool);
   }
   if(z>=SKY_END_Z+8)return 1.35;
   const base=1.2+.7*smoothStep((z-SKY_START_Z)/12)-.55*smoothStep((z-SKY_END_Z+8)/16);
@@ -125,7 +124,58 @@ export const witchWarnings={
 export function witchContact(x:number,z:number,protectedBySpell:boolean){
   return !protectedBySpell&&Math.hypot(x-witchBodySite.x,z-witchBodySite.z)<=WITCH_CONTACT_RADIUS;
 }
-export const witchDenSite=forestSite(WITCH_DEN_Z,3.4);
+// Reusable hillside-den survey. Each cave has a separate descending branch,
+ // not a building or obstacle in the main trail.
+export type ForestDenSite={id:"goblin"|"witch";at:number;x:number;y:number;z:number;dx:number;dz:number;tx:number;tz:number;yaw:number};
+function makeForestDen(id:ForestDenSite["id"],at:number,side:1|-1):ForestDenSite{
+  const p=routeAtZ(at),dx=p.nx*side,dz=p.nz*side;
+  return {id,at,x:p.x,y:p.y,z:p.z,dx,dz,tx:-dz,tz:dx,yaw:Math.atan2(-dx,-dz)};
+}
+export const forestDens=[makeForestDen("goblin",GOBLIN_HIDEOUT_Z,-1),makeForestDen("witch",WITCH_DEN_Z,1)] as const;
+export const DEN_MOUTH=12,DEN_END=20.2;
+export function forestDenWidth(along:number){return 1.55+1.0*smoothStep((along-9.5)/3.5);}
+export function forestDenFloor(den:ForestDenSite,along:number){return den.y-.85*smoothStep((along-2.7)/9.3);}
+export function forestDenPoint(den:ForestDenSite,along:number,cross=0){
+  return {x:den.x+den.dx*along+den.tx*cross,z:den.z+den.dz*along+den.tz*cross,y:forestDenFloor(den,along)};
+}
+export function forestDenCoordinates(den:ForestDenSite,x:number,z:number){
+  const dx=x-den.x,dz=z-den.z;return {along:dx*den.dx+dz*den.dz,cross:dx*den.tx+dz*den.tz};
+}
+export const forestDenPaths=forestDens.map(den=>Array.from({length:38},(_,i)=>{
+  const along=2.05+(DEN_END-2.05)*i/37,point=forestDenPoint(den,along);
+  return {...point,y:point.y+.018,nx:-den.dz,nz:den.dx,width:forestDenWidth(along)};
+}));
+export function forestDenHit(x:number,z:number,padding=0){
+  for(const den of forestDens){
+    if(Math.abs(x-den.x)>26||Math.abs(z-den.z)>26)continue;
+    const {along,cross}=forestDenCoordinates(den,x,z);
+    if(along>=1.65&&along<=DEN_END-.25&&Math.abs(cross)<=forestDenWidth(along)+padding)return {den,along,cross,y:forestDenFloor(den,along)};
+  }
+  return null;
+}
+export function forestDenTreeClearance(x:number,z:number,padding=0){
+  return forestDens.some(den=>{
+    if(Math.abs(x-den.x)>33+padding||Math.abs(z-den.z)>33+padding)return false;
+    const {along,cross}=forestDenCoordinates(den,x,z);
+    return along>1-padding&&along<26+padding&&Math.abs(cross)<(along<8?3:9)+padding;
+  });
+}
+function forestDenTerrain(x:number,z:number,base:number){
+  for(const den of forestDens){
+    if(Math.abs(x-den.x)>35||Math.abs(z-den.z)>35)continue;
+    const {along,cross}=forestDenCoordinates(den,x,z);
+    if(along<1.5||along>29||Math.abs(cross)>13)continue;
+    const floor=forestDenFloor(den,along);
+    // The hill rises around and behind a carved passage. The separate cave
+    // roof meshes cover the passage (a heightfield alone cannot form a hollow).
+    const mound=smoothStep((along-6)/7)*smoothStep((29-along)/5)*smoothStep((13-Math.abs(cross))/6);
+    const raised=base+Math.max(0,floor+6.8-base)*mound;
+    const clear=1-smoothStep((Math.abs(cross)-forestDenWidth(along)-1.35)/2.6);
+    const passage=clear*smoothStep((along-1.5)/1.0)*smoothStep((22.1-along)/1.8);
+    return raised+(floor-.12-raised)*passage;
+  }
+  return base;
+}
 export const spiritPoolSite=forestSite(SPIRIT_POOL_Z,2.65);
 export function forestPropBlocked(x:number,z:number){
   return [{...witchRitualSite,r:1.28},{...witchBodySite,r:WITCH_CONTACT_RADIUS},{...spiritPoolSite,r:1.45}].some(p=>Math.hypot(x-p.x,z-p.z)<p.r);
@@ -156,12 +206,14 @@ export function nearSkywalk(x:number,z:number,padding:number){
 }
 export function onSouthAdventure(x:number,z:number){
   if(z<SKY_START_Z-.5||z>ADVENTURE_END_Z-.8)return false;
+  if(forestDenHit(x,z,-.42))return true;
   const hit=nearestSouthRoute(x,z,6);
   return !!hit&&hit.distance<=hit.width-.42;
 }
 export function southAdventureHeight(x:number,z:number){
   const hit=nearestSouthRoute(x,z,6);
-  return hit&&hit.distance<=hit.width+.1&&z>=SKY_START_Z-.45?hit.y:0;
+  if(hit&&hit.distance<=hit.width+.1&&z>=SKY_START_Z-.45)return hit.y;
+  return forestDenHit(x,z,.12)?.y??0;
 }
 export const skywalkBenches=LOOKOUTS.map((z,i)=>{
   const p=routeAtZ(z),side=i%2===0?1:-1;
@@ -220,12 +272,12 @@ export function southLandHeight(x:number,z:number){
   const base=(2.8+hills*rough)*boundary-.16+distantForest*Math.max(7,rolling);
   if(z<SKY_END_Z-16)return base;
   const hit=nearestSouthRoute(x,z,26);
-  if(!hit||hit.z<SKY_END_Z-15)return base;
+  if(!hit||hit.z<SKY_END_Z-15)return forestDenTerrain(x,z,base);
   const normalWidth=hit.z>=ENCHANTED_START_Z?Math.max(3.2,hit.width+1.8):3.2;
   // A short level shoulder is wide enough for the entire sign plus its posts.
   // Widen only on the sign's side, not the opposite mountain slope.
   const shoulder=hit.cross>0?smoothStep(1-Math.max(0,Math.abs(hit.z-ENCHANTED_SIGN_Z)-4)/5):0;
   const flatWidth=normalWidth+Math.max(0,6.6-normalWidth)*shoulder;
   const weight=(1-smoothStep((hit.distance-flatWidth)/14))*smoothStep((hit.z-(SKY_END_Z-12))/12);
-  return base+(hit.y-.12-base)*weight;
+  return forestDenTerrain(x,z,base+(hit.y-.12-base)*weight);
 }

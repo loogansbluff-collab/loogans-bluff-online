@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { ADVENTURE_END_Z, ENCHANTED_START_Z, ENCHANTED_GROVE_Z, southRoute, routeAtZ, onSouthAdventure, southLandHeight, southAdventureHeight, enchantedForestBlend, enchantedSign, enchantedSignClearance, mountainWalkingLight, forestWeather, GOBLIN_HIDEOUT_Z, WITCH_DEN_Z, SPIRIT_POOL_Z, witchRitualSite, witchBodySite, witchContact, witchWarnings, WITCH_CONTACT_RADIUS, spiritPoolSite, forestPropBlocked } from "../src/lib/southAdventure";
+import { ADVENTURE_END_Z, ENCHANTED_START_Z, ENCHANTED_GROVE_Z, southRoute, routeAtZ, onSouthAdventure, southLandHeight, southAdventureHeight, enchantedForestBlend, enchantedSign, enchantedSignClearance, mountainWalkingLight, forestWeather, GOBLIN_HIDEOUT_Z, WITCH_DEN_Z, SPIRIT_POOL_Z, witchRitualSite, witchBodySite, witchContact, witchWarnings, WITCH_CONTACT_RADIUS, forestDens, forestDenPoint, forestDenWidth, DEN_MOUTH, DEN_END, forestDenTreeClearance, spiritPoolSite, forestPropBlocked } from "../src/lib/southAdventure";
 import { isStreetBlocked } from "../src/lib/streetCollision";
 import { clearWalkBoom, needsEyeView, WALK_BOOM } from "../src/lib/thirdPersonCamera";
 import { flightGroundHeight } from "../src/lib/flightObstacles";
@@ -67,3 +67,26 @@ for(const [x,z] of [[-125,960],[-180,1050],[-60,1200]]){
   assert.equal(onSouthAdventure(x,z),false,"scenery does not extend player bounds");
 }
 console.log("Witch position, spell protection and forest horizon passed");
+
+// Both mouths sit well off the main route, with continuous legal movement
+// from the junction down the branch to the hollow interior and back.
+for(const den of forestDens){
+  const mouth=forestDenPoint(den,DEN_MOUTH);
+  assert.ok(Math.hypot(mouth.x-den.x,mouth.z-den.z)>=11.9);
+  assert.ok(mouth.y<den.y-.8,"approach descends");
+  for(let along=0;along<DEN_END-.4;along+=.15){
+    for(const side of [0,-1,1]){
+      const width=forestDenWidth(along),p=forestDenPoint(den,along,side*(width-.59));
+      assert.ok(onSouthAdventure(p.x,p.z),den.id+" branch inaccessible "+along);
+      assert.equal(isStreetBlocked(p.x,p.z),false,den.id+" branch blocked "+along);
+      assert.ok(Math.abs(southAdventureHeight(p.x,p.z)-p.y)<.15,den.id+" branch elevation "+along);
+      assert.ok(southLandHeight(p.x,p.z)<southAdventureHeight(p.x,p.z)+.02,den.id+" terrain intrudes "+along);
+      if(along>2.5)assert.ok(forestDenTreeClearance(p.x,p.z),den.id+" branch tree clearance");
+    }
+  }
+  const wall=forestDenPoint(den,16,6),end=forestDenPoint(den,DEN_END+1);
+  assert.ok(southLandHeight(wall.x,wall.z)>mouth.y+2.4,"hill surrounds "+den.id);
+  assert.equal(onSouthAdventure(wall.x,wall.z),false,"no hillside shortcut");
+  assert.equal(onSouthAdventure(end.x,end.z),false,"cave back wall solid");
+}
+console.log("Hillside den approaches: descent, walkable entrance/interior, back wall, hill and tree clearance passed");

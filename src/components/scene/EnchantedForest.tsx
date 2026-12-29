@@ -2,10 +2,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { AdditiveBlending, BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, Group, InstancedMesh, Object3D, ShaderMaterial, SRGBColorSpace } from "three";
-import { ADVENTURE_END_Z, ENCHANTED_GROVE_Z, ENCHANTED_START_Z, GOBLIN_HIDEOUT_Z, WITCH_DEN_Z, forestPropBlocked, onSouthAdventure, southAdventureHeight, forestLandmarkClearance, enchantedSign, enchantedSignClearance, nearestSouthRoute, routeAtZ } from "@/lib/southAdventure";
+import { ADVENTURE_END_Z, ENCHANTED_GROVE_Z, ENCHANTED_START_Z, GOBLIN_HIDEOUT_Z, WITCH_DEN_Z, forestPropBlocked, onSouthAdventure, southAdventureHeight, forestLandmarkClearance, forestDenTreeClearance, enchantedSign, enchantedSignClearance, nearestSouthRoute, routeAtZ } from "@/lib/southAdventure";
 import { useGameStore } from "@/state/gameStore";
 import { Html } from "@react-three/drei";
-import { chooseForestRecoil, dwellerProfiles, forestBumpLine, removeForestDweller, takeForestBump, updateForestDweller, type DwellerId } from "@/lib/forestEncounters";
+import { chooseForestRecoil, FOREST_BOUNCE_SECONDS, FOREST_READ_SECONDS, dwellerProfiles, forestBumpLine, removeForestDweller, takeForestBump, updateForestDweller, type DwellerId } from "@/lib/forestEncounters";
 import ForestGoods from "./ForestGoods";
 import WitchRitual from "./WitchRitual";
 import DeepForest from "./DeepForest";
@@ -74,7 +74,7 @@ function ancientTrees(terrainHeight:Height){
     const hit=nearestSouthRoute(x,z,28);
     const radius=near?2.6+rand()*1.6:2.8+rand()*2.6;
     if(hit&&hit.distance<hit.width+Math.max(2.9,radius*.85))return;
-    if(enchantedSignClearance(x,z,radius)||forestLandmarkClearance(x,z,radius*.65))return;
+    if(enchantedSignClearance(x,z,radius)||forestLandmarkClearance(x,z,radius*.65)||forestDenTreeClearance(x,z,radius*.65))return;
     if(trees.some(t=>Math.hypot(t.x-x,t.z-z)<3.8))return;
     const y=terrainHeight(x,z);
     trees.push({x,y,z,radius,height:near?15+rand()*9:13+rand()*13,kind:rand()<.78?"fir":"oak",far:!near,variant:rand()*1000});
@@ -203,10 +203,10 @@ function ForestDweller({index,elf=false,at}:{index:DwellerId;elf?:boolean;at?:nu
     let x=bx,z=bz,yaw=Math.atan2(next.x+next.nx*sideNext-bx,next.z+next.nz*sideNext-bz),hop=0,swing=0;
     if(r){
       r.elapsed+=dt;
-      const q=Math.min(1,r.elapsed/.38),ease=1-(1-q)*(1-q);
+      const q=Math.min(1,r.elapsed/FOREST_BOUNCE_SECONDS),ease=1-(1-q)*(1-q);
       x=r.x+r.dx*ease;z=r.z+r.dz*ease;hop=Math.sin(Math.PI*q)*.27;
       yaw=Math.atan2(camera.position.x-x,camera.position.z-z);
-      if(r.elapsed>=3.1||!active){offset.current={x:x-bx,z:z-bz};reaction.current=null;setDialogue("");}
+      if(r.elapsed>=FOREST_BOUNCE_SECONDS+FOREST_READ_SECONDS||!active){offset.current={x:x-bx,z:z-bz};reaction.current=null;setDialogue("");}
     }else{
       const f=Math.max(0,1-dt*1.7);offset.current.x*=f;offset.current.z*=f;
       const ox=bx+offset.current.x,oz=bz+offset.current.z;
@@ -216,7 +216,7 @@ function ForestDweller({index,elf=false,at}:{index:DwellerId;elf?:boolean;at?:nu
     }
     root.current.position.set(x,southAdventureHeight(x,z)+hop,z);
     root.current.rotation.y+=Math.atan2(Math.sin(yaw-root.current.rotation.y),Math.cos(yaw-root.current.rotation.y))*Math.min(1,dt*(r?12:7));
-    updateForestDweller(index,x,z,active,camera.position.x,camera.position.z,now);
+    updateForestDweller(index,x,z,active,camera.position.x,camera.position.z,now,!!reaction.current);
     if(head.current){
       const distance=Math.hypot(camera.position.x-x,camera.position.z-z),relative=Math.atan2(camera.position.x-x,camera.position.z-z)-root.current.rotation.y;
       const look=distance<8?Math.max(-.95,Math.min(.95,Math.atan2(Math.sin(relative),Math.cos(relative)))):0;

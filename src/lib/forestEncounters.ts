@@ -1,4 +1,7 @@
 import { ENCHANTED_GROVE_Z, ENCHANTED_START_Z, GOBLIN_HIDEOUT_Z, forestSite, forestPropBlocked, onSouthAdventure } from "./southAdventure";
+export const FOREST_BOUNCE_SECONDS=.38;
+export const FOREST_READ_SECONDS=5;
+export const FOREST_BUMP_COOLDOWN=FOREST_BOUNCE_SECONDS+FOREST_READ_SECONDS+.7;
 export type DwellerId=0|1|2|3|4;
 export type ForestGoodId="goblin-charm"|"goblin-token"|"goblin-relic";
 export const forestGoods=[
@@ -27,11 +30,12 @@ export function forestBumpLine(id:DwellerId,character:string,stolen:ForestGoodId
 type Impact={playerX:number;playerZ:number};
 type Contact={x:number;z:number;active:boolean;latched:boolean;nextAt:number;impact:Impact|null};
 const contacts=new Map<DwellerId,Contact>();
-export function updateForestDweller(id:DwellerId,x:number,z:number,active:boolean,playerX:number,playerZ:number,now:number){
+export function updateForestDweller(id:DwellerId,x:number,z:number,active:boolean,playerX:number,playerZ:number,now:number,reading=false){
   let c=contacts.get(id);
   if(!c){c={x,z,active,latched:false,nextAt:0,impact:null};contacts.set(id,c);}
   c.x=x;c.z=z;c.active=active;
   if(!active){c.latched=false;c.impact=null;return;}
+  if(reading){c.latched=true;c.nextAt=Math.max(c.nextAt,now+.7);return;}
   if(now>=c.nextAt&&Math.hypot(playerX-x,playerZ-z)>dwellerProfiles[id].radius+.6)c.latched=false;
 }
 export function removeForestDweller(id:DwellerId){contacts.delete(id);}
@@ -48,7 +52,7 @@ export function forestBumpAttempt(x:number,z:number,nx:number,nz:number,now:numb
     const before=Math.hypot(x-c.x,z-c.z),after=Math.hypot(nx-c.x,nz-c.z);
     if(after>dwellerProfiles[id].radius||after>=before-1e-6)continue;
     const fresh=!c.latched&&now>=c.nextAt;
-    if(fresh){c.latched=true;c.nextAt=now+3.5;c.impact={playerX:x,playerZ:z};}
+    if(fresh){c.latched=true;c.nextAt=now+FOREST_BUMP_COOLDOWN;c.impact={playerX:x,playerZ:z};}
     return {blocked:true,fresh};
   }
   return {blocked:false,fresh:false};

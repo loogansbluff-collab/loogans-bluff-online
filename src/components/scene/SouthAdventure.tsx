@@ -10,7 +10,7 @@ import TreeScenery,{type TreePlacement, type TreeKind} from "./TreeScenery";
 import { clipRaisedTriangles } from "@/lib/coastalMesh";
 import { riverLakeSections } from "@/lib/westWorld";
 import { OCEAN_LEVEL,oceanRects,westInletShore,scenicSailboats,scenicMotorboats } from "@/lib/ocean";
-import { ADVENTURE_END_Z,MOUNTAIN_TRAIL_END_Z,ENCHANTED_START_Z,enchantedSignClearance,LAKE_NORTH_Z,SKY_START_Z,SKY_END_Z,nearSkywalk,nearestSouthRoute,routeAtZ,shoreZ,skywalkBenches,southLandHeight,southRoute,type RoutePoint } from "@/lib/southAdventure";
+import { ADVENTURE_END_Z,MOUNTAIN_TRAIL_END_Z,ENCHANTED_START_Z,enchantedSignClearance,forestDenPaths,LAKE_NORTH_Z,SKY_START_Z,SKY_END_Z,nearSkywalk,nearestSouthRoute,routeAtZ,shoreZ,skywalkBenches,southLandHeight,southRoute,type RoutePoint } from "@/lib/southAdventure";
 
 function geometry(pos:number[],indices:number[],colors?:number[]){
   const g=new BufferGeometry();g.setAttribute("position",new Float32BufferAttribute(pos,3));
@@ -371,19 +371,20 @@ function LakeSailboats(){
 }
 export default function SouthAdventure(){
   const geometries=useMemo(()=>({
-    deck:surface(deck,true),underside:surface(deck.map(p=>({...p,y:p.y-.26})),true),path:surface(footpath,false),terrain:mountainTerrain(),
+    deck:surface(deck,true),underside:surface(deck.map(p=>({...p,y:p.y-.26})),true),path:surface(footpath,false),denPaths:forestDenPaths.map(points=>surface(points,false)),terrain:mountainTerrain(),
     edges:[-1,1].map(side=>edgeStrip(deck,side,-.13,.15,.26,.03)),
     rails:[-1,1].flatMap(side=>[edgeStrip(deck.filter(p=>p.z>=SKY_START_Z+4),side,1.18,.095,.10,.10),edgeStrip(deck.filter(p=>p.z>=SKY_START_Z+4),side,.58,.065,.065,.10)]),
   }),[]);
   const parts=useMemo(bridgeParts,[]),trees=useMemo(mountainTrees,[]);
   useLayoutEffect(()=>registerFlightBoxes([...parts.piers,...parts.caps,...parts.posts].map(b=>({x:b.x,z:b.z,low:b.y-b.h/2,high:b.y+b.h/2,hx:b.w/2,hz:b.d/2,yaw:b.yaw??0}))),[parts]);
-  useEffect(()=>()=>{geometries.deck.dispose();geometries.underside.dispose();geometries.path.dispose();geometries.terrain.dispose();[...geometries.edges,...geometries.rails].forEach(g=>g.dispose());},[geometries]);
+  useEffect(()=>()=>{geometries.deck.dispose();geometries.underside.dispose();geometries.path.dispose();geometries.denPaths.forEach(g=>g.dispose());geometries.terrain.dispose();[...geometries.edges,...geometries.rails].forEach(g=>g.dispose());},[geometries]);
   return <group>
     <Lake/>
     <mesh geometry={geometries.terrain} raycast={()=>null}><meshStandardMaterial vertexColors roughness={1}/></mesh>
     <mesh geometry={geometries.deck} raycast={()=>null}><meshStandardMaterial vertexColors roughness={.94} side={DoubleSide}/></mesh>
     <mesh geometry={geometries.underside} raycast={()=>null}><meshStandardMaterial color="#747b80" roughness={.95} side={DoubleSide}/></mesh>
     <mesh geometry={geometries.path} raycast={()=>null}><meshStandardMaterial vertexColors roughness={.58} side={DoubleSide}/></mesh>
+    {geometries.denPaths.map((g,i)=><mesh key={i} geometry={g} raycast={()=>null}><meshStandardMaterial vertexColors roughness={.87} side={DoubleSide}/></mesh>)}
     {geometries.edges.map((g,i)=><mesh key={i} geometry={g} raycast={()=>null}><meshStandardMaterial color="#737a7e" roughness={.9} side={DoubleSide}/></mesh>)}
     {geometries.rails.map((g,i)=><mesh key={i} geometry={g} raycast={()=>null}><meshStandardMaterial color="#45535e" roughness={.75} metalness={.17} side={DoubleSide}/></mesh>)}
     <Blocks blocks={parts.posts} color="#56636c"/>
