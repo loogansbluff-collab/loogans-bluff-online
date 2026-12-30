@@ -1,0 +1,58 @@
+import "server-only";
+import { randomUUID } from "node:crypto";
+import { neon } from "@neondatabase/serverless";
+
+// Deliberately never fall back to DATABASE_URL or POSTGRES_URL.
+function playerSql() {
+  const raw = process.env.PLAYER_DATABASE_URL;
+  if (!raw) throw new Error("Player database not configured");
+  let url: URL;
+  try { url = new URL(raw); } catch { throw new Error("Invalid player database configuration"); }
+  if (!["postgresql:", "postgres:"].includes(url.protocol) ||
+      url.username !== "loogans_game_app" || !url.password ||
+      url.password === "YOUR_PASSWORD" || url.pathname !== "/neondb" ||
+      url.searchParams.get("sslmode") !== "require") {
+    throw new Error("Invalid restricted player database configuration");
+  }
+  return neon(raw);
+}
+
+export async function findOrCreateGooglePlayer(subject: string, email: string) {
+  if (!subject || !email) throw new Error("Missing verified Google identity");
+  const sql = playerSql(), candidate = randomUUID();
+  // One transaction and an identity-specific lock prevent duplicate players
+  // when two callbacks for the same Google identity arrive concurrently.
+  const results = await sql.transaction([
+    sql`SELECT pg_advisory_xact_lock(hashtextextended(${"google:" + subject}, 0))`,
+    sql`INSERT INTO game.players (id)
+         SELECT ${candidate}::uuid WHERE NOT EXISTS (
+           SELECT 1 FROM game.identities WHERE provider='google' AND provider_subject=${subject}
+         )`,
+    sql`INSERT INTO game.identities (provider, provider_subject, player_id, email, email_verified_at)
+         SELECT 'google', ${subject}, id, ${email}, NOW() FROM game.players WHERE id=${candidate}::uuid`,
+    sql`UPDATE game.identities SET email=${email}, email_verified_at=NOW()
+         WHERE provider='google' AND provider_subject=${subject}`,
+    sql`UPDATE game.players SET last_login_at=NOW()
+         WHERE id=(SELECT player_id FROM game.identities WHERE provider='google' AND provider_subject=${subject})
+         RETURNING id::text AS id`,
+  ], {isolationLevel:"ReadCommitted"});
+  const id = results[4]?.[0]?.id;
+  if (typeof id !== "string") throw new Error("Player account unavailable");
+  return id;
+}
+
+const playerIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export async function playerExists(id: string) {
+  if (!playerIdPattern.test(id)) return false;
+  const sql = playerSql();
+  const rows = await sql`SELECT 1 FROM game.players WHERE id=${id}::uuid`;
+  return rows.length === 1;
+}
+
+export async function deletePlayer(id: string) {
+  if (!playerIdPattern.test(id)) return false;
+  const sql = playerSql();
+  // Foreign key cascade removes that player's Google identity.
+  const rows = await sql`DELETE FROM game.players WHERE id=${id}::uuid RETURNING id`;
+  return rows.length === 1;
+}
