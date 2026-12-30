@@ -78,7 +78,7 @@ export default function PlayerAvatar({initialHasAvatar,initialNextChangeAt,enabl
           <button type="button" disabled={busy||!enabled||locked} onClick={()=>input.current?.click()} className="rounded-lg bg-emerald-400 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50">{hasAvatar?"Choose new photo":"Choose photo"}</button>
           {hasAvatar&&<button type="button" disabled={busy||!enabled} onClick={()=>void update(true)} className="rounded-lg border border-slate-600 px-4 py-2 text-sm disabled:opacity-50">Remove photo</button>}
         </div>
-        {locked&&now>0&&<p className="mt-2 text-sm text-amber-200">Next photo change: {new Date(lockUntil).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"})}. You can still remove your current photo.</p>}
+        {locked&&now>0&&<p className="mt-2 text-sm text-amber-200">Next photo change: {new Date(lockUntil).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"})}.{hasAvatar?" You can still remove your current photo.":""}</p>}
         {!enabled&&<p className="mt-2 text-sm text-amber-200">Photo storage is not available yet.</p>}
       </div>
     </div>
