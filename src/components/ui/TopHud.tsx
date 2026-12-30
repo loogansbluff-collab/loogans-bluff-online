@@ -58,22 +58,22 @@ export default function TopHud() {
               captureEntryMouse(event.nativeEvent);
               setMode("street");
             }}
-            className="pointer-events-auto flex h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-emerald-300/60 bg-emerald-700 px-1 text-white shadow-xl hover:bg-emerald-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-200"
+            className="pointer-events-auto flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-emerald-300/60 bg-emerald-700 px-1 text-white shadow-xl hover:bg-emerald-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-200"
           >
-            <span className="text-xs font-extrabold leading-tight sm:text-sm">PLAY THE DEMO</span>
-            <span className="text-[10px] font-medium leading-tight sm:text-xs">No login required</span>
+            <span className="text-xs font-extrabold leading-tight sm:text-sm">Play as Guest</span>
+            <span className="text-[10px] font-medium leading-tight sm:text-xs">Free play</span>
           </button>
           <button
             type="button"
             disabled
-            aria-label="Log in with Google to access the full game (coming soon)"
-            className="pointer-events-auto flex h-12 min-w-0 cursor-not-allowed flex-col items-center justify-center gap-0.5 rounded-lg border border-amber-300/50 bg-slate-950/95 px-1 text-white shadow-xl"
+            aria-label="Continue with Google (Coming Soon). Save your progress online."
+            className="pointer-events-auto flex min-h-14 min-w-0 cursor-not-allowed flex-col items-center justify-center gap-0.5 rounded-lg border border-amber-300/50 bg-slate-950/95 px-1 text-white shadow-xl"
           >
             <span className="flex items-center justify-center gap-1.5 text-[11px] font-extrabold leading-tight sm:text-sm">
               <img src="/google-g.png" alt="" aria-hidden="true" width={20} height={20} className="h-5 w-5 shrink-0 rounded-sm bg-white p-0.5" />
-              <span>LOG IN WITH GOOGLE</span>
+              <span>Continue with Google (Coming Soon)</span>
             </span>
-            <span className="text-[10px] font-semibold leading-tight text-amber-300 sm:text-xs">(Coming Soon)</span>
+            <span className="text-[10px] font-semibold leading-tight text-slate-200 sm:text-xs">Save your progress online</span>
           </button>
         </div>
       ) : (
