@@ -2,6 +2,7 @@ import "server-only";
 import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
 import { findOrCreateGooglePlayer, playerExists } from "@/lib/playerDatabase";
+import { readPlayerConsent } from "@/lib/playerConsent";
 
 export function playerAuthConfigured() {
   return !!(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET &&
@@ -14,8 +15,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   pages: { signIn: "/player-account", error: "/player-account" },
   logger: { error() { console.error("Player authentication failed"); }, warn() {}, debug() {} },
   callbacks: {
-    signIn({account, profile}) {
-      return playerAuthConfigured() && account?.provider === "google" &&
+    async signIn({account, profile}) {
+      return !!(await readPlayerConsent()) && playerAuthConfigured() && account?.provider === "google" &&
         typeof account.providerAccountId === "string" && !!account.providerAccountId &&
         profile?.email_verified === true && typeof profile.email === "string" && !!profile.email;
     },
@@ -23,7 +24,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (account) {
         if (account.provider !== "google" || profile?.email_verified !== true ||
             typeof profile.email !== "string" || !account.providerAccountId) return null;
-        const id = await findOrCreateGooglePlayer(account.providerAccountId, profile.email);
+        const consent = await readPlayerConsent();
+        if (!consent) return null;
+        const id = await findOrCreateGooglePlayer(account.providerAccountId, profile.email, consent);
         // Stable player UUID, not a wallet address or the Google email.
         return { sub: id };
       }

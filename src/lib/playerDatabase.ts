@@ -17,22 +17,24 @@ function playerSql() {
   return neon(raw);
 }
 
-export async function findOrCreateGooglePlayer(subject: string, email: string) {
+export async function findOrCreateGooglePlayer(subject: string, email: string, consent: {termsVersion:string; privacyVersion:string; acceptedAt:string}) {
   if (!subject || !email) throw new Error("Missing verified Google identity");
   const sql = playerSql(), candidate = randomUUID();
   // One transaction and an identity-specific lock prevent duplicate players
   // when two callbacks for the same Google identity arrive concurrently.
   const results = await sql.transaction([
     sql`SELECT pg_advisory_xact_lock(hashtextextended(${"google:" + subject}, 0))`,
-    sql`INSERT INTO game.players (id)
-         SELECT ${candidate}::uuid WHERE NOT EXISTS (
+    sql`INSERT INTO game.players (id, terms_version, privacy_version, policies_accepted_at)
+         SELECT ${candidate}::uuid, ${consent.termsVersion}, ${consent.privacyVersion}, ${consent.acceptedAt}::timestamptz WHERE NOT EXISTS (
            SELECT 1 FROM game.identities WHERE provider='google' AND provider_subject=${subject}
          )`,
     sql`INSERT INTO game.identities (provider, provider_subject, player_id, email, email_verified_at)
          SELECT 'google', ${subject}, id, ${email}, NOW() FROM game.players WHERE id=${candidate}::uuid`,
     sql`UPDATE game.identities SET email=${email}, email_verified_at=NOW()
          WHERE provider='google' AND provider_subject=${subject}`,
-    sql`UPDATE game.players SET last_login_at=NOW()
+    sql`UPDATE game.players SET last_login_at=NOW(),
+           policies_accepted_at=CASE WHEN terms_version IS DISTINCT FROM ${consent.termsVersion} OR privacy_version IS DISTINCT FROM ${consent.privacyVersion} OR policies_accepted_at IS NULL THEN ${consent.acceptedAt}::timestamptz ELSE policies_accepted_at END,
+           terms_version=${consent.termsVersion}, privacy_version=${consent.privacyVersion}
          WHERE id=(SELECT player_id FROM game.identities WHERE provider='google' AND provider_subject=${subject})
          RETURNING id::text AS id`,
   ], {isolationLevel:"ReadCommitted"});
@@ -55,4 +57,13 @@ export async function deletePlayer(id: string) {
   // Foreign key cascade removes that player's Google identity.
   const rows = await sql`DELETE FROM game.players WHERE id=${id}::uuid RETURNING id`;
   return rows.length === 1;
+}
+
+export async function getPlayerProfile(id: string) {
+  if (!playerIdPattern.test(id)) return null;
+  const sql = playerSql();
+  const rows = await sql`SELECT id::text AS id, created_at::text AS "createdAt",
+    last_login_at::text AS "lastLoginAt" FROM game.players WHERE id=${id}::uuid`;
+  const row=rows[0];
+  return row ? {id:String(row.id),createdAt:String(row.createdAt),lastLoginAt:String(row.lastLoginAt)} : null;
 }

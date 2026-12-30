@@ -8,6 +8,12 @@ const sections = [
     ],
   },
   {
+    title: "Player Accounts",
+    body: [
+      "Guest exploration is free and does not require registration. Optional player accounts use Google sign-in and require acceptance of these Terms and acknowledgement of the Privacy Policy. You may delete your account from the player account page. Account-based inventory, rewards, and other game features may not yet be available during testing.",
+    ],
+  },
+  {
     title: "Entertainment Purpose",
     body: [
       "Loogans TV Online is provided for entertainment purposes. The website, game world, features, content, mechanics, availability, and functionality may be changed, updated, suspended, or removed at any time without notice.",
@@ -90,7 +96,7 @@ export default function TermsPage() {
         </Link>
 
         <h1 className="mt-6 text-3xl font-bold">Terms of Use</h1>
-        <p className="mt-2 text-sm text-slate-400">Last updated: December 27, 2026</p>
+        <p className="mt-2 text-sm text-slate-400">Last updated: December 30, 2026</p>
 
         <div className="mt-8 space-y-8">
           {sections.map((section) => (

@@ -7,7 +7,7 @@ export default function PrivacyPage() {
         <Link href="/" className="text-sm text-slate-400 hover:text-white">← Back to Loogans TV Online</Link>
 
         <h1 className="mt-6 text-3xl font-bold">Privacy Policy</h1>
-        <p className="mt-2 text-sm text-slate-400"><strong>Last updated:</strong> December 27, 2026</p>
+        <p className="mt-2 text-sm text-slate-400"><strong>Last updated:</strong> December 30, 2026</p>
 
         <section className="mt-8 space-y-4">
           <h2 className="text-xl font-semibold">Overview</h2>
@@ -23,6 +23,9 @@ export default function PrivacyPage() {
           </p>
           <p className="text-slate-300">
             <strong>Game interaction information.</strong> The site may process basic in-game activity needed for gameplay, such as movement, building selection, entering or leaving supported interiors, and other interactions with the game world. Unless a future feature specifically states otherwise, these interactions are used to operate the game experience and are not intended to identify you personally.
+          </p>
+          <p className="text-slate-300">
+            <strong>Player accounts.</strong> If you choose to register with Google, we receive a Google account identifier and verified email address. We store a unique game player ID, account creation and last sign-in dates, and the date and versions of the terms and privacy policy you acknowledged. We use these records to authenticate and administer your account. Guest exploration does not require a player account.
           </p>
           <p className="text-slate-300">
             <strong>Information you provide.</strong> If you contact Loogans TV Online through X or another communication method, we may receive the information you choose to provide, such as your X username, message, or other contact information.
@@ -66,7 +69,9 @@ export default function PrivacyPage() {
           <h2 className="text-xl font-semibold">Third-Party Services</h2>
           <p className="text-slate-300">looganstv.online may use or link to third-party services, including:</p>
           <ul className="list-disc space-y-2 pl-6 text-slate-300">
-            <li>Vercel</li>
+            <li>Vercel (hosting)</li>
+            <li>Neon (player account database)</li>
+            <li>Google (optional account sign-in)</li>
             <li>GitHub</li>
             <li>X</li>
             <li>YouTube</li>
@@ -94,7 +99,7 @@ export default function PrivacyPage() {
             looganstv.online does not currently use its own advertising or behavioral-tracking cookies. Essential cookies or similar technologies may be used by hosting, security, or other service providers where required for normal site operation.
           </p>
           <p className="text-slate-300">
-            Third-party linked or embedded content may also place cookies or use similar technologies according to the third party’s own privacy practices.
+            When you sign in, essential authentication and session cookies protect the sign-in process and keep your session active; a short-lived agreement cookie records your policy acknowledgement during signup. Third-party linked or embedded content may also place cookies or use similar technologies according to the third party’s own privacy practices.
           </p>
         </section>
 
@@ -111,7 +116,7 @@ export default function PrivacyPage() {
         <section className="mt-8 space-y-4">
           <h2 className="text-xl font-semibold">Your Rights</h2>
           <p className="text-slate-300">
-            Depending on where you live, you may have rights regarding certain personal information, including requesting access, correction, or deletion. Requests may be subject to identity verification and applicable legal exceptions.
+            Registered players can delete their account and linked Google identity from the player account page. Information held separately in technical logs or required for legal obligations may be retained as necessary. Depending on where you live, you may have rights regarding certain personal information, including requesting access, correction, or deletion. Requests may be subject to identity verification and applicable legal exceptions.
           </p>
         </section>
 

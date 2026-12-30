@@ -22,7 +22,7 @@ try {
   `;
   if (!checks?.restricted_role || !checks?.correct_database ||
       !checks?.game_schema || !checks?.game_permissions) throw new Error();
-  await sql`SELECT id FROM game.players LIMIT 0`;
+  await sql`SELECT id, terms_version, privacy_version, policies_accepted_at FROM game.players LIMIT 0`;
   await sql`SELECT provider, provider_subject, player_id, email, email_verified_at FROM game.identities LIMIT 0`;
   console.log("Player database: restricted role, schema and required permissions verified (read-only).");
 } catch {
