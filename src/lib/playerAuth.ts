@@ -1,7 +1,7 @@
 import "server-only";
 import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
-import { findOrCreateGooglePlayer, playerExists } from "@/lib/playerDatabase";
+import { findOrCreateGooglePlayer, playerExists, googlePlayerExists, signInExistingGooglePlayer, getPlayerProfile } from "@/lib/playerDatabase";
 import { readPlayerConsent } from "@/lib/playerConsent";
 
 export function playerAuthConfigured() {
@@ -16,17 +16,18 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   logger: { error() { console.error("Player authentication failed"); }, warn() {}, debug() {} },
   callbacks: {
     async signIn({account, profile}) {
-      return !!(await readPlayerConsent()) && playerAuthConfigured() && account?.provider === "google" &&
-        typeof account.providerAccountId === "string" && !!account.providerAccountId &&
-        profile?.email_verified === true && typeof profile.email === "string" && !!profile.email;
+      if(!playerAuthConfigured()||account?.provider!=="google"||!account.providerAccountId||
+        profile?.email_verified!==true||typeof profile.email!=="string"||!profile.email)return false;
+      return !!(await readPlayerConsent()) || await googlePlayerExists(account.providerAccountId);
     },
     async jwt({token, account, profile}) {
       if (account) {
         if (account.provider !== "google" || profile?.email_verified !== true ||
             typeof profile.email !== "string" || !account.providerAccountId) return null;
         const consent = await readPlayerConsent();
-        if (!consent) return null;
-        const id = await findOrCreateGooglePlayer(account.providerAccountId, profile.email, consent);
+        const id = consent ? await findOrCreateGooglePlayer(account.providerAccountId, profile.email, consent)
+          : await signInExistingGooglePlayer(account.providerAccountId,profile.email);
+        if(!id)return null;
         // Stable player UUID, not a wallet address or the Google email.
         return { sub: id };
       }
@@ -46,4 +47,11 @@ export async function currentPlayerId() {
   const session = await auth();
   const id = session?.user?.id;
   return id && await playerExists(id) ? id : null;
+}
+
+// For future game actions: authenticated alone is not activated.
+export async function currentActivatedPlayerId(){
+  const id=await currentPlayerId();
+  const profile=id?await getPlayerProfile(id):null;
+  return profile?.username&&profile.policiesCurrent?id:null;
 }

@@ -1,14 +1,14 @@
-type Player={id:string;createdAt:string;lastLoginAt:string};
+type Player={username:string;createdAt:string;lastLoginAt:string};
 export default function GooglePlayerDashboard({player,onSignOut,onDelete}:{player:Player;onSignOut:()=>Promise<void>;onDelete:(form:FormData)=>Promise<void>}){
   const date=(value:string)=>new Date(value).toLocaleDateString("en-CA",{dateStyle:"medium",timeZone:"America/Edmonton"});
   return <main className="min-h-screen bg-slate-950 px-4 py-8 text-white">
     <section className="mx-auto max-w-3xl rounded-2xl border border-emerald-400/30 bg-slate-950 p-6 shadow-2xl">
       <header className="flex flex-wrap items-start justify-between gap-4">
-        <div><p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-300">Player Dashboard</p><h1 className="mt-1 text-2xl font-bold">Welcome to Loogans TV Online</h1></div>
+        <div><p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-300">Player Dashboard</p><h1 className="mt-1 text-2xl font-bold">Welcome, {player.username}</h1></div>
         <form action={onSignOut}><button className="rounded bg-slate-800 px-4 py-2 text-sm font-semibold">Sign out</button></form>
       </header>
       <dl className="mt-6 rounded-xl border border-slate-800 bg-slate-900 p-4 text-sm">
-        <dt className="text-slate-400">Permanent player ID</dt><dd className="mt-1 break-all font-mono">{player.id}</dd>
+        <dt className="text-slate-400">Username</dt><dd className="mt-1 font-semibold">{player.username}</dd>
         <dt className="mt-4 text-slate-400">Account created</dt><dd>{date(player.createdAt)}</dd>
         <dt className="mt-4 text-slate-400">Last sign-in</dt><dd>{date(player.lastLoginAt)}</dd>
       </dl>

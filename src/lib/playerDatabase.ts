@@ -1,6 +1,8 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
+import { usernameError } from "@/lib/playerUsername";
+import { TERMS_VERSION, PRIVACY_VERSION } from "@/lib/policyVersions";
 
 // Deliberately never fall back to DATABASE_URL or POSTGRES_URL.
 function playerSql() {
@@ -17,7 +19,7 @@ function playerSql() {
   return neon(raw);
 }
 
-export async function findOrCreateGooglePlayer(subject: string, email: string, consent: {termsVersion:string; privacyVersion:string; acceptedAt:string}) {
+export async function findOrCreateGooglePlayer(subject: string, email: string, consent: {termsVersion:string; privacyVersion:string; acceptedAt:string;username?:string}) {
   if (!subject || !email) throw new Error("Missing verified Google identity");
   const sql = playerSql(), candidate = randomUUID();
   // One transaction and an identity-specific lock prevent duplicate players
@@ -40,6 +42,7 @@ export async function findOrCreateGooglePlayer(subject: string, email: string, c
   ], {isolationLevel:"ReadCommitted"});
   const id = results[4]?.[0]?.id;
   if (typeof id !== "string") throw new Error("Player account unavailable");
+  if (consent.username) await claimUsername(id, consent.username);
   return id;
 }
 
@@ -62,8 +65,49 @@ export async function deletePlayer(id: string) {
 export async function getPlayerProfile(id: string) {
   if (!playerIdPattern.test(id)) return null;
   const sql = playerSql();
-  const rows = await sql`SELECT id::text AS id, created_at::text AS "createdAt",
-    last_login_at::text AS "lastLoginAt" FROM game.players WHERE id=${id}::uuid`;
+  const rows = await sql`SELECT id::text AS id, username, created_at::text AS "createdAt",
+    last_login_at::text AS "lastLoginAt",
+    (terms_version=${TERMS_VERSION} AND privacy_version=${PRIVACY_VERSION} AND policies_accepted_at IS NOT NULL) AS "policiesCurrent"
+    FROM game.players WHERE id=${id}::uuid`;
   const row=rows[0];
-  return row ? {id:String(row.id),createdAt:String(row.createdAt),lastLoginAt:String(row.lastLoginAt)} : null;
+  return row ? {id:String(row.id),username:typeof row.username==="string"?row.username:null,createdAt:String(row.createdAt),lastLoginAt:String(row.lastLoginAt),policiesCurrent:row.policiesCurrent===true} : null;
+}
+
+export async function googlePlayerExists(subject:string){
+  const sql=playerSql();
+  const rows=await sql`SELECT 1 FROM game.identities WHERE provider='google' AND provider_subject=${subject}`;
+  return rows.length===1;
+}
+export async function signInExistingGooglePlayer(subject:string,email:string){
+  const sql=playerSql();
+  const results=await sql.transaction([
+    sql`SELECT pg_advisory_xact_lock(hashtextextended(${"google:"+subject},0))`,
+    sql`UPDATE game.identities SET email=${email}, email_verified_at=NOW() WHERE provider='google' AND provider_subject=${subject}`,
+    sql`UPDATE game.players SET last_login_at=NOW() WHERE id=(SELECT player_id FROM game.identities WHERE provider='google' AND provider_subject=${subject}) RETURNING id::text AS id`
+  ],{isolationLevel:"ReadCommitted"});
+  const id=results[2]?.[0]?.id;
+  return typeof id==="string"?id:null;
+}
+export async function usernameAvailable(name:string){
+  if(usernameError(name))return false;
+  const sql=playerSql();
+  return (await sql`SELECT 1 FROM game.players WHERE lower(username)=lower(${name})`).length===0;
+}
+export async function claimUsername(id:string,name:string):Promise<"saved"|"taken"|"locked"|"invalid">{
+  if(!playerIdPattern.test(id)||usernameError(name))return "invalid";
+  const sql=playerSql();
+  try{
+    const rows=await sql`UPDATE game.players SET username=${name} WHERE id=${id}::uuid AND username IS NULL RETURNING username`;
+    return rows.length===1?"saved":"locked";
+  }catch(error){
+    if(typeof error==="object"&&error!==null&&"code" in error&&error.code==="23505")return "taken";
+    throw error;
+  }
+}
+export async function acceptCurrentPolicies(id:string){
+  if(!playerIdPattern.test(id))return false;
+  const sql=playerSql();
+  const rows=await sql`UPDATE game.players SET terms_version=${TERMS_VERSION},privacy_version=${PRIVACY_VERSION},policies_accepted_at=NOW()
+    WHERE id=${id}::uuid AND (terms_version IS DISTINCT FROM ${TERMS_VERSION} OR privacy_version IS DISTINCT FROM ${PRIVACY_VERSION} OR policies_accepted_at IS NULL) RETURNING id`;
+  return rows.length===1;
 }

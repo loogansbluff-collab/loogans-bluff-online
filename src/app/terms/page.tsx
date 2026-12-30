@@ -10,7 +10,7 @@ const sections = [
   {
     title: "Player Accounts",
     body: [
-      "Guest exploration is free and does not require registration. Optional player accounts use Google sign-in and require acceptance of these Terms and acknowledgement of the Privacy Policy. You may delete your account from the player account page. Account-based inventory, rewards, and other game features may not yet be available during testing.",
+      "Guest exploration is free and does not require registration. Optional player accounts use Google sign-in and require acceptance of these Terms and acknowledgement of the Privacy Policy. Choose your username carefully: it is unique and cannot be changed once activated. You may delete your account from the player account page. Account-based inventory, rewards, and other game features may not yet be available during testing.",
     ],
   },
   {

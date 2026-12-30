@@ -18,8 +18,10 @@ try {
   await sql`ALTER TABLE game.players
     ADD COLUMN IF NOT EXISTS terms_version TEXT,
     ADD COLUMN IF NOT EXISTS privacy_version TEXT,
-    ADD COLUMN IF NOT EXISTS policies_accepted_at TIMESTAMPTZ`;
-  console.log("Player agreement columns verified; legacy tables unchanged.");
+    ADD COLUMN IF NOT EXISTS policies_accepted_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS username TEXT`;
+  await sql`CREATE UNIQUE INDEX IF NOT EXISTS players_username_lower_unique ON game.players (lower(username)) WHERE username IS NOT NULL`;
+  console.log("Player agreement and unique username columns verified; legacy tables unchanged.");
 }catch{
   console.error("Player agreement migration failed. No credentials were logged.");
   process.exitCode=1;
