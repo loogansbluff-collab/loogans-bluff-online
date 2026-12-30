@@ -74,6 +74,15 @@ export default function HomePage() {
       setTownAwake(true);
       return;
     }
+    // Temporary preview-only guest test: stand on the trail facing the first goblin pouch.
+    if(query.get("enchanted")==="charm"){
+      void Promise.all([import("@/lib/southAdventure"),import("@/lib/forestEncounters")]).then(([{routeAtZ},{forestGoods}])=>{
+        const charm=forestGoods.find(good=>good.id==="goblin-charm")!;
+        const p=routeAtZ(charm.z-4);
+        useGameStore.setState({mode:"street",walkingView:"third",streetEntry:[p.x,townData.streetSpawn[1],p.z],streetEntryYaw:Math.atan2(p.x-charm.x,p.z-charm.z),selectedId:null});
+        setTownAwake(true);
+      });return;
+    }
     // Preview-only spawn just before the former rainy-mountain closure.
     if(query.get("enchanted")==="1"||query.get("enchanted")==="grove"||query.get("enchanted")==="deep"||query.get("enchanted")==="gate"||query.get("enchanted")==="den"||query.get("enchanted")==="return"){
       void import("@/lib/southAdventure").then(({routeAtZ,ENCHANTED_START_Z,ENCHANTED_GROVE_Z,GOBLIN_HIDEOUT_Z,WITCH_DEN_Z,ADVENTURE_END_Z})=>{
