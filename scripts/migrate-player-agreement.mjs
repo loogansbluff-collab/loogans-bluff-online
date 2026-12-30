@@ -22,8 +22,9 @@ try {
     ADD COLUMN IF NOT EXISTS username TEXT`;
   await sql`CREATE UNIQUE INDEX IF NOT EXISTS players_username_lower_unique ON game.players (lower(username)) WHERE username IS NOT NULL`;
   await sql`ALTER TABLE game.players ADD COLUMN IF NOT EXISTS avatar_path TEXT,
-      ADD COLUMN IF NOT EXISTS avatar_upload_window TIMESTAMPTZ,
-      ADD COLUMN IF NOT EXISTS avatar_upload_count INTEGER NOT NULL DEFAULT 0`;
+      ADD COLUMN IF NOT EXISTS avatar_changed_at TIMESTAMPTZ,
+      ADD COLUMN IF NOT EXISTS avatar_pending_path TEXT,
+      ADD COLUMN IF NOT EXISTS avatar_pending_until TIMESTAMPTZ`;
   await sql`CREATE TABLE IF NOT EXISTS game.avatar_cleanup (
     path TEXT PRIMARY KEY, not_before TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`;

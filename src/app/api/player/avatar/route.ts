@@ -4,6 +4,7 @@ import { avatarStorageConfigured, readAvatar, saveAvatar, cleanOldAvatars, Avata
 
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
+export const maxDuration=60;
 const headers={"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"};
 const error=(message:string,status:number)=>Response.json({error:message},{status,headers});
 function sameOrigin(request:Request){
@@ -33,8 +34,8 @@ export async function POST(request:Request){
     const form=await request.formData().catch(()=>null);
     const file=form?.get("photo");
     if(!(file instanceof File))return error("Choose a photo first.",400);
-    await saveAvatar(id,file);
-    return Response.json({ok:true},{headers});
+    const result=await saveAvatar(id,file);
+    return Response.json({ok:true,nextChangeAt:result?.nextChangeAt??null},{headers});
   }catch(e){
     if(e instanceof AvatarInputError)return error(e.message,400);
     if(e instanceof AvatarQuotaError)return error(e.message,429);
@@ -47,8 +48,9 @@ export async function DELETE(request:Request){
   try{
     const id=await currentActivatedPlayerId();
     if(!id)return error("Sign in first.",401);
-    if(!await replaceAvatarPath(id,null))return error("Account unavailable.",404);
+    const result=await replaceAvatarPath(id,null);
+    if(!result)return error("Account unavailable.",404);
     await cleanOldAvatars();
-    return Response.json({ok:true},{headers});
+    return Response.json({ok:true,nextChangeAt:result.nextChangeAt},{headers});
   }catch{return error("Could not remove your photo. Please try again.",503);}
 }

@@ -2,7 +2,7 @@ import "server-only";
 import { del, get, put } from "@vercel/blob";
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
-import { pendingAvatarCleanup, finishAvatarCleanup, reserveAvatarUpload, replaceAvatarPath, expediteAvatarCleanup } from "@/lib/playerDatabase";
+import { pendingAvatarCleanup, finishAvatarCleanup, reserveAvatarUpload, replaceAvatarPath, expediteAvatarCleanup, releaseAvatarUpload } from "@/lib/playerDatabase";
 
 const pathPattern=/^player-avatars\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.webp$/;
 export const avatarStorageConfigured=()=>Boolean(process.env.BLOB_STORE_ID);
@@ -37,15 +37,19 @@ export async function saveAvatar(id:string,file:File){
     if(buffer.length>150*1024)throw new Error();
   }catch{throw new AvatarInputError("That photo could not be processed. Try another JPEG, PNG or WebP.");}
   const path="player-avatars/"+id+"/"+randomUUID()+".webp";
-  if(!await reserveAvatarUpload(id,path))throw new AvatarQuotaError("Too many photo uploads. Please try again later.");
+  if(!await reserveAvatarUpload(id,path))throw new AvatarQuotaError("You can upload a photo once every 24 hours. If another upload is in progress, please wait.");
+  let saved:{nextChangeAt:string|null}|null=null;
   try{
     await put(path,buffer,{access:"private",contentType:"image/webp",addRandomSuffix:false});
-    if(!await replaceAvatarPath(id,path))throw new Error("Account no longer available");
+    saved=await replaceAvatarPath(id,path);
+    if(!saved)throw new Error("Account or upload reservation no longer available");
   }catch(error){
     // Do not delete an image directly if a DB commit may have succeeded.
+    await releaseAvatarUpload(id,path).catch(()=>{});
     await expediteAvatarCleanup(path).catch(()=>{});
     await cleanOldAvatars();
     throw error;
   }
   await cleanOldAvatars();
+  return saved;
 }

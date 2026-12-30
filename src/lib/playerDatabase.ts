@@ -70,12 +70,12 @@ export async function deletePlayer(id: string) {
 export async function getPlayerProfile(id: string) {
   if (!playerIdPattern.test(id)) return null;
   const sql = playerSql();
-  const rows = await sql`SELECT id::text AS id, username, avatar_path IS NOT NULL AS "hasAvatar", created_at::text AS "createdAt",
+  const rows = await sql`SELECT id::text AS id, username, avatar_path IS NOT NULL AS "hasAvatar", to_char((avatar_changed_at+INTERVAL '24 hours') AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "nextAvatarChangeAt", created_at::text AS "createdAt",
     last_login_at::text AS "lastLoginAt",
     (terms_version=${TERMS_VERSION} AND privacy_version=${PRIVACY_VERSION} AND policies_accepted_at IS NOT NULL) AS "policiesCurrent"
     FROM game.players WHERE id=${id}::uuid`;
   const row=rows[0];
-  return row ? {id:String(row.id),username:typeof row.username==="string"?row.username:null,createdAt:String(row.createdAt),lastLoginAt:String(row.lastLoginAt),policiesCurrent:row.policiesCurrent===true,hasAvatar:row.hasAvatar===true} : null;
+  return row ? {id:String(row.id),username:typeof row.username==="string"?row.username:null,createdAt:String(row.createdAt),lastLoginAt:String(row.lastLoginAt),policiesCurrent:row.policiesCurrent===true,hasAvatar:row.hasAvatar===true,nextAvatarChangeAt:typeof row.nextAvatarChangeAt==="string"?row.nextAvatarChangeAt:null} : null;
 }
 
 export async function googlePlayerExists(subject:string){
@@ -125,37 +125,47 @@ export async function getAvatarPath(id:string):Promise<string|null>{
   return typeof row?.avatar_path==="string"?row.avatar_path:null;
 }
 
-// Reserve a unique path before uploading. If the invocation crashes, it can be
-// cleaned up after the grace period. The quota prevents automated storage abuse.
+// Reserve one upload at a time. A failed upload does not consume the 24-hour allowance.
 export async function reserveAvatarUpload(id:string,path:string){
   const sql=playerSql();
-  const rows=await sql`WITH quota AS (
-    UPDATE game.players SET
-      avatar_upload_count=CASE WHEN avatar_upload_window IS NULL OR avatar_upload_window<=NOW()-INTERVAL '1 hour'
-        THEN 1 ELSE avatar_upload_count+1 END,
-      avatar_upload_window=CASE WHEN avatar_upload_window IS NULL OR avatar_upload_window<=NOW()-INTERVAL '1 hour'
-        THEN NOW() ELSE avatar_upload_window END
-    WHERE id=${id}::uuid AND (avatar_upload_window IS NULL OR avatar_upload_window<=NOW()-INTERVAL '1 hour' OR avatar_upload_count<60)
+  const rows=await sql`WITH reserved AS (
+    UPDATE game.players SET avatar_pending_path=${path}, avatar_pending_until=NOW()+INTERVAL '2 minutes'
+    WHERE id=${id}::uuid
+      AND (avatar_changed_at IS NULL OR avatar_changed_at<=NOW()-INTERVAL '24 hours')
+      AND (avatar_pending_until IS NULL OR avatar_pending_until<=NOW())
     RETURNING id
   ) INSERT INTO game.avatar_cleanup(path,not_before)
-    SELECT ${path},NOW()+INTERVAL '15 minutes' FROM quota RETURNING path`;
+    SELECT ${path},NOW()+INTERVAL '15 minutes' FROM reserved RETURNING path`;
   return rows.length===1;
+}
+
+export async function releaseAvatarUpload(id:string,path:string){
+  const sql=playerSql();
+  await sql`UPDATE game.players SET avatar_pending_path=NULL,avatar_pending_until=NULL
+    WHERE id=${id}::uuid AND avatar_pending_path=${path}`;
 }
 
 export async function replaceAvatarPath(id:string,path:string|null){
   const sql=playerSql();
-  // Row lock serializes replacement/removal with concurrent updates and deletion.
-  // The queue and reference are modified atomically.
+  // A row lock serializes removal, replacement and account deletion. Removal
+  // never resets the successful-upload timestamp or grants a new allowance.
   const result=await sql.transaction([
     sql`SELECT id FROM game.players WHERE id=${id}::uuid FOR UPDATE`,
     sql`INSERT INTO game.avatar_cleanup(path) SELECT avatar_path FROM game.players
       WHERE id=${id}::uuid AND avatar_path IS NOT NULL
+      AND (${path}::text IS NULL OR (avatar_pending_path=${path} AND avatar_pending_until>NOW()))
       ON CONFLICT(path) DO UPDATE SET not_before=NOW()`,
-    sql`UPDATE game.players SET avatar_path=${path} WHERE id=${id}::uuid RETURNING id`,
+    sql`UPDATE game.players SET avatar_path=${path},
+      avatar_changed_at=CASE WHEN ${path}::text IS NOT NULL THEN NOW() ELSE avatar_changed_at END,
+      avatar_pending_path=NULL,avatar_pending_until=NULL
+      WHERE id=${id}::uuid
+      AND (${path}::text IS NULL OR (avatar_pending_path=${path} AND avatar_pending_until>NOW()))
+      RETURNING to_char((avatar_changed_at+INTERVAL '24 hours') AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "nextChangeAt"`,
     sql`DELETE FROM game.avatar_cleanup WHERE path=${path} AND EXISTS
       (SELECT 1 FROM game.players WHERE id=${id}::uuid AND avatar_path=${path})`
   ],{isolationLevel:"ReadCommitted"});
-  return result[2].length===1;
+  const row=result[2][0];
+  return row?{nextChangeAt:typeof row.nextChangeAt==="string"?row.nextChangeAt:null}:null;
 }
 
 export async function expediteAvatarCleanup(path:string){

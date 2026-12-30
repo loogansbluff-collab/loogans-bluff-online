@@ -1,5 +1,5 @@
 import PlayerAvatar from "@/components/ui/PlayerAvatar";
-type Player={username:string;createdAt:string;lastLoginAt:string;hasAvatar:boolean};
+type Player={username:string;createdAt:string;lastLoginAt:string;hasAvatar:boolean;nextAvatarChangeAt:string|null};
 export default function GooglePlayerDashboard({player,avatarEnabled,onSignOut,onDelete}:{player:Player;avatarEnabled:boolean;onSignOut:()=>Promise<void>;onDelete:(form:FormData)=>Promise<void>}){
   const date=(value:string)=>new Date(value).toLocaleDateString("en-CA",{dateStyle:"medium",timeZone:"America/Edmonton"});
   return <main className="min-h-screen bg-slate-950 px-4 py-8 text-white">
@@ -8,7 +8,7 @@ export default function GooglePlayerDashboard({player,avatarEnabled,onSignOut,on
         <div><p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-300">Player Dashboard</p><h1 className="mt-1 text-2xl font-bold">Welcome, {player.username}</h1></div>
         <form action={onSignOut}><button className="rounded bg-slate-800 px-4 py-2 text-sm font-semibold">Sign out</button></form>
       </header>
-      <PlayerAvatar initialHasAvatar={player.hasAvatar} enabled={avatarEnabled}/>
+      <PlayerAvatar initialHasAvatar={player.hasAvatar} initialNextChangeAt={player.nextAvatarChangeAt} enabled={avatarEnabled}/>
       <dl className="mt-6 rounded-xl border border-slate-800 bg-slate-900 p-4 text-sm">
         <dt className="text-slate-400">Username</dt><dd className="mt-1 font-semibold">{player.username}</dd>
         <dt className="mt-4 text-slate-400">Account created</dt><dd>{date(player.createdAt)}</dd>
