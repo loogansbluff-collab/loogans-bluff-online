@@ -1,7 +1,7 @@
 "use client";
 import { venues } from "./business/venues";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { CanvasTexture, SRGBColorSpace, Vector3, Ray } from "three";
 import { townData, type Vec3 } from "@/data/town";
@@ -23,7 +23,6 @@ import { shopItems, shelvesFor, businesses } from "./shopLayouts";
 const brass = "#ffc765",
   ink = "#142633",
   oak = "#834b32";
-const players = ["Larry", "Barry", "Garry"];
 const rooms = new Map(townData.buildings.map((b) => [b.id, shopItems(b.id)]));
 for (const [id, room] of businesses) rooms.set(id, room.targets);
 const shelves = new Map(
@@ -126,12 +125,7 @@ export default function ShopSearch({
   const { camera, gl } = useThree();
   const venue = venues[id];
   const custom = venue?.targets ?? rooms.get(id)!;
-  const names = useMemo(() => custom.map((item) => item.name), [custom]);
   const shop = townData.buildings.find((b) => b.id === id.split("/")[0])!;
-  const [aim, setAim] = useState(-1);
-  const [opened, setOpened] = useState<number[]>([]);
-  const [message, setMessage] = useState("");
-  const character = useGameStore((s) => s.testCharacter);
   const target = useRef(-1);
   const ray = useMemo(() => new Ray(), []);
   const hit = useMemo(() => new Vector3(), []);
@@ -162,60 +156,30 @@ export default function ShopSearch({
         }
       }
     });
-    if (index !== target.current) {
-      target.current = index;
-      setAim(index);
-      setMessage("");
-    }
+    target.current = index;
   });
 
-  useEffect(() => setMessage(""), [character]);
   useEffect(() => {
     if (paused) return;
     const canvas = gl.domElement;
-    const hint = document.createElement("div");
-    hint.style.cssText =
-      "position:absolute;left:50%;top:59%;transform:translateX(-50%);background:#10232ef2;border:1px solid #ffc765;color:white;font:bold 15px sans-serif;text-align:center;padding:9px 16px;border-radius:8px;pointer-events:none;width:max-content;max-width:88%;z-index:5";
-    hint.textContent = message ||
-      (aim >= 0 && opened.includes(aim) ? names[aim] + " • Searched" : "");
-    if (hint.textContent) canvas.parentElement?.appendChild(hint);
     const activate = (event: Event) => {
+      if (useGameStore.getState().mode !== "interior") return;
       if (
         event.type === "click" &&
         event.target !== canvas &&
-        (!document.pointerLockElement ||
-          event.target !== document.pointerLockElement)
-      )
-        return;
-      const i = target.current;
-      if (i < 0 || opened.includes(i)) return;
-      if (character !== players[i].toLowerCase()) return;
-      if (
-        event.type === "loogans-interior-impact" &&
-        (event as CustomEvent).detail.key !== custom[i].key
+        event.target !== document.pointerLockElement
       ) return;
-      setOpened((old) => [...old, i]);
-      setMessage("Found • " + custom[i].find);
+      if (target.current < 0) return;
+      // Guests cannot search with any character or tool; keep the object untouched.
+      useGameStore.getState().requestCollection();
     };
     document.addEventListener("click", activate);
     window.addEventListener("loogans-interior-impact", activate);
     return () => {
-      hint.remove();
       document.removeEventListener("click", activate);
       window.removeEventListener("loogans-interior-impact", activate);
     };
-  }, [
-    paused,
-    aim,
-    opened,
-    character,
-    message,
-    gl,
-    id,
-    shop.name,
-    custom,
-    names,
-  ]);
+  }, [paused, gl, id]);
 
   return (
     <>
@@ -299,12 +263,12 @@ export default function ShopSearch({
           </>
         )
       )}
-      {custom.map((item, i) => (
+      {custom.map((item) => (
         <MainStreetProp
           key={item.model}
           item={item}
-          active={!paused && aim === i}
-          searched={opened.includes(i)}
+          active={false}
+          searched={false}
         />
       ))}
     </>

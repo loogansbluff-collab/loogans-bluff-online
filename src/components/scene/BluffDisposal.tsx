@@ -8,7 +8,6 @@ import {
   PlaneGeometry,
   Group,
   Mesh,
-  MeshStandardMaterial,
   SRGBColorSpace,
   Vector3,
 } from "three";
@@ -366,7 +365,6 @@ function BinBody() {
 
 export function DumpsterSearch({ jump }: { jump: StreetJump }) {
   const [active, setActive] = useState<Platform | null>(null);
-  const found = useRef(new Set<string>());
   useFrame(() => {
     if (active !== jump.active) setActive(jump.active);
   });
@@ -375,7 +373,6 @@ export function DumpsterSearch({ jump }: { jump: StreetJump }) {
       key={active.id}
       jump={jump}
       item={active}
-      found={found.current}
     />
   ) : null;
 }
@@ -383,15 +380,12 @@ export function DumpsterSearch({ jump }: { jump: StreetJump }) {
 function InsideSearch({
   jump,
   item,
-  found,
 }: {
   jump: StreetJump;
   item: Platform;
-  found: Set<string>;
 }) {
   const { camera, gl } = useThree();
   const object = useRef<Group>(null);
-  const hint = useRef<HTMLDivElement | null>(null);
 
   const offset = useMemo(() => new Vector3(), []);
   const direction = useMemo(() => new Vector3(), []);
@@ -405,75 +399,34 @@ function InsideSearch({
     [item],
   );
   const wasInside = useRef(false);
-  const highlighted = useRef(false);
   const aimed = () =>
     jump.inside &&
     camera
       .getWorldDirection(direction)
       .dot(offset.copy(point).sub(camera.position).normalize()) > 0.956;
   useEffect(() => {
-    const el = document.createElement("div");
-    el.style.cssText =
-      "position:absolute;left:50%;top:23%;transform:translateX(-50%);background:#10232ef2;border:1px solid #ffc765;color:white;font:bold 15px sans-serif;text-align:center;padding:9px 16px;border-radius:8px;pointer-events:none;z-index:5;display:none";
-    gl.domElement.parentElement?.appendChild(el);
-    hint.current = el;
     const search = (event: Event) => {
-      if (
-        found.has(item.id) ||
-        !aimed() ||
-        useGameStore.getState().testCharacter !== item.character
-      )
-        return;
+      if (useGameStore.getState().mode !== "street" || !aimed()) return;
       if (
         event.type === "click" &&
         event.target !== gl.domElement &&
         event.target !== document.pointerLockElement
-      )
-        return;
-      if (
-        event.type === "loogans-tool-impact" &&
-        (event as CustomEvent).detail?.side !== 1
-      )
-        return;
-      found.add(item.id);
+      ) return;
+      useGameStore.getState().requestCollection();
     };
     document.addEventListener("click", search);
     window.addEventListener("loogans-tool-impact", search);
     return () => {
       document.removeEventListener("click", search);
       window.removeEventListener("loogans-tool-impact", search);
-      el.remove();
-      hint.current = null;
     };
-  }, [gl, camera, jump, point, offset, direction, item, found]);
+  }, [gl, camera, jump, point, offset, direction, item]);
   useFrame(() => {
-    if (!object.current || !hint.current) return;
-    // StreetControls has already moved the camera this frame. Aim once,
-    // leaving mouse and touch look free until the next landing.
+    if (!object.current) return;
+    // Preserve the existing dumpster landing and free look.
     if (jump.inside && !wasInside.current) camera.lookAt(point);
     wasInside.current = jump.inside;
     object.current.visible = jump.inside;
-    const el = hint.current;
-    if (!jump.inside) {
-      if (el.style.display !== "none") el.style.display = "none";
-      return;
-    }
-    const targeted = !found.has(item.id) && aimed();
-    if (highlighted.current !== targeted) {
-      highlighted.current = targeted;
-      object.current.traverse((part) => {
-        if (
-          part instanceof Mesh &&
-          part.material instanceof MeshStandardMaterial
-        ) {
-          part.material.emissive.setHex(targeted ? 0x553000 : 0);
-        }
-      });
-    }
-    if (!found.has(item.id)) return;
-    const msg = `Found • ${item.reward}`;
-    if (el.textContent !== msg) el.textContent = msg;
-    if (el.style.display === "none") el.style.display = "block";
   });
   return (
     <group

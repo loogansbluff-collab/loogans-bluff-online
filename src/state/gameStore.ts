@@ -2,6 +2,9 @@ import { create } from "zustand";
 import type { ForestGoodId } from "@/lib/forestEncounters";
 import { normalizeHeading } from "@/lib/compass";
 
+export const GUEST_COLLECTION_MESSAGE = "Create a free account to collect all items!";
+export const GUEST_COLLECTION_NOTICE_MS = 4500;
+
 export type MedicalParkedPose={x:number;z:number;y:number;yaw:number;remote:boolean};
 
 type GameMode = "aerial" | "street" | "interior" | "flight" | "drive" | "boat" | "golfCart";
@@ -18,6 +21,9 @@ type GameState = {
   // Ordinary, non-monetary preview loot. Separate from wallet-backed assets.
   forestGoods: ForestGoodId[];
   claimedForestGoods: ForestGoodId[];
+  // Until account authentication is built, every collection attempt is refused.
+  requestCollection: () => false;
+  guestCollectionNoticeUntil: number;
   collectForestGood: (id: ForestGoodId) => boolean;
   stealForestGood: () => ForestGoodId | null;
   toggleWalkingView: () => void;
@@ -61,9 +67,14 @@ export const useGameStore = create<GameState>((set,get) => ({
   spellProtected: false,
   forestGoods: [],
   claimedForestGoods: [],
-  collectForestGood: id=>{
-    if(get().claimedForestGoods.includes(id))return false;
-    set(state=>({forestGoods:[...state.forestGoods,id],claimedForestGoods:[...state.claimedForestGoods,id]}));return true;
+  guestCollectionNoticeUntil: 0,
+  requestCollection: () => {
+    set({ guestCollectionNoticeUntil: Date.now() + GUEST_COLLECTION_NOTICE_MS });
+    return false;
+  },
+  collectForestGood: id => {
+    if (get().claimedForestGoods.includes(id)) return false;
+    return get().requestCollection();
   },
   stealForestGood: ()=>{
     const item=get().forestGoods[0];if(!item)return null;

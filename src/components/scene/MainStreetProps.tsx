@@ -227,7 +227,6 @@ export default function MainStreetProps() {
       const prop = PROPS.find((p) => p.id === target?.name);
       if (!prop) return;
       const match = prop;
-      if (match.character !== detail.character || match.side !== detail.side) return;
       // Check line of sight against the actual town, not the separate HUD scene.
       camera.getWorldPosition(origin);
       const aim = hits.length ? hits[0].point.clone() : target.position.clone().add(new Vector3(0, 0.5, 0));
@@ -244,7 +243,10 @@ export default function MainStreetProps() {
         }
         return hit.object.visible;
       });
-      if (!obstruction) shaking.current.set(target, 0);
+      if (!obstruction) {
+        state.requestCollection();
+        if (match.character === detail.character && match.side === detail.side) shaking.current.set(target, 0);
+      }
     };
     window.addEventListener("loogans-tool-impact", onImpact);
     return () => window.removeEventListener("loogans-tool-impact", onImpact);

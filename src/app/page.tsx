@@ -11,6 +11,7 @@ import { findNearestProperty } from "@/lib/proximity";
 import { isSouthTreeLotId } from "@/lib/southDecor";
 import { useGameStore } from "@/state/gameStore";
 import TopHud from "@/components/ui/TopHud";
+import GuestCollectionNotice from "@/components/ui/GuestCollectionNotice";
 import ModeFade from "@/components/ui/ModeFade";
 import TitleChrome from "@/components/ui/TitleChrome";
 import ControlsLegend from "@/components/ui/ControlsLegend";
@@ -254,6 +255,7 @@ export default function HomePage() {
       )}
       <TitleChrome />
       <TopHud />
+      <GuestCollectionNotice />
       {mode === "aerial" ? <TownDirectory /> : null}
       {mode === "aerial" ? <ControlsLegend onWakeTown={townFailed ? retryTown : wakeTown} /> : null}
       <MobileControls />

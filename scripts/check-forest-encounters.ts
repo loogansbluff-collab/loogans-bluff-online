@@ -19,14 +19,18 @@ assert.equal(forestBumpAttempt(x+.85,z,x+.77,z,8.1).fresh,true,"rearm after retr
 removeForestDweller(1);
 const state=useGameStore.getState();
 assert.equal(state.stealForestGood(),null);
-assert.equal(state.collectForestGood(forestGoods[1].id),true);
-assert.equal(state.collectForestGood(forestGoods[1].id),false,"can't farm same pouch");
-assert.equal(state.collectForestGood(forestGoods[2].id),true);
+assert.equal(state.collectForestGood(forestGoods[1].id),false,"guests cannot collect");
+assert.deepEqual(useGameStore.getState().forestGoods,[]);
+assert.deepEqual(useGameStore.getState().claimedForestGoods,[]);
+assert.ok(useGameStore.getState().guestCollectionNoticeUntil>Date.now());
+// Seed a future registered-player inventory solely to retain the theft regression test.
+useGameStore.setState({forestGoods:[forestGoods[1].id,forestGoods[2].id],claimedForestGoods:[forestGoods[1].id,forestGoods[2].id]});
 assert.equal(state.stealForestGood(),forestGoods[1].id);
 assert.deepEqual(useGameStore.getState().forestGoods,[forestGoods[2].id]);
-assert.equal(state.collectForestGood(forestGoods[1].id),false,"stolen pouch remains collected");
+assert.equal(state.collectForestGood(forestGoods[1].id),false,"stolen pouch remains claimed");
 assert.equal(state.stealForestGood(),forestGoods[2].id);
 assert.equal(state.stealForestGood(),null);
+useGameStore.setState({forestGoods:[],claimedForestGoods:[],guestCollectionNoticeUntil:0});
 assert.equal(dwellerProfiles[0].steals,false);assert.equal(dwellerProfiles[2].steals,false);
 for(const id of [1,3,4] as const){
   assert.equal(dwellerProfiles[id].steals,true);
@@ -37,4 +41,4 @@ const lines=([0,1,2,3,4] as DwellerId[]).map(id=>forestBumpLine(id,"larry",null)
 assert.equal(new Set(lines).size,5);
 for(const good of forestGoods){assert.ok(onSouthAdventure(good.x,good.z));assert.ok(!forestPropBlocked(good.x,good.z));}
 const d=chooseForestRecoil(x,z,x+.8,z);assert.ok(Math.hypot(d.x,d.z)>.2);assert.ok(onSouthAdventure(x+d.x,z+d.z));
-console.log("Forest encounters: collision, retreat, cooldown, unique dialogue, pickup and one-item theft passed");
+console.log("Forest encounters: collision, retreat, cooldown, unique dialogue, guest collection refusal and one-item theft passed");
