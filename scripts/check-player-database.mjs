@@ -22,7 +22,8 @@ try {
   `;
   if (!checks?.restricted_role || !checks?.correct_database ||
       !checks?.game_schema || !checks?.game_permissions) throw new Error();
-  await sql`SELECT id, username, terms_version, privacy_version, policies_accepted_at FROM game.players LIMIT 0`;
+  await sql`SELECT id, username, terms_version, privacy_version, policies_accepted_at, avatar_path, avatar_upload_window, avatar_upload_count FROM game.players LIMIT 0`;
+  await sql`SELECT path, not_before FROM game.avatar_cleanup LIMIT 0`;
   await sql`SELECT provider, provider_subject, player_id, email, email_verified_at FROM game.identities LIMIT 0`;
   console.log("Player database: restricted role, schema and required permissions verified (read-only).");
 } catch {

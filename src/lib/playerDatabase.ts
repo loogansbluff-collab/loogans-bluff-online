@@ -58,19 +58,24 @@ export async function deletePlayer(id: string) {
   if (!playerIdPattern.test(id)) return false;
   const sql = playerSql();
   // Foreign key cascade removes that player's Google identity.
-  const rows = await sql`DELETE FROM game.players WHERE id=${id}::uuid RETURNING id`;
+  const rows = await sql`WITH removed AS (
+    DELETE FROM game.players WHERE id=${id}::uuid RETURNING id, avatar_path
+  ), cleanup AS (
+    INSERT INTO game.avatar_cleanup(path) SELECT avatar_path FROM removed WHERE avatar_path IS NOT NULL
+    ON CONFLICT(path) DO UPDATE SET not_before=NOW()
+  ) SELECT id FROM removed`;
   return rows.length === 1;
 }
 
 export async function getPlayerProfile(id: string) {
   if (!playerIdPattern.test(id)) return null;
   const sql = playerSql();
-  const rows = await sql`SELECT id::text AS id, username, created_at::text AS "createdAt",
+  const rows = await sql`SELECT id::text AS id, username, avatar_path IS NOT NULL AS "hasAvatar", created_at::text AS "createdAt",
     last_login_at::text AS "lastLoginAt",
     (terms_version=${TERMS_VERSION} AND privacy_version=${PRIVACY_VERSION} AND policies_accepted_at IS NOT NULL) AS "policiesCurrent"
     FROM game.players WHERE id=${id}::uuid`;
   const row=rows[0];
-  return row ? {id:String(row.id),username:typeof row.username==="string"?row.username:null,createdAt:String(row.createdAt),lastLoginAt:String(row.lastLoginAt),policiesCurrent:row.policiesCurrent===true} : null;
+  return row ? {id:String(row.id),username:typeof row.username==="string"?row.username:null,createdAt:String(row.createdAt),lastLoginAt:String(row.lastLoginAt),policiesCurrent:row.policiesCurrent===true,hasAvatar:row.hasAvatar===true} : null;
 }
 
 export async function googlePlayerExists(subject:string){
@@ -110,4 +115,63 @@ export async function acceptCurrentPolicies(id:string){
   const rows=await sql`UPDATE game.players SET terms_version=${TERMS_VERSION},privacy_version=${PRIVACY_VERSION},policies_accepted_at=NOW()
     WHERE id=${id}::uuid AND (terms_version IS DISTINCT FROM ${TERMS_VERSION} OR privacy_version IS DISTINCT FROM ${PRIVACY_VERSION} OR policies_accepted_at IS NULL) RETURNING id`;
   return rows.length===1;
+}
+
+/** Avatar paths are generated on the server, never accepted from clients. */
+export async function getAvatarPath(id:string):Promise<string|null>{
+  if(!playerIdPattern.test(id))return null;
+  const sql=playerSql();
+  const [row]=await sql`SELECT avatar_path FROM game.players WHERE id=${id}::uuid`;
+  return typeof row?.avatar_path==="string"?row.avatar_path:null;
+}
+
+// Reserve a unique path before uploading. If the invocation crashes, it can be
+// cleaned up after the grace period. The quota prevents automated storage abuse.
+export async function reserveAvatarUpload(id:string,path:string){
+  const sql=playerSql();
+  const rows=await sql`WITH quota AS (
+    UPDATE game.players SET
+      avatar_upload_count=CASE WHEN avatar_upload_window IS NULL OR avatar_upload_window<=NOW()-INTERVAL '1 hour'
+        THEN 1 ELSE avatar_upload_count+1 END,
+      avatar_upload_window=CASE WHEN avatar_upload_window IS NULL OR avatar_upload_window<=NOW()-INTERVAL '1 hour'
+        THEN NOW() ELSE avatar_upload_window END
+    WHERE id=${id}::uuid AND (avatar_upload_window IS NULL OR avatar_upload_window<=NOW()-INTERVAL '1 hour' OR avatar_upload_count<60)
+    RETURNING id
+  ) INSERT INTO game.avatar_cleanup(path,not_before)
+    SELECT ${path},NOW()+INTERVAL '15 minutes' FROM quota RETURNING path`;
+  return rows.length===1;
+}
+
+export async function replaceAvatarPath(id:string,path:string|null){
+  const sql=playerSql();
+  // Row lock serializes replacement/removal with concurrent updates and deletion.
+  // The queue and reference are modified atomically.
+  const result=await sql.transaction([
+    sql`SELECT id FROM game.players WHERE id=${id}::uuid FOR UPDATE`,
+    sql`INSERT INTO game.avatar_cleanup(path) SELECT avatar_path FROM game.players
+      WHERE id=${id}::uuid AND avatar_path IS NOT NULL
+      ON CONFLICT(path) DO UPDATE SET not_before=NOW()`,
+    sql`UPDATE game.players SET avatar_path=${path} WHERE id=${id}::uuid RETURNING id`,
+    sql`DELETE FROM game.avatar_cleanup WHERE path=${path} AND EXISTS
+      (SELECT 1 FROM game.players WHERE id=${id}::uuid AND avatar_path=${path})`
+  ],{isolationLevel:"ReadCommitted"});
+  return result[2].length===1;
+}
+
+export async function expediteAvatarCleanup(path:string){
+  const sql=playerSql();
+  await sql`UPDATE game.avatar_cleanup SET not_before=NOW() WHERE path=${path}
+    AND NOT EXISTS(SELECT 1 FROM game.players WHERE avatar_path=${path})`;
+}
+
+export async function pendingAvatarCleanup(){
+  const sql=playerSql();
+  const rows=await sql`SELECT path FROM game.avatar_cleanup c WHERE not_before<=NOW()
+    AND NOT EXISTS(SELECT 1 FROM game.players p WHERE p.avatar_path=c.path)
+    ORDER BY not_before LIMIT 20`;
+  return rows.map(row=>String(row.path));
+}
+export async function finishAvatarCleanup(path:string){
+  const sql=playerSql();
+  await sql`DELETE FROM game.avatar_cleanup WHERE path=${path}`;
 }

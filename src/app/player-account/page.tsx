@@ -4,6 +4,7 @@ import { clearPlayerConsent, stampPlayerConsent } from "@/lib/playerConsent";
 import PlayerSignupForm from "@/components/ui/PlayerSignupForm";
 import GooglePlayerDashboard from "@/components/ui/GooglePlayerDashboard";
 import { redirect } from "next/navigation";
+import { avatarStorageConfigured, cleanOldAvatars } from "@/lib/playerAvatars";
 import { usernameError, USERNAME_NOTE } from "@/lib/playerUsername";
 
 export const runtime = "nodejs";
@@ -31,7 +32,7 @@ async function removeAccount(form: FormData) {
   "use server";
   if (form.get("confirm") !== "DELETE") redirect("/player-account");
   const id = await currentPlayerId();
-  if (id) await deletePlayer(id);
+  if (id) { await deletePlayer(id); await cleanOldAvatars(); }
   await clearPlayerConsent();
   await signOut({redirectTo:"/"});
 }
@@ -64,7 +65,7 @@ export default async function PlayerAccount({searchParams}:{searchParams:Promise
     try { id = await currentPlayerId(); } catch { unavailable = true; }
   }
   const profile=id ? await getPlayerProfile(id).catch(()=>null) : null;
-  if(profile?.username&&profile.policiesCurrent)return <GooglePlayerDashboard player={{...profile,username:profile.username}} onSignOut={endSession} onDelete={removeAccount}/>;
+  if(profile?.username&&profile.policiesCurrent)return <GooglePlayerDashboard player={{...profile,username:profile.username}} avatarEnabled={avatarStorageConfigured()} onSignOut={endSession} onDelete={removeAccount}/>;
   if(profile)return <main className="min-h-screen bg-slate-950 px-4 py-12 text-white"><section className="mx-auto max-w-md rounded-xl border border-slate-700 bg-slate-900 p-6">
     <h1 className="text-2xl font-bold">Finish activating your account</h1>
     {error&&<p role="alert" className="mt-4 text-amber-200">{error}</p>}

@@ -21,7 +21,14 @@ try {
     ADD COLUMN IF NOT EXISTS policies_accepted_at TIMESTAMPTZ,
     ADD COLUMN IF NOT EXISTS username TEXT`;
   await sql`CREATE UNIQUE INDEX IF NOT EXISTS players_username_lower_unique ON game.players (lower(username)) WHERE username IS NOT NULL`;
-  console.log("Player agreement and unique username columns verified; legacy tables unchanged.");
+  await sql`ALTER TABLE game.players ADD COLUMN IF NOT EXISTS avatar_path TEXT,
+      ADD COLUMN IF NOT EXISTS avatar_upload_window TIMESTAMPTZ,
+      ADD COLUMN IF NOT EXISTS avatar_upload_count INTEGER NOT NULL DEFAULT 0`;
+  await sql`CREATE TABLE IF NOT EXISTS game.avatar_cleanup (
+    path TEXT PRIMARY KEY, not_before TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`;
+  await sql`GRANT SELECT, INSERT, UPDATE, DELETE ON game.avatar_cleanup TO loogans_game_app`;
+  console.log("Player agreement, usernames and avatar schema verified; legacy tables unchanged.");
 }catch{
   console.error("Player agreement migration failed. No credentials were logged.");
   process.exitCode=1;
