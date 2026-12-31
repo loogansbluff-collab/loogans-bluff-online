@@ -37,6 +37,7 @@ export default function HomePage() {
   const mode = useGameStore((state) => state.mode);
   const inventoryStatus=useGameStore(state=>state.inventoryStatus);
   const [inventorySpawn,setInventorySpawn]=useState(false);
+  const [dashboardEntry,setDashboardEntry]=useState(false);
   const [townAwake, setTownAwake] = useState(false);
   const [townReady, setTownReady] = useState(false);
   const [townFailed, setTownFailed] = useState(false);
@@ -68,7 +69,9 @@ export default function HomePage() {
   useEffect(()=>{
     const query=new URLSearchParams(window.location.search);
     const spawn=query.get("inventoryTest")==="1"||query.has("dumpsterTest");
+    const play=query.get("play")==="1"&&!spawn;
     setInventorySpawn(spawn);
+    setDashboardEntry(play);
     let active=true;
     useGameStore.setState({inventoryStatus:"loading",inventoryClaimed:[]});
     void (async()=>{
@@ -81,6 +84,13 @@ export default function HomePage() {
         if(!active)return;
         if(!Array.isArray(data.items))throw Error();
         useGameStore.setState({inventoryStatus:"ready",inventoryClaimed:data.items.map((item:{key:string})=>item.key)});
+        if(play){
+          // Dashboard entry starts at the normal walking spawn after session validation.
+          // It does not run the aerial homepage's Play button a second time.
+          useGameStore.setState({mode:"street",walkingView:"third",streetEntry:[...townData.streetSpawn],streetEntryYaw:0,selectedId:null});
+          setTownAwake(true);
+          return;
+        }
         if(!spawn)return;
         const {dumpsters}=await import("@/lib/streetJump");
         if(!active)return;
@@ -98,7 +108,7 @@ export default function HomePage() {
 
   useEffect(() => {
     const query=new URLSearchParams(window.location.search);
-    if(query.get("inventoryTest")==="1"||query.has("dumpsterTest"))return;
+    if(query.get("play")==="1"||query.get("inventoryTest")==="1"||query.has("dumpsterTest"))return;
     if(process.env.NEXT_PUBLIC_VERCEL_ENV==="production")return;
     // Preview-only direct walking test. Keep the public postcard flow unchanged.
     if(query.get("cameraTest")==="1"){
@@ -289,7 +299,10 @@ export default function HomePage() {
         </>
       )}
       <TitleChrome />
-      <TopHud />
+      {!(dashboardEntry&&inventoryStatus==="loading")&&<TopHud />}
+      {dashboardEntry&&inventoryStatus==="loading"&&<div role="status" className="fixed left-1/2 top-1/2 z-[90] w-max max-w-[92vw] -translate-x-1/2 -translate-y-1/2 rounded-lg bg-slate-950/90 p-4 text-sm text-white">Entering the game…</div>}
+      {dashboardEntry&&inventoryStatus==="guest"&&<div role="status" className="fixed left-1/2 top-20 z-[90] w-max max-w-[92vw] -translate-x-1/2 rounded-lg border border-emerald-400 bg-slate-950 p-4 text-sm text-white">Sign in to enter as a player. <a href="/player-account" className="font-bold text-emerald-300 underline">Player account</a></div>}
+      {dashboardEntry&&inventoryStatus==="error"&&<div role="alert" className="fixed left-1/2 top-20 z-[90] w-max max-w-[92vw] -translate-x-1/2 rounded-lg border border-amber-400 bg-slate-950 p-4 text-sm text-white">Player account unavailable. Refresh to retry.</div>}
       <GuestCollectionNotice />
       {inventorySpawn&&inventoryStatus==="guest"&&<div role="status" className="fixed left-1/2 top-20 z-[90] w-max max-w-[92vw] -translate-x-1/2 rounded-lg border border-emerald-400 bg-slate-950 p-4 text-center text-sm text-white">Sign in first to test inventory. <a href="/player-account" className="font-bold text-emerald-300 underline">Player account</a></div>}
       {inventorySpawn&&inventoryStatus==="error"&&<div role="alert" className="fixed left-1/2 top-20 z-[90] w-max max-w-[92vw] -translate-x-1/2 rounded-lg border border-amber-400 bg-slate-950 p-4 text-sm text-white">Inventory test unavailable. Refresh to retry.</div>}

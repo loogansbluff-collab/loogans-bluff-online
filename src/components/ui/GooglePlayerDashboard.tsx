@@ -23,7 +23,7 @@ export default async function GooglePlayerDashboard({player,avatarEnabled,onSign
           <div><p className="text-xs font-semibold text-emerald-300">Loogans TV Online</p><h2 className="text-lg font-bold">Player dashboard</h2></div>
         </a>
         <div className="flex flex-wrap items-center gap-2">
-          <a href="/" className="rounded-lg bg-emerald-400 px-5 py-2.5 text-sm font-bold text-slate-950 hover:bg-emerald-300">Enter the game</a>
+          <a href="/?play=1" className="rounded-lg bg-emerald-400 px-5 py-2.5 text-sm font-bold text-slate-950 hover:bg-emerald-300">Enter the game</a>
           <form action={onSignOut}><button className="rounded-lg border border-slate-600 bg-slate-900 px-4 py-2.5 text-sm font-semibold hover:bg-slate-800">Sign out</button></form>
         </div>
       </header>
