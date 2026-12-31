@@ -11,7 +11,7 @@ import { findNearestProperty } from "@/lib/proximity";
 import { isSouthTreeLotId } from "@/lib/southDecor";
 import { useGameStore } from "@/state/gameStore";
 import TopHud from "@/components/ui/TopHud";
-import {INVENTORY_TEST_ITEM} from "@/lib/playerInventory";
+import {INVENTORY_TEST_ITEM,INTERIOR_CATALOG} from "@/lib/playerInventory";
 import GuestCollectionNotice from "@/components/ui/GuestCollectionNotice";
 import ModeFade from "@/components/ui/ModeFade";
 import TitleChrome from "@/components/ui/TitleChrome";
@@ -68,7 +68,8 @@ export default function HomePage() {
 
   useEffect(()=>{
     const query=new URLSearchParams(window.location.search);
-    const spawn=query.get("inventoryTest")==="1"||query.has("dumpsterTest");
+    const interiorTest=process.env.NEXT_PUBLIC_VERCEL_ENV!=="production"?query.get("interiorTest"):null;
+    const spawn=query.get("inventoryTest")==="1"||query.has("dumpsterTest")||!!interiorTest;
     const play=query.get("play")==="1"&&!spawn;
     setInventorySpawn(spawn);
     setDashboardEntry(play);
@@ -92,6 +93,13 @@ export default function HomePage() {
           return;
         }
         if(!spawn)return;
+        if(interiorTest){
+          // Preview-only entry at the existing room entrance. Require a real account.
+          if(!INTERIOR_CATALOG.some(item=>item.roomId===interiorTest))return;
+          const [id,unit]=interiorTest.split("/");
+          useGameStore.setState({mode:"interior",interiorId:id,interiorUnit:unit?Number(unit):undefined,interiorExitYaw:null,testCharacter:"larry",selectedId:null});
+          return;
+        }
         const {dumpsters}=await import("@/lib/streetJump");
         if(!active)return;
         const bin=dumpsters.find(item=>item.id===(query.get("dumpsterTest")||INVENTORY_TEST_ITEM.buildingId));
@@ -108,7 +116,7 @@ export default function HomePage() {
 
   useEffect(() => {
     const query=new URLSearchParams(window.location.search);
-    if(query.get("play")==="1"||query.get("inventoryTest")==="1"||query.has("dumpsterTest"))return;
+    if(query.get("play")==="1"||query.get("inventoryTest")==="1"||query.has("dumpsterTest")||query.has("interiorTest"))return;
     if(process.env.NEXT_PUBLIC_VERCEL_ENV==="production")return;
     // Preview-only direct walking test. Keep the public postcard flow unchanged.
     if(query.get("cameraTest")==="1"){

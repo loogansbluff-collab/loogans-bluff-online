@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {registerHooks} from "node:module";
-registerHooks({resolve(specifier,context,nextResolve){return nextResolve(specifier==="../data/disposal"&&context.parentURL?.endsWith("/playerInventory.ts")?"../data/disposal.ts":specifier,context)}});
-const {validInventoryClaim,inventoryAttempt,inventoryToolMatches,DUMPSTER_CATALOG,INVENTORY_TEST_ITEM,inventoryDiscovery,inventoryItemBySource,INVENTORY_RATE_LIMIT,INVENTORY_RATE_WINDOW_SECONDS}=await import("../src/lib/playerInventory.ts");
+registerHooks({resolve(specifier,context,nextResolve){return nextResolve(["../data/disposal","../data/interiorCollectibles"].includes(specifier)&&context.parentURL?.endsWith("/playerInventory.ts")?specifier+".ts":specifier,context)}});
+const {validInventoryClaim,inventoryAttempt,inventoryToolMatches,DUMPSTER_CATALOG,INTERIOR_CATALOG,INVENTORY_CATALOG,interiorSource,INVENTORY_TEST_ITEM,inventoryDiscovery,inventoryItemBySource,INVENTORY_RATE_LIMIT,INVENTORY_RATE_WINDOW_SECONDS}=await import("../src/lib/playerInventory.ts");
 assert.equal(DUMPSTER_CATALOG.length,75);
 assert.equal(new Set(DUMPSTER_CATALOG.map(i=>i.key)).size,75);
 assert.equal(new Set(DUMPSTER_CATALOG.map(i=>i.source)).size,75);
@@ -39,3 +39,30 @@ assert.equal(inventoryDiscovery("first-aid-kit","other"),undefined);
 assert.equal(inventoryDiscovery("unknown",INVENTORY_TEST_ITEM.source),undefined);
 assert.equal(INVENTORY_RATE_LIMIT,8);assert.equal(INVENTORY_RATE_WINDOW_SECONDS,60);
 console.log("All 450 character/tool combinations checked: 75 permitted, 375 rejected. Legacy discoveries and rate configuration passed.");
+
+assert.equal(INTERIOR_CATALOG.length,240);
+assert.equal(INVENTORY_CATALOG.length,315);
+assert.equal(new Set(INVENTORY_CATALOG.map(i=>i.source)).size,315);
+assert.equal(new Set(INVENTORY_CATALOG.map(i=>i.key)).size,315);
+const rooms=new Set(INTERIOR_CATALOG.map(i=>i.roomId));
+assert.equal(rooms.size,80);
+for(const room of rooms){
+ for(let index=0;index<3;index++){
+  const item=inventoryItemBySource(interiorSource(room,index));
+  assert.equal(item?.character,characters[index]);
+  assert.equal(item?.kind,"interior");
+  assert.equal(inventoryDiscovery(item.key,item.source),item);
+  assert.equal(validInventoryClaim({itemKey:item.key}),null);
+  let pass=0;
+  for(const character of characters)for(const side of [-1,1]){
+   const expected=item.character===character&&item.toolSide===side;
+   assert.equal(validInventoryClaim({itemKey:item.key,character,side}),expected?item:null);
+   if(expected)pass++;
+  }
+  assert.equal(pass,1);
+ }
+}
+assert.equal(inventoryItemBySource(interiorSource("LB-HOME-004/1",0))?.roomId,"LB-HOME-004/1");
+assert.equal(inventoryItemBySource(interiorSource("LB-HOME-004/6",0))?.roomId,"LB-HOME-004/6");
+assert.equal(inventoryItemBySource(interiorSource("invented",0)),undefined);
+console.log("All 1,440 interior character/tool combinations checked; 240 permitted, 1,200 rejected. All 80 room IDs are unique.");

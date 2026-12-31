@@ -1,13 +1,17 @@
 "use client";
+import dynamic from "next/dynamic";
 import {Canvas} from "@react-three/fiber";
 import {DumpsterItemModel} from "@/components/scene/Salvage";
 import {disposal} from "@/data/disposal";
 import {inventoryItemByKey} from "@/lib/playerInventory";
 
+const InteriorItemThumbnail=dynamic(()=>import("./InteriorItemThumbnail"),{ssr:false});
+
 // Use the exact original model, including its paint, label and geometry.
 export default function InventoryItemThumbnail({itemKey,name}:{itemKey:string;name:string}){
   const definition=inventoryItemByKey(itemKey);
   if(!definition)return null;
+  if(definition.kind==="interior")return <InteriorItemThumbnail definition={definition} name={name}/>;
   const item={...disposal[definition.index],index:definition.index};
   return <div role="img" aria-label={name} className="h-24 w-24 shrink-0 overflow-hidden rounded-lg border border-slate-700 bg-slate-800">
     <Canvas camera={{position:[-0.42,0.50,1.12],fov:item.model==="case"?29:40,near:0.1,far:10}} frameloop="demand" dpr={[1,1.5]} gl={{alpha:true,antialias:true}} fallback={<span className="flex h-full items-center justify-center p-2 text-center text-xs text-slate-300">{name}</span>}>

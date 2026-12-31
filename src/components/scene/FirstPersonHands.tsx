@@ -82,7 +82,7 @@ function Arms({ visuals, worldFallback = false }: { visuals: CharacterVisuals; w
       if (!action.current.impactSent && action.current.elapsed >= TAP_DURATION * 0.35) {
         action.current.impactSent = true;
         const { mode, testCharacter } = useGameStore.getState();
-        if (mode === "interior") window.dispatchEvent(new CustomEvent("loogans-interior-impact", { detail: { key: action.current.side === -1 ? "Q" : "G" } }));
+        if (mode === "interior") window.dispatchEvent(new CustomEvent("loogans-interior-impact", { detail: { key: action.current.side === -1 ? "Q" : "G", character: testCharacter, side: action.current.side } }));
         if (mode === "street") window.dispatchEvent(new CustomEvent("loogans-tool-impact", { detail: { character: testCharacter, side: action.current.side } }));
       }
       const amount = tapAmount(action.current.elapsed);

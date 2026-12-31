@@ -7,6 +7,8 @@ import { CanvasTexture, SRGBColorSpace, Vector3, Ray } from "three";
 import { townData, type Vec3 } from "@/data/town";
 
 import { isProtectedInteriorId } from "@/data/interiorLighting";
+import { interiorSource } from "@/lib/playerInventory";
+import { doorMessageId } from "@/data/doorwayJokes";
 import { useGameStore } from "@/state/gameStore";
 
 import Laundromat from "./Laundromat";
@@ -122,7 +124,7 @@ export default function ShopSearch({
   id: string;
   paused?: boolean;
 }) {
-  const { camera, gl } = useThree();
+  const { camera } = useThree();
   const venue = venues[id];
   const custom = venue?.targets ?? rooms.get(id)!;
   const shop = townData.buildings.find((b) => b.id === id.split("/")[0])!;
@@ -130,7 +132,7 @@ export default function ShopSearch({
   const ray = useMemo(() => new Ray(), []);
   const hit = useMemo(() => new Vector3(), []);
   useFrame(() => {
-    if (paused) return;
+    if (paused) {target.current=-1;return;}
     ray.origin.copy(camera.position);
     camera.getWorldDirection(ray.direction);
     let nearest = 3.65,
@@ -161,25 +163,19 @@ export default function ShopSearch({
 
   useEffect(() => {
     if (paused) return;
-    const canvas = gl.domElement;
     const activate = (event: Event) => {
-      if (useGameStore.getState().mode !== "interior") return;
-      if (
-        event.type === "click" &&
-        event.target !== canvas &&
-        event.target !== document.pointerLockElement
-      ) return;
-      if (target.current < 0) return;
-      // Guests cannot search with any character or tool; keep the object untouched.
-      useGameStore.getState().requestCollection();
+      const state=useGameStore.getState();
+      if(state.mode!=="interior"||doorMessageId(state.interiorId,state.interiorUnit)!==id)return;
+      if(target.current<0||target.current>=custom.length)return;
+      if(!(event instanceof CustomEvent)||!event.detail)return;
+      const {character,side}=event.detail;
+      if(character!==state.testCharacter||(side!==-1&&side!==1))return;
+      // The targeted object's role is fixed by its room layout, never by the current player.
+      state.requestCollection(interiorSource(id,target.current),{character,side});
     };
-    document.addEventListener("click", activate);
     window.addEventListener("loogans-interior-impact", activate);
-    return () => {
-      document.removeEventListener("click", activate);
-      window.removeEventListener("loogans-interior-impact", activate);
-    };
-  }, [paused, gl, id]);
+    return () => window.removeEventListener("loogans-interior-impact", activate);
+  }, [paused, id, custom]);
 
   return (
     <>
@@ -263,9 +259,9 @@ export default function ShopSearch({
           </>
         )
       )}
-      {custom.map((item) => (
+      {custom.map((item,index) => (
         <MainStreetProp
-          key={item.model}
+          key={index}
           item={item}
           active={false}
           searched={false}
