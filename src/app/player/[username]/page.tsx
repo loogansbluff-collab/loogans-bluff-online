@@ -14,7 +14,7 @@ export default async function PublicPlayerPage({params}:{params:Promise<{usernam
     <div className="mx-auto max-w-3xl">
       <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <a href="/" className="flex items-center gap-3 text-sm font-semibold"><img src="/loogans-tv-online.webp" alt="" width={45} height={45} className="h-11 w-11 rounded-full"/> Loogans TV Online</a>
-        <a href="/player-account" className="rounded-lg border border-slate-600 px-4 py-2 text-sm font-semibold">Player account</a>
+        <a href="/player-account" className="rounded-lg border border-slate-600 px-4 py-2 text-sm font-semibold">View Player&apos;s Profile</a>
       </header>
       <section className="overflow-hidden rounded-2xl border border-slate-700 bg-slate-900">
         <img src={profile.hasBanner?root+"banner":"/town-postcard.webp"} alt="Player banner" className="aspect-[3/1] w-full object-cover"/>
