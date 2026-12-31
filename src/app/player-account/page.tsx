@@ -81,9 +81,8 @@ export default async function PlayerAccount({searchParams}:{searchParams:Promise
       <a className="text-sm text-sky-300 underline" href="/">Back to Loogans TV Online</a>
       <h1 className="mt-6 text-2xl font-bold">Create your free player account</h1>
       <p className="mt-3 text-slate-300">Create or sign in to your account with Google.</p>
-      {unavailable&&<p role="alert" className="mt-4 text-amber-200">The account service is temporarily unavailable. You can still explore as a guest.</p>}
+      {unavailable&&<p role="alert" className="mt-4 text-amber-200">The account service is temporarily unavailable. Please try again later.</p>}
       <PlayerSignupForm action={startGoogle} configured={configured&&!unavailable} error={error}/>
-      <a href="/" className="mt-6 block text-center text-sky-300 underline">Continue as a guest</a>
     </section>
   </main>;
 }
