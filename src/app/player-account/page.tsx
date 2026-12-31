@@ -30,7 +30,7 @@ async function endSession() {
 }
 async function removeAccount(form: FormData) {
   "use server";
-  if (form.get("confirm") !== "DELETE") redirect("/player-account");
+  if (form.get("confirm") !== "DELETE" || form.get("finalConfirmation") !== "yes-delete-account") redirect("/player-account");
   const id = await currentPlayerId();
   if (id) { await deletePlayer(id); await cleanOldAvatars(); }
   await clearPlayerConsent();

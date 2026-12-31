@@ -1,3 +1,4 @@
+import PlayerDeleteAccount from "@/components/ui/PlayerDeleteAccount";
 import PlayerAvatar from "@/components/ui/PlayerAvatar";
 import PlayerBanner from "@/components/ui/PlayerBanner";
 import PlayerProfileSettings from "@/components/ui/PlayerProfileSettings";
@@ -39,8 +40,7 @@ export default function GooglePlayerDashboard({player,avatarEnabled,onSignOut,on
           </dl>
           <details className="mt-4 border-t border-slate-700 pt-4">
             <summary className="cursor-pointer text-sm font-semibold text-red-300">Delete my account</summary>
-            <p className="mt-3 text-sm leading-relaxed text-slate-300">Permanently delete your player account, linked Google identity, profile photo and banner. Type DELETE to confirm.</p>
-            <form action={onDelete} className="mt-3 space-y-3"><label htmlFor="confirm" className="block text-sm">Confirmation</label><input id="confirm" name="confirm" required autoComplete="off" className="w-full rounded border border-slate-600 bg-slate-950 px-3 py-2"/><button className="rounded bg-red-700 px-4 py-2 text-sm font-semibold">Permanently delete account</button></form>
+            <PlayerDeleteAccount deleteAccountAction={onDelete}/>
           </details>
         </section>
       </div>
