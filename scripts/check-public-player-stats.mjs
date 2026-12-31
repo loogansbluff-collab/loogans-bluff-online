@@ -1,0 +1,88 @@
+import assert from "node:assert/strict";
+import {registerHooks} from "node:module";
+import {pathToFileURL} from "node:url";
+import {resolve} from "node:path";
+import {readFileSync} from "node:fs";
+import {readPublicGameStats,readTownChallengeProgress} from "../src/lib/playerGameStats.ts";
+import {challengeProgress} from "../src/lib/challengeProgress.ts";
+
+const config=JSON.parse(readFileSync("src/data/townChallenges.json","utf8"));
+const rows=(progress)=>config.map((d,i)=>({challenge_id:d.id,target:d.target,progress:progress[i],completedAt:progress[i]===d.target?"2026-12-31 12:00:00+00":null}));
+const initial={points:"445",discoveries:"17",challenges:rows([7,9,1])};
+assert.deepEqual(readPublicGameStats(initial).challenges.map(c=>c.progress),[7,9,1]);
+assert.equal(readPublicGameStats(initial).points,445);
+assert.equal(readPublicGameStats(initial).discoveries,17);
+assert.equal(readPublicGameStats({...initial,points:455,discoveries:18,challenges:rows([7,9,2])}).discoveries,18);
+assert.equal(readPublicGameStats({points:750,discoveries:75,challenges:rows([75,0,0])}).challenges.filter(c=>c.completedAt).length,1);
+assert.equal(readPublicGameStats({points:0,discoveries:0,challenges:rows([0,0,0])}).points,0);
+assert.throws(()=>readPublicGameStats({...initial,discoveries:16}));
+assert.throws(()=>readPublicGameStats({...initial,points:null}));
+assert.throws(()=>readPublicGameStats({...initial,points:-1}));
+assert.throws(()=>readTownChallengeProgress(rows([76,9,1])));
+assert.throws(()=>readTownChallengeProgress([...initial.challenges,initial.challenges[0]]));
+assert.throws(()=>readTownChallengeProgress([{...initial.challenges[0],completedAt:"2026-12-31"},...initial.challenges.slice(1)]));
+assert.equal(challengeProgress(1,150).percent,0.7);
+assert.equal(challengeProgress(7,75).percent,9.3);
+assert.equal(challengeProgress(9,240).percent,3.8);
+assert.equal(challengeProgress(9999,10000).percent,99.9);
+assert.equal(challengeProgress(9999,10000).color,"#3b82f6");
+assert.equal(challengeProgress(75,75).percent,100);
+
+// Exercise the real server function with a mocked SQL transport. The mock checks
+// that the privacy constraints and player-scoped aggregates are part of the one query.
+let fixture=null,queryCount=0;
+globalThis.profileStatsMockSql=async(strings,...params)=>{
+  queryCount++;
+  const sql=strings.join("?");
+  assert.match(sql,/WHERE lower\(p.username\)=lower\(\?\)/);
+  assert.match(sql,/p.profile_visibility='public' AND p.profile_shared_at IS NOT NULL AND NOT p.profile_hidden/);
+  assert.match(sql,/p.terms_version=\? AND p.privacy_version=\? AND p.policies_accepted_at IS NOT NULL/);
+  for(const alias of ["l","d","c"])assert.ok(sql.includes(alias+".player_id=p.id"));
+  assert.doesNotMatch(sql,/SELECT\s+(?:p\.)?\*|email|last_login|source_key|item_key|identities/i);
+  if(!fixture||fixture.username.toLowerCase()!==String(params[0]).toLowerCase()||fixture.visibility!=="public"||!fixture.shared||fixture.hidden||!fixture.accepted)return [];
+  return [{...initial,username:fixture.username,bio:"Hello",createdAt:"2026-12-31",hasAvatar:false,hasBanner:false,social_x:"",social_twitch:"",social_youtube:"",email:"must not leak",id:"must not leak",lastLoginAt:"must not leak"}];
+};
+const mocks={
+  "server-only":"",
+  "@neondatabase/serverless":"export const neon=()=>globalThis.profileStatsMockSql;",
+  "@/data/townChallenges.json":"export default "+JSON.stringify(config),
+  "@/lib/playerSignupPolicy":"export const playerSignupsOpen=()=>false;",
+  "@/lib/playerUsername":"export const usernameError=()=>null;",
+  "@/lib/playerInventory":"export const inventoryDiscovery=()=>null,inventoryItemByKey=()=>null,pointsForRarity=()=>10,INVENTORY_RATE_LIMIT=10,INVENTORY_RATE_WINDOW_SECONDS=60;",
+  "@/data/town":"export const townData={buildings:[]};",
+  "@/lib/policyVersions":"export const TERMS_VERSION='test',PRIVACY_VERSION='test';"
+};
+const hooks=registerHooks({resolve(s,c,n){
+  if(Object.hasOwn(mocks,s))return {url:"data:text/javascript,"+encodeURIComponent(mocks[s]),shortCircuit:true};
+  if(s==="@/lib/playerGameStats"||s==="@/lib/playerProfileSettings")return n(pathToFileURL(resolve("src/lib/"+s.split("/").at(-1)+".ts")).href,c);
+  return n(s,c);
+}});
+const previousURL=process.env.PLAYER_DATABASE_URL;
+process.env.PLAYER_DATABASE_URL="postgresql://loogans_game_app:test@localhost/neondb?sslmode=require";
+try{
+  const {getPublicProfile}=await import("../src/lib/playerDatabase.ts");
+  assert.equal(await getPublicProfile("bad/name"),null);
+  assert.equal(queryCount,0);
+  fixture={username:"Test_Player",visibility:"public",shared:true,hidden:false,accepted:true};
+  const profile=await getPublicProfile("test_player");
+  assert.equal(queryCount,1);
+  assert.equal(profile.stats.discoveries,17);
+  assert.deepEqual(Object.keys(profile).sort(),["bio","createdAt","hasAvatar","hasBanner","socialLinks","stats","username"].sort());
+  for(const patch of [{visibility:"private"},{shared:false},{hidden:true},{accepted:false}]){
+    const saved=fixture;fixture={...fixture,...patch};
+    assert.equal(await getPublicProfile("Test_Player"),null);
+    fixture=saved;
+  }
+  assert.equal(await getPublicProfile("Different"),null);
+}finally{
+  hooks.deregister();delete globalThis.profileStatsMockSql;
+  if(previousURL===undefined)delete process.env.PLAYER_DATABASE_URL;else process.env.PLAYER_DATABASE_URL=previousURL;
+}
+const page=readFileSync("src/app/player/[username]/page.tsx","utf8");
+assert.match(page,/dynamic="force-dynamic"/);
+assert.match(page,/if\(!profile\)notFound\(\)/);
+assert.match(page,/profile.stats.points/);
+assert.match(page,/profile.stats.discoveries/);
+assert.match(page,/challenges=\{profile.stats.challenges\} publicView/);
+assert.doesNotMatch(page,/PlayerInventoryList|getPlayerInventory/);
+console.log("PASS: exact decimal percentages, saved stats including old bonuses, badges, independent account scoping, private/hidden/unshared/unknown profile denial (mock SQL), no private data returned.");

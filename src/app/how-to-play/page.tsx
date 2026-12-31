@@ -101,7 +101,7 @@ export default function HowToPlayPage() {
           <ol className="list-decimal space-y-2 pl-5 leading-7 text-slate-300">
             <li>Open the <Link href="/player-account" className="text-sky-300 underline">player account page</Link>. When registration is open, choose Create account, select a username, read and accept the Terms and Conditions and acknowledge the Privacy Policy, then select Continue with Google. Existing players choose Sign in.</li>
             <li>Personalize your dashboard with an optional profile photo, banner and biography. You can also add optional X, Twitch and YouTube links using your handle or profile/channel URL. Social links can be edited or removed at any time.</li>
-            <li>Choose Public or Private under Profile settings and save. Public profiles can be shared with a link or on social media. Private profiles are visible only to you.</li>
+            <li>Choose Public or Private under Profile settings and save. Public profiles can be shared with a link or on social media and display lifetime points, total discoveries, challenge completion and achievement badges. Your item-by-item inventory and private account details are not shared. Private profiles are visible only to you.</li>
             <li>Select Enter the game to begin street-level exploration as a signed-in player.</li>
             <li>Return to your dashboard to view Game progress and your saved Inventory. Your discoveries stay with your account when you sign out or return later.</li>
           </ol>

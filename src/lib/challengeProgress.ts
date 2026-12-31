@@ -1,6 +1,7 @@
-// Keep the displayed percentage below 100 until every required item is saved.
+// Round to one decimal while reserving 100% for genuine completion.
 export function challengeProgress(progress:number,target:number){
-  const percent=Math.floor(progress*100/target);
-  const color=progress===target?"#22c55e":percent<25?"#9f414c":percent<50?"#d97706":"#3b82f6";
+  const ratio=progress/target;
+  const percent=progress===target?100:Math.min(99.9,Math.round(ratio*1000)/10);
+  const color=progress===target?"#22c55e":ratio<0.25?"#9f414c":ratio<0.5?"#d97706":"#3b82f6";
   return {percent,color};
 }

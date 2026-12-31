@@ -7,7 +7,7 @@ export default function PrivacyPage() {
         <Link href="/" className="text-sm text-slate-400 hover:text-white">← Back to Loogans TV Online</Link>
 
         <h1 className="mt-6 text-3xl font-bold">Privacy Policy</h1>
-        <p className="mt-2 text-sm text-slate-400"><strong>Last updated:</strong> December 30, 2026</p>
+        <p className="mt-2 text-sm text-slate-400"><strong>Last updated:</strong> December 31, 2026</p>
 
         <section className="mt-8 space-y-4">
           <h2 className="text-xl font-semibold">Overview</h2>
@@ -25,7 +25,7 @@ export default function PrivacyPage() {
             <strong>Game interaction information.</strong> The site may process basic in-game activity needed for gameplay, such as movement, building selection, entering or leaving supported interiors, and other interactions with the game world. Unless a future feature specifically states otherwise, these interactions are used to operate the game experience and are not intended to identify you personally.
           </p>
           <p className="text-slate-300">
-            <strong>Player accounts.</strong> If you choose to register with Google, we receive a Google account identifier and verified email address. We store a unique game player ID, your chosen username, account creation and last sign-in dates, and the date and versions of the terms and privacy policy you acknowledged. We use these records to authenticate and administer your account. Guest exploration does not require a player account. Your username may be displayed to other players when public profile or multiplayer features become available.
+            <strong>Player accounts.</strong> If you choose to register with Google, we receive a Google account identifier and verified email address. We store a unique game player ID, your chosen username, account creation and last sign-in dates, and the date and versions of the terms and privacy policy you acknowledged. We use these records to authenticate and administer your account. Guest exploration does not require a player account. We also store your saved discoveries, game points, challenge progress and achievement badges to maintain your gameplay progress.
           </p>
           <p className="text-slate-300">
             <strong>Information you provide.</strong> If you contact Loogans TV Online through X or another communication method, we may receive the information you choose to provide, such as your X username, message, or other contact information.
@@ -57,6 +57,9 @@ export default function PrivacyPage() {
 
         <section className="mt-8 space-y-4">
           <h2 className="text-xl font-semibold">Public Information</h2>
+          <p className="text-slate-300">
+            If you choose Public in your player profile settings, anyone with the profile link can view your username, member-since month, bio, profile photo, banner, social links you provide, lifetime game points, discovery count, challenge progress and unlocked achievement badges. Your item-by-item inventory, email address, sign-in history and account identifiers are not displayed on the public profile. Choosing Private stops public access to your profile and these statistics.
+          </p>
           <p className="text-slate-300">
             Content published on loogans.online, including game content, fictional buildings, characters, images, social-media references, and public links, is publicly accessible.
           </p>

@@ -1,6 +1,7 @@
 import {notFound} from "next/navigation";
 import {getPublicProfile} from "@/lib/playerDatabase";
 import {SOCIAL_PLATFORMS} from "@/lib/playerProfileSettings";
+import TownChallengeList from "@/components/ui/TownMissionList";
 import PlayerReportForm from "@/components/ui/PlayerReportForm";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -15,7 +16,7 @@ export default async function PublicPlayerPage({params}:{params:Promise<{usernam
     <div className="mx-auto max-w-3xl">
       <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <a href="/" className="flex items-center gap-3 text-sm font-semibold"><img src="/loogans-tv-online.webp" alt="" width={45} height={45} className="h-11 w-11 rounded-full"/> Loogans TV Online</a>
-        <a href="/player-account" className="rounded-lg border border-slate-600 px-4 py-2 text-sm font-semibold">View Player&apos;s Profile</a>
+        <a href="/player-account" className="rounded-lg border border-slate-600 px-4 py-2 text-sm font-semibold">My player account</a>
       </header>
       <section className="overflow-hidden rounded-2xl border border-slate-700 bg-slate-900">
         <img src={profile.hasBanner?root+"banner":"/town-postcard.webp"} alt="Player banner" className="aspect-[3/1] w-full object-cover"/>
@@ -33,6 +34,20 @@ export default async function PublicPlayerPage({params}:{params:Promise<{usernam
           </div>}
           <PlayerReportForm username={profile.username}/>
         </div>
+      </section>
+      <section className="mt-5" aria-labelledby="public-game-progress">
+        <h2 id="public-game-progress" className="mb-3 text-lg font-bold">Game progress</h2>
+        <div className="mb-3 grid grid-cols-2 gap-3">
+          <section className="rounded-xl border border-slate-700/80 bg-slate-900 p-5">
+            <h3 className="text-sm font-semibold text-slate-300">Lifetime points</h3>
+            <p className="mt-2 text-2xl font-bold tabular-nums text-emerald-300">{profile.stats.points.toLocaleString("en-CA")}</p>
+          </section>
+          <section className="rounded-xl border border-slate-700/80 bg-slate-900 p-5">
+            <h3 className="text-sm font-semibold text-slate-300">Items discovered</h3>
+            <p className="mt-2 text-2xl font-bold tabular-nums text-white">{profile.stats.discoveries.toLocaleString("en-CA")}</p>
+          </section>
+        </div>
+        <TownChallengeList challenges={profile.stats.challenges} publicView/>
       </section>
       <footer className="mt-6 flex gap-4 text-xs text-sky-300"><a href="/privacy">Privacy Policy</a><a href="/terms">Terms and Conditions</a></footer>
     </div>

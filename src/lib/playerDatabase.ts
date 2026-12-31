@@ -1,5 +1,7 @@
 import "server-only";
 import townChallenges from "@/data/townChallenges.json";
+import {readTownChallengeProgress,readPublicGameStats,type TownChallengeProgress} from "@/lib/playerGameStats";
+export type {TownChallengeProgress} from "@/lib/playerGameStats";
 import { randomUUID } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
 import { playerSignupsOpen } from "@/lib/playerSignupPolicy";
@@ -259,12 +261,19 @@ const validPublicName=(value:string)=>/^[A-Za-z0-9_]{3,20}$/.test(value);
 export async function getPublicProfile(username:string){
   if(!validPublicName(username))return null;
   const sql=playerSql();
-  const [row]=await sql`SELECT username,bio,social_x,social_twitch,social_youtube,created_at::text AS "createdAt",
-    avatar_path IS NOT NULL AS "hasAvatar",banner_path IS NOT NULL AS "hasBanner"
-    FROM game.players WHERE lower(username)=lower(${username})
-      AND profile_visibility='public' AND profile_shared_at IS NOT NULL AND NOT profile_hidden
-      AND terms_version=${TERMS_VERSION} AND privacy_version=${PRIVACY_VERSION} AND policies_accepted_at IS NOT NULL`;
-  return row?{username:String(row.username),bio:String(row.bio),socialLinks:readSocialLinks(row),createdAt:String(row.createdAt),hasAvatar:row.hasAvatar===true,hasBanner:row.hasBanner===true}:null;
+  // Read the profile and its aggregates in the same statement. The public
+  // visibility gate also protects progress; no private inventory rows leave SQL.
+  const [row]=await sql`SELECT p.username,p.bio,p.social_x,p.social_twitch,p.social_youtube,p.created_at::text AS "createdAt",
+    p.avatar_path IS NOT NULL AS "hasAvatar",p.banner_path IS NOT NULL AS "hasBanner",
+    (SELECT COALESCE(SUM(l.points),0) FROM game.points_ledger l WHERE l.player_id=p.id) AS points,
+    (SELECT COUNT(*) FROM game.inventory_discoveries d WHERE d.player_id=p.id) AS discoveries,
+    (SELECT COALESCE(jsonb_agg(jsonb_build_object('challenge_id',c.challenge_id,'progress',c.progress,'target',c.target,'completedAt',b.earned_at::text)),'[]'::jsonb)
+      FROM game.collection_challenge_progress c LEFT JOIN game.challenge_badges b
+        ON b.player_id=c.player_id AND b.challenge_id=c.challenge_id WHERE c.player_id=p.id) AS challenges
+    FROM game.players p WHERE lower(p.username)=lower(${username})
+      AND p.profile_visibility='public' AND p.profile_shared_at IS NOT NULL AND NOT p.profile_hidden
+      AND p.terms_version=${TERMS_VERSION} AND p.privacy_version=${PRIVACY_VERSION} AND p.policies_accepted_at IS NOT NULL`;
+  return row?{username:String(row.username),bio:String(row.bio),socialLinks:readSocialLinks(row),createdAt:String(row.createdAt),hasAvatar:row.hasAvatar===true,hasBanner:row.hasBanner===true,stats:readPublicGameStats(row)}:null;
 }
 export async function getPublicProfileImage(username:string,kind:"avatar"|"banner"){
   if(!validPublicName(username))return null;
@@ -319,7 +328,6 @@ export async function getPlayerPoints(id:string):Promise<number>{
   if(!Number.isSafeInteger(total)||total<0)throw new Error("Invalid points balance");
   return total;
 }
-export type TownChallengeProgress={id:string;name:string;description:string;target:number;progress:number;completedAt:string|null};
 export async function getTownChallenges(id:string):Promise<TownChallengeProgress[]>{
   if(!playerIdPattern.test(id))throw new Error("Invalid player");
   const sql=playerSql();
@@ -327,14 +335,7 @@ export async function getTownChallenges(id:string):Promise<TownChallengeProgress
     FROM game.collection_challenge_progress c LEFT JOIN game.challenge_badges b
       ON b.player_id=c.player_id AND b.challenge_id=c.challenge_id
     WHERE c.player_id=${id}::uuid`;
-  return townChallenges.map(def=>{
-    const row=rows.find(r=>r.challenge_id===def.id);
-    const progress=Number(row?.progress);
-    if(!row||Number(row.target)!==def.target||!Number.isInteger(progress)||progress<0||progress>def.target)throw new Error("Invalid challenge progress");
-    const completedAt=typeof row.completedAt==="string"?row.completedAt:null;
-    if((progress===def.target)!==(completedAt!==null))throw new Error("Invalid challenge badge");
-    return {...def,progress,completedAt};
-  });
+  return readTownChallengeProgress(rows);
 }
 export async function getNewChallengeBadges(id:string,source:string):Promise<{name:string}[]>{
   if(!playerIdPattern.test(id))throw new Error("Invalid player");
