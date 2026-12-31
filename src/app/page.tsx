@@ -133,8 +133,8 @@ export default function HomePage() {
     }
     const wildlife=query.get("wildlife");
     if(wildlife==="bear"||wildlife==="wolf"){
-      void import("@/lib/westGoldTrail").then(({goldDen})=>{
-        const den=goldDen(wildlife==="bear"?0:6);if(!den)return;
+      void import("@/lib/westGoldTrail").then(({goldDenByNumber})=>{
+        const den=goldDenByNumber(wildlife==="bear"?1:2);if(!den)return;
         const p=den.points[3],n=den.points[4];
         useGameStore.setState({mode:"street",streetEntry:[p.x,townData.streetSpawn[1],p.z],streetEntryYaw:Math.atan2(p.x-n.x,p.z-n.z),selectedId:null});
         setTownAwake(true);
@@ -161,6 +161,16 @@ export default function HomePage() {
       void import("@/lib/southAdventure").then(({routeAtZ})=>{
         const p=routeAtZ(519),n=routeAtZ(523);
         useGameStore.setState({mode:"street",streetEntry:[p.x,townData.streetSpawn[1],p.z],streetEntryYaw:Math.atan2(p.x-n.x,p.z-n.z),selectedId:null});
+        setTownAwake(true);
+      });return;
+    }
+    const cave=query.get("goldCave");
+    if(cave!==null&&process.env.NEXT_PUBLIC_VERCEL_ENV!=="production"){
+      const number=Number(cave);if(!Number.isInteger(number))return;
+      void import("@/lib/westGoldTrail").then(({goldDenByNumber})=>{
+        const den=goldDenByNumber(number);if(!den)return;
+        const p=den.points[3],n=den.points[4];
+        useGameStore.setState({mode:"street",walkingView:"third",streetEntry:[p.x,townData.streetSpawn[1],p.z],streetEntryYaw:Math.atan2(p.x-n.x,p.z-n.z),selectedId:null});
         setTownAwake(true);
       });return;
     }

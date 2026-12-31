@@ -41,7 +41,13 @@ export function goldPathGrade(x:number){
   const bridge=p.feature.bridge?ease(1-Math.abs(x-p.feature.x)/92):0;
   return mix(gorgeHeight(GOLD_START_X,-950),r.y+mix(relief,23,bridge),ease(d/125));
 }
-// One small, deterministic side trail every six chunks (~12 km).
+// Locked survey: 96 cave branches from the entrance to the far western end.
+// Keep each junction in the safe first part of its terrain chunk, away from
+// the bridges and runoff features. Distribute the shorter gaps evenly.
+export const GOLD_DEN_COUNT=96;
+export const GOLD_DEN_CHUNKS=Array.from({length:GOLD_DEN_COUNT},(_,i)=>
+  Math.round(i*(GOLD_COUNT-2)/(GOLD_DEN_COUNT-1)));
+const goldDenIndices=new Map(GOLD_DEN_CHUNKS.map((chunk,index)=>[chunk,index]));
 // Branches climb the dry north bank to sheltered hilltop dens.
 export type GoldTrailPoint={x:number;z:number};
 export type GoldDen={id:string;kind:"bear"|"wolf";x:number;z:number;y:number;points:GoldTrailPoint[];samples:GoldTrailPoint[]};
@@ -59,16 +65,22 @@ function smoothDenPath(points:GoldTrailPoint[]){
 }
 const dens=new Map<number,GoldDen>();
 export function goldDen(chunk:number):GoldDen|undefined{
-  if(chunk<0||chunk>=GOLD_COUNT||chunk%6!==0)return;
+  const index=goldDenIndices.get(chunk);
+  if(index===undefined)return;
   if(dens.has(chunk))return dens.get(chunk);
   const {east,west}=goldSpan(chunk),x=east-102;
   if(x<west+40)return;
-  const p=goldPath(x),r=goldRiver(x),z=p.z,side=chunk%12===0?1:-1;
-  const bear=chunk%12===0,length=bear?132:78;
+  const p=goldPath(x),z=p.z,bear=index%2===0,side=bear?1:-1;
+  const length=bear?132:78;
   const points=[{x,z},{x:x+side*6,z:z-length*.14},{x:x+side*21,z:z-length*.31},{x:x-side*10,z:z-length*.52},{x:x+side*15,z:z-length*.76},{x:x+side*15,z:z-length}];
   const end=points[points.length-1];
-  const den:GoldDen={id:"gold-"+chunk,kind:chunk%12===0?"bear":"wolf",x:end.x,z:end.z,y:goldPathGrade(x)+(bear?38:16),points,samples:smoothDenPath(points)};
+  const den:GoldDen={id:"gold-"+chunk,kind:bear?"bear":"wolf",x:end.x,z:end.z,y:goldPathGrade(x)+(bear?38:16),points,samples:smoothDenPath(points)};
   dens.set(chunk,den);return den;
+}
+// One-based survey number for testing without exposing a teleport in live play.
+export function goldDenByNumber(number:number):GoldDen|undefined{
+  if(!Number.isInteger(number)||number<1||number>GOLD_DEN_COUNT)return;
+  return goldDen(GOLD_DEN_CHUNKS[number-1]);
 }
 type DenSegment={x:number;z:number;dx:number;dz:number;l:number;inv:number;start:number};
 const denSurveys=new WeakMap<GoldDen,{segments:DenSegment[];total:number}>();
