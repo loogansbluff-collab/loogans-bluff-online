@@ -4,7 +4,7 @@ const sections = [
   {
     title: "Acceptance of Terms",
     body: [
-      "By accessing or using looganstv.online, you agree to these Terms of Use. If you do not agree, please do not use the website or game.",
+      "By accessing or using loogans.online, you agree to these Terms of Use. If you do not agree, please do not use the website or game.",
     ],
   },
   {
@@ -22,13 +22,13 @@ const sections = [
   {
     title: "Use at Your Own Risk",
     body: [
-      "You use looganstv.online at your own risk. We do not guarantee that the website or game will always be available, error-free, secure, uninterrupted, accurate, or compatible with every device, browser, wallet, network, or third-party service.",
+      "You use loogans.online at your own risk. We do not guarantee that the website or game will always be available, error-free, secure, uninterrupted, accurate, or compatible with every device, browser, wallet, network, or third-party service.",
     ],
   },
   {
     title: "No Financial or Legal Advice",
     body: [
-      "Nothing on looganstv.online constitutes financial, investment, trading, legal, tax, or accounting advice. You are solely responsible for your own decisions, transactions, wallet activity, security, taxes, and compliance with applicable laws.",
+      "Nothing on loogans.online constitutes financial, investment, trading, legal, tax, or accounting advice. You are solely responsible for your own decisions, transactions, wallet activity, security, taxes, and compliance with applicable laws.",
     ],
   },
   {
@@ -52,7 +52,7 @@ const sections = [
   {
     title: "Third-Party Services",
     body: [
-      "looganstv.online may link to or interact with third-party websites, wallets, blockchain networks, social-media platforms, APIs, or other external services. These services operate independently and are subject to their own terms and privacy policies. Loogans TV Online does not control and is not responsible for their content, security, availability, conduct, or performance.",
+      "loogans.online may link to or interact with third-party websites, wallets, blockchain networks, social-media platforms, APIs, or other external services. These services operate independently and are subject to their own terms and privacy policies. Loogans TV Online does not control and is not responsible for their content, security, availability, conduct, or performance.",
     ],
   },
   {
@@ -70,7 +70,7 @@ const sections = [
   {
     title: "Limitation of Liability",
     body: [
-      "To the fullest extent permitted by law, Loogans TV Online and its operators will not be liable for indirect, incidental, special, consequential, punitive, financial, trading, investment, or other losses arising from use of or inability to use looganstv.online.",
+      "To the fullest extent permitted by law, Loogans TV Online and its operators will not be liable for indirect, incidental, special, consequential, punitive, financial, trading, investment, or other losses arising from use of or inability to use loogans.online.",
     ],
   },
   {
@@ -82,7 +82,7 @@ const sections = [
   {
     title: "Changes to These Terms",
     body: [
-      "These Terms may be updated as looganstv.online develops. The latest version will be posted on this page with an updated date.",
+      "These Terms may be updated as loogans.online develops. The latest version will be posted on this page with an updated date.",
     ],
   },
 ];
@@ -116,7 +116,7 @@ export default function TermsPage() {
             <p className="mt-3 leading-7 text-slate-300">
               <strong className="text-slate-100">X:</strong> @LoogansTV
               <br />
-              <strong className="text-slate-100">Website:</strong> looganstv.online
+              <strong className="text-slate-100">Website:</strong> loogans.online
             </p>
           </section>
         </div>

@@ -2,7 +2,7 @@
 
 Open this link in a browser:
 
-https://looganstv.online/
+https://loogans.online/
 
 Loogans TV Online
 

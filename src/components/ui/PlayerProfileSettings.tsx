@@ -10,7 +10,7 @@ export default function PlayerProfileSettings({initialBio,initialSocialLinks,ini
   const [message,setMessage]=useState("");
   const [failed,setFailed]=useState(false);
   const changed=bio!==saved.bio||visibility!==saved.visibility||SOCIAL_PLATFORMS.some(({key})=>socialLinks[key]!==saved.socialLinks[key]);
-  const link="https://looganstv.online/player/"+encodeURIComponent(username);
+  const link="https://loogans.online/player/"+encodeURIComponent(username);
   const [shareMessage,setShareMessage]=useState("");
   async function copyLink(){
     try{await navigator.clipboard.writeText(link);setShareMessage("Profile link copied.");}

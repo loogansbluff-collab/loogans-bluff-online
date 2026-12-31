@@ -12,7 +12,7 @@ export default function PrivacyPage() {
         <section className="mt-8 space-y-4">
           <h2 className="text-xl font-semibold">Overview</h2>
           <p className="text-slate-300">
-            Loogans TV Online operates <strong>looganstv.online</strong>. This Privacy Policy explains how information may be collected, used, stored, and disclosed when you visit the website, explore the Loogans TV Online game world, use interactive features, follow links, or contact Loogans TV Online.
+            Loogans TV Online operates <strong>loogans.online</strong>. This Privacy Policy explains how information may be collected, used, stored, and disclosed when you visit the website, explore the Loogans TV Online game world, use interactive features, follow links, or contact Loogans TV Online.
           </p>
         </section>
 
@@ -31,7 +31,7 @@ export default function PrivacyPage() {
             <strong>Information you provide.</strong> If you contact Loogans TV Online through X or another communication method, we may receive the information you choose to provide, such as your X username, message, or other contact information.
           </p>
           <p className="text-slate-300">
-            <strong>Cookies and browser storage.</strong> looganstv.online does not currently use its own cookies for advertising or behavioral tracking. The website, hosting platform, security services, or future site features may use essential cookies or similar browser technologies where needed for security, functionality, preferences, administration, or performance.
+            <strong>Cookies and browser storage.</strong> loogans.online does not currently use its own cookies for advertising or behavioral tracking. The website, hosting platform, security services, or future site features may use essential cookies or similar browser technologies where needed for security, functionality, preferences, administration, or performance.
           </p>
           <p className="text-slate-300">
             <strong>Linked or embedded content.</strong> The site may include or link to third-party services such as X, YouTube, or other social-media, media, wallet, or web services. Those services may collect information according to their own privacy policies when you visit or interact with them.
@@ -42,7 +42,7 @@ export default function PrivacyPage() {
           <h2 className="text-xl font-semibold">How We Use Information</h2>
           <p className="text-slate-300">We may use information to:</p>
           <ul className="list-disc space-y-2 pl-6 text-slate-300">
-            <li>Operate and maintain looganstv.online and the Loogans TV Online game.</li>
+            <li>Operate and maintain loogans.online and the Loogans TV Online game.</li>
             <li>Provide and improve gameplay, navigation, interactive features, and visitor experience.</li>
             <li>Protect the website from spam, fraud, abuse, attacks, or unauthorized access.</li>
             <li>Troubleshoot technical problems and monitor site performance.</li>
@@ -51,14 +51,14 @@ export default function PrivacyPage() {
             <li>Enforce applicable website terms or policies.</li>
           </ul>
           <p className="text-slate-300">
-            We do not currently use looganstv.online to collect cryptocurrency private keys, seed phrases, passwords, or financial account credentials. If wallet-connected or ownership features are introduced in the future, this Privacy Policy may be updated to explain how those features work and what information they use.
+            We do not currently use loogans.online to collect cryptocurrency private keys, seed phrases, passwords, or financial account credentials. If wallet-connected or ownership features are introduced in the future, this Privacy Policy may be updated to explain how those features work and what information they use.
           </p>
         </section>
 
         <section className="mt-8 space-y-4">
           <h2 className="text-xl font-semibold">Public Information</h2>
           <p className="text-slate-300">
-            Content published on looganstv.online, including game content, fictional buildings, characters, images, social-media references, and public links, is publicly accessible.
+            Content published on loogans.online, including game content, fictional buildings, characters, images, social-media references, and public links, is publicly accessible.
           </p>
           <p className="text-slate-300">
             If you interact publicly with <strong>@LoogansTV</strong> on X or another public platform, your username, replies, reposts, or other public activity may already be visible to others according to that platform’s settings and policies.
@@ -67,7 +67,7 @@ export default function PrivacyPage() {
 
         <section className="mt-8 space-y-4">
           <h2 className="text-xl font-semibold">Third-Party Services</h2>
-          <p className="text-slate-300">looganstv.online may use or link to third-party services, including:</p>
+          <p className="text-slate-300">loogans.online may use or link to third-party services, including:</p>
           <ul className="list-disc space-y-2 pl-6 text-slate-300">
             <li>Vercel (hosting)</li>
             <li>Neon (player account database)</li>
@@ -89,14 +89,14 @@ export default function PrivacyPage() {
             We do not sell personal information.
           </p>
           <p className="text-slate-300">
-            Information may be shared with service providers when necessary to host, secure, maintain, or operate looganstv.online, when required by law, or when reasonably necessary to protect the website, its users, or others.
+            Information may be shared with service providers when necessary to host, secure, maintain, or operate loogans.online, when required by law, or when reasonably necessary to protect the website, its users, or others.
           </p>
         </section>
 
         <section className="mt-8 space-y-4">
           <h2 className="text-xl font-semibold">Cookies</h2>
           <p className="text-slate-300">
-            looganstv.online does not currently use its own advertising or behavioral-tracking cookies. Essential cookies or similar technologies may be used by hosting, security, or other service providers where required for normal site operation.
+            loogans.online does not currently use its own advertising or behavioral-tracking cookies. Essential cookies or similar technologies may be used by hosting, security, or other service providers where required for normal site operation.
           </p>
           <p className="text-slate-300">
             When you sign in, essential authentication and session cookies protect the sign-in process and keep your session active; a short-lived agreement cookie records your policy acknowledgement during signup. Third-party linked or embedded content may also place cookies or use similar technologies according to the third party’s own privacy practices.
@@ -123,7 +123,7 @@ export default function PrivacyPage() {
         <section className="mt-8 space-y-4">
           <h2 className="text-xl font-semibold">Security</h2>
           <p className="text-slate-300">
-            We use reasonable measures to help protect looganstv.online and information associated with its operation. However, no website, server, database, blockchain connection, or internet transmission method can be guaranteed to be completely secure.
+            We use reasonable measures to help protect loogans.online and information associated with its operation. However, no website, server, database, blockchain connection, or internet transmission method can be guaranteed to be completely secure.
           </p>
         </section>
 
@@ -137,14 +137,14 @@ export default function PrivacyPage() {
         <section className="mt-8 space-y-4">
           <h2 className="text-xl font-semibold">International Visitors</h2>
           <p className="text-slate-300">
-            looganstv.online may be accessed internationally. Information may be processed or stored in countries other than the country where you live, where privacy laws may differ.
+            loogans.online may be accessed internationally. Information may be processed or stored in countries other than the country where you live, where privacy laws may differ.
           </p>
         </section>
 
         <section className="mt-8 space-y-4">
           <h2 className="text-xl font-semibold">Changes to This Policy</h2>
           <p className="text-slate-300">
-            We may update this Privacy Policy as Loogans TV Online and looganstv.online develop, including when new gameplay, wallet, ownership, analytics, or other interactive features are introduced. Any updated version will show a revised date at the top of this page.
+            We may update this Privacy Policy as Loogans TV Online and loogans.online develop, including when new gameplay, wallet, ownership, analytics, or other interactive features are introduced. Any updated version will show a revised date at the top of this page.
           </p>
         </section>
 
@@ -155,7 +155,7 @@ export default function PrivacyPage() {
           </p>
           <p className="text-slate-300">
             <strong>X:</strong> @LoogansTV<br />
-            <strong>Website:</strong> looganstv.online
+            <strong>Website:</strong> loogans.online
           </p>
         </section>
       </div>
