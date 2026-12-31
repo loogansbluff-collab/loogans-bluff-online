@@ -86,3 +86,9 @@ assert.match(page,/profile.stats.discoveries/);
 assert.match(page,/challenges=\{profile.stats.challenges\} publicView/);
 assert.doesNotMatch(page,/PlayerInventoryList|getPlayerInventory/);
 console.log("PASS: exact decimal percentages, saved stats including old bonuses, badges, independent account scoping, private/hidden/unshared/unknown profile denial (mock SQL), no private data returned.");
+
+const unavailable=readFileSync("src/app/player/[username]/not-found.tsx","utf8");
+assert.match(unavailable,/This player has made their profile private\./);
+assert.match(unavailable,/profile is unavailable or the link is incorrect/);
+assert.doesNotMatch(unavailable,/getPublicProfile|playerDatabase|params|username|profile\.stats/);
+console.log("PASS: profile-specific unavailable page does not query or disclose account existence.");
