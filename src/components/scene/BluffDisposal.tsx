@@ -15,6 +15,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { DumpsterItemModel } from "./Salvage";
 import { dumpsters, type Platform, type StreetJump } from "@/lib/streetJump";
 import { useGameStore } from "@/state/gameStore";
+import { COLLECTIBLE_SHAKE_MS, collectibleShakeOffset } from "@/lib/collectibleShake";
 type XYZ = [number, number, number];
 const green = "#218c45",
   rim = "#125a33",
@@ -386,6 +387,8 @@ function InsideSearch({
 }) {
   const { camera } = useThree();
   const object = useRef<Group>(null);
+  const shakingModel = useRef<Group>(null);
+  const shakeStarted = useRef<number | null>(null);
 
   const offset = useMemo(() => new Vector3(), []);
   const direction = useMemo(() => new Vector3(), []);
@@ -410,6 +413,8 @@ function InsideSearch({
       if (!(event instanceof CustomEvent) || !event.detail) return;
       const {character,side}=event.detail;
       if ((side!==-1&&side!==1)||character!==useGameStore.getState().testCharacter) return;
+      // Every valid impact shakes the model, before checking inventory or tool eligibility.
+      shakeStarted.current = performance.now();
       useGameStore.getState().requestCollection("dumpster:"+item.id,{character,side});
     };
     // Only an animated Q/G tool impact can request a dumpster collection.
@@ -423,6 +428,11 @@ function InsideSearch({
     if (jump.inside && !wasInside.current) camera.lookAt(point);
     wasInside.current = jump.inside;
     object.current.visible = jump.inside;
+    if (shakingModel.current && shakeStarted.current !== null) {
+      const elapsed = performance.now() - shakeStarted.current;
+      shakingModel.current.position.set(...collectibleShakeOffset(elapsed));
+      if (elapsed >= COLLECTIBLE_SHAKE_MS) shakeStarted.current = null;
+    }
   });
   return (
     <group
@@ -431,7 +441,9 @@ function InsideSearch({
       position={point}
       rotation={[0, item.yaw - Math.PI - 0.75, 0]}
     >
-      <DumpsterItemModel item={item}/>
+      <group ref={shakingModel}>
+        <DumpsterItemModel item={item}/>
+      </group>
     </group>
   );
 }

@@ -3,11 +3,12 @@ import { venues } from "./business/venues";
 
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { CanvasTexture, SRGBColorSpace, Vector3, Ray } from "three";
+import { CanvasTexture, SRGBColorSpace, Vector3, Ray, Group } from "three";
 import { townData, type Vec3 } from "@/data/town";
 
 import { isProtectedInteriorId } from "@/data/interiorLighting";
 import { interiorSource } from "@/lib/playerInventory";
+import { COLLECTIBLE_SHAKE_MS, collectibleShakeOffset } from "@/lib/collectibleShake";
 import { doorMessageId } from "@/data/doorwayJokes";
 import { useGameStore } from "@/state/gameStore";
 
@@ -129,9 +130,23 @@ export default function ShopSearch({
   const custom = venue?.targets ?? rooms.get(id)!;
   const shop = townData.buildings.find((b) => b.id === id.split("/")[0])!;
   const target = useRef(-1);
+  const shakeGroups = useRef<(Group | null)[]>([]);
+  const shakeStarts = useRef(new Map<number, number>());
+  // The same component can be reused in another room. Never carry a shake into it.
+  useEffect(() => {
+    shakeStarts.current.clear();
+    shakeGroups.current.forEach(group => group?.position.set(0, 0, 0));
+    target.current = -1;
+  }, [id]);
   const ray = useMemo(() => new Ray(), []);
   const hit = useMemo(() => new Vector3(), []);
   useFrame(() => {
+    const now = performance.now();
+    for (const [index, started] of shakeStarts.current) {
+      const elapsed = now - started;
+      shakeGroups.current[index]?.position.set(...collectibleShakeOffset(elapsed));
+      if (elapsed >= COLLECTIBLE_SHAKE_MS) shakeStarts.current.delete(index);
+    }
     if (paused) {target.current=-1;return;}
     ray.origin.copy(camera.position);
     camera.getWorldDirection(ray.direction);
@@ -171,6 +186,8 @@ export default function ShopSearch({
       const {character,side}=event.detail;
       if(character!==state.testCharacter||(side!==-1&&side!==1))return;
       // The targeted object's role is fixed by its room layout, never by the current player.
+      // Visual feedback is independent of matching the required character/tool.
+      shakeStarts.current.set(target.current, performance.now());
       state.requestCollection(interiorSource(id,target.current),{character,side});
     };
     window.addEventListener("loogans-interior-impact", activate);
@@ -260,12 +277,13 @@ export default function ShopSearch({
         )
       )}
       {custom.map((item,index) => (
-        <MainStreetProp
-          key={index}
-          item={item}
-          active={false}
-          searched={false}
-        />
+        <group key={index} ref={group => { shakeGroups.current[index] = group; }}>
+          <MainStreetProp
+            item={item}
+            active={false}
+            searched={false}
+          />
+        </group>
       ))}
     </>
   );
