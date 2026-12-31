@@ -5,6 +5,8 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { Group, Raycaster, Vector2, Vector3 } from "three";
 import { useGameStore } from "@/state/gameStore";
 
+import { COLLECTIBLE_SHAKE_MS, collectibleShakeOffset } from "@/lib/collectibleShake";
+import { exteriorSource } from "@/lib/playerInventory";
 import { PROPS } from "@/data/exteriorProps";
 import { buildExterior } from "./exteriorModels";
 import { Text } from "@react-three/drei";
@@ -67,7 +69,7 @@ function Cylinder({
     </mesh>
   );
 }
-function Shape({ kind }: { kind: string }) {
+export function ExteriorPropShape({ kind }: { kind: string }) {
   switch (kind) {
     case "pot":
       return (
@@ -192,7 +194,7 @@ export default function MainStreetProps() {
       const state = useGameStore.getState();
       if (state.mode !== "street" || !root.current) return;
       const detail = (event as CustomEvent<{ character: string; side: -1 | 1 }>).detail;
-      if (!detail || detail.character !== state.testCharacter) return;
+      if (!detail || detail.character !== state.testCharacter || (detail.side !== -1 && detail.side !== 1)) return;
       camera.updateMatrixWorld();
       ray.setFromCamera(center, camera);
       ray.far = 2.8;
@@ -226,7 +228,7 @@ export default function MainStreetProps() {
       if (!target) return;
       const prop = PROPS.find((p) => p.id === target?.name);
       if (!prop) return;
-      const match = prop;
+
       // Check line of sight against the actual town, not the separate HUD scene.
       camera.getWorldPosition(origin);
       const aim = hits.length ? hits[0].point.clone() : target.position.clone().add(new Vector3(0, 0.5, 0));
@@ -238,29 +240,25 @@ export default function MainStreetProps() {
       const obstruction = ray.intersectObjects(scene.children, true).some((hit) => {
         let node: typeof hit.object | null = hit.object;
         while (node) {
-          if (node === target) return false;
+          if (node === target || !node.visible) return false;
           node = node.parent;
         }
-        return hit.object.visible;
+        return true;
       });
       if (!obstruction) {
-        state.requestCollection();
-        if (match.character === detail.character && match.side === detail.side) shaking.current.set(target, 0);
+        shaking.current.set(target, performance.now());
+        state.requestCollection(exteriorSource(prop.id), {character:detail.character,side:detail.side});
       }
     };
     window.addEventListener("loogans-tool-impact", onImpact);
     return () => window.removeEventListener("loogans-tool-impact", onImpact);
   }, [camera, scene]);
-  useFrame((_, delta) => {
-    for (const [group, elapsed] of shaking.current) {
-      const t = elapsed + Math.min(delta, 0.1);
-      const fade = Math.max(0, 1 - t / 0.65);
-      group.rotation.z = Math.sin(t * 36) * 0.13 * fade;
-      group.rotation.x = Math.cos(t * 30) * 0.055 * fade;
-      if (t >= 0.65) {
-        group.rotation.set(0, 0, 0);
-        shaking.current.delete(group);
-      } else shaking.current.set(group, t);
+  useFrame(() => {
+    const now=performance.now();
+    for (const [group, started] of shaking.current) {
+      const elapsed=now-started;
+      group.children[0]?.position.set(...collectibleShakeOffset(elapsed));
+      if (elapsed>=COLLECTIBLE_SHAKE_MS) shaking.current.delete(group);
     }
   });
   return (
@@ -268,7 +266,7 @@ export default function MainStreetProps() {
       {PROPS.map((prop) => (
         <group key={prop.id} name={prop.id} position={[prop.x, prop.y, prop.z]}>
           <group rotation={[0, prop.yaw, 0]}>
-            <Shape kind={prop.kind} />
+            <ExteriorPropShape kind={prop.kind} />
           </group>
         </group>
       ))}

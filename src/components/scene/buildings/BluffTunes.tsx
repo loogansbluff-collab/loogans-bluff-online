@@ -85,8 +85,8 @@ function SlidingGlass({ side }: { side: number }) {
   const panel = useRef<Group>(null);
   useFrame((_,dt) => {
     if (!panel.current) return;
-    const { mode, playerPosition: [x,,z] } = useGameStore.getState();
-    const open = mode === "street" && x <= tunesFront && x > tunesFront-3.6 &&
+    const { mode, playerPosition: [x,,z], businessEntryLockUntil } = useGameStore.getState();
+    const open = mode === "street" && Date.now()>=businessEntryLockUntil && x <= tunesFront && x > tunesFront-3.6 &&
       Math.abs(z-bluffTunes.position[2]) < half+0.5;
     const pos = panel.current.position;
     pos.x = MathUtils.damp(pos.x,side*(half/2+(open ? half+0.04 : 0)),12,dt);

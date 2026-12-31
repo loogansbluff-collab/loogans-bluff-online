@@ -23,6 +23,7 @@ assert.deepEqual(collectibleShakeOffset(217),collectibleShakeOffset(217),"repeat
 for (const [path, event, start] of [
   ["src/components/scene/BluffDisposal.tsx","loogans-tool-impact","shakeStarted.current = performance.now();"],
   ["src/components/interior/ShopSearch.tsx","loogans-interior-impact","shakeStarts.current.set(target.current, performance.now());"],
+  ["src/components/scene/MainStreetProps.tsx","loogans-tool-impact","shaking.current.set(target, performance.now());"],
 ]) {
   const source=readFileSync(path,"utf8");
   assert.ok(source.includes(start));
@@ -33,4 +34,4 @@ for (const [path, event, start] of [
   assert.doesNotMatch(source,/addEventListener\(["']click["']|onClick\s*=/);
   assert.ok(source.includes("collectibleShakeOffset(elapsed)"));
 }
-console.log("PASS: 3-second bounded, damped shake; rest pose; both tool-impact wiring checks.");
+console.log("PASS: 3-second bounded, damped shake; rest pose; all three tool-impact wiring checks.");

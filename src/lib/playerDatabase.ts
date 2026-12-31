@@ -301,6 +301,7 @@ export async function getPlayerInventory(id:string):Promise<InventoryEntry[]>{
       key:item.key,name:item.name,category:item.category,rarity:item.rarity,
       location:item.kind==="interior"
         ?(building?.name??item.buildingId)+(item.roomId.includes("/")?(item.roomId.endsWith("/6")?" — office":" — room "+item.roomId.split("/")[1]):" — interior")
+        :item.kind==="exterior"?(building?.name??item.buildingId)+" — exterior"
         :item.key==="first-aid-kit"?"Medical clinic dumpster":(building?.name??item.buildingId)+" dumpster",
       quantity:1,collectedAt:String(row.collectedAt)
     }];

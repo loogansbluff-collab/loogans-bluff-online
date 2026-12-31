@@ -5,17 +5,17 @@ import {resolve} from "node:path";
 const hooks=registerHooks({resolve(specifier,context,next){
   if(specifier==="@/lib/playerInventory")return next(pathToFileURL(resolve("src/lib/playerInventory.ts")).href,context);
   if(specifier==="@/lib/compass")return {url:"data:text/javascript,export const normalizeHeading=x=>x",shortCircuit:true};
-  if(["../data/disposal","../data/interiorCollectibles"].includes(specifier)&&context.parentURL?.endsWith("/playerInventory.ts"))return next(specifier+".ts",context);
+  if(["../data/disposal","../data/interiorCollectibles","../data/exteriorProps","../data/exteriorItemNames"].includes(specifier)&&context.parentURL?.endsWith("/playerInventory.ts"))return next(specifier+".ts",context);
   return next(specifier,context);
 }});
 const {useGameStore:store}=await import("../src/state/gameStore.ts");
-const {DUMPSTER_CATALOG,INTERIOR_CATALOG}=await import("../src/lib/playerInventory.ts");
+const {DUMPSTER_CATALOG,INTERIOR_CATALOG,EXTERIOR_CATALOG}=await import("../src/lib/playerInventory.ts");
 const realFetch=globalThis.fetch;
 let reply,requests=0;
 globalThis.fetch=async()=>{requests++;return Response.json(reply.body,{status:reply.status});};
 const settle=async()=>{for(let i=0;i<20&&store.getState().inventoryBusy;i++)await new Promise(r=>setTimeout(r,0));assert.equal(store.getState().inventoryBusy,false)};
 try{
- for(const item of [DUMPSTER_CATALOG[0],INTERIOR_CATALOG[0]]){
+ for(const item of [DUMPSTER_CATALOG[0],INTERIOR_CATALOG[0],EXTERIOR_CATALOG[0]]){
    store.setState({inventoryStatus:"ready",inventoryClaimed:[],inventoryBusy:false,testCharacter:item.character,guestCollectionNoticeUntil:Date.now()+4500,collectionNotice:"Previous message"});
    reply={status:400,body:{code:"WRONG_TOOL"}};
    store.getState().requestCollection(item.source,{character:item.character,side:-item.toolSide});await settle();
@@ -44,4 +44,4 @@ try{
    assert.ok(store.getState().collectionNotice.startsWith("Could not save"));
  }
 }finally{globalThis.fetch=realFetch;hooks.deregister();}
-console.log("PASS: silent wrong tool/character, success, duplicate including stale inventory, and real error feedback for dumpsters and interiors.");
+console.log("PASS: silent wrong tool/character, success, duplicate including stale inventory, and real error feedback for dumpsters, interiors and exteriors.");

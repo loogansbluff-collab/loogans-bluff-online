@@ -473,10 +473,10 @@ function BarberDoor({ z, worldX, worldZ }: { z: number; worldX: number; worldZ: 
   const hinge = useRef<Group>(null);
   useFrame((_, delta) => {
     if (!hinge.current) return;
-    const { mode, playerPosition } = useGameStore.getState();
+    const { mode, playerPosition, businessEntryLockUntil } = useGameStore.getState();
     const dx = playerPosition[0] - worldX;
     const dz = playerPosition[2] - worldZ;
-    const open = mode === "street" && Math.abs(dx) < 1.25 && dz >= 0 && dz < 2.8;
+    const open = mode === "street" && Date.now()>=businessEntryLockUntil && Math.abs(dx) < 1.25 && dz >= 0 && dz < 2.8;
     hinge.current.rotation.y = MathUtils.damp(hinge.current.rotation.y, open ? Math.PI * 0.48 : 0, 10, delta);
   });
   return (

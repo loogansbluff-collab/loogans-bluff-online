@@ -1,4 +1,6 @@
 import {disposal} from "../data/disposal";
+import {PROPS} from "../data/exteriorProps";
+import {exteriorItemNames} from "../data/exteriorItemNames";
 import {interiorCollectibles} from "../data/interiorCollectibles";
 
 // Non-monetary discoveries only. Stable source IDs prevent duplicate claims.
@@ -21,7 +23,13 @@ export const INTERIOR_CATALOG=targets.map(item=>({
   source:"interior:"+item.roomId+":"+item.character,
   category:"Interior",rarity:"Common",enabled:true
 }));
-export const INVENTORY_CATALOG=[...DUMPSTER_CATALOG,...INTERIOR_CATALOG];
+export const exteriorSource=(id:string)=>"exterior:"+id;
+export const EXTERIOR_CATALOG=PROPS.map(prop=>({
+  kind:"exterior" as const,key:exteriorSource(prop.id),source:exteriorSource(prop.id),buildingId:prop.building,
+  name:exteriorItemNames[prop.kind],model:prop.kind,character:prop.character,toolSide:prop.side,
+  category:"Exterior",rarity:"Common",enabled:true
+}));
+export const INVENTORY_CATALOG=[...DUMPSTER_CATALOG,...INTERIOR_CATALOG,...EXTERIOR_CATALOG];
 export type InventoryDefinition=typeof INVENTORY_CATALOG[number];
 export const INVENTORY_TEST_ITEM=DUMPSTER_CATALOG.find(item=>item.buildingId==="LB-MEDICAL-001")!;
 export type InventoryEntry={key:string;name:string;category:string;rarity:string;location:string;quantity:number;collectedAt:string};

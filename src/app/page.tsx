@@ -5,10 +5,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import TownPostcard, { TownRenderBoundary } from "@/components/ui/TownPostcard";
 import { townData } from "@/data/town";
-import { enterInterior } from "@/lib/enterInterior";
-import { nearestMotelUnit } from "@/lib/automaticDoors";
-import { findNearestProperty } from "@/lib/proximity";
-import { isSouthTreeLotId } from "@/lib/southDecor";
+import { tryOpenBusinessDoorEntry } from "@/lib/automaticDoors";
 import { useGameStore } from "@/state/gameStore";
 import TopHud from "@/components/ui/TopHud";
 import {INVENTORY_TEST_ITEM,INTERIOR_CATALOG} from "@/lib/playerInventory";
@@ -30,8 +27,6 @@ const InteriorCanvas = dynamic(() => import("@/components/interior/InteriorCanva
   ssr: false,
 });
 
-const PROXIMITY_RANGE = 4.5;
-const PROPERTIES = [...townData.buildings, ...townData.lots.filter((lot) => !isSouthTreeLotId(lot.id))];
 
 export default function HomePage() {
   const mode = useGameStore((state) => state.mode);
@@ -265,7 +260,7 @@ export default function HomePage() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.code !== "KeyF") return;
+      if (event.code !== "KeyF" || event.repeat || event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented) return;
       const { mode, playerPosition } = useGameStore.getState();
       if (mode !== "street") return;
 
@@ -279,15 +274,7 @@ export default function HomePage() {
         return;
       }
 
-      const nearest = findNearestProperty(
-        playerPosition,
-        PROPERTIES,
-        PROXIMITY_RANGE,
-      );
-
-      if (!nearest) return;
-
-      enterInterior(nearest.id, nearest.id === "LB-HOME-004" ? nearestMotelUnit(playerPosition[0]) : undefined);
+      if(tryOpenBusinessDoorEntry(playerPosition[0],playerPosition[2]))event.preventDefault();
     };
 
     window.addEventListener("keydown", onKeyDown);

@@ -13,9 +13,9 @@ export default function AutomaticDoor({ door, position, rotation = 0, children }
   const { width, height } = door;
   useFrame((_, delta) => {
     if (!hinge.current) return;
-    const { mode, playerPosition } = useGameStore.getState();
+    const { mode, playerPosition, businessEntryLockUntil } = useGameStore.getState();
     const distance = (playerPosition[2] - door.z) * door.direction;
-    const open = mode === "street" && Math.abs(playerPosition[0] - door.x) < width / 2 + 0.7 && distance >= 0 && distance < 2.8;
+    const open = mode === "street" && Date.now()>=businessEntryLockUntil && Math.abs(playerPosition[0] - door.x) < width / 2 + 0.7 && distance >= 0 && distance < 2.8;
     hinge.current.rotation.y = MathUtils.damp(hinge.current.rotation.y, open ? -Math.PI * 0.48 : 0, 10, delta);
   });
   return <group position={position} rotation={[0, rotation, 0]}>

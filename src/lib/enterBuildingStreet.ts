@@ -8,6 +8,9 @@ import { MAIN_STREET_IDS,MOTEL_DEPTH,MOTEL_UNIT_XS,rowFacesNorth,standardDoorX }
 import { crossStreets,sidewalkCentre,townTrafficDepth } from "./streetLayout";
 import { STREET_WIDTH,RING_EDGE_X } from "./streetDimensions";
 import { PERIMETER_WALK_INNER,PERIMETER_WALK_OUTER } from "./perimeterSidewalks";
+import { entryDoorways, doorwayOpenAt } from "./businessDoorSpecs";
+import { pickBusinessExit } from "./businessExitPlacement";
+import { PROPS } from "@/data/exteriorProps";
 import { isStreetBlocked } from "./streetCollision";
 
 // Shared by aerial/directory entry and every interior exit. Use the same
@@ -40,6 +43,18 @@ export function enterStreetInFront(propertyId:string,source:"directory"|"exit"="
     else yaw=exitYaw??(dir===1?Math.PI/2:-Math.PI/2);
   }
   const usable=(px:number,pz:number)=>townTrafficDepth(px,pz)<=.015&&!isStreetBlocked(px,pz);
+  if(source==="exit"){
+    const doorway=entryDoorways.find(door=>door.id===propertyId&&(door.unit===undefined||door.unit===(unit??3)));
+    if(doorway){
+      const preferred=doorway.axis==="z"?-Math.sin(yaw):-Math.cos(yaw);
+      const clear=pickBusinessExit(sx,sz,doorway,preferred,
+        (px,pz)=>usable(px,pz)&&!PROPS.some(prop=>Math.hypot(prop.x-px,prop.z-pz)<1.05),
+        (px,pz)=>entryDoorways.some(door=>doorwayOpenAt(door,px,pz,.3)));
+      if(clear){sx=clear.x;sz=clear.z;}
+      // If unusual obstacles leave no farther safe position, retain the old
+      // safe sidewalk fallback; the entry lock still closes the door on exit.
+    }
+  }
   if(!usable(sx,sz)){
     // Parked rentals or street fixtures can obstruct one point. Try nearby
     // positions on the same sidewalk, then the building's paved approach.
@@ -54,6 +69,11 @@ export function enterStreetInFront(propertyId:string,source:"directory"|"exit"="
   state.setStreetEntry([sx,townData.streetSpawn[1],sz]);
   state.setStreetEntryYaw(yaw);
   if(event)captureEntryMouse(event);
-  state.setMode("street");
+  if(source==="exit"){
+    // Publish pose and view before street/door meshes remount. The selected
+    // character is deliberately untouched. A held movement key cannot reopen
+    // a door in the immediate transition.
+    useGameStore.setState({walkingView:"third",businessEntryLockUntil:Date.now()+1200,playerPosition:[sx,townData.streetSpawn[1],sz],mode:"street"});
+  }else state.setMode("street");
   return true;
 }

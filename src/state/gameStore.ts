@@ -43,6 +43,7 @@ type GameState = {
   medicalParked: MedicalParkedPose | null;
   medicalExcursion: boolean;
   setMode: (mode: GameMode) => void;
+  businessEntryLockUntil:number;
   interiorId: string | null;
   interiorUnit?: number;
   interiorExitYaw: number | null;
@@ -123,6 +124,7 @@ export const useGameStore = create<GameState>((set,get) => ({
   medicalParked: null,
   medicalExcursion: false,
   setMode: (mode) => set((state)=>({mode,medicalExcursion:mode==="street"?state.medicalExcursion:false})),
+  businessEntryLockUntil:0,
   interiorId: null,
   interiorExitYaw: null,
   setInteriorId: (id, unit, exitYaw) => set((state)=>({ interiorId:id,interiorUnit:unit,interiorExitYaw:id?(exitYaw??(state.interiorId===id?state.interiorExitYaw:null)):null })),
