@@ -1,18 +1,19 @@
 import Link from "next/link";
 
 const desktop = [
-  ["Play the Demo", "Click PLAY THE DEMO to start walking, or select a building from the Town Directory."],
+  ["Start playing", "Choose Play as Guest on the home page, or sign in and select Enter the game from your player dashboard."],
   ["Look around", "Move your mouse. If the mouse is not captured, click the game area first."],
   ["W / A / S / D", "Move forward / left / backward / right."],
   ["Space bar", "Jump outdoors. Hold W and tap Space for a forward jump."],
   ["1 / 2 / 3", "Select Larry / Barry / Garry."],
-  ["Q / G", "Use your character's left / right tool while facing a nearby searchable object."],
-  ["F / R", "Optional shortcuts: press F to enter a nearby shop or R to leave."],
+  ["V", "Switch between full-body (third-person) and first-person views outdoors. Your selected character stays the same. Press V again to switch back."],
+  ["Q / G", "Use your character's left / right tool. Approach an object, switch to first person if outside, aim with the mouse and use a tool."],
+  ["F / R", "Optional shortcuts: press F at an open business entrance or R to leave a business. You can also walk through the open doorway."],
   ["Esc or scroll down", "Return from Walk Around to the aerial town view."],
 ];
 
 const mobile = [
-  ["Play the Demo", "Tap PLAY THE DEMO to enter street-level exploration."],
+  ["Start playing", "Tap Play as Guest, or sign in from the player account page."],
   ["Look around", "Swipe one finger across the game scene to turn your view."],
   ["Arrow buttons", "Press and hold the on-screen arrows to move forward, backward, left or right."],
   ["1 / 2 / 3", "Tap the character buttons to select Larry / Barry / Garry."],
@@ -49,13 +50,14 @@ const boats = [
 
 const sections = [
   ["getting-started", "Getting started"],
+  ["player-account", "Player accounts & profiles"],
   ["walking", "Walking & controls"],
+  ["rewards", "Finding & collecting items"],
   ["exploration", "Exploring the world"],
   ["cars", "Car rentals"],
   ["flight", "Gyrocopter flying lessons"],
   ["boats", "Speedboats & marina"],
   ["entertainment", "Entertainment"],
-  ["rewards", "Searching for rewards"],
 ];
 
 function Instructions({ rows }: { rows: string[][] }) {
@@ -77,7 +79,7 @@ export default function HowToPlayPage() {
       <div className="mx-auto max-w-3xl">
         <Link href="/" className="text-sm text-slate-400 hover:text-white">← Back to Loogans TV Online</Link>
         <h1 className="mt-6 text-3xl font-bold">How to Play Loogans TV Online</h1>
-        <p className="mt-3 leading-7 text-slate-300">Explore the public beta for free. No login or wallet is required to play the demo, drive rental cars, fly gyrocopters or take a speedboat out on the ocean. Full-game wallet login and collectible rewards are coming later.</p>
+        <p className="mt-3 leading-7 text-slate-300">Explore the public beta for free. Play as a guest or sign in with Google to save your discoveries to your personal inventory. No wallet is needed. Loogans TV Online is designed primarily for desktop and laptop computers with a keyboard and mouse.</p>
         <nav aria-label="Guide contents" className="mt-6 rounded-lg border border-slate-800 bg-slate-900/60 p-4">
           <h2 className="text-base font-semibold">Jump to a section</h2>
           <ul className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
@@ -89,9 +91,21 @@ export default function HowToPlayPage() {
 
         <section id="getting-started" className="mt-10 space-y-3 scroll-mt-6">
           <h2 className="text-xl font-semibold">Getting started</h2>
-          <p className="leading-7 text-slate-300">Use the compass dial on the home screen to rotate the fixed panoramic view through 360 degrees. When you are ready, select PLAY THE DEMO.</p>
+          <p className="leading-7 text-slate-300">Use the compass dial on the home screen to rotate the fixed panoramic view through 360 degrees. When you are ready, select Play as Guest, or sign in to your player account to collect and save items.</p>
           <p className="leading-7 text-slate-300">The searchable Town Directory lists buildings alphabetically. Select a building to arrive outside its entrance. The airport, marina and casino are directions-only destinations: select them to see how to get there, then make your own way.</p>
-          <p className="leading-7 text-slate-300">Walk up to a door until it opens and keep moving forward to enter. To leave, walk back through the doorway.</p>
+          <p className="leading-7 text-slate-300">Walk up to a business door and press V if you need a closer view of the entrance message. Wait for the door to open and move forward to enter. To leave, walk back through the doorway or press R. You return to full-body view with the same character, on the street side away from the entrance, and the door closes. To re-enter, approach the door again.</p>
+        </section>
+
+        <section id="player-account" className="mt-10 space-y-3 scroll-mt-6">
+          <h2 className="text-xl font-semibold">Player accounts and profiles</h2>
+          <ol className="list-decimal space-y-2 pl-5 leading-7 text-slate-300">
+            <li>Open the <Link href="/player-account" className="text-sky-300 underline">player account page</Link>. When registration is open, choose Create account, select a username, read and accept the Terms and Conditions and acknowledge the Privacy Policy, then select Continue with Google. Existing players choose Sign in.</li>
+            <li>Personalize your dashboard with an optional profile photo, banner and biography. You can also add optional X, Twitch and YouTube links using your handle or profile/channel URL. Social links can be edited or removed at any time.</li>
+            <li>Choose Public or Private under Profile settings and save. Public profiles can be shared with a link or on social media. Private profiles are visible only to you.</li>
+            <li>Select Enter the game to begin street-level exploration as a signed-in player.</li>
+            <li>Return to your dashboard to view Game progress and your saved Inventory. Your discoveries stay with your account when you sign out or return later.</li>
+          </ol>
+          <p className="leading-7 text-slate-300">Registration is free. Guests can explore but cannot save collectibles to a player inventory. If registration is temporarily closed, existing accounts can still sign in.</p>
         </section>
 
         <section id="walking" className="mt-10 scroll-mt-6">
@@ -99,7 +113,30 @@ export default function HowToPlayPage() {
           <h3 className="mt-5 text-lg font-semibold text-slate-200">Laptop / PC: Keyboard and Mouse</h3>
           <Instructions rows={desktop} />
           <h3 className="mt-6 text-lg font-semibold text-slate-200">Mobile: Touch Controls</h3>
+          <p className="mt-2 leading-7 text-slate-300">Touch controls are available for basic exploration, but not every feature is supported on mobile. A PC or laptop is recommended for item collection and flight.</p>
           <Instructions rows={mobile} />
+        </section>
+
+        <section id="rewards" className="mt-10 space-y-3 scroll-mt-6">
+          <h2 className="text-xl font-semibold">Finding and collecting items</h2>
+          <p className="leading-7 text-slate-300">There are currently 465 town collectibles to discover and save: 75 dumpster items, 240 business interior items and 150 items around the outside of businesses. Search inside and outside buildings and explore the service alleys. Not every object is a collectible. Other areas, including caves, forests and wilderness, are not yet connected to the saved inventory.</p>
+          <h3 className="text-lg font-semibold text-slate-200">Characters and tools</h3>
+          <Instructions rows={[
+            ["1 — Larry (red)", "Q: Hammer / G: Crowbar"],
+            ["2 — Barry (blue)", "Q: Pipe wrench / G: Wire cutters"],
+            ["3 — Garry (green)", "Q: Butterfly net / G: Hand shovel"],
+          ]} />
+          <h3 className="text-lg font-semibold text-slate-200">Search, poke and discover</h3>
+          <ol className="list-decimal space-y-2 pl-5 leading-7 text-slate-300">
+            <li>Sign in to save discoveries. Walk close to a suspected collectible. Outside, press V to switch to first-person view; inside businesses and dumpsters, the game may already use a close-up view.</li>
+            <li>Aim at the object with the mouse, then press Q or G to use your selected character's left or right tool. A collectible shakes for about three seconds when hit by any character's tool. That is your clue to investigate.</li>
+            <li>Only one character and one of that character's two tools can collect an undiscovered item. Experiment with the six combinations. The game does not reveal which combination to use.</li>
+            <li>When you succeed, a message confirms the discovery and the item is saved automatically. Your inventory shows its name, recognizable image, category and where and when it was found.</li>
+            <li>You can collect each individual find only once per account. Another player can discover the same item for their own inventory. Any tool hit on a previously collected item gives the already-collected message.</li>
+            <li>Mouse clicks are for menus and interactions such as billboards, not for collecting items. Outdoors, press V again when you want to return to full-body view.</li>
+          </ol>
+          <p className="leading-7 text-slate-300">Points, missions and achievements are coming later. The current collectibles are fictional in-game discoveries, not tokens or monetary rewards.</p>
+          <p className="leading-7 text-slate-300">More how-to videos will follow on the <a href="https://www.youtube.com/@LoogansTV" target="_blank" rel="noopener noreferrer" className="text-sky-300 underline">Loogans TV YouTube channel</a>.</p>
         </section>
 
         <section id="exploration" className="mt-10 space-y-3 scroll-mt-6">
@@ -136,12 +173,6 @@ export default function HowToPlayPage() {
           <p className="leading-7 text-slate-300">Choose Movie Theatre (Bluff Theatre) or Music Hall (Bluff Tunes) in the Town Directory. Walk through the doors and up to the screen. Choose Shorts, Full Episodes or an artist, then press Play. Return to game takes you outside.</p>
         </section>
 
-        <section id="rewards" className="mt-10 space-y-3 scroll-mt-6">
-          <h2 className="text-xl font-semibold">Searching for rewards</h2>
-          <p className="leading-7 text-slate-300">Each character carries different tools. Switch characters and use the appropriate left or right tool when searching indoors and outdoors. A searchable object shakes when the correct tool makes contact.</p>
-          <p className="leading-7 text-slate-300">Future gameplay will feature five reward tiers, with greater effort required to uncover more valuable rewards. Exact tap counts and reward locations remain secret.</p>
-          <p className="leading-7 text-slate-300">When the reward system becomes available, Phantom wallet authentication will be required to collect rewards. Each searchable object may be collected only once per player. The player treasury and assets will track collected rewards and owned items.</p>
-        </section>
         <Link href="/" className="mt-10 inline-block rounded border border-white/10 px-4 py-2 text-sm hover:bg-white/10">Return to Loogans TV Online</Link>
       </div>
     </main>
