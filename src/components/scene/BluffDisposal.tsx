@@ -384,7 +384,7 @@ function InsideSearch({
   jump: StreetJump;
   item: Platform;
 }) {
-  const { camera, gl } = useThree();
+  const { camera } = useThree();
   const object = useRef<Group>(null);
 
   const offset = useMemo(() => new Vector3(), []);
@@ -400,27 +400,23 @@ function InsideSearch({
   );
   const wasInside = useRef(false);
   const aimed = () =>
-    jump.inside &&
+    jump.inside && jump.active?.id===item.id &&
     camera
       .getWorldDirection(direction)
       .dot(offset.copy(point).sub(camera.position).normalize()) > 0.956;
   useEffect(() => {
     const search = (event: Event) => {
       if (useGameStore.getState().mode !== "street" || !aimed()) return;
-      if (
-        event.type === "click" &&
-        event.target !== gl.domElement &&
-        event.target !== document.pointerLockElement
-      ) return;
-      useGameStore.getState().requestCollection("dumpster:"+item.id);
+      if (!(event instanceof CustomEvent) || !event.detail) return;
+      const {character,side}=event.detail;
+      if ((side!==-1&&side!==1)||character!==useGameStore.getState().testCharacter) return;
+      useGameStore.getState().requestCollection("dumpster:"+item.id,{character,side});
     };
-    document.addEventListener("click", search);
+    // Only an animated Q/G tool impact can request a dumpster collection.
+    // A mouse click is never a collection action.
     window.addEventListener("loogans-tool-impact", search);
-    return () => {
-      document.removeEventListener("click", search);
-      window.removeEventListener("loogans-tool-impact", search);
-    };
-  }, [gl, camera, jump, point, offset, direction, item]);
+    return () => window.removeEventListener("loogans-tool-impact", search);
+  }, [camera, jump, point, offset, direction, item]);
   useFrame(() => {
     if (!object.current) return;
     // Preserve the existing dumpster landing and free look.

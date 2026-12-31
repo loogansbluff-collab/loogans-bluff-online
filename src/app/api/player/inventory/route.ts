@@ -21,7 +21,7 @@ export async function POST(request:Request){
     if(!id)return reply({error:"Sign in to collect items."},401);
     const body=await request.json().catch(()=>null);
     const item=validInventoryClaim(body);
-    if(!item)return reply({error:"This item is not available."},400);
+    if(!item)return reply({error:"Item unavailable or incorrect character and tool combination."},400);
     const status=await collectInventoryItem(id,item.key);
     if(status==="unavailable")return reply({error:"Account unavailable."},404);
     if(status==="rate-limited")return Response.json({error:"Collecting too quickly. Please wait a moment."},{status:429,headers:{...headers,"Retry-After":String(INVENTORY_RATE_WINDOW_SECONDS)}});

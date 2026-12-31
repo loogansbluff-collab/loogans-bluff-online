@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type { ForestGoodId } from "@/lib/forestEncounters";
-import { inventoryItemBySource } from "@/lib/playerInventory";
+import { inventoryItemBySource, inventoryToolMatches, type InventoryToolImpact } from "@/lib/playerInventory";
 import { normalizeHeading } from "@/lib/compass";
 
 export const GUEST_COLLECTION_MESSAGE = "Create a free account to collect all items!";
@@ -27,7 +27,7 @@ type GameState = {
   inventoryClaimed:string[];
   inventoryBusy:boolean;
   collectionNotice:string;
-  requestCollection: (source?:string) => false;
+  requestCollection: (source?:string,impact?:InventoryToolImpact) => false;
   guestCollectionNoticeUntil: number;
   collectForestGood: (id: ForestGoodId) => boolean;
   stealForestGood: () => ForestGoodId | null;
@@ -74,18 +74,22 @@ export const useGameStore = create<GameState>((set,get) => ({
   claimedForestGoods: [],
   guestCollectionNoticeUntil: 0,
   inventoryStatus:"off",inventoryClaimed:[],inventoryBusy:false,collectionNotice:GUEST_COLLECTION_MESSAGE,
-  requestCollection: source => {
+  requestCollection: (source,impact) => {
     const state=get();
     const notice=(message:string)=>set({collectionNotice:message,guestCollectionNoticeUntil:Date.now()+GUEST_COLLECTION_NOTICE_MS});
     if(state.inventoryStatus==="ready"){
       const item=inventoryItemBySource(source);
       if(!item?.enabled){notice("This collectible is not enabled yet.");return false;}
+      // Reject the wrong combination even if this item was previously collected.
+      if(!impact||impact.character!==state.testCharacter||!inventoryToolMatches(item,impact.character,impact.side)){
+        notice("That character and tool combination doesn’t work. Try another.");return false;
+      }
       if(state.inventoryBusy)return false;
       if(state.inventoryClaimed.includes(item.key)){notice("Already collected: "+item.name+". It is in your inventory.");return false;}
       set({inventoryBusy:true});
       void (async()=>{
         try{
-          const response=await fetch("/api/player/inventory",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({itemKey:item.key})});
+          const response=await fetch("/api/player/inventory",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({itemKey:item.key,character:impact.character,side:impact.side})});
           const result=await response.json();
           if(response.status===401){set({inventoryStatus:"guest",inventoryClaimed:[]});notice(GUEST_COLLECTION_MESSAGE);return;}
           if(response.status===429){notice("Collecting too quickly. Please wait a moment.");return;}

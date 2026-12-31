@@ -7,6 +7,7 @@ export const DUMPSTER_CATALOG=disposal.map((item,index)=>({
   key:item.id==="LB-MEDICAL-001"?"first-aid-kit":"dumpster:"+item.id,
   source:"dumpster:"+item.id,buildingId:item.id,
   name:item.label,category:"Salvage",rarity:"Common",model:item.model,index,
+  character:item.character,toolSide:item.toolSide,
   enabled:true
 }));
 export type InventoryDefinition=typeof DUMPSTER_CATALOG[number];
@@ -14,12 +15,16 @@ export const INVENTORY_TEST_ITEM=DUMPSTER_CATALOG.find(item=>item.buildingId==="
 export type InventoryEntry={key:string;name:string;category:string;rarity:string;location:string;quantity:number;collectedAt:string};
 export function inventoryItemByKey(key:unknown){return typeof key==="string"?DUMPSTER_CATALOG.find(item=>item.key===key):undefined;}
 export function inventoryItemBySource(source:unknown){return typeof source==="string"?DUMPSTER_CATALOG.find(item=>item.source===source):undefined;}
+export type InventoryToolImpact={character:unknown;side:unknown};
+export function inventoryToolMatches(item:InventoryDefinition,character:unknown,side:unknown):boolean{
+  return item.enabled&&item.character===character&&item.toolSide===side;
+}
 export function validInventoryClaim(input:unknown):InventoryDefinition|null{
   if(!input||typeof input!=="object"||Array.isArray(input))return null;
   const payload=input as Record<string,unknown>;
-  if(Object.keys(payload).length!==1)return null;
+  if(Object.keys(payload).length!==3)return null;
   const item=inventoryItemByKey(payload.itemKey);
-  return item?.enabled?item:null;
+  return item&&inventoryToolMatches(item,payload.character,payload.side)?item:null;
 }
 export function inventoryDiscovery(itemKey:unknown,sourceKey:unknown):InventoryDefinition|undefined{
   const item=inventoryItemBySource(sourceKey);

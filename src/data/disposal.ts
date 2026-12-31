@@ -5,6 +5,7 @@ export const disposal = [
     model: "case",
     slogan: ["Missing evidence?", "Try looking here."],
     character: "barry",
+    toolSide: -1,
     reward: "Brass badge",
   },
   {
@@ -13,6 +14,7 @@ export const disposal = [
     model: "book",
     slogan: ["Skip bail and we’ll", "pick you up for free."],
     character: "garry",
+    toolSide: -1,
     reward: "Court pass",
   },
   {
@@ -21,6 +23,7 @@ export const disposal = [
     model: "case",
     slogan: ["Second opinions", "go in here."],
     character: "larry",
+    toolSide: -1,
     reward: "Silver stethoscope",
   },
   {
@@ -29,6 +32,7 @@ export const disposal = [
     model: "book",
     slogan: ["Your complaint has", "been filed."],
     character: "garry",
+    toolSide: 1,
     reward: "Town seal",
   },
   {
@@ -37,6 +41,7 @@ export const disposal = [
     model: "bag",
     slogan: ["Your savings, after", "service fees."],
     character: "larry",
+    toolSide: 1,
     reward: "Gold dollar",
   },
   {
@@ -45,6 +50,7 @@ export const disposal = [
     model: "jar",
     slogan: ["Everything must go.", "Some of it walked."],
     character: "barry",
+    toolSide: 1,
     reward: "Lucky nickel",
   },
   {
@@ -53,6 +59,7 @@ export const disposal = [
     model: "clip",
     slogan: ["Yesterday’s haircuts.", "Bring your own glue."],
     character: "barry",
+    toolSide: -1,
     reward: "A gold comb",
   },
   {
@@ -61,6 +68,7 @@ export const disposal = [
     model: "bottle",
     slogan: ["Return your empties.", "Keep your regrets."],
     character: "garry",
+    toolSide: -1,
     reward: "Brass corkscrew",
   },
   {
@@ -69,6 +77,7 @@ export const disposal = [
     model: "case",
     slogan: ["Free screws.", "A few are loose."],
     character: "larry",
+    toolSide: -1,
     reward: "Titanium bit",
   },
   {
@@ -77,6 +86,7 @@ export const disposal = [
     model: "jug",
     slogan: ["Premium air samples.", "Regular was sold out."],
     character: "garry",
+    toolSide: 1,
     reward: "Chrome cap",
   },
   {
@@ -85,6 +95,7 @@ export const disposal = [
     model: "flag",
     slogan: ["Last season’s hopes.", "Still in mint condition."],
     character: "larry",
+    toolSide: 1,
     reward: "Playoff ticket",
   },
   {
@@ -93,6 +104,7 @@ export const disposal = [
     model: "clock",
     slogan: ["Grandma’s heirlooms.", "Ask for store credit."],
     character: "barry",
+    toolSide: 1,
     reward: "Diamond pin",
   },
   {
@@ -101,6 +113,7 @@ export const disposal = [
     model: "case",
     slogan: ["Cozy studio. Airy.", "Offers over $400K."],
     character: "barry",
+    toolSide: -1,
     reward: "Master key",
   },
   {
@@ -109,6 +122,7 @@ export const disposal = [
     model: "reel",
     slogan: ["Spare parts left over", "after your repair."],
     character: "garry",
+    toolSide: -1,
     reward: "Tow hook",
   },
   {
@@ -117,6 +131,7 @@ export const disposal = [
     model: "bag",
     slogan: ["Chicken feed.", "Poultry pay only."],
     character: "larry",
+    toolSide: -1,
     reward: "Copper horseshoe",
   },
   {
@@ -125,6 +140,7 @@ export const disposal = [
     model: "jug",
     slogan: ["Today’s special was", "yesterday’s mistake."],
     character: "garry",
+    toolSide: 1,
     reward: "Pie voucher",
   },
   {
@@ -133,6 +149,7 @@ export const disposal = [
     model: "tag",
     slogan: ["Lost and found.", "Lots of wedding rings."],
     character: "larry",
+    toolSide: 1,
     reward: "Honeymoon key",
   },
   {
@@ -141,6 +158,7 @@ export const disposal = [
     model: "tape",
     slogan: ["We take requests.", "Right here."],
     character: "barry",
+    toolSide: 1,
     reward: "Backstage pass",
   },
   {
@@ -149,6 +167,7 @@ export const disposal = [
     model: "can",
     slogan: ["Best before last week.", "Still good from here."],
     character: "barry",
+    toolSide: -1,
     reward: "Market token",
   },
   {
@@ -157,6 +176,7 @@ export const disposal = [
     model: "jar",
     slogan: ["Side effects include", "reading dumpsters."],
     character: "garry",
+    toolSide: -1,
     reward: "Silver pillbox",
   },
   {
@@ -165,6 +185,7 @@ export const disposal = [
     model: "reel",
     slogan: ["False alarms.", "Pull harder next time."],
     character: "larry",
+    toolSide: -1,
     reward: "Firehouse patch",
   },
   {
@@ -173,6 +194,7 @@ export const disposal = [
     model: "parcel",
     slogan: ["Delivery attempted.", "You were right there."],
     character: "garry",
+    toolSide: 1,
     reward: "Rare stamp",
   },
   {
@@ -181,6 +203,7 @@ export const disposal = [
     model: "case",
     slogan: ["You said you floss.", "We found the proof."],
     character: "larry",
+    toolSide: 1,
     reward: "Gold tooth",
   },
   {
@@ -189,6 +212,7 @@ export const disposal = [
     model: "can",
     slogan: ["All the good sticks", "went to the lab."],
     character: "barry",
+    toolSide: 1,
     reward: "Paw pendant",
   },
   {
@@ -197,6 +221,7 @@ export const disposal = [
     model: "jar",
     slogan: ["Ashes to ashes.", "Receipts to recycling."],
     character: "barry",
+    toolSide: -1,
     reward: "Marble keepsake",
   },
   {
@@ -205,6 +230,7 @@ export const disposal = [
     model: "jug",
     slogan: ["Missing socks meet", "here on Tuesdays."],
     character: "garry",
+    toolSide: -1,
     reward: "Laundry token",
   },
   {
@@ -213,6 +239,7 @@ export const disposal = [
     model: "bag",
     slogan: ["Last week’s bread.", "The mould outbid you."],
     character: "larry",
+    toolSide: -1,
     reward: "Golden crust",
   },
   {
@@ -221,6 +248,7 @@ export const disposal = [
     model: "can",
     slogan: ["Decaf goes here.", "We have standards."],
     character: "garry",
+    toolSide: 1,
     reward: "Espresso coin",
   },
   {
@@ -229,6 +257,7 @@ export const disposal = [
     model: "pizza",
     slogan: ["Pineapple goes here.", "We voted."],
     character: "larry",
+    toolSide: 1,
     reward: "Slice coupon",
   },
   {
@@ -237,6 +266,7 @@ export const disposal = [
     model: "bottle",
     slogan: ["Secret sauce.", "Still a secret to us."],
     character: "barry",
+    toolSide: 1,
     reward: "Grill pin",
   },
   {
@@ -245,6 +275,7 @@ export const disposal = [
     model: "jar",
     slogan: ["Free samples.", "Bring a straw."],
     character: "barry",
+    toolSide: -1,
     reward: "Waffle token",
   },
   {
@@ -253,6 +284,7 @@ export const disposal = [
     model: "parcel",
     slogan: ["Your fortune says", "keep digging."],
     character: "garry",
+    toolSide: -1,
     reward: "Jade coin",
   },
   {
@@ -261,6 +293,7 @@ export const disposal = [
     model: "reel",
     slogan: ["You asked what’s in it.", "We had to check."],
     character: "larry",
+    toolSide: -1,
     reward: "Steel sharpener",
   },
   {
@@ -269,6 +302,7 @@ export const disposal = [
     model: "case",
     slogan: ["Last season’s looks.", "This season’s prices."],
     character: "garry",
+    toolSide: 1,
     reward: "Silk ribbon",
   },
   {
@@ -277,6 +311,7 @@ export const disposal = [
     model: "shoe",
     slogan: ["Smells like victory.", "Mostly feet."],
     character: "larry",
+    toolSide: 1,
     reward: "Gold lace tip",
   },
   {
@@ -285,6 +320,7 @@ export const disposal = [
     model: "book",
     slogan: ["Extra bolts are", "between you and us."],
     character: "barry",
+    toolSide: 1,
     reward: "Hex key",
   },
   {
@@ -293,6 +329,7 @@ export const disposal = [
     model: "toast",
     slogan: ["Two settings.", "Raw and on fire."],
     character: "barry",
+    toolSide: -1,
     reward: "Copper coil",
   },
   {
@@ -301,6 +338,7 @@ export const disposal = [
     model: "pad",
     slogan: ["Have you tried turning", "the bin off and on?"],
     character: "garry",
+    toolSide: -1,
     reward: "Memory chip",
   },
   {
@@ -309,6 +347,7 @@ export const disposal = [
     model: "bottle",
     slogan: ["Bear-proof bin.", "Bears kept the receipt."],
     character: "larry",
+    toolSide: -1,
     reward: "Trail compass",
   },
   {
@@ -317,6 +356,7 @@ export const disposal = [
     model: "can",
     slogan: ["That noise you heard?", "Found it."],
     character: "garry",
+    toolSide: 1,
     reward: "Chrome plug",
   },
   {
@@ -325,6 +365,7 @@ export const disposal = [
     model: "wheel",
     slogan: ["Free air.", "Some assembly required."],
     character: "larry",
+    toolSide: 1,
     reward: "Valve stem",
   },
   {
@@ -333,6 +374,7 @@ export const disposal = [
     model: "jug",
     slogan: ["We saved your dirt.", "Come get it."],
     character: "barry",
+    toolSide: 1,
     reward: "Wash token",
   },
   {
@@ -341,6 +383,7 @@ export const disposal = [
     model: "book",
     slogan: ["One careful owner.", "Then eleven others."],
     character: "barry",
+    toolSide: -1,
     reward: "Vintage key",
   },
   {
@@ -349,6 +392,7 @@ export const disposal = [
     model: "clock",
     slogan: ["The meter’s running", "while you read this."],
     character: "garry",
+    toolSide: -1,
     reward: "Free fare",
   },
   {
@@ -357,6 +401,7 @@ export const disposal = [
     model: "tag",
     slogan: ["Missed your bus?", "So did the driver."],
     character: "larry",
+    toolSide: -1,
     reward: "Transfer ticket",
   },
   {
@@ -365,6 +410,7 @@ export const disposal = [
     model: "bag",
     slogan: ["Everything’s a dollar.", "Except everything."],
     character: "garry",
+    toolSide: 1,
     reward: "Two-dollar coin",
   },
   {
@@ -373,6 +419,7 @@ export const disposal = [
     model: "book",
     slogan: ["Act of raccoon.", "Claim denied."],
     character: "larry",
+    toolSide: 1,
     reward: "Policy seal",
   },
   {
@@ -381,6 +428,7 @@ export const disposal = [
     model: "pad",
     slogan: ["We found a loophole.", "Lift the lid."],
     character: "barry",
+    toolSide: 1,
     reward: "Refund cheque",
   },
   {
@@ -389,6 +437,7 @@ export const disposal = [
     model: "case",
     slogan: ["Reading this counts", "as billable time."],
     character: "barry",
+    toolSide: -1,
     reward: "Silver cufflink",
   },
   {
@@ -397,6 +446,7 @@ export const disposal = [
     model: "book",
     slogan: ["Tomorrow’s corrections", "printed today."],
     character: "garry",
+    toolSide: -1,
     reward: "Press pass",
   },
   {
@@ -405,6 +455,7 @@ export const disposal = [
     model: "radio",
     slogan: ["Dead air.", "Available in stereo."],
     character: "larry",
+    toolSide: -1,
     reward: "Concert ticket",
   },
   {
@@ -413,6 +464,7 @@ export const disposal = [
     model: "case",
     slogan: ["Engagement returns.", "Barely worn."],
     character: "garry",
+    toolSide: 1,
     reward: "Ruby ring",
   },
   {
@@ -421,6 +473,7 @@ export const disposal = [
     model: "pot",
     slogan: ["Sorry bouquets.", "Apparently too late."],
     character: "larry",
+    toolSide: 1,
     reward: "Orchid seed",
   },
   {
@@ -429,6 +482,7 @@ export const disposal = [
     model: "can",
     slogan: ["We kept the negatives.", "You were warned."],
     character: "barry",
+    toolSide: 1,
     reward: "Film strip",
   },
   {
@@ -437,6 +491,7 @@ export const disposal = [
     model: "bottle",
     slogan: ["Out of cyan.", "Even the bin is green."],
     character: "barry",
+    toolSide: -1,
     reward: "Print plate",
   },
   {
@@ -445,6 +500,7 @@ export const disposal = [
     model: "can",
     slogan: ["Measure twice.", "Dump it once."],
     character: "garry",
+    toolSide: -1,
     reward: "Brass hinge",
   },
   {
@@ -453,6 +509,7 @@ export const disposal = [
     model: "pipe",
     slogan: ["If it leaks here,", "it’s still billable."],
     character: "larry",
+    toolSide: -1,
     reward: "Copper fitting",
   },
   {
@@ -461,6 +518,7 @@ export const disposal = [
     model: "reel",
     slogan: ["Free current.", "No charge."],
     character: "garry",
+    toolSide: 1,
     reward: "Silver fuse",
   },
   {
@@ -469,6 +527,7 @@ export const disposal = [
     model: "parcel",
     slogan: ["Compost happens.", "Usually in aisle three."],
     character: "larry",
+    toolSide: 1,
     reward: "Rare bulb",
   },
   {
@@ -477,6 +536,7 @@ export const disposal = [
     model: "wheel",
     slogan: ["Squeaky toys.", "Finally silent."],
     character: "barry",
+    toolSide: 1,
     reward: "Brass dog tag",
   },
   {
@@ -485,6 +545,7 @@ export const disposal = [
     model: "can",
     slogan: ["Trying to quit?", "Start with this bin."],
     character: "barry",
+    toolSide: -1,
     reward: "Vintage lighter",
   },
   {
@@ -493,6 +554,7 @@ export const disposal = [
     model: "stick",
     slogan: ["Insert coin to", "continue digging."],
     character: "garry",
+    toolSide: -1,
     reward: "Arcade token",
   },
   {
@@ -501,6 +563,7 @@ export const disposal = [
     model: "ball",
     slogan: ["Still missing pins?", "Check the gutter."],
     character: "larry",
+    toolSide: -1,
     reward: "League patch",
   },
   {
@@ -509,6 +572,7 @@ export const disposal = [
     model: "case",
     slogan: ["Bad breaks only.", "No cue jumping."],
     character: "garry",
+    toolSide: 1,
     reward: "Ivory-coloured cue tip",
   },
   {
@@ -517,6 +581,7 @@ export const disposal = [
     model: "reel",
     slogan: ["Spoiler alert.", "The popcorn survives."],
     character: "larry",
+    toolSide: 1,
     reward: "Premiere pass",
   },
   {
@@ -525,6 +590,7 @@ export const disposal = [
     model: "tag",
     slogan: ["B-4 you dive,", "check your numbers."],
     character: "barry",
+    toolSide: 1,
     reward: "Lucky dabber",
   },
   {
@@ -533,6 +599,7 @@ export const disposal = [
     model: "weight",
     slogan: ["New Year’s resolutions.", "Collected January 2."],
     character: "barry",
+    toolSide: -1,
     reward: "Gym pass",
   },
   {
@@ -541,6 +608,7 @@ export const disposal = [
     model: "jar",
     slogan: ["Matching tattoos.", "Different exes."],
     character: "garry",
+    toolSide: -1,
     reward: "Flash design",
   },
   {
@@ -549,6 +617,7 @@ export const disposal = [
     model: "bottle",
     slogan: ["Relaxation included.", "Stress sold separately."],
     character: "larry",
+    toolSide: -1,
     reward: "Spa voucher",
   },
   {
@@ -557,6 +626,7 @@ export const disposal = [
     model: "case",
     slogan: ["Your luggage arrived.", "You’re in the wrong city."],
     character: "garry",
+    toolSide: 1,
     reward: "Boarding pass",
   },
   {
@@ -565,6 +635,7 @@ export const disposal = [
     model: "lock",
     slogan: ["Unclaimed treasures.", "Mostly extension cords."],
     character: "larry",
+    toolSide: 1,
     reward: "Locker key",
   },
   {
@@ -573,6 +644,7 @@ export const disposal = [
     model: "pizza",
     slogan: ["Free doughnut holes.", "Just the air inside."],
     character: "barry",
+    toolSide: 1,
     reward: "Baker’s dozen voucher",
   },
   {
@@ -581,6 +653,7 @@ export const disposal = [
     model: "pot",
     slogan: ["The Colonel called.", "We let it ring."],
     character: "barry",
+    toolSide: -1,
     reward: "Golden drumstick",
   },
   {
@@ -589,6 +662,7 @@ export const disposal = [
     model: "bottle",
     slogan: ["Fresh catch.", "Caught in the freezer."],
     character: "garry",
+    toolSide: -1,
     reward: "Fishing lure",
   },
   {
@@ -597,6 +671,7 @@ export const disposal = [
     model: "goggles",
     slogan: ["Lost swimwear.", "Explain the socks."],
     character: "larry",
+    toolSide: -1,
     reward: "Pool pass",
   },
 ] as const;
