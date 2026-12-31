@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type { ForestGoodId } from "@/lib/forestEncounters";
-import { INVENTORY_TEST_ITEM } from "@/lib/playerInventory";
+import { inventoryItemBySource } from "@/lib/playerInventory";
 import { normalizeHeading } from "@/lib/compass";
 
 export const GUEST_COLLECTION_MESSAGE = "Create a free account to collect all items!";
@@ -22,9 +22,9 @@ type GameState = {
   // Ordinary, non-monetary preview loot. Separate from wallet-backed assets.
   forestGoods: ForestGoodId[];
   claimedForestGoods: ForestGoodId[];
-  // The pilot reward is enabled only for the signed-in inventory test session.
-  inventoryTest: "off"|"loading"|"ready"|"guest"|"error";
-  inventoryClaimed:boolean;
+  // Activated Google players can collect the enabled dumpster catalogue.
+  inventoryStatus: "off"|"loading"|"ready"|"guest"|"error";
+  inventoryClaimed:string[];
   inventoryBusy:boolean;
   collectionNotice:string;
   requestCollection: (source?:string) => false;
@@ -73,27 +73,29 @@ export const useGameStore = create<GameState>((set,get) => ({
   forestGoods: [],
   claimedForestGoods: [],
   guestCollectionNoticeUntil: 0,
-  inventoryTest:"off",inventoryClaimed:false,inventoryBusy:false,collectionNotice:GUEST_COLLECTION_MESSAGE,
+  inventoryStatus:"off",inventoryClaimed:[],inventoryBusy:false,collectionNotice:GUEST_COLLECTION_MESSAGE,
   requestCollection: source => {
     const state=get();
     const notice=(message:string)=>set({collectionNotice:message,guestCollectionNoticeUntil:Date.now()+GUEST_COLLECTION_NOTICE_MS});
-    if(state.inventoryTest==="ready"){
-      if(source!==INVENTORY_TEST_ITEM.source){notice("This item is not enabled for inventory testing yet.");return false;}
+    if(state.inventoryStatus==="ready"){
+      const item=inventoryItemBySource(source);
+      if(!item?.enabled){notice("This collectible is not enabled yet.");return false;}
       if(state.inventoryBusy)return false;
-      if(state.inventoryClaimed){notice("Already collected: "+INVENTORY_TEST_ITEM.name+". It is in your inventory.");return false;}
+      if(state.inventoryClaimed.includes(item.key)){notice("Already collected: "+item.name+". It is in your inventory.");return false;}
       set({inventoryBusy:true});
       void (async()=>{
         try{
-          const response=await fetch("/api/player/inventory",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({itemKey:INVENTORY_TEST_ITEM.key})});
+          const response=await fetch("/api/player/inventory",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({itemKey:item.key})});
           const result=await response.json();
-          if(response.status===401){set({inventoryTest:"guest"});notice(GUEST_COLLECTION_MESSAGE);return;}
-          if(!response.ok||!Array.isArray(result.items)||!result.items.some((item:{key:string})=>item.key===INVENTORY_TEST_ITEM.key))throw Error();
-          set({inventoryClaimed:true});
-          notice(result.collected?"Collected: "+INVENTORY_TEST_ITEM.name+". Saved to your inventory.":"Already collected: "+INVENTORY_TEST_ITEM.name+". It is in your inventory.");
+          if(response.status===401){set({inventoryStatus:"guest",inventoryClaimed:[]});notice(GUEST_COLLECTION_MESSAGE);return;}
+          if(response.status===429){notice("Collecting too quickly. Please wait a moment.");return;}
+          if(!response.ok||!Array.isArray(result.items)||!result.items.some((entry:{key:string})=>entry.key===item.key))throw Error();
+          set({inventoryClaimed:result.items.map((entry:{key:string})=>entry.key)});
+          notice(result.collected?"Collected: "+item.name+". Saved to your inventory.":"Already collected: "+item.name+". It is in your inventory.");
         }catch{notice("Could not save item. Please try again.");}
         finally{set({inventoryBusy:false});}
       })();
-    }else notice(state.inventoryTest==="loading"?"Loading your inventory…":state.inventoryTest==="error"?"Inventory unavailable. Refresh to retry.":GUEST_COLLECTION_MESSAGE);
+    }else notice(state.inventoryStatus==="loading"?"Loading your inventory…":state.inventoryStatus==="error"?"Inventory unavailable. Refresh to retry.":GUEST_COLLECTION_MESSAGE);
     return false;
   },
   collectForestGood: id => {

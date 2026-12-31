@@ -12,7 +12,7 @@ import {
   Vector3,
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { Salvage } from "./Salvage";
+import { DumpsterItemModel } from "./Salvage";
 import { dumpsters, type Platform, type StreetJump } from "@/lib/streetJump";
 import { useGameStore } from "@/state/gameStore";
 type XYZ = [number, number, number];
@@ -435,24 +435,7 @@ function InsideSearch({
       position={point}
       rotation={[0, item.yaw - Math.PI - 0.75, 0]}
     >
-      {item.model !== "clip" ? (
-        <Salvage item={item} />
-      ) : (
-        <>
-          <Block p={[0, 0, 0]} s={[0.231, 0.16, 0.52]} c="#c33830" />
-          <Block p={[0, 0.09, 0.04]} s={[0.173, 0.025, 0.338]} c={rubber} />
-          <Block p={[0, 0.112, 0.1]} s={[0.072, 0.025, 0.096]} c={metal} />
-          <Block p={[0, 0, -0.263]} s={[0.289, 0.125, 0.108]} c={metal} />
-          {Array.from({ length: 10 }, (_, i) => (
-            <Block
-              key={i}
-              p={[(i - 4.5) * 0.028, 0.025, -0.34]}
-              s={[0.019, 0.04, 0.064]}
-              c="#efeee0"
-            />
-          ))}
-        </>
-      )}
+      <DumpsterItemModel item={item}/>
     </group>
   );
 }

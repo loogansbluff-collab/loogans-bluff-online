@@ -6,6 +6,7 @@ import { useGameStore } from "@/state/gameStore";
 
 export default function TopHud() {
   const mode = useGameStore((state) => state.mode);
+  const signedIn=useGameStore(state=>state.inventoryStatus==="ready");
   const setMode = useGameStore((state) => state.setMode);
   const requestFocus = useGameStore((state) => state.requestFocus);
   const [touchCapable, setTouchCapable] = useState(false);
@@ -60,9 +61,9 @@ export default function TopHud() {
             }}
             className="pointer-events-auto flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-emerald-300/60 bg-emerald-700 px-1 text-white shadow-xl hover:bg-emerald-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-200"
           >
-            <span className="text-xs font-extrabold leading-tight sm:text-sm">Play as Guest</span>
+            <span className="text-xs font-extrabold leading-tight sm:text-sm">{signedIn?"Play game":"Play as Guest"}</span>
           </button>
-          <button
+          {signedIn?<a href="/player-account#inventory" className="pointer-events-auto flex min-h-14 items-center justify-center rounded-lg border border-emerald-300/60 bg-slate-950/95 text-sm font-bold text-white shadow-xl">My account</a>:<button
             type="button"
             disabled
             aria-label="Continue with Google (coming soon)"
@@ -73,7 +74,7 @@ export default function TopHud() {
               <span>Continue with Google</span>
             </span>
             <span className="text-[10px] font-semibold leading-tight text-amber-300 sm:text-xs">Coming soon</span>
-          </button>
+          </button>}
         </div>
       ) : (
         <div className="space-y-2">

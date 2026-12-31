@@ -337,3 +337,22 @@ export function Salvage({ item }: { item: Pick<Platform,"id"|"model"|"label"|"in
     </group>
   );
 }
+
+function ClipBlock({p,s,c}:{p:[number,number,number];s:[number,number,number];c:string}){return <mesh position={p}><boxGeometry args={s}/><meshStandardMaterial color={c} roughness={0.72}/></mesh>;}
+export function DumpsterItemModel({item}:{item:Pick<Platform,"id"|"model"|"label"|"index">}){
+  if(item.model!=="clip")return <Salvage item={item}/>;
+  return (        <>
+          <ClipBlock p={[0, 0, 0]} s={[0.231, 0.16, 0.52]} c="#c33830" />
+          <ClipBlock p={[0, 0.09, 0.04]} s={[0.173, 0.025, 0.338]} c="#1b2228" />
+          <ClipBlock p={[0, 0.112, 0.1]} s={[0.072, 0.025, 0.096]} c="#9baab1" />
+          <ClipBlock p={[0, 0, -0.263]} s={[0.289, 0.125, 0.108]} c="#9baab1" />
+          {Array.from({ length: 10 }, (_, i) => (
+            <ClipBlock
+              key={i}
+              p={[(i - 4.5) * 0.028, 0.025, -0.34]}
+              s={[0.019, 0.04, 0.064]}
+              c="#efeee0"
+            />
+          ))}
+        </>);
+}

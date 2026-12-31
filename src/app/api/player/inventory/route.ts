@@ -1,6 +1,6 @@
 import {currentActivatedPlayerId} from "@/lib/playerAuth";
-import {getPlayerInventory,collectInventoryTestItem} from "@/lib/playerDatabase";
-import {validInventoryClaim,INVENTORY_TEST_ITEM} from "@/lib/playerInventory";
+import {getPlayerInventory,collectInventoryItem} from "@/lib/playerDatabase";
+import {validInventoryClaim,INVENTORY_RATE_WINDOW_SECONDS} from "@/lib/playerInventory";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const headers={"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"};
@@ -20,10 +20,12 @@ export async function POST(request:Request){
     const id=await currentActivatedPlayerId();
     if(!id)return reply({error:"Sign in to collect items."},401);
     const body=await request.json().catch(()=>null);
-    if(!validInventoryClaim(body))return reply({error:"This item is not available."},400);
-    const collected=await collectInventoryTestItem(id);
+    const item=validInventoryClaim(body);
+    if(!item)return reply({error:"This item is not available."},400);
+    const status=await collectInventoryItem(id,item.key);
+    if(status==="unavailable")return reply({error:"Account unavailable."},404);
+    if(status==="rate-limited")return Response.json({error:"Collecting too quickly. Please wait a moment."},{status:429,headers:{...headers,"Retry-After":String(INVENTORY_RATE_WINDOW_SECONDS)}});
     const items=await getPlayerInventory(id);
-    if(!items.some(item=>item.key===INVENTORY_TEST_ITEM.key))return reply({error:"Account unavailable."},404);
-    return reply({collected,items});
+    return reply({collected:status==="collected",items});
   }catch{console.error("Player inventory collection failed.");return reply({error:"Could not save item. Try again."},503);}
 }

@@ -3,7 +3,8 @@ import { randomUUID } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
 import { usernameError } from "@/lib/playerUsername";
 import { validateProfileSettings, readSocialLinks, type ProfileVisibility } from "@/lib/playerProfileSettings";
-import { INVENTORY_TEST_ITEM,isInventoryTestDiscovery,type InventoryEntry } from "@/lib/playerInventory";
+import { inventoryDiscovery,inventoryItemByKey,INVENTORY_RATE_LIMIT,INVENTORY_RATE_WINDOW_SECONDS,type InventoryEntry } from "@/lib/playerInventory";
+import {townData} from "@/data/town";
 import { TERMS_VERSION, PRIVACY_VERSION } from "@/lib/policyVersions";
 
 // Deliberately never fall back to DATABASE_URL or POSTGRES_URL.
@@ -288,18 +289,34 @@ export async function reportPlayerProfile(reporter:string,username:string,reason
 export async function getPlayerInventory(id:string):Promise<InventoryEntry[]>{
   if(!playerIdPattern.test(id))return [];
   const sql=playerSql();
-  const rows=await sql`SELECT item_key,source_key,collected_at::text AS "collectedAt" FROM game.inventory_discoveries WHERE player_id=${id}::uuid ORDER BY collected_at`;
-  return rows.flatMap(row=>isInventoryTestDiscovery(row.item_key,row.source_key)?[{
-    key:INVENTORY_TEST_ITEM.key,name:INVENTORY_TEST_ITEM.name,category:INVENTORY_TEST_ITEM.category,
-    rarity:INVENTORY_TEST_ITEM.rarity,location:INVENTORY_TEST_ITEM.location,quantity:1,collectedAt:String(row.collectedAt)
-  }]:[]);
+  const rows=await sql`SELECT item_key,source_key,collected_at::text AS "collectedAt" FROM game.inventory_discoveries WHERE player_id=${id}::uuid ORDER BY collected_at,source_key`;
+  return rows.flatMap(row=>{
+    const item=inventoryDiscovery(row.item_key,row.source_key);
+    if(!item)return [];
+    const building=townData.buildings.find(b=>b.id===item.buildingId);
+    return [{
+      key:item.key,name:item.name,category:item.category,rarity:item.rarity,
+      location:item.key==="first-aid-kit"?"Medical clinic dumpster":(building?.name??item.buildingId)+" dumpster",
+      quantity:1,collectedAt:String(row.collectedAt)
+    }];
+  });
 }
-export async function collectInventoryTestItem(id:string){
-  if(!playerIdPattern.test(id))return false;
+export async function collectInventoryItem(id:string,key:string):Promise<"collected"|"already"|"rate-limited"|"unavailable">{
+  const item=inventoryItemByKey(key);
+  if(!playerIdPattern.test(id)||!item?.enabled)return "unavailable";
   const sql=playerSql();
-  const rows=await sql`INSERT INTO game.inventory_discoveries(player_id,source_key,item_key)
-    SELECT id,${INVENTORY_TEST_ITEM.source},${INVENTORY_TEST_ITEM.key} FROM game.players WHERE id=${id}::uuid AND username IS NOT NULL
-      AND terms_version=${TERMS_VERSION} AND privacy_version=${PRIVACY_VERSION} AND policies_accepted_at IS NOT NULL
-    ON CONFLICT(player_id,source_key) DO NOTHING RETURNING item_key`;
-  return rows.length===1;
+  // Serialize claims for this account across devices and concurrent requests.
+  const result=await sql.transaction([
+    sql`SELECT pg_advisory_xact_lock(hashtextextended(${"inventory:"+id},0))`,
+    sql`INSERT INTO game.inventory_discoveries(player_id,source_key,item_key)
+      SELECT id,${item.source},${item.key} FROM game.players WHERE id=${id}::uuid AND username IS NOT NULL
+        AND terms_version=${TERMS_VERSION} AND privacy_version=${PRIVACY_VERSION} AND policies_accepted_at IS NOT NULL
+        AND (SELECT count(*) FROM game.inventory_discoveries WHERE player_id=${id}::uuid AND collected_at>NOW()-make_interval(secs=>${INVENTORY_RATE_WINDOW_SECONDS}::double precision))<${INVENTORY_RATE_LIMIT}
+      ON CONFLICT(player_id,source_key) DO NOTHING RETURNING item_key`,
+    sql`SELECT EXISTS(SELECT 1 FROM game.inventory_discoveries WHERE player_id=${id}::uuid AND source_key=${item.source}) AS claimed,
+      EXISTS(SELECT 1 FROM game.players WHERE id=${id}::uuid AND username IS NOT NULL AND terms_version=${TERMS_VERSION} AND privacy_version=${PRIVACY_VERSION} AND policies_accepted_at IS NOT NULL) AS eligible`
+  ],{isolationLevel:"ReadCommitted"});
+  if(result[1].length)return "collected";
+  if(result[2][0]?.claimed)return "already";
+  return result[2][0]?.eligible?"rate-limited":"unavailable";
 }
