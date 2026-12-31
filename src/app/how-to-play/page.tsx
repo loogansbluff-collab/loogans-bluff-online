@@ -131,11 +131,11 @@ export default function HowToPlayPage() {
             <li>Sign in to save discoveries. Walk close to a suspected collectible. Outside, press V to switch to first-person view; inside businesses and dumpsters, the game may already use a close-up view.</li>
             <li>Aim at the object with the mouse, then press Q or G to use your selected character's left or right tool. A collectible shakes for about three seconds when hit by any character's tool. That is your clue to investigate.</li>
             <li>Only one character and one of that character's two tools can collect an undiscovered item. Experiment with the six combinations. The game does not reveal which combination to use.</li>
-            <li>When you succeed, a message confirms the discovery and the item is saved automatically. Your inventory shows its name, recognizable image, category and where and when it was found.</li>
+            <li>When you succeed, a message confirms the discovery and points earned, and the item is saved automatically. Your inventory shows its name, recognizable image, category and where and when it was found.</li>
             <li>You can collect each individual find only once per account. Another player can discover the same item for their own inventory. Any tool hit on a previously collected item gives the already-collected message.</li>
             <li>Mouse clicks are for menus and interactions such as billboards, not for collecting items. Outdoors, press V again when you want to return to full-body view.</li>
           </ol>
-          <p className="leading-7 text-slate-300">Points, missions and achievements are coming later. The current collectibles are fictional in-game discoveries, not tokens or monetary rewards.</p>
+          <p className="leading-7 text-slate-300">Every saved discovery awards points once per account. All 465 current town items are Common (10 points each), for a possible 4,650 points. Previous discoveries receive their points automatically. Future rarities may award 25 (Uncommon), 50 (Rare), 100 (Epic) or 250 (Legendary) points. Check your total on the player dashboard. Guests do not earn saved points. Points are not tokens and have no monetary value. Missions and achievements are coming later.</p>
           <p className="leading-7 text-slate-300">More how-to videos will follow on the <a href="https://www.youtube.com/@LoogansTV" target="_blank" rel="noopener noreferrer" className="text-sky-300 underline">Loogans TV YouTube channel</a>.</p>
         </section>
 

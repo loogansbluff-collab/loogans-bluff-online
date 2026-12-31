@@ -97,7 +97,9 @@ export const useGameStore = create<GameState>((set,get) => ({
           if(response.status===429){notice("Collecting too quickly. Please wait a moment.");return;}
           if(!response.ok||!Array.isArray(result.items)||!result.items.some((entry:{key:string})=>entry.key===item.key))throw Error();
           set({inventoryClaimed:result.items.map((entry:{key:string})=>entry.key)});
-          notice(result.collected?"Collected: "+item.name+". Saved to your inventory.":"Already collected: "+item.name+". It is in your inventory.");
+          notice(result.collected
+            ?"Collected: "+item.name+(Number.isSafeInteger(result.pointsAwarded)&&result.pointsAwarded>0?" · +"+result.pointsAwarded+" points":"")+". Saved to your inventory."
+            :"Already collected: "+item.name+". It is in your inventory.");
         }catch{notice("Could not save item. Please try again.");}
         finally{set({inventoryBusy:false});}
       })();

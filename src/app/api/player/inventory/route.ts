@@ -27,13 +27,16 @@ export async function POST(request:Request){
     // This branch is read-only, so an incorrect combination can never award an item.
     if(!inventoryToolMatches(item,character,side)){
       const items=await getPlayerInventory(id);
-      if(items.some(entry=>entry.key===item.key))return reply({collected:false,items});
+      if(items.some(entry=>entry.key===item.key))return reply({collected:false,pointsAwarded:0,items});
       return reply({error:"That character and tool combination doesn’t work. Try another.",code:"WRONG_TOOL"},400);
     }
     const status=await collectInventoryItem(id,item.key);
     if(status==="unavailable")return reply({error:"Account unavailable."},404);
     if(status==="rate-limited")return Response.json({error:"Collecting too quickly. Please wait a moment."},{status:429,headers:{...headers,"Retry-After":String(INVENTORY_RATE_WINDOW_SECONDS)}});
     const items=await getPlayerInventory(id);
-    return reply({collected:status==="collected",items});
+    const collected=status==="collected";
+    const pointsAwarded=collected?items.find(entry=>entry.key===item.key)?.pointsAwarded:0;
+    if(collected&&(!Number.isSafeInteger(pointsAwarded)||!pointsAwarded))throw new Error("Missing collection credit");
+    return reply({collected,pointsAwarded,items});
   }catch{console.error("Player inventory collection failed.");return reply({error:"Could not save item. Try again."},503);}
 }

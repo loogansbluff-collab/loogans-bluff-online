@@ -28,6 +28,22 @@ try {
     await sql`SELECT player_id,source_key,item_key,collected_at FROM game.inventory_discoveries LIMIT 0`;
     const [inventory]=await sql`SELECT (has_table_privilege(current_user,'game.inventory_discoveries','SELECT') AND has_table_privilege(current_user,'game.inventory_discoveries','INSERT')) AS permitted`;
     if(!inventory?.permitted)throw new Error();
+    await sql`SELECT player_id,event_type,event_key,points,earned_at FROM game.points_ledger LIMIT 0`;
+    const [points]=await sql`SELECT
+      has_table_privilege(current_user,'game.points_ledger','SELECT') AS readable,
+      NOT (has_table_privilege(current_user,'game.points_ledger','INSERT') OR
+           has_table_privilege(current_user,'game.points_ledger','UPDATE') OR
+           has_table_privilege(current_user,'game.points_ledger','DELETE')) AS protected,
+      EXISTS(SELECT 1 FROM pg_trigger WHERE tgrelid='game.inventory_discoveries'::regclass
+        AND tgname='award_inventory_points' AND tgenabled='O') AS trigger_ready,
+      NOT EXISTS(SELECT 1 FROM game.inventory_discoveries d LEFT JOIN game.points_ledger l
+        ON l.player_id=d.player_id AND l.event_type='discovery' AND l.event_key=d.source_key
+        WHERE l.player_id IS NULL OR l.points<>d.points_awarded) AS credited,
+      NOT EXISTS(SELECT 1 FROM game.points_ledger l LEFT JOIN game.inventory_discoveries d
+        ON l.player_id=d.player_id AND l.event_key=d.source_key
+        WHERE l.event_type='discovery' AND d.player_id IS NULL) AS no_orphans`;
+    if(!points?.readable||!points?.protected||!points?.trigger_ready||!points?.credited||!points?.no_orphans)throw new Error();
+    console.log("Player points ledger verified: protected, trigger active, all discoveries credited exactly once.");
   }
   await sql`SELECT path, not_before FROM game.avatar_cleanup LIMIT 0`;
   await sql`SELECT target_id, reporter_id, reason, created_at FROM game.profile_reports LIMIT 0`;

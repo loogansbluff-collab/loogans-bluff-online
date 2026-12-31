@@ -4,7 +4,7 @@ import { neon } from "@neondatabase/serverless";
 import { playerSignupsOpen } from "@/lib/playerSignupPolicy";
 import { usernameError } from "@/lib/playerUsername";
 import { validateProfileSettings, readSocialLinks, type ProfileVisibility } from "@/lib/playerProfileSettings";
-import { inventoryDiscovery,inventoryItemByKey,INVENTORY_RATE_LIMIT,INVENTORY_RATE_WINDOW_SECONDS,type InventoryEntry } from "@/lib/playerInventory";
+import { inventoryDiscovery,inventoryItemByKey,pointsForRarity,INVENTORY_RATE_LIMIT,INVENTORY_RATE_WINDOW_SECONDS,type InventoryEntry } from "@/lib/playerInventory";
 import {townData} from "@/data/town";
 import { TERMS_VERSION, PRIVACY_VERSION } from "@/lib/policyVersions";
 
@@ -292,7 +292,10 @@ export async function reportPlayerProfile(reporter:string,username:string,reason
 export async function getPlayerInventory(id:string):Promise<InventoryEntry[]>{
   if(!playerIdPattern.test(id))return [];
   const sql=playerSql();
-  const rows=await sql`SELECT item_key,source_key,collected_at::text AS "collectedAt" FROM game.inventory_discoveries WHERE player_id=${id}::uuid ORDER BY collected_at,source_key`;
+  const rows=await sql`SELECT d.item_key,d.source_key,d.collected_at::text AS "collectedAt",l.points AS "pointsAwarded"
+    FROM game.inventory_discoveries d JOIN game.points_ledger l
+      ON l.player_id=d.player_id AND l.event_type='discovery' AND l.event_key=d.source_key
+    WHERE d.player_id=${id}::uuid ORDER BY d.collected_at,d.source_key`;
   return rows.flatMap(row=>{
     const item=inventoryDiscovery(row.item_key,row.source_key);
     if(!item)return [];
@@ -303,9 +306,17 @@ export async function getPlayerInventory(id:string):Promise<InventoryEntry[]>{
         ?(building?.name??item.buildingId)+(item.roomId.includes("/")?(item.roomId.endsWith("/6")?" — office":" — room "+item.roomId.split("/")[1]):" — interior")
         :item.kind==="exterior"?(building?.name??item.buildingId)+" — exterior"
         :item.key==="first-aid-kit"?"Medical clinic dumpster":(building?.name??item.buildingId)+" dumpster",
-      quantity:1,collectedAt:String(row.collectedAt)
+      quantity:1,collectedAt:String(row.collectedAt),pointsAwarded:Number(row.pointsAwarded)
     }];
   });
+}
+export async function getPlayerPoints(id:string):Promise<number>{
+  if(!playerIdPattern.test(id))throw new Error("Invalid player");
+  const sql=playerSql();
+  const [row]=await sql`SELECT COALESCE(SUM(points),0) AS total FROM game.points_ledger WHERE player_id=${id}::uuid`;
+  const total=Number(row?.total);
+  if(!Number.isSafeInteger(total)||total<0)throw new Error("Invalid points balance");
+  return total;
 }
 export async function collectInventoryItem(id:string,key:string):Promise<"collected"|"already"|"rate-limited"|"unavailable">{
   const item=inventoryItemByKey(key);
@@ -314,8 +325,8 @@ export async function collectInventoryItem(id:string,key:string):Promise<"collec
   // Serialize claims for this account across devices and concurrent requests.
   const result=await sql.transaction([
     sql`SELECT pg_advisory_xact_lock(hashtextextended(${"inventory:"+id},0))`,
-    sql`INSERT INTO game.inventory_discoveries(player_id,source_key,item_key)
-      SELECT id,${item.source},${item.key} FROM game.players WHERE id=${id}::uuid AND username IS NOT NULL
+    sql`INSERT INTO game.inventory_discoveries(player_id,source_key,item_key,points_awarded)
+      SELECT id,${item.source},${item.key},${pointsForRarity(item.rarity)} FROM game.players WHERE id=${id}::uuid AND username IS NOT NULL
         AND terms_version=${TERMS_VERSION} AND privacy_version=${PRIVACY_VERSION} AND policies_accepted_at IS NOT NULL
         AND (SELECT count(*) FROM game.inventory_discoveries WHERE player_id=${id}::uuid AND collected_at>NOW()-make_interval(secs=>${INVENTORY_RATE_WINDOW_SECONDS}::double precision))<${INVENTORY_RATE_LIMIT}
       ON CONFLICT(player_id,source_key) DO NOTHING RETURNING item_key`,

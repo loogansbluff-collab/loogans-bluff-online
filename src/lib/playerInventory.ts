@@ -32,7 +32,12 @@ export const EXTERIOR_CATALOG=PROPS.map(prop=>({
 export const INVENTORY_CATALOG=[...DUMPSTER_CATALOG,...INTERIOR_CATALOG,...EXTERIOR_CATALOG];
 export type InventoryDefinition=typeof INVENTORY_CATALOG[number];
 export const INVENTORY_TEST_ITEM=DUMPSTER_CATALOG.find(item=>item.buildingId==="LB-MEDICAL-001")!;
-export type InventoryEntry={key:string;name:string;category:string;rarity:string;location:string;quantity:number;collectedAt:string};
+export const POINTS_BY_RARITY={Common:10,Uncommon:25,Rare:50,Epic:100,Legendary:250} as const;
+export function pointsForRarity(rarity:string):number{
+  if(!Object.prototype.hasOwnProperty.call(POINTS_BY_RARITY,rarity))throw new Error("Unknown collectible rarity");
+  return POINTS_BY_RARITY[rarity as keyof typeof POINTS_BY_RARITY];
+}
+export type InventoryEntry={key:string;name:string;category:string;rarity:string;location:string;quantity:number;collectedAt:string;pointsAwarded:number};
 export function inventoryItemByKey(key:unknown){return typeof key==="string"?INVENTORY_CATALOG.find(item=>item.key===key):undefined;}
 export function inventoryItemBySource(source:unknown){return typeof source==="string"?INVENTORY_CATALOG.find(item=>item.source===source):undefined;}
 export type InventoryToolImpact={character:unknown;side:unknown};

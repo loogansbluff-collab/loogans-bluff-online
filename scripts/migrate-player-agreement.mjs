@@ -58,7 +58,41 @@ try {
     PRIMARY KEY(player_id,source_key)
   )`;
   await sql`GRANT SELECT, INSERT ON game.inventory_discoveries TO loogans_game_app`;
-  console.log("Player profile and inventory schema verified; legacy tables unchanged.");
+  // One transaction installs the award trigger and credits existing discoveries.
+  // The inventory table lock prevents concurrent inserts from falling between
+  // backfill and trigger installation. The migration can run on every deploy.
+  await sql.transaction([
+    sql`ALTER TABLE game.inventory_discoveries ADD COLUMN IF NOT EXISTS points_awarded SMALLINT NOT NULL DEFAULT 10 CHECK(points_awarded IN (10,25,50,100,250))`,
+    sql`CREATE TABLE IF NOT EXISTS game.points_ledger (
+      player_id UUID NOT NULL REFERENCES game.players(id) ON DELETE CASCADE,
+      event_type TEXT NOT NULL CHECK(char_length(event_type) BETWEEN 1 AND 40),
+      event_key TEXT NOT NULL CHECK(char_length(event_key) BETWEEN 1 AND 160),
+      points INTEGER NOT NULL CHECK(points>0),
+      earned_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY(player_id,event_type,event_key)
+    )`,
+    // The application can read points, but only this owner-controlled
+    // trigger can award them. Its search path is fixed to trusted objects.
+    sql`REVOKE ALL ON game.points_ledger FROM PUBLIC, loogans_game_app`,
+    sql`GRANT SELECT ON game.points_ledger TO loogans_game_app`,
+    sql`CREATE OR REPLACE FUNCTION game.award_inventory_points() RETURNS trigger
+      LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+      BEGIN
+        INSERT INTO game.points_ledger(player_id,event_type,event_key,points,earned_at)
+        VALUES(NEW.player_id,'discovery',NEW.source_key,NEW.points_awarded,NEW.collected_at)
+        ON CONFLICT(player_id,event_type,event_key) DO NOTHING;
+        RETURN NEW;
+      END;
+      $$`,
+    sql`REVOKE ALL ON FUNCTION game.award_inventory_points() FROM PUBLIC, loogans_game_app`,
+    sql`DROP TRIGGER IF EXISTS award_inventory_points ON game.inventory_discoveries`,
+    sql`CREATE TRIGGER award_inventory_points AFTER INSERT ON game.inventory_discoveries
+      FOR EACH ROW EXECUTE FUNCTION game.award_inventory_points()`,
+    sql`INSERT INTO game.points_ledger(player_id,event_type,event_key,points,earned_at)
+      SELECT player_id,'discovery',source_key,points_awarded,collected_at FROM game.inventory_discoveries
+      ON CONFLICT(player_id,event_type,event_key) DO NOTHING`
+  ],{isolationLevel:"ReadCommitted"});
+  console.log("Player profile, inventory and points schema verified; discoveries credited.");
 }catch{
   console.error("Player agreement migration failed. No credentials were logged.");
   process.exitCode=1;
