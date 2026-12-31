@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
-import { GUEST_COLLECTION_MESSAGE, useGameStore } from "@/state/gameStore";
+import { useGameStore } from "@/state/gameStore";
 
 export default function GuestCollectionNotice() {
   const until = useGameStore(state => state.guestCollectionNoticeUntil);
   const mode = useGameStore(state => state.mode);
+  const message=useGameStore(state=>state.collectionNotice);
 
   useEffect(() => {
     if (!until) return;
@@ -21,7 +22,7 @@ export default function GuestCollectionNotice() {
   return (
     <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 top-20 z-[85] flex justify-center px-4">
       <div className="rounded-lg border border-amber-400 bg-slate-950/95 px-5 py-3 text-center text-base font-semibold text-white shadow-xl">
-        {GUEST_COLLECTION_MESSAGE}
+        {message}
       </div>
     </div>
   );

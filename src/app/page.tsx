@@ -11,6 +11,7 @@ import { findNearestProperty } from "@/lib/proximity";
 import { isSouthTreeLotId } from "@/lib/southDecor";
 import { useGameStore } from "@/state/gameStore";
 import TopHud from "@/components/ui/TopHud";
+import {INVENTORY_TEST_ITEM} from "@/lib/playerInventory";
 import GuestCollectionNotice from "@/components/ui/GuestCollectionNotice";
 import ModeFade from "@/components/ui/ModeFade";
 import TitleChrome from "@/components/ui/TitleChrome";
@@ -34,6 +35,7 @@ const PROPERTIES = [...townData.buildings, ...townData.lots.filter((lot) => !isS
 
 export default function HomePage() {
   const mode = useGameStore((state) => state.mode);
+  const inventoryTest=useGameStore(state=>state.inventoryTest);
   const [townAwake, setTownAwake] = useState(false);
   const [townReady, setTownReady] = useState(false);
   const [townFailed, setTownFailed] = useState(false);
@@ -63,8 +65,33 @@ export default function HomePage() {
   }, [mode, townFailed, retryTown]);
 
   useEffect(() => {
-    if(process.env.NEXT_PUBLIC_VERCEL_ENV==="production")return;
     const query=new URLSearchParams(window.location.search);
+    if(query.get("inventoryTest")==="1"){
+      let active=true;
+      useGameStore.setState({inventoryTest:"loading",inventoryClaimed:false});
+      void (async()=>{
+        try{
+          const response=await fetch("/api/player/inventory",{cache:"no-store"});
+          if(!active)return;
+          if(response.status===401){useGameStore.setState({inventoryTest:"guest"});return;}
+          if(!response.ok)throw Error();
+          const data=await response.json();
+          if(!Array.isArray(data.items))throw Error();
+          const {dumpsters}=await import("@/lib/streetJump");
+          if(!active)return;
+          const bin=dumpsters.find(item=>"dumpster:"+item.id===INVENTORY_TEST_ITEM.source);
+          if(!bin)throw Error();
+          // Start outside the closed half of the dumpster, facing its lid.
+          const lidX=bin.x-bin.nz*bin.width/4,lidZ=bin.z+bin.nx*bin.width/4;
+          const x=lidX+bin.nx*(bin.depth/2+1.05),z=lidZ+bin.nz*(bin.depth/2+1.05);
+          useGameStore.setState({inventoryTest:"ready",inventoryClaimed:data.items.some((item:{key:string})=>item.key===INVENTORY_TEST_ITEM.key),
+            mode:"street",walkingView:"third",testCharacter:"larry",streetEntry:[x,townData.streetSpawn[1],z],streetEntryYaw:Math.atan2(x-lidX,z-lidZ),selectedId:null});
+          setTownAwake(true);
+        }catch{if(active)useGameStore.setState({inventoryTest:"error"});}
+      })();
+      return ()=>{active=false;useGameStore.setState({inventoryTest:"off",inventoryClaimed:false,inventoryBusy:false});};
+    }
+    if(process.env.NEXT_PUBLIC_VERCEL_ENV==="production")return;
     // Preview-only direct walking test. Keep the public postcard flow unchanged.
     if(query.get("cameraTest")==="1"){
       useGameStore.setState({
@@ -256,6 +283,8 @@ export default function HomePage() {
       <TitleChrome />
       <TopHud />
       <GuestCollectionNotice />
+      {inventoryTest==="guest"&&<div role="status" className="fixed left-1/2 top-20 z-[90] w-max max-w-[92vw] -translate-x-1/2 rounded-lg border border-emerald-400 bg-slate-950 p-4 text-center text-sm text-white">Sign in first to test inventory. <a href="/player-account" className="font-bold text-emerald-300 underline">Player account</a></div>}
+      {inventoryTest==="error"&&<div role="alert" className="fixed left-1/2 top-20 z-[90] w-max max-w-[92vw] -translate-x-1/2 rounded-lg border border-amber-400 bg-slate-950 p-4 text-sm text-white">Inventory test unavailable. Refresh to retry.</div>}
       {mode === "aerial" ? <TownDirectory /> : null}
       {mode === "aerial" ? <ControlsLegend onWakeTown={townFailed ? retryTown : wakeTown} /> : null}
       <MobileControls />

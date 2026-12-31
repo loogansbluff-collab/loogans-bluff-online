@@ -50,7 +50,15 @@ try {
   await sql`ALTER TABLE game.players ADD COLUMN IF NOT EXISTS social_x TEXT NOT NULL DEFAULT '' CHECK (char_length(social_x)<=300),
     ADD COLUMN IF NOT EXISTS social_twitch TEXT NOT NULL DEFAULT '' CHECK (char_length(social_twitch)<=300),
     ADD COLUMN IF NOT EXISTS social_youtube TEXT NOT NULL DEFAULT '' CHECK (char_length(social_youtube)<=300)`;
-  console.log("Player profile, social links, banner and reporting schema verified; legacy tables unchanged.");
+  await sql`CREATE TABLE IF NOT EXISTS game.inventory_discoveries (
+    player_id UUID NOT NULL REFERENCES game.players(id) ON DELETE CASCADE,
+    source_key TEXT NOT NULL CHECK(char_length(source_key) BETWEEN 1 AND 160),
+    item_key TEXT NOT NULL CHECK(char_length(item_key) BETWEEN 1 AND 100),
+    collected_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY(player_id,source_key)
+  )`;
+  await sql`GRANT SELECT, INSERT ON game.inventory_discoveries TO loogans_game_app`;
+  console.log("Player profile and inventory schema verified; legacy tables unchanged.");
 }catch{
   console.error("Player agreement migration failed. No credentials were logged.");
   process.exitCode=1;

@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
 import { usernameError } from "@/lib/playerUsername";
 import { validateProfileSettings, readSocialLinks, type ProfileVisibility } from "@/lib/playerProfileSettings";
+import { INVENTORY_TEST_ITEM,type InventoryEntry } from "@/lib/playerInventory";
 import { TERMS_VERSION, PRIVACY_VERSION } from "@/lib/policyVersions";
 
 // Deliberately never fall back to DATABASE_URL or POSTGRES_URL.
@@ -282,4 +283,23 @@ export async function reportPlayerProfile(reporter:string,username:string,reason
       ON CONFLICT(target_id,reporter_id) DO NOTHING RETURNING target_id`
   ],{isolationLevel:"ReadCommitted"});
   return results[1].length===1;
+}
+
+export async function getPlayerInventory(id:string):Promise<InventoryEntry[]>{
+  if(!playerIdPattern.test(id))return [];
+  const sql=playerSql();
+  const rows=await sql`SELECT item_key,source_key,collected_at::text AS "collectedAt" FROM game.inventory_discoveries WHERE player_id=${id}::uuid ORDER BY collected_at`;
+  return rows.flatMap(row=>row.item_key===INVENTORY_TEST_ITEM.key&&row.source_key===INVENTORY_TEST_ITEM.source?[{
+    key:INVENTORY_TEST_ITEM.key,name:INVENTORY_TEST_ITEM.name,category:INVENTORY_TEST_ITEM.category,
+    rarity:INVENTORY_TEST_ITEM.rarity,location:INVENTORY_TEST_ITEM.location,quantity:1,collectedAt:String(row.collectedAt)
+  }]:[]);
+}
+export async function collectInventoryTestItem(id:string){
+  if(!playerIdPattern.test(id))return false;
+  const sql=playerSql();
+  const rows=await sql`INSERT INTO game.inventory_discoveries(player_id,source_key,item_key)
+    SELECT id,${INVENTORY_TEST_ITEM.source},${INVENTORY_TEST_ITEM.key} FROM game.players WHERE id=${id}::uuid AND username IS NOT NULL
+      AND terms_version=${TERMS_VERSION} AND privacy_version=${PRIVACY_VERSION} AND policies_accepted_at IS NOT NULL
+    ON CONFLICT(player_id,source_key) DO NOTHING RETURNING item_key`;
+  return rows.length===1;
 }

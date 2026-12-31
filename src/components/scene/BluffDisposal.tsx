@@ -412,7 +412,7 @@ function InsideSearch({
         event.target !== gl.domElement &&
         event.target !== document.pointerLockElement
       ) return;
-      useGameStore.getState().requestCollection();
+      useGameStore.getState().requestCollection("dumpster:"+item.id);
     };
     document.addEventListener("click", search);
     window.addEventListener("loogans-tool-impact", search);
