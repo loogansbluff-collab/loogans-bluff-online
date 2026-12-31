@@ -1,5 +1,6 @@
 import PlayerInventoryList from "@/components/ui/PlayerInventoryList";
-import {getPlayerInventory,getPlayerPoints} from "@/lib/playerDatabase";
+import {getPlayerInventory,getPlayerPoints,getTownMissions} from "@/lib/playerDatabase";
+import TownMissionList from "@/components/ui/TownMissionList";
 import PlayerDeleteAccount from "@/components/ui/PlayerDeleteAccount";
 import PlayerAvatar from "@/components/ui/PlayerAvatar";
 import PlayerBanner from "@/components/ui/PlayerBanner";
@@ -8,11 +9,10 @@ import type {ProfileVisibility,SocialLinks} from "@/lib/playerProfileSettings";
 
 type Player={username:string;createdAt:string;lastLoginAt:string;hasAvatar:boolean;nextAvatarChangeAt:string|null;bio:string;socialLinks:SocialLinks;visibility:ProfileVisibility;hasBanner:boolean;nextBannerChangeAt:string|null;profileHidden:boolean};
 const gameSections=[
-  {title:"Missions",description:"Track your objectives and progress."},
   {title:"Achievements",description:"Milestones earned as you explore."},
 ];
 export default async function GooglePlayerDashboard({player,avatarEnabled,onSignOut,onDelete}:{player:Player&{id:string};avatarEnabled:boolean;onSignOut:()=>Promise<void>;onDelete:(form:FormData)=>Promise<void>}){
-  const [inventory,points]=await Promise.all([getPlayerInventory(player.id).catch(()=>null),getPlayerPoints(player.id).catch(()=>null)]);
+  const [inventory,points,missions]=await Promise.all([getPlayerInventory(player.id).catch(()=>null),getPlayerPoints(player.id).catch(()=>null),getTownMissions(player.id).catch(()=>null)]);
   const date=(value:string)=>new Date(value).toLocaleDateString("en-CA",{dateStyle:"medium",timeZone:"America/Edmonton"});
   return <main className="min-h-screen bg-slate-950 px-4 py-5 text-white sm:px-6 sm:py-8">
     <div className="mx-auto max-w-5xl">
@@ -53,7 +53,8 @@ export default async function GooglePlayerDashboard({player,avatarEnabled,onSign
           <p className="mt-1 text-xs text-slate-400">Lifetime points earned through gameplay. No monetary value.</p>
         </section>
         <PlayerInventoryList inventory={inventory}/>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <TownMissionList missions={missions}/>
+        <div className="grid gap-3">
           {gameSections.map(item=><section key={item.title} className="rounded-xl border border-slate-700/80 bg-slate-900 p-4"><h3 className="font-bold text-white">{item.title}</h3><p className="mt-2 text-sm leading-snug text-slate-400">{item.description}</p><p className="mt-3 text-xs font-medium text-slate-500">Coming soon</p></section>)}
         </div>
       </section>

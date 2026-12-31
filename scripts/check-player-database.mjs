@@ -44,6 +44,19 @@ try {
         WHERE l.event_type='discovery' AND d.player_id IS NULL) AS no_orphans`;
     if(!points?.readable||!points?.protected||!points?.trigger_ready||!points?.credited||!points?.no_orphans)throw new Error();
     console.log("Player points ledger verified: protected, trigger active, all discoveries credited exactly once.");
+    const [missions]=await sql`SELECT
+      has_table_privilege(current_user,'game.town_mission_progress','SELECT') AS readable,
+      NOT (has_table_privilege(current_user,'game.town_mission_catalog','INSERT,UPDATE,DELETE')
+        OR has_table_privilege(current_user,'game.town_mission_definitions','INSERT,UPDATE,DELETE')) AS protected,
+      NOT EXISTS(SELECT 1 FROM game.town_mission_progress m LEFT JOIN game.points_ledger l
+        ON l.player_id=m.player_id AND l.event_type='mission' AND l.event_key=m.mission_id
+        WHERE (m.progress>=m.target AND (l.player_id IS NULL OR l.points<>m.bonus))
+          OR (m.progress<m.target AND l.player_id IS NOT NULL)) AS credited,
+      NOT EXISTS(SELECT 1 FROM game.points_ledger l LEFT JOIN game.town_mission_progress m
+        ON m.player_id=l.player_id AND m.mission_id=l.event_key
+        WHERE l.event_type='mission' AND m.player_id IS NULL) AS no_orphans`;
+    if(!missions?.readable||!missions?.protected||!missions?.credited||!missions?.no_orphans)throw new Error();
+    console.log("Town Discovery missions verified: all eligible bonuses credited only once.");
   }
   await sql`SELECT path, not_before FROM game.avatar_cleanup LIMIT 0`;
   await sql`SELECT target_id, reporter_id, reason, created_at FROM game.profile_reports LIMIT 0`;

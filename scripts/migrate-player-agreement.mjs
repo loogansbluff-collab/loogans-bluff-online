@@ -1,4 +1,5 @@
 import { neon } from "@neondatabase/serverless";
+import { readFileSync } from "node:fs";
 // Run only during an explicitly approved production deployment, and only
 // when the existing owner credential points to the same Neon database.
 if(process.env.VERCEL_ENV!=="production" || !process.env.PLAYER_DATABASE_URL){
@@ -58,6 +59,10 @@ try {
     PRIMARY KEY(player_id,source_key)
   )`;
   await sql`GRANT SELECT, INSERT ON game.inventory_discoveries TO loogans_game_app`;
+  // The checked-in catalog is generated from the actual inventory definitions.
+  const missionCatalog=JSON.parse(readFileSync(new URL("../src/data/townMissionCatalog.json",import.meta.url),"utf8"));
+  const missionDefinitions=JSON.parse(readFileSync(new URL("../src/data/townMissions.json",import.meta.url),"utf8"));
+  if(missionCatalog.length!==465||new Set(missionCatalog.map(x=>x.source_key)).size!==465||missionDefinitions.length!==6||missionDefinitions.reduce((sum,x)=>sum+x.bonus,0)!==350)throw new Error("Invalid mission catalog");
   // One transaction installs the award trigger and credits existing discoveries.
   // The inventory table lock prevents concurrent inserts from falling between
   // backfill and trigger installation. The migration can run on every deploy.
@@ -75,11 +80,59 @@ try {
     // trigger can award them. Its search path is fixed to trusted objects.
     sql`REVOKE ALL ON game.points_ledger FROM PUBLIC, loogans_game_app`,
     sql`GRANT SELECT ON game.points_ledger TO loogans_game_app`,
+    sql`ALTER TABLE game.points_ledger ADD COLUMN IF NOT EXISTS trigger_source_key TEXT`,
+    sql`CREATE TABLE IF NOT EXISTS game.town_mission_catalog (
+      source_key TEXT PRIMARY KEY, item_key TEXT NOT NULL UNIQUE, legacy_key TEXT,
+      kind TEXT NOT NULL CHECK(kind IN ('dumpster','interior','exterior')),
+      character TEXT NOT NULL CHECK(character IN ('larry','barry','garry')),
+      tool_side SMALLINT NOT NULL CHECK(tool_side IN (-1,1))
+    )`,
+    sql`CREATE TABLE IF NOT EXISTS game.town_mission_definitions (
+      id TEXT PRIMARY KEY, metric TEXT NOT NULL CHECK(metric IN ('total','dumpster','interior','exterior','characters','tools')),
+      target INTEGER NOT NULL CHECK(target>0), bonus INTEGER NOT NULL CHECK(bonus>0)
+    )`,
+    sql`REVOKE ALL ON game.town_mission_catalog,game.town_mission_definitions FROM PUBLIC,loogans_game_app`,
+    sql`DELETE FROM game.town_mission_catalog`,
+    sql`INSERT INTO game.town_mission_catalog(source_key,item_key,legacy_key,kind,character,tool_side)
+      SELECT source_key,item_key,legacy_key,kind,character,tool_side
+      FROM jsonb_to_recordset(${JSON.stringify(missionCatalog)}::jsonb)
+      AS x(source_key TEXT,item_key TEXT,legacy_key TEXT,kind TEXT,character TEXT,tool_side SMALLINT)`,
+    sql`DELETE FROM game.town_mission_definitions`,
+    sql`INSERT INTO game.town_mission_definitions(id,metric,target,bonus)
+      SELECT id,metric,target,bonus FROM jsonb_to_recordset(${JSON.stringify(missionDefinitions)}::jsonb)
+      AS x(id TEXT,metric TEXT,target INTEGER,bonus INTEGER)`,
+    sql`CREATE OR REPLACE VIEW game.town_mission_progress AS
+      WITH counts AS (
+        SELECT d.player_id, COUNT(*) AS total,
+          COUNT(*) FILTER(WHERE c.kind='dumpster') AS dumpsters,
+          COUNT(*) FILTER(WHERE c.kind='interior') AS interiors,
+          COUNT(*) FILTER(WHERE c.kind='exterior') AS exteriors,
+          COUNT(DISTINCT c.character) AS characters,
+          COUNT(DISTINCT (c.character,c.tool_side)) AS tools
+        FROM game.inventory_discoveries d
+        JOIN game.town_mission_catalog c ON c.source_key=d.source_key
+          AND (c.item_key=d.item_key OR c.legacy_key=d.item_key)
+        GROUP BY d.player_id
+      )
+      SELECT p.id AS player_id,m.id AS mission_id,m.target,m.bonus,
+        LEAST(m.target,COALESCE(CASE m.metric
+          WHEN 'total' THEN c.total WHEN 'dumpster' THEN c.dumpsters
+          WHEN 'interior' THEN c.interiors WHEN 'exterior' THEN c.exteriors
+          WHEN 'characters' THEN c.characters WHEN 'tools' THEN c.tools END,0))::integer AS progress
+      FROM game.players p CROSS JOIN game.town_mission_definitions m
+      LEFT JOIN counts c ON c.player_id=p.id`,
+    sql`REVOKE ALL ON game.town_mission_progress FROM PUBLIC,loogans_game_app`,
+    sql`GRANT SELECT ON game.town_mission_progress TO loogans_game_app`,
     sql`CREATE OR REPLACE FUNCTION game.award_inventory_points() RETURNS trigger
       LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
       BEGIN
         INSERT INTO game.points_ledger(player_id,event_type,event_key,points,earned_at)
         VALUES(NEW.player_id,'discovery',NEW.source_key,NEW.points_awarded,NEW.collected_at)
+        ON CONFLICT(player_id,event_type,event_key) DO NOTHING;
+        INSERT INTO game.points_ledger(player_id,event_type,event_key,points,earned_at,trigger_source_key)
+        SELECT player_id,'mission',mission_id,bonus,NEW.collected_at,NEW.source_key
+        FROM game.town_mission_progress
+        WHERE player_id=NEW.player_id AND progress>=target
         ON CONFLICT(player_id,event_type,event_key) DO NOTHING;
         RETURN NEW;
       END;
@@ -90,9 +143,14 @@ try {
       FOR EACH ROW EXECUTE FUNCTION game.award_inventory_points()`,
     sql`INSERT INTO game.points_ledger(player_id,event_type,event_key,points,earned_at)
       SELECT player_id,'discovery',source_key,points_awarded,collected_at FROM game.inventory_discoveries
-      ON CONFLICT(player_id,event_type,event_key) DO NOTHING`
+      ON CONFLICT(player_id,event_type,event_key) DO NOTHING`,
+    // Backfill qualifying missions for existing accounts. A unique ledger key
+    // prevents repeated deployment or sign-in from paying a second bonus.
+    sql`INSERT INTO game.points_ledger(player_id,event_type,event_key,points)
+      SELECT player_id,'mission',mission_id,bonus FROM game.town_mission_progress
+      WHERE progress>=target ON CONFLICT(player_id,event_type,event_key) DO NOTHING`
   ],{isolationLevel:"ReadCommitted"});
-  console.log("Player profile, inventory and points schema verified; discoveries credited.");
+  console.log("Player profile, inventory, points and Town Discovery mission schema verified; qualifying awards credited.");
 }catch{
   console.error("Player agreement migration failed. No credentials were logged.");
   process.exitCode=1;

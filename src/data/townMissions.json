@@ -1,0 +1,50 @@
+[
+  {
+    "id": "first-discovery",
+    "name": "First Discovery",
+    "description": "Collect your first item.",
+    "metric": "total",
+    "target": 1,
+    "bonus": 25
+  },
+  {
+    "id": "dumpster-diver",
+    "name": "Dumpster Diver",
+    "description": "Collect 5 dumpster items.",
+    "metric": "dumpster",
+    "target": 5,
+    "bonus": 50
+  },
+  {
+    "id": "open-for-business",
+    "name": "Open for Business",
+    "description": "Collect 5 business interior items.",
+    "metric": "interior",
+    "target": 5,
+    "bonus": 50
+  },
+  {
+    "id": "street-explorer",
+    "name": "Street Explorer",
+    "description": "Collect 5 business exterior items.",
+    "metric": "exterior",
+    "target": 5,
+    "bonus": 50
+  },
+  {
+    "id": "triple-trouble",
+    "name": "Triple Trouble",
+    "description": "Collect using all 3 characters.",
+    "metric": "characters",
+    "target": 3,
+    "bonus": 75
+  },
+  {
+    "id": "tool-master",
+    "name": "Tool Master",
+    "description": "Collect using all 6 character/tool combinations.",
+    "metric": "tools",
+    "target": 6,
+    "bonus": 100
+  }
+]

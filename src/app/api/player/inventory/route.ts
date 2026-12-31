@@ -1,5 +1,5 @@
 import {currentActivatedPlayerId} from "@/lib/playerAuth";
-import {getPlayerInventory,collectInventoryItem} from "@/lib/playerDatabase";
+import {getPlayerInventory,collectInventoryItem,getNewTownMissionBonuses} from "@/lib/playerDatabase";
 import {inventoryAttempt,inventoryToolMatches,INVENTORY_RATE_WINDOW_SECONDS} from "@/lib/playerInventory";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -37,6 +37,7 @@ export async function POST(request:Request){
     const collected=status==="collected";
     const pointsAwarded=collected?items.find(entry=>entry.key===item.key)?.pointsAwarded:0;
     if(collected&&(!Number.isSafeInteger(pointsAwarded)||!pointsAwarded))throw new Error("Missing collection credit");
-    return reply({collected,pointsAwarded,items});
+    const missions=collected?await getNewTownMissionBonuses(id,item.source):[];
+    return reply({collected,pointsAwarded,items,missions});
   }catch{console.error("Player inventory collection failed.");return reply({error:"Could not save item. Try again."},503);}
 }

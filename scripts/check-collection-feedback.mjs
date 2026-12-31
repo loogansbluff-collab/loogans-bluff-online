@@ -26,10 +26,11 @@ try{
    store.getState().requestCollection(item.source,{character:wrongCharacter,side:item.toolSide});await settle();
    assert.equal(store.getState().guestCollectionNoticeUntil,0);
    store.setState({testCharacter:item.character});
-   reply={status:200,body:{collected:true,pointsAwarded:10,items:[{key:item.key}]}};
+   reply={status:200,body:{collected:true,pointsAwarded:10,items:[{key:item.key}],missions:[{name:"First Discovery",points:25}]}};
    store.getState().requestCollection(item.source,{character:item.character,side:item.toolSide});await settle();
    assert.ok(store.getState().collectionNotice.startsWith("Collected: "));
    assert.ok(store.getState().collectionNotice.includes("+10 points"));
+   assert.ok(store.getState().collectionNotice.includes("Mission bonus: +25 points"));
    assert.ok(store.getState().guestCollectionNoticeUntil>Date.now());
    const priorRequests=requests;
    store.getState().requestCollection(item.source,{character:item.character,side:-item.toolSide});
