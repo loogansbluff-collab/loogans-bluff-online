@@ -19,12 +19,19 @@ export type InventoryToolImpact={character:unknown;side:unknown};
 export function inventoryToolMatches(item:InventoryDefinition,character:unknown,side:unknown):boolean{
   return item.enabled&&item.character===character&&item.toolSide===side;
 }
-export function validInventoryClaim(input:unknown):InventoryDefinition|null{
+// A legitimate tool attempt can be incorrect, but must contain a real character and hand.
+export function inventoryAttempt(input:unknown){
   if(!input||typeof input!=="object"||Array.isArray(input))return null;
   const payload=input as Record<string,unknown>;
   if(Object.keys(payload).length!==3)return null;
   const item=inventoryItemByKey(payload.itemKey);
-  return item&&inventoryToolMatches(item,payload.character,payload.side)?item:null;
+  const {character,side}=payload;
+  if(!item?.enabled||!(character==="larry"||character==="barry"||character==="garry")||!(side===-1||side===1))return null;
+  return {item,character,side};
+}
+export function validInventoryClaim(input:unknown):InventoryDefinition|null{
+  const attempt=inventoryAttempt(input);
+  return attempt&&inventoryToolMatches(attempt.item,attempt.character,attempt.side)?attempt.item:null;
 }
 export function inventoryDiscovery(itemKey:unknown,sourceKey:unknown):InventoryDefinition|undefined{
   const item=inventoryItemBySource(sourceKey);

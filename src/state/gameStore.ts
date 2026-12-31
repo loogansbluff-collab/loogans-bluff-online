@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type { ForestGoodId } from "@/lib/forestEncounters";
-import { inventoryItemBySource, inventoryToolMatches, type InventoryToolImpact } from "@/lib/playerInventory";
+import { inventoryItemBySource, type InventoryToolImpact } from "@/lib/playerInventory";
 import { normalizeHeading } from "@/lib/compass";
 
 export const GUEST_COLLECTION_MESSAGE = "Create a free account to collect all items!";
@@ -80,18 +80,18 @@ export const useGameStore = create<GameState>((set,get) => ({
     if(state.inventoryStatus==="ready"){
       const item=inventoryItemBySource(source);
       if(!item?.enabled){notice("This collectible is not enabled yet.");return false;}
-      // Reject the wrong combination even if this item was previously collected.
-      if(!impact||impact.character!==state.testCharacter||!inventoryToolMatches(item,impact.character,impact.side)){
-        notice("That character and tool combination doesn’t work. Try another.");return false;
-      }
-      if(state.inventoryBusy)return false;
+      // Require a genuine tool attempt, but an existing discovery takes precedence
+      // over the required character/hand. The server covers stale inventory caches.
+      if(!impact||impact.character!==state.testCharacter||(impact.side!==-1&&impact.side!==1))return false;
       if(state.inventoryClaimed.includes(item.key)){notice("Already collected: "+item.name+". It is in your inventory.");return false;}
+      if(state.inventoryBusy)return false;
       set({inventoryBusy:true});
       void (async()=>{
         try{
           const response=await fetch("/api/player/inventory",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({itemKey:item.key,character:impact.character,side:impact.side})});
           const result=await response.json();
           if(response.status===401){set({inventoryStatus:"guest",inventoryClaimed:[]});notice(GUEST_COLLECTION_MESSAGE);return;}
+          if(response.status===400&&result.code==="WRONG_TOOL"){notice("That character and tool combination doesn’t work. Try another.");return;}
           if(response.status===429){notice("Collecting too quickly. Please wait a moment.");return;}
           if(!response.ok||!Array.isArray(result.items)||!result.items.some((entry:{key:string})=>entry.key===item.key))throw Error();
           set({inventoryClaimed:result.items.map((entry:{key:string})=>entry.key)});

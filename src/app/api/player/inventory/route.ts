@@ -1,6 +1,6 @@
 import {currentActivatedPlayerId} from "@/lib/playerAuth";
 import {getPlayerInventory,collectInventoryItem} from "@/lib/playerDatabase";
-import {validInventoryClaim,INVENTORY_RATE_WINDOW_SECONDS} from "@/lib/playerInventory";
+import {inventoryAttempt,inventoryToolMatches,INVENTORY_RATE_WINDOW_SECONDS} from "@/lib/playerInventory";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const headers={"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"};
@@ -20,8 +20,16 @@ export async function POST(request:Request){
     const id=await currentActivatedPlayerId();
     if(!id)return reply({error:"Sign in to collect items."},401);
     const body=await request.json().catch(()=>null);
-    const item=validInventoryClaim(body);
-    if(!item)return reply({error:"Item unavailable or incorrect character and tool combination."},400);
+    const attempt=inventoryAttempt(body);
+    if(!attempt)return reply({error:"Item unavailable or invalid tool attempt."},400);
+    const {item,character,side}=attempt;
+    // Even with an incorrect tool, report an existing discovery on this account.
+    // This branch is read-only, so an incorrect combination can never award an item.
+    if(!inventoryToolMatches(item,character,side)){
+      const items=await getPlayerInventory(id);
+      if(items.some(entry=>entry.key===item.key))return reply({collected:false,items});
+      return reply({error:"That character and tool combination doesn’t work. Try another.",code:"WRONG_TOOL"},400);
+    }
     const status=await collectInventoryItem(id,item.key);
     if(status==="unavailable")return reply({error:"Account unavailable."},404);
     if(status==="rate-limited")return Response.json({error:"Collecting too quickly. Please wait a moment."},{status:429,headers:{...headers,"Retry-After":String(INVENTORY_RATE_WINDOW_SECONDS)}});
