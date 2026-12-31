@@ -80,7 +80,7 @@ export const useGameStore = create<GameState>((set,get) => ({
     if(state.inventoryTest==="ready"){
       if(source!==INVENTORY_TEST_ITEM.source){notice("This item is not enabled for inventory testing yet.");return false;}
       if(state.inventoryBusy)return false;
-      if(state.inventoryClaimed){notice("Already collected. Your silver stethoscope is in your inventory.");return false;}
+      if(state.inventoryClaimed){notice("Already collected: "+INVENTORY_TEST_ITEM.name+". It is in your inventory.");return false;}
       set({inventoryBusy:true});
       void (async()=>{
         try{
@@ -89,7 +89,7 @@ export const useGameStore = create<GameState>((set,get) => ({
           if(response.status===401){set({inventoryTest:"guest"});notice(GUEST_COLLECTION_MESSAGE);return;}
           if(!response.ok||!Array.isArray(result.items)||!result.items.some((item:{key:string})=>item.key===INVENTORY_TEST_ITEM.key))throw Error();
           set({inventoryClaimed:true});
-          notice(result.collected?"Collected: Silver stethoscope. Saved to your inventory.":"Already collected. Your silver stethoscope is in your inventory.");
+          notice(result.collected?"Collected: "+INVENTORY_TEST_ITEM.name+". Saved to your inventory.":"Already collected: "+INVENTORY_TEST_ITEM.name+". It is in your inventory.");
         }catch{notice("Could not save item. Please try again.");}
         finally{set({inventoryBusy:false});}
       })();

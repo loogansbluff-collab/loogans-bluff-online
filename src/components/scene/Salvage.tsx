@@ -36,7 +36,7 @@ function Stamp({ text, y, width }: { text: string; y: number; width: number }) {
 }
 
 // Only the current bin mounts its prop. Measurements start at the steel floor.
-export function Salvage({ item }: { item: Platform }) {
+export function Salvage({ item }: { item: Pick<Platform,"id"|"model"|"label"|"index"> }) {
   const k = item.model;
   const paint = [
     "#bc3933",

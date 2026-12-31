@@ -1,3 +1,4 @@
+import InventoryItemThumbnail from "@/components/ui/InventoryItemThumbnail";
 import {getPlayerInventory} from "@/lib/playerDatabase";
 import PlayerDeleteAccount from "@/components/ui/PlayerDeleteAccount";
 import PlayerAvatar from "@/components/ui/PlayerAvatar";
@@ -50,7 +51,7 @@ export default async function GooglePlayerDashboard({player,avatarEnabled,onSign
         <section className="mb-3 rounded-xl border border-slate-700/80 bg-slate-900 p-5" id="inventory">
           <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="font-bold text-white">Inventory {inventory!==null&&<span className="ml-2 text-sm font-normal text-slate-400">{inventory.length} discovered</span>}</h3><a href="/?inventoryTest=1" className="rounded-lg border border-emerald-400/60 px-3 py-2 text-sm font-semibold text-emerald-300">Test item collection</a></div>
           {inventory===null?<p role="alert" className="mt-3 text-sm text-amber-200">Inventory temporarily unavailable. Refresh to retry.</p>:inventory.length===0?<p className="mt-3 text-sm text-slate-400">Your inventory is empty.</p>:<div className="mt-4 grid gap-3 sm:grid-cols-2">
-            {inventory.map(item=><article key={item.key} className="rounded-lg border border-slate-700 bg-slate-950 p-4"><div className="flex items-center justify-between gap-2"><h4 className="font-semibold text-white">{item.name}</h4><span className="rounded bg-slate-800 px-2 py-1 text-xs">×{item.quantity}</span></div><p className="mt-2 text-xs text-slate-300">{item.category} · {item.rarity}</p><p className="mt-2 text-xs text-slate-400">{item.location} · {date(item.collectedAt)}</p></article>)}
+            {inventory.map(item=><article key={item.key} className="flex items-center gap-4 rounded-lg border border-slate-700 bg-slate-950 p-4"><InventoryItemThumbnail itemKey={item.key} name={item.name}/><div className="min-w-0 flex-1"><div className="flex items-center justify-between gap-2"><h4 className="font-semibold text-white">{item.name}</h4><span className="rounded bg-slate-800 px-2 py-1 text-xs">×{item.quantity}</span></div><p className="mt-2 text-xs text-slate-300">{item.category} · {item.rarity}</p><p className="mt-2 text-xs text-slate-400">{item.location} · {date(item.collectedAt)}</p></div></article>)}
           </div>}
           <p className="mt-3 text-xs text-slate-400">Test items have no monetary or point value.</p>
         </section>
