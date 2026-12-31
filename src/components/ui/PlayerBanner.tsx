@@ -69,8 +69,8 @@ export default function PlayerBanner({initialHasBanner,initialNextChangeAt,enabl
   return <section aria-label="Profile banner">
     <div className="relative aspect-[3/1] w-full overflow-hidden bg-slate-800">
       <img src={preview?preview.url:hasBanner&&!failed?"/api/player/banner?v="+version:DEFAULT} alt={preview?"Preview of new profile banner":"Current profile banner"} className="h-full w-full object-cover" onError={()=>setFailed(true)}/>
-      {!preview&&<div className="absolute inset-0 flex items-center justify-center bg-black/20">
-        <button type="button" disabled={busy||!enabled||locked} onClick={()=>input.current?.click()} className="rounded-lg border border-white/45 bg-slate-950/80 px-4 py-2 text-sm font-semibold text-white shadow-lg disabled:opacity-65">{locked?"Banner locked":busy?"Preparing…":"Change banner"}</button>
+      {!preview&&!locked&&<div className="absolute inset-0 flex items-center justify-center bg-black/20">
+        <button type="button" disabled={busy||!enabled||locked} onClick={()=>input.current?.click()} className="rounded-lg border border-white/45 bg-slate-950/80 px-4 py-2 text-sm font-semibold text-white shadow-lg disabled:opacity-65">{busy?"Preparing…":"Change banner"}</button>
       </div>}
     </div>
     <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={event=>{const file=event.target.files?.[0];event.target.value="";if(file)void choose(file);}}/>
