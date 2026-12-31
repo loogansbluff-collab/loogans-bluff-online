@@ -1,8 +1,9 @@
 import PlayerAvatar from "@/components/ui/PlayerAvatar";
+import PlayerBanner from "@/components/ui/PlayerBanner";
 import PlayerProfileSettings from "@/components/ui/PlayerProfileSettings";
 import type {ProfileVisibility} from "@/lib/playerProfileSettings";
 
-type Player={username:string;createdAt:string;lastLoginAt:string;hasAvatar:boolean;nextAvatarChangeAt:string|null;bio:string;visibility:ProfileVisibility};
+type Player={username:string;createdAt:string;lastLoginAt:string;hasAvatar:boolean;nextAvatarChangeAt:string|null;bio:string;visibility:ProfileVisibility;hasBanner:boolean;nextBannerChangeAt:string|null;profileHidden:boolean};
 const gameSections=[
   {title:"Inventory",description:"Items you discover and collect."},
   {title:"Points",description:"Your in-game point balance."},
@@ -24,11 +25,11 @@ export default function GooglePlayerDashboard({player,avatarEnabled,onSignOut,on
         </div>
       </header>
       <section className="overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-900 shadow-xl">
-        <div className="h-36 bg-cover bg-center sm:h-52" role="img" aria-label="A view of the Loogans TV Online town" style={{backgroundImage:"linear-gradient(180deg,rgba(15,23,42,.04),rgba(15,23,42,.2) 55%,rgba(15,23,42,.98)),url('/town-postcard.webp')"}}/>
+        <PlayerBanner initialHasBanner={player.hasBanner} initialNextChangeAt={player.nextBannerChangeAt} enabled={avatarEnabled}/>
         <PlayerAvatar initialHasAvatar={player.hasAvatar} initialNextChangeAt={player.nextAvatarChangeAt} enabled={avatarEnabled} username={player.username} memberSince={date(player.createdAt)}/>
       </section>
       <div className="mt-5 grid items-start gap-5 lg:grid-cols-[1.35fr_1fr]">
-        <PlayerProfileSettings initialBio={player.bio} initialVisibility={player.visibility}/>
+        <PlayerProfileSettings initialBio={player.bio} initialVisibility={player.visibility} username={player.username} hidden={player.profileHidden}/>
         <section className="rounded-2xl border border-slate-700/80 bg-slate-900 p-6" aria-labelledby="account-details">
           <h2 id="account-details" className="text-lg font-bold">Account details</h2>
           <dl className="mt-4 divide-y divide-slate-700/70 text-sm">
@@ -38,7 +39,7 @@ export default function GooglePlayerDashboard({player,avatarEnabled,onSignOut,on
           </dl>
           <details className="mt-4 border-t border-slate-700 pt-4">
             <summary className="cursor-pointer text-sm font-semibold text-red-300">Delete my account</summary>
-            <p className="mt-3 text-sm leading-relaxed text-slate-300">Permanently delete your player account, linked Google identity and profile photo. Type DELETE to confirm.</p>
+            <p className="mt-3 text-sm leading-relaxed text-slate-300">Permanently delete your player account, linked Google identity, profile photo and banner. Type DELETE to confirm.</p>
             <form action={onDelete} className="mt-3 space-y-3"><label htmlFor="confirm" className="block text-sm">Confirmation</label><input id="confirm" name="confirm" required autoComplete="off" className="w-full rounded border border-slate-600 bg-slate-950 px-3 py-2"/><button className="rounded bg-red-700 px-4 py-2 text-sm font-semibold">Permanently delete account</button></form>
           </details>
         </section>

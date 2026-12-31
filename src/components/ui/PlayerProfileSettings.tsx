@@ -1,7 +1,7 @@
 "use client";
 import {useState} from "react";
 import {BIO_LIMIT,type ProfileVisibility} from "@/lib/playerProfileSettings";
-export default function PlayerProfileSettings({initialBio,initialVisibility}:{initialBio:string;initialVisibility:ProfileVisibility}){
+export default function PlayerProfileSettings({initialBio,initialVisibility,username,hidden}:{initialBio:string;initialVisibility:ProfileVisibility;username:string;hidden:boolean}){
   const [bio,setBio]=useState(initialBio);
   const [visibility,setVisibility]=useState(initialVisibility);
   const [saved,setSaved]=useState({bio:initialBio,visibility:initialVisibility});
@@ -9,6 +9,16 @@ export default function PlayerProfileSettings({initialBio,initialVisibility}:{in
   const [message,setMessage]=useState("");
   const [failed,setFailed]=useState(false);
   const changed=bio!==saved.bio||visibility!==saved.visibility;
+  const link="https://looganstv.online/player/"+encodeURIComponent(username);
+  const [shareMessage,setShareMessage]=useState("");
+  async function copyLink(){
+    try{await navigator.clipboard.writeText(link);setShareMessage("Profile link copied.");}
+    catch{setShareMessage("Copy the address shown below.");}
+  }
+  async function share(){
+    try{if(navigator.share)await navigator.share({title:username+" | Loogans TV Online",url:link});else await copyLink();}
+    catch{setShareMessage("You can copy the link to share it instead.");}
+  }
   async function save(event:React.FormEvent<HTMLFormElement>){
     event.preventDefault();
     if(busy||!changed)return;
@@ -33,12 +43,12 @@ export default function PlayerProfileSettings({initialBio,initialVisibility}:{in
       <fieldset disabled={busy}>
         <legend className="text-sm font-semibold text-slate-100">Profile visibility</legend>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
-          {([{value:"private",name:"Private",description:"Only you can view your profile."},{value:"public",name:"Public",description:"Allow others to view it when sharing launches."}] as const).map(option=><label key={option.value} className={"flex cursor-pointer gap-3 rounded-xl border p-3 "+(visibility===option.value?"border-emerald-400/70 bg-emerald-400/10":"border-slate-700 bg-slate-950/50")}>
+          {([{value:"private",name:"Private",description:"Only you can view your profile."},{value:"public",name:"Public",description:"Anyone with the link can view your profile."}] as const).map(option=><label key={option.value} className={"flex cursor-pointer gap-3 rounded-xl border p-3 "+(visibility===option.value?"border-emerald-400/70 bg-emerald-400/10":"border-slate-700 bg-slate-950/50")}>
             <input type="radio" name="profile-visibility" value={option.value} checked={visibility===option.value} onChange={()=>{setVisibility(option.value);setMessage("");}} className="mt-1 accent-emerald-400"/>
             <span><span className="block text-sm font-semibold">{option.name}</span><span className="mt-1 block text-xs leading-relaxed text-slate-400">{option.description}</span></span>
           </label>)}
         </div>
-        <p className="mt-2 text-xs leading-relaxed text-slate-400">This is your preference for future profile sharing. No other players can view your profile yet.</p>
+        <p className="mt-2 text-xs leading-relaxed text-slate-400">Saving Public makes your username, bio, photo and banner visible to anyone with the link. Switch to Private anytime to stop sharing.</p>
       </fieldset>
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={busy||!changed} className="rounded-lg bg-emerald-400 px-5 py-2.5 text-sm font-bold text-slate-950 disabled:opacity-40">{busy?"Saving…":"Save settings"}</button>
@@ -46,5 +56,18 @@ export default function PlayerProfileSettings({initialBio,initialVisibility}:{in
         {message&&<p role={failed?"alert":"status"} className={"text-sm "+(failed?"text-amber-200":"text-emerald-300")}>{message}</p>}
       </div>
     </form>
+    <div className="mt-6 border-t border-slate-700 pt-5">
+      <h3 className="text-sm font-semibold">Share my profile</h3>
+      {saved.visibility==="public"&&!hidden?<div className="mt-3 space-y-3">
+        <a href={link} target="_blank" rel="noopener noreferrer" className="block break-all rounded-lg border border-slate-700 bg-slate-950 p-2.5 text-xs text-sky-300 underline">{link}</a>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={()=>void copyLink()} className="rounded-lg border border-slate-600 px-3 py-2 text-sm font-semibold">Copy link</button>
+          <a href={"https://twitter.com/intent/tweet?text="+encodeURIComponent("Check out my Loogans TV Online player profile!")+"&url="+encodeURIComponent(link)} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-slate-600 px-3 py-2 text-sm font-semibold">Share on X</a>
+          <button type="button" onClick={()=>void share()} className="rounded-lg border border-slate-600 px-3 py-2 text-sm font-semibold">Share…</button>
+        </div>
+        <p className="text-xs text-slate-400">Copy the link to share it on Instagram or any other platform.</p>
+        {shareMessage&&<p role="status" className="text-sm text-emerald-300">{shareMessage}</p>}
+      </div>:<p className="mt-2 text-sm text-slate-400">{hidden?"Profile sharing is unavailable while this profile is under moderation.":"Choose Public and save settings to enable sharing."}</p>}
+    </div>
   </section>;
 }

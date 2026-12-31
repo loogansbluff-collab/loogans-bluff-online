@@ -31,7 +31,23 @@ try {
   await sql`GRANT SELECT, INSERT, UPDATE, DELETE ON game.avatar_cleanup TO loogans_game_app`;
   await sql`ALTER TABLE game.players ADD COLUMN IF NOT EXISTS bio TEXT NOT NULL DEFAULT '' CHECK (char_length(bio)<=250),
     ADD COLUMN IF NOT EXISTS profile_visibility TEXT NOT NULL DEFAULT 'private' CHECK (profile_visibility IN ('private','public'))`;
-  console.log("Player agreement, usernames, avatars and profile settings schema verified; legacy tables unchanged.");
+  await sql`ALTER TABLE game.players ADD COLUMN IF NOT EXISTS banner_path TEXT,
+    ADD COLUMN IF NOT EXISTS banner_changed_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS banner_pending_path TEXT,
+    ADD COLUMN IF NOT EXISTS banner_pending_until TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS profile_shared_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS profile_hidden BOOLEAN NOT NULL DEFAULT FALSE`;
+  await sql`CREATE TABLE IF NOT EXISTS game.profile_reports (
+    target_id UUID NOT NULL REFERENCES game.players(id) ON DELETE CASCADE,
+    reporter_id UUID NOT NULL REFERENCES game.players(id) ON DELETE CASCADE,
+    reason TEXT NOT NULL CHECK(reason IN ('inappropriate_image','inappropriate_bio','impersonation','other')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY(target_id,reporter_id),
+    CHECK(target_id<>reporter_id)
+  )`;
+  await sql`CREATE INDEX IF NOT EXISTS profile_reports_reporter_time ON game.profile_reports(reporter_id,created_at)`;
+  await sql`GRANT SELECT, INSERT ON game.profile_reports TO loogans_game_app`;
+  console.log("Player profile, banner and reporting schema verified; legacy tables unchanged.");
 }catch{
   console.error("Player agreement migration failed. No credentials were logged.");
   process.exitCode=1;

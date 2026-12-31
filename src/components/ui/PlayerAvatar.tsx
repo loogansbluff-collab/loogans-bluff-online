@@ -69,7 +69,7 @@ export default function PlayerAvatar({initialHasAvatar,initialNextChangeAt,enabl
   return <section className="relative px-5 pb-6 sm:px-7" aria-label="Player profile and photo">
     <div className="flex flex-wrap items-start gap-5 sm:gap-6">
       {/* Native img prevents the Next image optimizer from caching authenticated photos. */}
-      <img width={128} height={128} className="-mt-10 h-32 w-32 shrink-0 rounded-full border-4 border-slate-900 bg-slate-950 object-cover ring-2 ring-emerald-400/80 shadow-xl" src={hasAvatar&&!failed?"/api/player/avatar?v="+version:DEFAULT} onError={()=>setFailed(true)} alt="Your current profile photo"/>
+      <img width={128} height={128} className="mt-4 h-32 w-32 shrink-0 rounded-full border-4 border-slate-900 bg-slate-950 object-cover ring-2 ring-emerald-400/80 shadow-xl" src={hasAvatar&&!failed?"/api/player/avatar?v="+version:DEFAULT} onError={()=>setFailed(true)} alt="Your current profile photo"/>
       <div className="min-w-0 flex-1 pt-4">
         <h1 className="break-words text-2xl font-bold tracking-tight text-white sm:text-3xl">{username}</h1>
         <p className="mt-1 text-sm text-slate-400">Member since {memberSince}</p>

@@ -60,9 +60,9 @@ export async function deletePlayer(id: string) {
   const sql = playerSql();
   // Foreign key cascade removes that player's Google identity.
   const rows = await sql`WITH removed AS (
-    DELETE FROM game.players WHERE id=${id}::uuid RETURNING id, avatar_path
+    DELETE FROM game.players WHERE id=${id}::uuid RETURNING id, avatar_path, banner_path
   ), cleanup AS (
-    INSERT INTO game.avatar_cleanup(path) SELECT avatar_path FROM removed WHERE avatar_path IS NOT NULL
+    INSERT INTO game.avatar_cleanup(path) SELECT path FROM (SELECT avatar_path AS path FROM removed UNION SELECT banner_path AS path FROM removed) AS files WHERE path IS NOT NULL
     ON CONFLICT(path) DO UPDATE SET not_before=NOW()
   ) SELECT id FROM removed`;
   return rows.length === 1;
@@ -71,12 +71,12 @@ export async function deletePlayer(id: string) {
 export async function getPlayerProfile(id: string) {
   if (!playerIdPattern.test(id)) return null;
   const sql = playerSql();
-  const rows = await sql`SELECT id::text AS id, username, avatar_path IS NOT NULL AS "hasAvatar", bio, profile_visibility, to_char((avatar_changed_at+INTERVAL '24 hours') AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "nextAvatarChangeAt", created_at::text AS "createdAt",
+  const rows = await sql`SELECT id::text AS id, username, avatar_path IS NOT NULL AS "hasAvatar", bio, profile_visibility, profile_shared_at IS NOT NULL AS "shared", profile_hidden AS "hidden", banner_path IS NOT NULL AS "hasBanner", to_char((banner_changed_at+INTERVAL '24 hours') AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "nextBannerChangeAt", to_char((avatar_changed_at+INTERVAL '24 hours') AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "nextAvatarChangeAt", created_at::text AS "createdAt",
     last_login_at::text AS "lastLoginAt",
     (terms_version=${TERMS_VERSION} AND privacy_version=${PRIVACY_VERSION} AND policies_accepted_at IS NOT NULL) AS "policiesCurrent"
     FROM game.players WHERE id=${id}::uuid`;
   const row=rows[0];
-  return row ? {id:String(row.id),username:typeof row.username==="string"?row.username:null,createdAt:String(row.createdAt),lastLoginAt:String(row.lastLoginAt),policiesCurrent:row.policiesCurrent===true,hasAvatar:row.hasAvatar===true,nextAvatarChangeAt:typeof row.nextAvatarChangeAt==="string"?row.nextAvatarChangeAt:null,bio:typeof row.bio==="string"?row.bio:"",visibility:(row.profile_visibility==="public"?"public":"private") as ProfileVisibility} : null;
+  return row ? {id:String(row.id),username:typeof row.username==="string"?row.username:null,createdAt:String(row.createdAt),lastLoginAt:String(row.lastLoginAt),policiesCurrent:row.policiesCurrent===true,hasAvatar:row.hasAvatar===true,nextAvatarChangeAt:typeof row.nextAvatarChangeAt==="string"?row.nextAvatarChangeAt:null,bio:typeof row.bio==="string"?row.bio:"",visibility:(row.profile_visibility==="public"&&row.shared===true?"public":"private") as ProfileVisibility,profileHidden:row.hidden===true,hasBanner:row.hasBanner===true,nextBannerChangeAt:typeof row.nextBannerChangeAt==="string"?row.nextBannerChangeAt:null} : null;
 }
 
 export async function googlePlayerExists(subject:string){
@@ -172,13 +172,13 @@ export async function replaceAvatarPath(id:string,path:string|null){
 export async function expediteAvatarCleanup(path:string){
   const sql=playerSql();
   await sql`UPDATE game.avatar_cleanup SET not_before=NOW() WHERE path=${path}
-    AND NOT EXISTS(SELECT 1 FROM game.players WHERE avatar_path=${path})`;
+    AND NOT EXISTS(SELECT 1 FROM game.players WHERE avatar_path=${path} OR banner_path=${path})`;
 }
 
 export async function pendingAvatarCleanup(){
   const sql=playerSql();
   const rows=await sql`SELECT path FROM game.avatar_cleanup c WHERE not_before<=NOW()
-    AND NOT EXISTS(SELECT 1 FROM game.players p WHERE p.avatar_path=c.path)
+    AND NOT EXISTS(SELECT 1 FROM game.players p WHERE p.avatar_path=c.path OR p.banner_path=c.path)
     ORDER BY not_before LIMIT 20`;
   return rows.map(row=>String(row.path));
 }
@@ -191,9 +191,95 @@ export async function updatePlayerProfileSettings(id:string, input:unknown){
   const settings=validateProfileSettings(input);
   if(!settings||!playerIdPattern.test(id))return null;
   const sql=playerSql();
-  const [row]=await sql`UPDATE game.players SET bio=${settings.bio},profile_visibility=${settings.visibility}
+  const [row]=await sql`UPDATE game.players SET bio=${settings.bio},profile_visibility=${settings.visibility}, profile_shared_at=CASE WHEN ${settings.visibility}='public' THEN COALESCE(profile_shared_at,NOW()) ELSE NULL END
     WHERE id=${id}::uuid AND username IS NOT NULL AND terms_version=${TERMS_VERSION}
       AND privacy_version=${PRIVACY_VERSION} AND policies_accepted_at IS NOT NULL
     RETURNING bio,profile_visibility`;
   return row?settings:null;
+}
+
+export async function getBannerPath(id:string):Promise<string|null>{
+  if(!playerIdPattern.test(id))return null;
+  const sql=playerSql();
+  const [row]=await sql`SELECT banner_path FROM game.players WHERE id=${id}::uuid`;
+  return typeof row?.banner_path==="string"?row.banner_path:null;
+}
+
+// Reserve one upload at a time. A failed upload does not consume the 24-hour allowance.
+export async function reserveBannerUpload(id:string,path:string){
+  const sql=playerSql();
+  const rows=await sql`WITH reserved AS (
+    UPDATE game.players SET banner_pending_path=${path}, banner_pending_until=NOW()+INTERVAL '2 minutes'
+    WHERE id=${id}::uuid
+      AND (banner_changed_at IS NULL OR banner_changed_at<=NOW()-INTERVAL '24 hours')
+      AND (banner_pending_until IS NULL OR banner_pending_until<=NOW())
+    RETURNING id
+  ) INSERT INTO game.avatar_cleanup(path,not_before)
+    SELECT ${path},NOW()+INTERVAL '15 minutes' FROM reserved RETURNING path`;
+  return rows.length===1;
+}
+
+export async function releaseBannerUpload(id:string,path:string){
+  const sql=playerSql();
+  await sql`UPDATE game.players SET banner_pending_path=NULL,banner_pending_until=NULL
+    WHERE id=${id}::uuid AND banner_pending_path=${path}`;
+}
+
+export async function replaceBannerPath(id:string,path:string|null){
+  const sql=playerSql();
+  // A row lock serializes removal, replacement and account deletion. Removal
+  // is allowed only after the 24-hour lock expires and never resets the last upload timestamp.
+  const result=await sql.transaction([
+    sql`SELECT id FROM game.players WHERE id=${id}::uuid FOR UPDATE`,
+    sql`INSERT INTO game.avatar_cleanup(path) SELECT banner_path FROM game.players
+      WHERE id=${id}::uuid AND banner_path IS NOT NULL
+      AND ((${path}::text IS NULL AND (banner_changed_at IS NULL OR banner_changed_at<=NOW()-INTERVAL '24 hours')) OR (${path}::text IS NOT NULL AND banner_pending_path=${path} AND banner_pending_until>NOW()))
+      ON CONFLICT(path) DO UPDATE SET not_before=NOW()`,
+    sql`UPDATE game.players SET banner_path=${path},
+      banner_changed_at=CASE WHEN ${path}::text IS NOT NULL THEN NOW() ELSE banner_changed_at END,
+      banner_pending_path=NULL,banner_pending_until=NULL
+      WHERE id=${id}::uuid
+      AND ((${path}::text IS NULL AND (banner_changed_at IS NULL OR banner_changed_at<=NOW()-INTERVAL '24 hours')) OR (${path}::text IS NOT NULL AND banner_pending_path=${path} AND banner_pending_until>NOW()))
+      RETURNING to_char((banner_changed_at+INTERVAL '24 hours') AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "nextChangeAt"`,
+    sql`DELETE FROM game.avatar_cleanup WHERE path=${path} AND EXISTS
+      (SELECT 1 FROM game.players WHERE id=${id}::uuid AND banner_path=${path})`
+  ],{isolationLevel:"ReadCommitted"});
+  const row=result[2][0];
+  return row?{nextChangeAt:typeof row.nextChangeAt==="string"?row.nextChangeAt:null}:null;
+}
+
+
+const validPublicName=(value:string)=>/^[A-Za-z0-9_]{3,20}$/.test(value);
+export async function getPublicProfile(username:string){
+  if(!validPublicName(username))return null;
+  const sql=playerSql();
+  const [row]=await sql`SELECT username,bio,created_at::text AS "createdAt",
+    avatar_path IS NOT NULL AS "hasAvatar",banner_path IS NOT NULL AS "hasBanner"
+    FROM game.players WHERE lower(username)=lower(${username})
+      AND profile_visibility='public' AND profile_shared_at IS NOT NULL AND NOT profile_hidden
+      AND terms_version=${TERMS_VERSION} AND privacy_version=${PRIVACY_VERSION} AND policies_accepted_at IS NOT NULL`;
+  return row?{username:String(row.username),bio:String(row.bio),createdAt:String(row.createdAt),hasAvatar:row.hasAvatar===true,hasBanner:row.hasBanner===true}:null;
+}
+export async function getPublicProfileImage(username:string,kind:"avatar"|"banner"){
+  if(!validPublicName(username))return null;
+  const sql=playerSql();
+  const [row]=await sql`SELECT CASE WHEN ${kind}='avatar' THEN avatar_path ELSE banner_path END AS path
+    FROM game.players WHERE lower(username)=lower(${username})
+      AND profile_visibility='public' AND profile_shared_at IS NOT NULL AND NOT profile_hidden
+      AND terms_version=${TERMS_VERSION} AND privacy_version=${PRIVACY_VERSION} AND policies_accepted_at IS NOT NULL`;
+  return typeof row?.path==="string"?row.path:null;
+}
+export async function reportPlayerProfile(reporter:string,username:string,reason:string){
+  if(!playerIdPattern.test(reporter)||!validPublicName(username)||!["inappropriate_image","inappropriate_bio","impersonation","other"].includes(reason))return false;
+  const sql=playerSql();
+  const results=await sql.transaction([
+    sql`SELECT pg_advisory_xact_lock(hashtextextended(${"report:"+reporter},0))`,
+    sql`INSERT INTO game.profile_reports(target_id,reporter_id,reason)
+      SELECT id,${reporter}::uuid,${reason} FROM game.players WHERE lower(username)=lower(${username})
+        AND id<>${reporter}::uuid AND profile_visibility='public' AND profile_shared_at IS NOT NULL AND NOT profile_hidden
+        AND terms_version=${TERMS_VERSION} AND privacy_version=${PRIVACY_VERSION} AND policies_accepted_at IS NOT NULL
+        AND (SELECT count(*) FROM game.profile_reports WHERE reporter_id=${reporter}::uuid AND created_at>NOW()-INTERVAL '24 hours')<10
+      ON CONFLICT(target_id,reporter_id) DO NOTHING RETURNING target_id`
+  ],{isolationLevel:"ReadCommitted"});
+  return results[1].length===1;
 }
