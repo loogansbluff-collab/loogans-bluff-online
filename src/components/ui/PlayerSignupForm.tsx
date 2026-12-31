@@ -19,7 +19,7 @@ export default function PlayerSignupForm({action,configured,error}:{action:(form
         <p className="mt-2 text-xs font-medium text-amber-200">{USERNAME_NOTE}</p>
         {name&&problem&&<p className="mt-2 text-xs text-red-300">{problem}</p>}
       </div>
-      <p className="text-xs text-slate-400">Profile photos are optional. After signing up, preview your photo carefully before saving. You can upload a new photo only once every 24 hours. Please use an appropriate image.</p>
+      <p className="text-xs text-slate-400">Profile photos are optional. After signing up, preview your photo carefully before saving. Once saved, a photo cannot be changed or removed for 24 hours. Please use an appropriate image.</p>
       <label className="flex items-start gap-3 rounded-lg border border-slate-700 p-4 text-sm leading-6 text-slate-200">
         <input type="checkbox" name="agreement" value="accepted" checked={agreed} onChange={e=>setAgreed(e.target.checked)} required className="mt-1 h-5 w-5 shrink-0 accent-emerald-400"/>
         <span>I agree to the <a href="/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-sky-300 underline">Terms and Conditions</a> and acknowledge the <a href="/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-sky-300 underline">Privacy Policy</a>.</span>

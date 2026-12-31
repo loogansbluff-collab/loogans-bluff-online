@@ -148,18 +148,18 @@ export async function releaseAvatarUpload(id:string,path:string){
 export async function replaceAvatarPath(id:string,path:string|null){
   const sql=playerSql();
   // A row lock serializes removal, replacement and account deletion. Removal
-  // never resets the successful-upload timestamp or grants a new allowance.
+  // is allowed only after the 24-hour lock expires and never resets the last upload timestamp.
   const result=await sql.transaction([
     sql`SELECT id FROM game.players WHERE id=${id}::uuid FOR UPDATE`,
     sql`INSERT INTO game.avatar_cleanup(path) SELECT avatar_path FROM game.players
       WHERE id=${id}::uuid AND avatar_path IS NOT NULL
-      AND (${path}::text IS NULL OR (avatar_pending_path=${path} AND avatar_pending_until>NOW()))
+      AND ((${path}::text IS NULL AND (avatar_changed_at IS NULL OR avatar_changed_at<=NOW()-INTERVAL '24 hours')) OR (${path}::text IS NOT NULL AND avatar_pending_path=${path} AND avatar_pending_until>NOW()))
       ON CONFLICT(path) DO UPDATE SET not_before=NOW()`,
     sql`UPDATE game.players SET avatar_path=${path},
       avatar_changed_at=CASE WHEN ${path}::text IS NOT NULL THEN NOW() ELSE avatar_changed_at END,
       avatar_pending_path=NULL,avatar_pending_until=NULL
       WHERE id=${id}::uuid
-      AND (${path}::text IS NULL OR (avatar_pending_path=${path} AND avatar_pending_until>NOW()))
+      AND ((${path}::text IS NULL AND (avatar_changed_at IS NULL OR avatar_changed_at<=NOW()-INTERVAL '24 hours')) OR (${path}::text IS NOT NULL AND avatar_pending_path=${path} AND avatar_pending_until>NOW()))
       RETURNING to_char((avatar_changed_at+INTERVAL '24 hours') AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "nextChangeAt"`,
     sql`DELETE FROM game.avatar_cleanup WHERE path=${path} AND EXISTS
       (SELECT 1 FROM game.players WHERE id=${id}::uuid AND avatar_path=${path})`

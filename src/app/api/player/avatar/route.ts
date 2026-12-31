@@ -49,7 +49,7 @@ export async function DELETE(request:Request){
     const id=await currentActivatedPlayerId();
     if(!id)return error("Sign in first.",401);
     const result=await replaceAvatarPath(id,null);
-    if(!result)return error("Account unavailable.",404);
+    if(!result)return error("Your profile photo cannot be removed until 24 hours after saving it.",429);
     await cleanOldAvatars();
     return Response.json({ok:true,nextChangeAt:result.nextChangeAt},{headers});
   }catch{return error("Could not remove your photo. Please try again.",503);}

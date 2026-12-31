@@ -50,7 +50,7 @@ export default function PlayerAvatar({initialHasAvatar,initialNextChangeAt,enabl
     finally{setBusy(false);}
   }
   async function update(remove=false){
-    if(busy||!enabled||(!remove&&(!preview||locked)))return;
+    if(busy||!enabled||locked||(!remove&&!preview))return;
     setBusy(true);setMessage("");setIsError(false);
     try{
       let body:FormData|undefined;
@@ -72,13 +72,13 @@ export default function PlayerAvatar({initialHasAvatar,initialNextChangeAt,enabl
       <img width={112} height={112} className="h-28 w-28 rounded-full border-2 border-emerald-400/50 bg-slate-950 object-cover" src={hasAvatar&&!failed?"/api/player/avatar?v="+version:DEFAULT} onError={()=>setFailed(true)} alt="Your current profile photo"/>
       <div className="min-w-0 flex-1">
         <h2 className="font-bold">Profile photo</h2>
-        <p className="mt-1 text-sm text-slate-400">Optional. JPG, PNG or WebP, up to 5 MB. You can upload one photo every 24 hours.</p>
+        <p className="mt-1 text-sm text-slate-400">Optional. JPG, PNG or WebP, up to 5 MB. After saving, changes and removal are locked for 24 hours.</p>
         <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={event=>{const file=event.target.files?.[0];event.target.value="";if(file)void choose(file);}}/>
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" disabled={busy||!enabled||locked} onClick={()=>input.current?.click()} className="rounded-lg bg-emerald-400 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50">{hasAvatar?"Choose new photo":"Choose photo"}</button>
-          {hasAvatar&&<button type="button" disabled={busy||!enabled} onClick={()=>void update(true)} className="rounded-lg border border-slate-600 px-4 py-2 text-sm disabled:opacity-50">Remove photo</button>}
+          {hasAvatar&&<button type="button" disabled={busy||!enabled||locked} onClick={()=>void update(true)} className="rounded-lg border border-slate-600 px-4 py-2 text-sm disabled:opacity-50">Remove photo</button>}
         </div>
-        {locked&&now>0&&<p className="mt-2 text-sm text-amber-200">Next photo change: {new Date(lockUntil).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"})}.{hasAvatar?" You can still remove your current photo.":""}</p>}
+        {locked&&now>0&&<p className="mt-2 text-sm text-amber-200">{hasAvatar?"Next photo change or removal: ":"Next photo change: "}{new Date(lockUntil).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"})}.</p>}
         {!enabled&&<p className="mt-2 text-sm text-amber-200">Photo storage is not available yet.</p>}
       </div>
     </div>
@@ -87,7 +87,7 @@ export default function PlayerAvatar({initialHasAvatar,initialNextChangeAt,enabl
       <div className="mt-3 flex flex-wrap items-center gap-4">
         <img src={preview.url} alt="Preview of the selected photo before saving" width={128} height={128} className="h-32 w-32 rounded-full object-cover ring-2 ring-emerald-400"/>
         <div className="min-w-0 flex-1">
-          <p className="text-sm text-amber-200">Check your photo carefully. Use an appropriate image. Once saved, you cannot upload another one for 24 hours.</p>
+          <p className="text-sm text-amber-200">Check your photo carefully. Use an appropriate image. Once saved, you cannot change or remove this photo for 24 hours.</p>
           <p className="mt-1 text-xs text-slate-400">Nothing has been uploaded yet.</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" disabled={busy||locked} onClick={()=>void update()} className="rounded-lg bg-emerald-400 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50">{busy?"Saving…":"Save photo"}</button>
