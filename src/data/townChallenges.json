@@ -1,0 +1,5 @@
+[
+  {"id":"town-dumpsters-v1","kind":"dumpster","name":"Dumpster Diving","description":"Discover all 75 town dumpster items.","target":75},
+  {"id":"town-interiors-v1","kind":"interior","name":"Business Interior Discovery","description":"Discover all 240 business interior items.","target":240},
+  {"id":"town-exteriors-v1","kind":"exterior","name":"Business Exterior Discovery","description":"Discover all 150 business exterior items.","target":150}
+]

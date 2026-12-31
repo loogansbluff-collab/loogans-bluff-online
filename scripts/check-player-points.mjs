@@ -7,7 +7,7 @@ import {readFileSync} from "node:fs";
 const hooks=registerHooks({resolve(specifier,context,next){
   if(specifier==="@/lib/playerInventory")return next(pathToFileURL(resolve("src/lib/playerInventory.ts")).href,context);
   if(specifier==="@/lib/playerAuth")return {url:"data:text/javascript,export const currentActivatedPlayerId=async()=>globalThis.pointsTestPlayer",shortCircuit:true};
-  if(specifier==="@/lib/playerDatabase")return {url:"data:text/javascript,export const getPlayerInventory=(id)=>globalThis.pointsTestRead(id);export const collectInventoryItem=(id,key)=>globalThis.pointsTestCollect(id,key);export const getNewTownMissionBonuses=async()=>[{name:'First Discovery',points:25}]",shortCircuit:true};
+  if(specifier==="@/lib/playerDatabase")return {url:"data:text/javascript,export const getPlayerInventory=(id)=>globalThis.pointsTestRead(id);export const collectInventoryItem=(id,key)=>globalThis.pointsTestCollect(id,key);export const getNewChallengeBadges=async()=>[{name:'Dumpster Diving'}]",shortCircuit:true};
   if(["../data/disposal","../data/interiorCollectibles","../data/exteriorProps","../data/exteriorItemNames"].includes(specifier)&&context.parentURL?.endsWith("/playerInventory.ts"))return next(specifier+".ts",context);
   return next(specifier,context);
 }});
@@ -45,9 +45,9 @@ try{
  assert.equal((await post({...correct,side:-item.toolSide})).code,"WRONG_TOOL");
  assert.equal(writeAttempts,0);
  const first=await post(correct);
- assert.equal(first.collected,true);assert.equal(first.pointsAwarded,10);assert.deepEqual(first.missions,[{name:"First Discovery",points:25}]);
+ assert.equal(first.collected,true);assert.equal(first.pointsAwarded,10);assert.deepEqual(first.badges,[{name:"Dumpster Diving"}]);
  const again=await post(correct);
- assert.equal(again.collected,false);assert.equal(again.pointsAwarded,0);assert.deepEqual(again.missions,[]);
+ assert.equal(again.collected,false);assert.equal(again.pointsAwarded,0);assert.deepEqual(again.badges,[]);
  const wrongAfter=await post({...correct,side:-item.toolSide});
  assert.equal(wrongAfter.collected,false);assert.equal(wrongAfter.pointsAwarded,0);
  assert.equal(writeAttempts,2);
@@ -63,7 +63,7 @@ try{
  assert.match(migration,/AFTER INSERT ON game\.inventory_discoveries/);
  assert.match(migration,/SECURITY DEFINER SET search_path=pg_catalog/);
  assert.match(migration,/REFERENCES game\.players\(id\) ON DELETE CASCADE/);
- assert.equal((migration.match(/ON CONFLICT\(player_id,event_type,event_key\) DO NOTHING/g)??[]).length,4);
+ assert.equal((migration.match(/ON CONFLICT\(player_id,event_type,event_key\) DO NOTHING/g)??[]).length,2);
  assert.match(migration,/REVOKE ALL ON game\.points_ledger FROM PUBLIC, loogans_game_app/);
  assert.match(migration,/GRANT SELECT ON game\.points_ledger TO loogans_game_app/);
  console.log("PASS: rarity table, 4,650 total points, guest and tampered requests, wrong tool, duplicate and independent player API awards (mock DB), migration invariants.");

@@ -59,10 +59,15 @@ try {
     PRIMARY KEY(player_id,source_key)
   )`;
   await sql`GRANT SELECT, INSERT ON game.inventory_discoveries TO loogans_game_app`;
-  // The checked-in catalog is generated from the actual inventory definitions.
-  const missionCatalog=JSON.parse(readFileSync(new URL("../src/data/townMissionCatalog.json",import.meta.url),"utf8"));
-  const missionDefinitions=JSON.parse(readFileSync(new URL("../src/data/townMissions.json",import.meta.url),"utf8"));
-  if(missionCatalog.length!==465||new Set(missionCatalog.map(x=>x.source_key)).size!==465||missionDefinitions.length!==6||missionDefinitions.reduce((sum,x)=>sum+x.bonus,0)!==350)throw new Error("Invalid mission catalog");
+  // This catalog is the frozen membership of the first town release.
+  // Future expansions use new challenge IDs and their own member snapshots.
+  const catalog=JSON.parse(readFileSync(new URL("../src/data/townMissionCatalog.json",import.meta.url),"utf8"));
+  const challenges=JSON.parse(readFileSync(new URL("../src/data/townChallenges.json",import.meta.url),"utf8"));
+  const members=challenges.flatMap(def=>catalog.filter(x=>x.kind===def.kind)
+    .map(x=>({challenge_id:def.id,source_key:x.source_key,item_key:x.item_key,legacy_key:x.legacy_key})));
+  if(catalog.length!==465||new Set(catalog.map(x=>x.source_key)).size!==465||
+    challenges.length!==3||new Set(challenges.map(x=>x.id)).size!==3||
+    members.length!==465||challenges.some(def=>members.filter(x=>x.challenge_id===def.id).length!==def.target))throw new Error("Invalid locked challenge catalog");
   // One transaction installs the award trigger and credits existing discoveries.
   // The inventory table lock prevents concurrent inserts from falling between
   // backfill and trigger installation. The migration can run on every deploy.
@@ -81,59 +86,72 @@ try {
     sql`REVOKE ALL ON game.points_ledger FROM PUBLIC, loogans_game_app`,
     sql`GRANT SELECT ON game.points_ledger TO loogans_game_app`,
     sql`ALTER TABLE game.points_ledger ADD COLUMN IF NOT EXISTS trigger_source_key TEXT`,
-    sql`CREATE TABLE IF NOT EXISTS game.town_mission_catalog (
-      source_key TEXT PRIMARY KEY, item_key TEXT NOT NULL UNIQUE, legacy_key TEXT,
-      kind TEXT NOT NULL CHECK(kind IN ('dumpster','interior','exterior')),
-      character TEXT NOT NULL CHECK(character IN ('larry','barry','garry')),
-      tool_side SMALLINT NOT NULL CHECK(tool_side IN (-1,1))
+    // Historical mission tables and already-awarded mission ledger rows are retained.
+    sql`CREATE TABLE IF NOT EXISTS game.collection_challenges (
+      id TEXT PRIMARY KEY, target INTEGER NOT NULL CHECK(target>0)
     )`,
-    sql`CREATE TABLE IF NOT EXISTS game.town_mission_definitions (
-      id TEXT PRIMARY KEY, metric TEXT NOT NULL CHECK(metric IN ('total','dumpster','interior','exterior','characters','tools')),
-      target INTEGER NOT NULL CHECK(target>0), bonus INTEGER NOT NULL CHECK(bonus>0)
+    sql`CREATE TABLE IF NOT EXISTS game.collection_challenge_members (
+      challenge_id TEXT NOT NULL REFERENCES game.collection_challenges(id),
+      source_key TEXT NOT NULL, item_key TEXT NOT NULL, legacy_key TEXT,
+      PRIMARY KEY(challenge_id,source_key), UNIQUE(source_key)
     )`,
-    sql`REVOKE ALL ON game.town_mission_catalog,game.town_mission_definitions FROM PUBLIC,loogans_game_app`,
-    sql`DELETE FROM game.town_mission_catalog`,
-    sql`INSERT INTO game.town_mission_catalog(source_key,item_key,legacy_key,kind,character,tool_side)
-      SELECT source_key,item_key,legacy_key,kind,character,tool_side
-      FROM jsonb_to_recordset(${JSON.stringify(missionCatalog)}::jsonb)
-      AS x(source_key TEXT,item_key TEXT,legacy_key TEXT,kind TEXT,character TEXT,tool_side SMALLINT)`,
-    sql`DELETE FROM game.town_mission_definitions`,
-    sql`INSERT INTO game.town_mission_definitions(id,metric,target,bonus)
-      SELECT id,metric,target,bonus FROM jsonb_to_recordset(${JSON.stringify(missionDefinitions)}::jsonb)
-      AS x(id TEXT,metric TEXT,target INTEGER,bonus INTEGER)`,
-    sql`CREATE OR REPLACE VIEW game.town_mission_progress AS
+    sql`CREATE TABLE IF NOT EXISTS game.challenge_badges (
+      player_id UUID NOT NULL REFERENCES game.players(id) ON DELETE CASCADE,
+      challenge_id TEXT NOT NULL REFERENCES game.collection_challenges(id),
+      earned_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      trigger_source_key TEXT,
+      PRIMARY KEY(player_id,challenge_id)
+    )`,
+    sql`REVOKE ALL ON game.collection_challenges,game.collection_challenge_members,game.challenge_badges FROM PUBLIC,loogans_game_app`,
+    sql`GRANT SELECT ON game.challenge_badges TO loogans_game_app`,
+    // Seed members only when a challenge is first published. Never rewrite a
+    // published target or silently add/remove items from its membership.
+    sql`WITH fresh AS (
+      INSERT INTO game.collection_challenges(id,target)
+      SELECT id,target FROM jsonb_to_recordset(${JSON.stringify(challenges)}::jsonb) AS x(id TEXT,target INTEGER)
+      ON CONFLICT(id) DO NOTHING RETURNING id
+    )
+    INSERT INTO game.collection_challenge_members(challenge_id,source_key,item_key,legacy_key)
+      SELECT m.challenge_id,m.source_key,m.item_key,m.legacy_key
+      FROM jsonb_to_recordset(${JSON.stringify(members)}::jsonb) AS m(challenge_id TEXT,source_key TEXT,item_key TEXT,legacy_key TEXT)
+      JOIN fresh f ON f.id=m.challenge_id`,
+    // Abort the entire transaction if a published definition or member changes.
+    sql`WITH expected_defs AS (
+      SELECT id,target FROM jsonb_to_recordset(${JSON.stringify(challenges)}::jsonb) AS x(id TEXT,target INTEGER)
+    ), expected_members AS (
+      SELECT * FROM jsonb_to_recordset(${JSON.stringify(members)}::jsonb) AS x(challenge_id TEXT,source_key TEXT,item_key TEXT,legacy_key TEXT)
+    ), actual_defs AS (
+      SELECT c.id,c.target FROM game.collection_challenges c JOIN expected_defs e ON e.id=c.id
+    ), actual_members AS (
+      SELECT m.challenge_id,m.source_key,m.item_key,m.legacy_key FROM game.collection_challenge_members m JOIN expected_defs e ON e.id=m.challenge_id
+    )
+    SELECT 1 / CASE WHEN
+      NOT EXISTS((SELECT * FROM expected_defs EXCEPT SELECT * FROM actual_defs) UNION ALL (SELECT * FROM actual_defs EXCEPT SELECT * FROM expected_defs))
+      AND NOT EXISTS((SELECT * FROM expected_members EXCEPT SELECT * FROM actual_members) UNION ALL (SELECT * FROM actual_members EXCEPT SELECT * FROM expected_members))
+      THEN 1 ELSE 0 END AS locked_catalog_verified`,
+    sql`CREATE OR REPLACE VIEW game.collection_challenge_progress AS
       WITH counts AS (
-        SELECT d.player_id, COUNT(*) AS total,
-          COUNT(*) FILTER(WHERE c.kind='dumpster') AS dumpsters,
-          COUNT(*) FILTER(WHERE c.kind='interior') AS interiors,
-          COUNT(*) FILTER(WHERE c.kind='exterior') AS exteriors,
-          COUNT(DISTINCT c.character) AS characters,
-          COUNT(DISTINCT (c.character,c.tool_side)) AS tools
-        FROM game.inventory_discoveries d
-        JOIN game.town_mission_catalog c ON c.source_key=d.source_key
-          AND (c.item_key=d.item_key OR c.legacy_key=d.item_key)
-        GROUP BY d.player_id
+        SELECT d.player_id,m.challenge_id,COUNT(*) AS total
+        FROM game.inventory_discoveries d JOIN game.collection_challenge_members m
+          ON m.source_key=d.source_key AND (m.item_key=d.item_key OR m.legacy_key=d.item_key)
+        GROUP BY d.player_id,m.challenge_id
       )
-      SELECT p.id AS player_id,m.id AS mission_id,m.target,m.bonus,
-        LEAST(m.target,COALESCE(CASE m.metric
-          WHEN 'total' THEN c.total WHEN 'dumpster' THEN c.dumpsters
-          WHEN 'interior' THEN c.interiors WHEN 'exterior' THEN c.exteriors
-          WHEN 'characters' THEN c.characters WHEN 'tools' THEN c.tools END,0))::integer AS progress
-      FROM game.players p CROSS JOIN game.town_mission_definitions m
-      LEFT JOIN counts c ON c.player_id=p.id`,
-    sql`REVOKE ALL ON game.town_mission_progress FROM PUBLIC,loogans_game_app`,
-    sql`GRANT SELECT ON game.town_mission_progress TO loogans_game_app`,
+      SELECT p.id AS player_id,c.id AS challenge_id,c.target,COALESCE(n.total,0)::integer AS progress
+      FROM game.players p CROSS JOIN game.collection_challenges c
+      LEFT JOIN counts n ON n.player_id=p.id AND n.challenge_id=c.id`,
+    sql`REVOKE ALL ON game.collection_challenge_progress FROM PUBLIC,loogans_game_app`,
+    sql`GRANT SELECT ON game.collection_challenge_progress TO loogans_game_app`,
     sql`CREATE OR REPLACE FUNCTION game.award_inventory_points() RETURNS trigger
       LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
       BEGIN
         INSERT INTO game.points_ledger(player_id,event_type,event_key,points,earned_at)
         VALUES(NEW.player_id,'discovery',NEW.source_key,NEW.points_awarded,NEW.collected_at)
         ON CONFLICT(player_id,event_type,event_key) DO NOTHING;
-        INSERT INTO game.points_ledger(player_id,event_type,event_key,points,earned_at,trigger_source_key)
-        SELECT player_id,'mission',mission_id,bonus,NEW.collected_at,NEW.source_key
-        FROM game.town_mission_progress
-        WHERE player_id=NEW.player_id AND progress>=target
-        ON CONFLICT(player_id,event_type,event_key) DO NOTHING;
+        INSERT INTO game.challenge_badges(player_id,challenge_id,earned_at,trigger_source_key)
+        SELECT player_id,challenge_id,NEW.collected_at,NEW.source_key
+        FROM game.collection_challenge_progress
+        WHERE player_id=NEW.player_id AND progress=target
+        ON CONFLICT(player_id,challenge_id) DO NOTHING;
         RETURN NEW;
       END;
       $$`,
@@ -144,13 +162,12 @@ try {
     sql`INSERT INTO game.points_ledger(player_id,event_type,event_key,points,earned_at)
       SELECT player_id,'discovery',source_key,points_awarded,collected_at FROM game.inventory_discoveries
       ON CONFLICT(player_id,event_type,event_key) DO NOTHING`,
-    // Backfill qualifying missions for existing accounts. A unique ledger key
-    // prevents repeated deployment or sign-in from paying a second bonus.
-    sql`INSERT INTO game.points_ledger(player_id,event_type,event_key,points)
-      SELECT player_id,'mission',mission_id,bonus FROM game.town_mission_progress
-      WHERE progress>=target ON CONFLICT(player_id,event_type,event_key) DO NOTHING`
+    // Recognize completed challenges from existing discoveries without points.
+    sql`INSERT INTO game.challenge_badges(player_id,challenge_id)
+      SELECT player_id,challenge_id FROM game.collection_challenge_progress
+      WHERE progress=target ON CONFLICT(player_id,challenge_id) DO NOTHING`
   ],{isolationLevel:"ReadCommitted"});
-  console.log("Player profile, inventory, points and Town Discovery mission schema verified; qualifying awards credited.");
+  console.log("Player profile, inventory, points, locked town challenges and permanent badges verified.");
 }catch{
   console.error("Player agreement migration failed. No credentials were logged.");
   process.exitCode=1;

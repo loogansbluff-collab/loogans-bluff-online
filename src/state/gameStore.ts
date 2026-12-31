@@ -97,9 +97,9 @@ export const useGameStore = create<GameState>((set,get) => ({
           if(response.status===429){notice("Collecting too quickly. Please wait a moment.");return;}
           if(!response.ok||!Array.isArray(result.items)||!result.items.some((entry:{key:string})=>entry.key===item.key))throw Error();
           set({inventoryClaimed:result.items.map((entry:{key:string})=>entry.key)});
-          const bonus=Array.isArray(result.missions)?result.missions.reduce((sum:number,m:{points?:number})=>sum+(typeof m?.points==="number"&&Number.isSafeInteger(m.points)&&m.points>0?m.points:0),0):0;
+          const badges=Array.isArray(result.badges)?result.badges.flatMap((b:{name?:string})=>typeof b?.name==="string"&&b.name?[b.name]:[]):[];
           notice(result.collected
-            ?"Collected: "+item.name+(Number.isSafeInteger(result.pointsAwarded)&&result.pointsAwarded>0?" · +"+result.pointsAwarded+" points":"")+". Saved to your inventory."+(bonus>0?" Mission bonus: +"+bonus+" points.":"")
+            ?"Collected: "+item.name+(Number.isSafeInteger(result.pointsAwarded)&&result.pointsAwarded>0?" · +"+result.pointsAwarded+" points":"")+". Saved to your inventory."+(badges.length?" Badge unlocked: "+badges.join(", ")+".":"")
             :"Already collected: "+item.name+". It is in your inventory.");
         }catch{notice("Could not save item. Please try again.");}
         finally{set({inventoryBusy:false});}

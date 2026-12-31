@@ -1,5 +1,5 @@
 import "server-only";
-import townMissions from "@/data/townMissions.json";
+import townChallenges from "@/data/townChallenges.json";
 import { randomUUID } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
 import { playerSignupsOpen } from "@/lib/playerSignupPolicy";
@@ -319,30 +319,31 @@ export async function getPlayerPoints(id:string):Promise<number>{
   if(!Number.isSafeInteger(total)||total<0)throw new Error("Invalid points balance");
   return total;
 }
-export type TownMissionProgress={id:string;name:string;description:string;target:number;bonus:number;progress:number;completedAt:string|null};
-export async function getTownMissions(id:string):Promise<TownMissionProgress[]>{
+export type TownChallengeProgress={id:string;name:string;description:string;target:number;progress:number;completedAt:string|null};
+export async function getTownChallenges(id:string):Promise<TownChallengeProgress[]>{
   if(!playerIdPattern.test(id))throw new Error("Invalid player");
   const sql=playerSql();
-  const rows=await sql`SELECT m.mission_id,m.progress,m.target,m.bonus,l.earned_at::text AS "completedAt"
-    FROM game.town_mission_progress m LEFT JOIN game.points_ledger l
-      ON l.player_id=m.player_id AND l.event_type='mission' AND l.event_key=m.mission_id
-    WHERE m.player_id=${id}::uuid`;
-  if(rows.length!==townMissions.length)throw new Error("Mission progress unavailable");
-  return townMissions.map(def=>{
-    const row=rows.find(r=>r.mission_id===def.id);
+  const rows=await sql`SELECT c.challenge_id,c.progress,c.target,b.earned_at::text AS "completedAt"
+    FROM game.collection_challenge_progress c LEFT JOIN game.challenge_badges b
+      ON b.player_id=c.player_id AND b.challenge_id=c.challenge_id
+    WHERE c.player_id=${id}::uuid`;
+  return townChallenges.map(def=>{
+    const row=rows.find(r=>r.challenge_id===def.id);
     const progress=Number(row?.progress);
-    if(!row||Number(row.target)!==def.target||Number(row.bonus)!==def.bonus||!Number.isInteger(progress)||progress<0||progress>def.target)throw new Error("Invalid mission progress");
-    return {...def,progress,completedAt:typeof row.completedAt==="string"?row.completedAt:null};
+    if(!row||Number(row.target)!==def.target||!Number.isInteger(progress)||progress<0||progress>def.target)throw new Error("Invalid challenge progress");
+    const completedAt=typeof row.completedAt==="string"?row.completedAt:null;
+    if((progress===def.target)!==(completedAt!==null))throw new Error("Invalid challenge badge");
+    return {...def,progress,completedAt};
   });
 }
-export async function getNewTownMissionBonuses(id:string,source:string):Promise<{name:string;points:number}[]>{
+export async function getNewChallengeBadges(id:string,source:string):Promise<{name:string}[]>{
   if(!playerIdPattern.test(id))throw new Error("Invalid player");
   const sql=playerSql();
-  const rows=await sql`SELECT event_key,points FROM game.points_ledger
-    WHERE player_id=${id}::uuid AND event_type='mission' AND trigger_source_key=${source}`;
+  const rows=await sql`SELECT challenge_id FROM game.challenge_badges
+    WHERE player_id=${id}::uuid AND trigger_source_key=${source}`;
   return rows.flatMap(row=>{
-    const def=townMissions.find(m=>m.id===row.event_key);
-    return def&&Number(row.points)===def.bonus?[{name:def.name,points:def.bonus}]:[];
+    const def=townChallenges.find(c=>c.id===row.challenge_id);
+    return def?[{name:def.name}]:[];
   });
 }
 export async function collectInventoryItem(id:string,key:string):Promise<"collected"|"already"|"rate-limited"|"unavailable">{
