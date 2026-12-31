@@ -1,6 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
+import { playerSignupsOpen } from "@/lib/playerSignupPolicy";
 import { usernameError } from "@/lib/playerUsername";
 import { validateProfileSettings, readSocialLinks, type ProfileVisibility } from "@/lib/playerProfileSettings";
 import { inventoryDiscovery,inventoryItemByKey,INVENTORY_RATE_LIMIT,INVENTORY_RATE_WINDOW_SECONDS,type InventoryEntry } from "@/lib/playerInventory";
@@ -24,6 +25,8 @@ function playerSql() {
 
 export async function findOrCreateGooglePlayer(subject: string, email: string, consent: {termsVersion:string; privacyVersion:string; acceptedAt:string;username?:string}) {
   if (!subject || !email) throw new Error("Missing verified Google identity");
+  // Also enforce at the write boundary in case another caller attempts signup.
+  if (!playerSignupsOpen()) return signInExistingGooglePlayer(subject, email);
   const sql = playerSql(), candidate = randomUUID();
   // One transaction and an identity-specific lock prevent duplicate players
   // when two callbacks for the same Google identity arrive concurrently.

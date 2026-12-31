@@ -1,15 +1,16 @@
 "use client";
 import {useState} from "react";
 import {USERNAME_NOTE,usernameError} from "@/lib/playerUsername";
-export default function PlayerSignupForm({action,configured,error}:{action:(form:FormData)=>Promise<void>;configured:boolean;error?:string}){
-  const [mode,setMode]=useState<"signup"|"signin">("signup"),[name,setName]=useState(""),[agreed,setAgreed]=useState(false);
-  const creating=mode==="signup",problem=usernameError(name);
+export default function PlayerSignupForm({action,configured,error,signupsOpen,closedMessage}:{action:(form:FormData)=>Promise<void>;configured:boolean;error?:string;signupsOpen:boolean;closedMessage:string}){
+  const [mode,setMode]=useState<"signup"|"signin">(signupsOpen?"signup":"signin"),[name,setName]=useState(""),[agreed,setAgreed]=useState(false);
+  const creating=signupsOpen&&mode==="signup",problem=usernameError(name);
   return <form action={action} className="mt-6 space-y-5">
-    <div className="flex gap-2 rounded-lg bg-slate-950 p-1">
+    {signupsOpen&&<div className="flex gap-2 rounded-lg bg-slate-950 p-1">
       <button type="button" onClick={()=>setMode("signup")} className={`flex-1 rounded px-3 py-2 text-sm ${creating?"bg-slate-700 text-white":"text-slate-300"}`}>Create account</button>
       <button type="button" onClick={()=>setMode("signin")} className={`flex-1 rounded px-3 py-2 text-sm ${!creating?"bg-slate-700 text-white":"text-slate-300"}`}>Sign in</button>
-    </div>
-    <input type="hidden" name="mode" value={mode}/>
+    </div>}
+    {!signupsOpen&&error!==closedMessage&&<p role="status" className="rounded border border-amber-500/40 p-3 text-sm text-amber-200">{closedMessage}</p>}
+    <input type="hidden" name="mode" value={creating?"signup":"signin"}/>
     {error&&<p role="alert" className="rounded border border-amber-500/40 p-3 text-sm text-amber-200">{error}</p>}
     {creating&&<>
       <div>

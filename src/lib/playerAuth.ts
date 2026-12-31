@@ -2,6 +2,7 @@ import "server-only";
 import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
 import { findOrCreateGooglePlayer, playerExists, googlePlayerExists, signInExistingGooglePlayer, getPlayerProfile } from "@/lib/playerDatabase";
+import { playerSignupsOpen } from "@/lib/playerSignupPolicy";
 import { readPlayerConsent } from "@/lib/playerConsent";
 
 export function playerAuthConfigured() {
@@ -18,13 +19,16 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async signIn({account, profile}) {
       if(!playerAuthConfigured()||account?.provider!=="google"||!account.providerAccountId||
         profile?.email_verified!==true||typeof profile.email!=="string"||!profile.email)return false;
+      if (!playerSignupsOpen()) {
+        return await googlePlayerExists(account.providerAccountId) ? true : "/player-account?error=signups_closed";
+      }
       return !!(await readPlayerConsent()) || await googlePlayerExists(account.providerAccountId);
     },
     async jwt({token, account, profile}) {
       if (account) {
         if (account.provider !== "google" || profile?.email_verified !== true ||
             typeof profile.email !== "string" || !account.providerAccountId) return null;
-        const consent = await readPlayerConsent();
+        const consent = playerSignupsOpen() ? await readPlayerConsent() : null;
         const id = consent ? await findOrCreateGooglePlayer(account.providerAccountId, profile.email, consent)
           : await signInExistingGooglePlayer(account.providerAccountId,profile.email);
         if(!id)return null;

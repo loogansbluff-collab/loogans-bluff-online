@@ -1,5 +1,6 @@
 import { currentPlayerId, playerAuthConfigured, signIn, signOut } from "@/lib/playerAuth";
 import { deletePlayer, getPlayerProfile, usernameAvailable, claimUsername, acceptCurrentPolicies } from "@/lib/playerDatabase";
+import { playerSignupsOpen, SIGNUPS_CLOSED_MESSAGE } from "@/lib/playerSignupPolicy";
 import { clearPlayerConsent, stampPlayerConsent } from "@/lib/playerConsent";
 import PlayerSignupForm from "@/components/ui/PlayerSignupForm";
 import GooglePlayerDashboard from "@/components/ui/GooglePlayerDashboard";
@@ -16,6 +17,7 @@ async function startGoogle(form:FormData) {
   if (!playerAuthConfigured()) redirect("/player-account");
   await clearPlayerConsent();
   if(form.get("mode")==="signup"){
+    if(!playerSignupsOpen())redirect("/player-account?error=signups_closed");
     const username=form.get("username");
     if(form.get("agreement")!=="accepted"||typeof username!=="string"||usernameError(username))redirect("/player-account?error=invalid");
     if(!(await usernameAvailable(username)))redirect("/player-account?error=taken");
@@ -58,7 +60,8 @@ async function finishProfile(form:FormData){
 }
 export default async function PlayerAccount({searchParams}:{searchParams:Promise<{error?:string}>}) {
   const code=(await searchParams).error;
-  const error=code==="taken"?"That username is already taken. Please choose another.":code==="invalid"?"Please check your username and agreement.":code?"Sign-in was unsuccessful. If you are new, choose Create account.":undefined;
+  const signupsOpen=playerSignupsOpen();
+  const error=code==="signups_closed"?SIGNUPS_CLOSED_MESSAGE:code==="taken"?"That username is already taken. Please choose another.":code==="invalid"?"Please check your username and agreement.":code?(signupsOpen?"Sign-in was unsuccessful. If you are new, choose Create account.":"Sign-in was unsuccessful. Please use your existing Google account."):undefined;
   const configured = playerAuthConfigured();
   let id: string | null = null, unavailable = false;
   if (configured) {
@@ -79,10 +82,10 @@ export default async function PlayerAccount({searchParams}:{searchParams:Promise
   return <main className="min-h-screen bg-slate-950 px-4 py-12 text-white">
     <section className="mx-auto max-w-md rounded-xl border border-slate-700 bg-slate-900 p-6">
       <a className="text-sm text-sky-300 underline" href="/">Back to Loogans TV Online</a>
-      <h1 className="mt-6 text-2xl font-bold">Create your free player account</h1>
-      <p className="mt-3 text-slate-300">Create or sign in to your account with Google.</p>
+      <h1 className="mt-6 text-2xl font-bold">{signupsOpen?"Create your free player account":"Sign in to your player account"}</h1>
+      <p className="mt-3 text-slate-300">{signupsOpen?"Create or sign in to your account with Google.":"Sign in with your existing Google account."}</p>
       {unavailable&&<p role="alert" className="mt-4 text-amber-200">The account service is temporarily unavailable. Please try again later.</p>}
-      <PlayerSignupForm action={startGoogle} configured={configured&&!unavailable} error={error}/>
+      <PlayerSignupForm action={startGoogle} configured={configured&&!unavailable} error={error} signupsOpen={signupsOpen} closedMessage={SIGNUPS_CLOSED_MESSAGE}/>
     </section>
   </main>;
 }
