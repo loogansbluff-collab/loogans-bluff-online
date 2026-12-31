@@ -1,0 +1,50 @@
+"use client";
+import {useState} from "react";
+import {BIO_LIMIT,type ProfileVisibility} from "@/lib/playerProfileSettings";
+export default function PlayerProfileSettings({initialBio,initialVisibility}:{initialBio:string;initialVisibility:ProfileVisibility}){
+  const [bio,setBio]=useState(initialBio);
+  const [visibility,setVisibility]=useState(initialVisibility);
+  const [saved,setSaved]=useState({bio:initialBio,visibility:initialVisibility});
+  const [busy,setBusy]=useState(false);
+  const [message,setMessage]=useState("");
+  const [failed,setFailed]=useState(false);
+  const changed=bio!==saved.bio||visibility!==saved.visibility;
+  async function save(event:React.FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    if(busy||!changed)return;
+    setBusy(true);setMessage("");setFailed(false);
+    try{
+      const response=await fetch("/api/player/profile",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({bio,visibility})});
+      const result=await response.json().catch(()=>null);
+      if(!response.ok||!result)throw new Error(result?.error||"Could not save your profile.");
+      setBio(result.bio);setVisibility(result.visibility);setSaved({bio:result.bio,visibility:result.visibility});
+      setMessage("Profile settings saved.");
+    }catch(e){setFailed(true);setMessage(e instanceof Error?e.message:"Could not save your profile.");}
+    finally{setBusy(false);}
+  }
+  return <section className="rounded-2xl border border-slate-700/80 bg-slate-900 p-6" aria-labelledby="profile-settings">
+    <h2 id="profile-settings" className="text-lg font-bold text-white">Profile settings</h2>
+    <form onSubmit={save} className="mt-5 space-y-6">
+      <div>
+        <div className="flex items-end justify-between gap-2"><label htmlFor="player-bio" className="text-sm font-semibold text-slate-100">About me</label><span className="text-xs tabular-nums text-slate-400">{bio.length}/{BIO_LIMIT}</span></div>
+        <textarea id="player-bio" value={bio} disabled={busy} onChange={e=>{setBio(e.target.value);setMessage("");}} maxLength={BIO_LIMIT} rows={4} placeholder="Tell other players a little about yourself…" className="mt-2 w-full resize-y rounded-lg border border-slate-600 bg-slate-950 px-3 py-3 text-sm text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none focus:ring-1 focus:ring-emerald-400"/>
+        <p className="mt-1.5 text-xs text-slate-400">Optional. Keep personal contact information out of your bio.</p>
+      </div>
+      <fieldset disabled={busy}>
+        <legend className="text-sm font-semibold text-slate-100">Profile visibility</legend>
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          {([{value:"private",name:"Private",description:"Only you can view your profile."},{value:"public",name:"Public",description:"Allow others to view it when sharing launches."}] as const).map(option=><label key={option.value} className={"flex cursor-pointer gap-3 rounded-xl border p-3 "+(visibility===option.value?"border-emerald-400/70 bg-emerald-400/10":"border-slate-700 bg-slate-950/50")}>
+            <input type="radio" name="profile-visibility" value={option.value} checked={visibility===option.value} onChange={()=>{setVisibility(option.value);setMessage("");}} className="mt-1 accent-emerald-400"/>
+            <span><span className="block text-sm font-semibold">{option.name}</span><span className="mt-1 block text-xs leading-relaxed text-slate-400">{option.description}</span></span>
+          </label>)}
+        </div>
+        <p className="mt-2 text-xs leading-relaxed text-slate-400">This is your preference for future profile sharing. No other players can view your profile yet.</p>
+      </fieldset>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="submit" disabled={busy||!changed} className="rounded-lg bg-emerald-400 px-5 py-2.5 text-sm font-bold text-slate-950 disabled:opacity-40">{busy?"Saving…":"Save settings"}</button>
+        {changed&&<button type="button" disabled={busy} onClick={()=>{setBio(saved.bio);setVisibility(saved.visibility);setMessage("");}} className="rounded-lg border border-slate-600 px-4 py-2.5 text-sm text-slate-200">Cancel</button>}
+        {message&&<p role={failed?"alert":"status"} className={"text-sm "+(failed?"text-amber-200":"text-emerald-300")}>{message}</p>}
+      </div>
+    </form>
+  </section>;
+}

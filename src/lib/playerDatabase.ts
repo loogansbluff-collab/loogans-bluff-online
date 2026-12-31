@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
 import { usernameError } from "@/lib/playerUsername";
+import { validateProfileSettings, type ProfileVisibility } from "@/lib/playerProfileSettings";
 import { TERMS_VERSION, PRIVACY_VERSION } from "@/lib/policyVersions";
 
 // Deliberately never fall back to DATABASE_URL or POSTGRES_URL.
@@ -70,12 +71,12 @@ export async function deletePlayer(id: string) {
 export async function getPlayerProfile(id: string) {
   if (!playerIdPattern.test(id)) return null;
   const sql = playerSql();
-  const rows = await sql`SELECT id::text AS id, username, avatar_path IS NOT NULL AS "hasAvatar", to_char((avatar_changed_at+INTERVAL '24 hours') AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "nextAvatarChangeAt", created_at::text AS "createdAt",
+  const rows = await sql`SELECT id::text AS id, username, avatar_path IS NOT NULL AS "hasAvatar", bio, profile_visibility, to_char((avatar_changed_at+INTERVAL '24 hours') AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "nextAvatarChangeAt", created_at::text AS "createdAt",
     last_login_at::text AS "lastLoginAt",
     (terms_version=${TERMS_VERSION} AND privacy_version=${PRIVACY_VERSION} AND policies_accepted_at IS NOT NULL) AS "policiesCurrent"
     FROM game.players WHERE id=${id}::uuid`;
   const row=rows[0];
-  return row ? {id:String(row.id),username:typeof row.username==="string"?row.username:null,createdAt:String(row.createdAt),lastLoginAt:String(row.lastLoginAt),policiesCurrent:row.policiesCurrent===true,hasAvatar:row.hasAvatar===true,nextAvatarChangeAt:typeof row.nextAvatarChangeAt==="string"?row.nextAvatarChangeAt:null} : null;
+  return row ? {id:String(row.id),username:typeof row.username==="string"?row.username:null,createdAt:String(row.createdAt),lastLoginAt:String(row.lastLoginAt),policiesCurrent:row.policiesCurrent===true,hasAvatar:row.hasAvatar===true,nextAvatarChangeAt:typeof row.nextAvatarChangeAt==="string"?row.nextAvatarChangeAt:null,bio:typeof row.bio==="string"?row.bio:"",visibility:(row.profile_visibility==="public"?"public":"private") as ProfileVisibility} : null;
 }
 
 export async function googlePlayerExists(subject:string){
@@ -184,4 +185,15 @@ export async function pendingAvatarCleanup(){
 export async function finishAvatarCleanup(path:string){
   const sql=playerSql();
   await sql`DELETE FROM game.avatar_cleanup WHERE path=${path}`;
+}
+
+export async function updatePlayerProfileSettings(id:string, input:unknown){
+  const settings=validateProfileSettings(input);
+  if(!settings||!playerIdPattern.test(id))return null;
+  const sql=playerSql();
+  const [row]=await sql`UPDATE game.players SET bio=${settings.bio},profile_visibility=${settings.visibility}
+    WHERE id=${id}::uuid AND username IS NOT NULL AND terms_version=${TERMS_VERSION}
+      AND privacy_version=${PRIVACY_VERSION} AND policies_accepted_at IS NOT NULL
+    RETURNING bio,profile_visibility`;
+  return row?settings:null;
 }

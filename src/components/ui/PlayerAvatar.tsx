@@ -20,7 +20,7 @@ async function resizePhoto(file:File):Promise<Blob>{
     return blob;
   }finally{bitmap.close();}
 }
-export default function PlayerAvatar({initialHasAvatar,initialNextChangeAt,enabled}:{initialHasAvatar:boolean;initialNextChangeAt:string|null;enabled:boolean}){
+export default function PlayerAvatar({initialHasAvatar,initialNextChangeAt,enabled,username,memberSince}:{initialHasAvatar:boolean;initialNextChangeAt:string|null;enabled:boolean;username:string;memberSince:string}){
   const input=useRef<HTMLInputElement>(null);
   const [hasAvatar,setHasAvatar]=useState(initialHasAvatar);
   const [nextChangeAt,setNextChangeAt]=useState(initialNextChangeAt);
@@ -66,13 +66,14 @@ export default function PlayerAvatar({initialHasAvatar,initialNextChangeAt,enabl
     }catch(e){setIsError(true);setMessage(e instanceof Error?e.message:"Could not update your photo.");}
     finally{setBusy(false);}
   }
-  return <section className="mt-6 rounded-xl border border-slate-800 bg-slate-900 p-4" aria-label="Profile photo">
-    <div className="flex flex-wrap items-center gap-5">
+  return <section className="relative px-5 pb-6 sm:px-7" aria-label="Player profile and photo">
+    <div className="flex flex-wrap items-start gap-5 sm:gap-6">
       {/* Native img prevents the Next image optimizer from caching authenticated photos. */}
-      <img width={112} height={112} className="h-28 w-28 rounded-full border-2 border-emerald-400/50 bg-slate-950 object-cover" src={hasAvatar&&!failed?"/api/player/avatar?v="+version:DEFAULT} onError={()=>setFailed(true)} alt="Your current profile photo"/>
-      <div className="min-w-0 flex-1">
-        <h2 className="font-bold">Profile photo</h2>
-        <p className="mt-1 text-sm text-slate-400">Optional. JPG, PNG or WebP, up to 5 MB. After saving, changes and removal are locked for 24 hours.</p>
+      <img width={128} height={128} className="-mt-10 h-32 w-32 shrink-0 rounded-full border-4 border-slate-900 bg-slate-950 object-cover ring-2 ring-emerald-400/80 shadow-xl" src={hasAvatar&&!failed?"/api/player/avatar?v="+version:DEFAULT} onError={()=>setFailed(true)} alt="Your current profile photo"/>
+      <div className="min-w-0 flex-1 pt-4">
+        <h1 className="break-words text-2xl font-bold tracking-tight text-white sm:text-3xl">{username}</h1>
+        <p className="mt-1 text-sm text-slate-400">Member since {memberSince}</p>
+        <p className="mt-3 text-xs leading-relaxed text-slate-400">Profile photo · JPG, PNG or WebP, up to 5 MB. Changes and removal lock for 24 hours after saving.</p>
         <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={event=>{const file=event.target.files?.[0];event.target.value="";if(file)void choose(file);}}/>
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" disabled={busy||!enabled||locked} onClick={()=>input.current?.click()} className="rounded-lg bg-emerald-400 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50">{hasAvatar?"Choose new photo":"Choose photo"}</button>
