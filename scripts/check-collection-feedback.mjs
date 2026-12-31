@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import {registerHooks} from "node:module";
+import {pathToFileURL} from "node:url";
+import {resolve} from "node:path";
+const hooks=registerHooks({resolve(specifier,context,next){
+  if(specifier==="@/lib/playerInventory")return next(pathToFileURL(resolve("src/lib/playerInventory.ts")).href,context);
+  if(specifier==="@/lib/compass")return {url:"data:text/javascript,export const normalizeHeading=x=>x",shortCircuit:true};
+  if(["../data/disposal","../data/interiorCollectibles"].includes(specifier)&&context.parentURL?.endsWith("/playerInventory.ts"))return next(specifier+".ts",context);
+  return next(specifier,context);
+}});
+const {useGameStore:store}=await import("../src/state/gameStore.ts");
+const {DUMPSTER_CATALOG,INTERIOR_CATALOG}=await import("../src/lib/playerInventory.ts");
+const realFetch=globalThis.fetch;
+let reply,requests=0;
+globalThis.fetch=async()=>{requests++;return Response.json(reply.body,{status:reply.status});};
+const settle=async()=>{for(let i=0;i<20&&store.getState().inventoryBusy;i++)await new Promise(r=>setTimeout(r,0));assert.equal(store.getState().inventoryBusy,false)};
+try{
+ for(const item of [DUMPSTER_CATALOG[0],INTERIOR_CATALOG[0]]){
+   store.setState({inventoryStatus:"ready",inventoryClaimed:[],inventoryBusy:false,testCharacter:item.character,guestCollectionNoticeUntil:Date.now()+4500,collectionNotice:"Previous message"});
+   reply={status:400,body:{code:"WRONG_TOOL"}};
+   store.getState().requestCollection(item.source,{character:item.character,side:-item.toolSide});await settle();
+   assert.equal(store.getState().guestCollectionNoticeUntil,0,"incorrect tool only shakes; no popup");
+   assert.deepEqual(store.getState().inventoryClaimed,[]);
+   const wrongCharacter=item.character==="larry"?"barry":"larry";
+   store.setState({testCharacter:wrongCharacter});
+   store.getState().requestCollection(item.source,{character:wrongCharacter,side:item.toolSide});await settle();
+   assert.equal(store.getState().guestCollectionNoticeUntil,0);
+   store.setState({testCharacter:item.character});
+   reply={status:200,body:{collected:true,items:[{key:item.key}]}};
+   store.getState().requestCollection(item.source,{character:item.character,side:item.toolSide});await settle();
+   assert.ok(store.getState().collectionNotice.startsWith("Collected: "));
+   assert.ok(store.getState().guestCollectionNoticeUntil>Date.now());
+   const priorRequests=requests;
+   store.getState().requestCollection(item.source,{character:item.character,side:-item.toolSide});
+   assert.ok(store.getState().collectionNotice.startsWith("Already collected: "));
+   assert.equal(requests,priorRequests);
+   store.setState({inventoryClaimed:[],guestCollectionNoticeUntil:0});
+   reply={status:200,body:{collected:false,items:[{key:item.key}]}};
+   store.getState().requestCollection(item.source,{character:item.character,side:-item.toolSide});await settle();
+   assert.ok(store.getState().collectionNotice.startsWith("Already collected: "));
+   store.setState({inventoryClaimed:[]});
+   reply={status:503,body:{error:"unavailable"}};
+   store.getState().requestCollection(item.source,{character:item.character,side:item.toolSide});await settle();
+   assert.ok(store.getState().collectionNotice.startsWith("Could not save"));
+ }
+}finally{globalThis.fetch=realFetch;hooks.deregister();}
+console.log("PASS: silent wrong tool/character, success, duplicate including stale inventory, and real error feedback for dumpsters and interiors.");

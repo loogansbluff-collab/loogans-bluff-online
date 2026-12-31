@@ -91,7 +91,8 @@ export const useGameStore = create<GameState>((set,get) => ({
           const response=await fetch("/api/player/inventory",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({itemKey:item.key,character:impact.character,side:impact.side})});
           const result=await response.json();
           if(response.status===401){set({inventoryStatus:"guest",inventoryClaimed:[]});notice(GUEST_COLLECTION_MESSAGE);return;}
-          if(response.status===400&&result.code==="WRONG_TOOL"){notice("That character and tool combination doesn’t work. Try another.");return;}
+          // An incorrect hit is intentionally silent; the object shake is the clue.
+          if(response.status===400&&result.code==="WRONG_TOOL"){set({guestCollectionNoticeUntil:0});return;}
           if(response.status===429){notice("Collecting too quickly. Please wait a moment.");return;}
           if(!response.ok||!Array.isArray(result.items)||!result.items.some((entry:{key:string})=>entry.key===item.key))throw Error();
           set({inventoryClaimed:result.items.map((entry:{key:string})=>entry.key)});
