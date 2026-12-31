@@ -1,8 +1,8 @@
 export const BIO_LIMIT=250;
 export const SOCIAL_PLATFORMS=[
-  {key:"x",label:"X",placeholder:"https://x.com/yourname"},
-  {key:"twitch",label:"Twitch",placeholder:"https://www.twitch.tv/yourname"},
-  {key:"youtube",label:"YouTube",placeholder:"https://www.youtube.com/@yourname"}
+  {key:"x",label:"X",placeholder:"@yourname or full URL"},
+  {key:"twitch",label:"Twitch",placeholder:"@yourname or full URL"},
+  {key:"youtube",label:"YouTube",placeholder:"@yourname or full URL"}
 ] as const;
 export type SocialPlatform=typeof SOCIAL_PLATFORMS[number]["key"];
 export type SocialLinks=Record<SocialPlatform,string>;
@@ -14,8 +14,12 @@ export type PlayerProfileSettings={bio:string;visibility:ProfileVisibility;socia
 // redirect endpoints, post/video URLs, credentials, or URL query parameters.
 export function normalizeSocialLink(platform:SocialPlatform,input:unknown):string|null{
   if(typeof input!=="string"||input.length>300)return null;
-  const value=input.trim();
+  let value=input.trim();
   if(!value)return "";
+  // Expand explicit @handles, then apply the exact same URL validation.
+  if(/^@[A-Za-z0-9_.-]{1,100}$/.test(value)){
+    value=platform==="x"?"https://x.com/"+value.slice(1):platform==="twitch"?"https://www.twitch.tv/"+value.slice(1):"https://www.youtube.com/"+value;
+  }
   if(!/^https:\/\//i.test(value)||/[\\\s\u0000-\u001f\u007f]/.test(value))return null;
   let url:URL;try{url=new URL(value);}catch{return null;}
   if(url.protocol!=="https:"||url.username||url.password||url.port)return null;

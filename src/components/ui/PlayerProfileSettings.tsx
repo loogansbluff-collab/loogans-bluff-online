@@ -24,7 +24,7 @@ export default function PlayerProfileSettings({initialBio,initialSocialLinks,ini
     event.preventDefault();
     if(busy||!changed)return;
     const invalid=SOCIAL_PLATFORMS.find(({key})=>normalizeSocialLink(key,socialLinks[key])===null);
-    if(invalid){setFailed(true);setMessage("Enter a valid "+invalid.label+" profile or channel link, or leave it blank.");return;}
+    if(invalid){setFailed(true);setMessage("Enter a valid "+invalid.label+" @handle or full profile/channel link, or leave it blank.");return;}
     setBusy(true);setMessage("");setFailed(false);
     try{
       const response=await fetch("/api/player/profile",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({bio,visibility,socialLinks})});
@@ -45,10 +45,10 @@ export default function PlayerProfileSettings({initialBio,initialSocialLinks,ini
       </div>
       <fieldset disabled={busy} className="space-y-3">
         <legend className="text-sm font-semibold text-slate-100">Social links</legend>
-        <p className="text-xs leading-relaxed text-slate-400">Optional. Add your X, Twitch or YouTube profile or channel links. You can change or remove them anytime.</p>
+        <p className="text-xs leading-relaxed text-slate-400">Optional. Enter your @handle or full profile/channel URL for X, Twitch or YouTube. You can change or remove them anytime.</p>
         {SOCIAL_PLATFORMS.map(({key,label,placeholder})=><div key={key}>
           <label htmlFor={"social-"+key} className="block text-xs font-semibold text-slate-200">{label}</label>
-          <input id={"social-"+key} inputMode="url" autoComplete="off" spellCheck={false} maxLength={300} value={socialLinks[key]} placeholder={placeholder} onChange={e=>{setSocialLinks(current=>({...current,[key]:e.target.value}));setMessage("");}} className="mt-1.5 w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none focus:ring-1 focus:ring-emerald-400"/>
+          <input id={"social-"+key} inputMode="text" autoCapitalize="none" autoComplete="off" spellCheck={false} maxLength={300} value={socialLinks[key]} placeholder={placeholder} onChange={e=>{setSocialLinks(current=>({...current,[key]:e.target.value}));setMessage("");}} className="mt-1.5 w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none focus:ring-1 focus:ring-emerald-400"/>
         </div>)}
       </fieldset>
       <fieldset disabled={busy}>

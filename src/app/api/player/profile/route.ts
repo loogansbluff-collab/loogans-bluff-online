@@ -15,7 +15,7 @@ export async function POST(request:Request){
     if(!id)return error("Sign in first.",401);
     const body=await request.json().catch(()=>null);
     const settings=validateProfileSettings(body);
-    if(!settings)return error("Enter a biography of up to 250 characters, a valid visibility setting and valid X, Twitch or YouTube profile links (or leave the links blank).",400);
+    if(!settings)return error("Enter a biography of up to 250 characters, a valid visibility setting and valid X, Twitch or YouTube @handles or profile links (or leave them blank).",400);
     const saved=await updatePlayerProfileSettings(id,settings);
     if(!saved)return error("Account unavailable.",404);
     return Response.json(saved,{headers});

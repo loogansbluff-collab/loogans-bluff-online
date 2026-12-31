@@ -18,3 +18,14 @@ assert.equal(validateProfileSettings({bio:"",visibility:"public",socialLinks:{..
 assert.equal(validateProfileSettings({bio:"",visibility:"public",socialLinks:{...valid,x:"https://example.com"}}),null);
 assert.deepEqual(readSocialLinks({social_x:"https://evil.example",social_twitch:"",social_youtube:valid.youtube}),{x:"",twitch:"",youtube:valid.youtube});
 console.log("Social link validation passed.");
+
+for(const [platform,expected] of [["x","https://x.com/LoogansTV"],["twitch","https://www.twitch.tv/LoogansTV"],["youtube","https://www.youtube.com/@LoogansTV"]]){
+  assert.equal(normalizeSocialLink(platform," @LoogansTV "),expected);
+  assert.equal(normalizeSocialLink(platform,expected),expected);
+  for(const bad of ["@","@bad/user","@user?redirect=evil","@@user","@user@example.com","@user name","https://example.com/profile"])assert.equal(normalizeSocialLink(platform,bad),null);
+}
+assert.equal(normalizeSocialLink("x","@intent"),null);
+assert.equal(normalizeSocialLink("twitch","@redirect"),null);
+assert.equal(normalizeSocialLink("x","@bad.name"),null);
+assert.deepEqual(validateProfileSettings({bio:"",visibility:"public",socialLinks:{x:"@LoogansTV",twitch:"",youtube:"@LoogansTV"}}),{bio:"",visibility:"public",socialLinks:valid});
+console.log("Handle expansion tests passed.");
