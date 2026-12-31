@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
 import { usernameError } from "@/lib/playerUsername";
-import { validateProfileSettings, type ProfileVisibility } from "@/lib/playerProfileSettings";
+import { validateProfileSettings, readSocialLinks, type ProfileVisibility } from "@/lib/playerProfileSettings";
 import { TERMS_VERSION, PRIVACY_VERSION } from "@/lib/policyVersions";
 
 // Deliberately never fall back to DATABASE_URL or POSTGRES_URL.
@@ -71,12 +71,12 @@ export async function deletePlayer(id: string) {
 export async function getPlayerProfile(id: string) {
   if (!playerIdPattern.test(id)) return null;
   const sql = playerSql();
-  const rows = await sql`SELECT id::text AS id, username, avatar_path IS NOT NULL AS "hasAvatar", bio, profile_visibility, profile_shared_at IS NOT NULL AS "shared", profile_hidden AS "hidden", banner_path IS NOT NULL AS "hasBanner", to_char((banner_changed_at+INTERVAL '24 hours') AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "nextBannerChangeAt", to_char((avatar_changed_at+INTERVAL '24 hours') AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "nextAvatarChangeAt", created_at::text AS "createdAt",
+  const rows = await sql`SELECT id::text AS id, username, avatar_path IS NOT NULL AS "hasAvatar", bio, social_x, social_twitch, social_youtube, profile_visibility, profile_shared_at IS NOT NULL AS "shared", profile_hidden AS "hidden", banner_path IS NOT NULL AS "hasBanner", to_char((banner_changed_at+INTERVAL '24 hours') AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "nextBannerChangeAt", to_char((avatar_changed_at+INTERVAL '24 hours') AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "nextAvatarChangeAt", created_at::text AS "createdAt",
     last_login_at::text AS "lastLoginAt",
     (terms_version=${TERMS_VERSION} AND privacy_version=${PRIVACY_VERSION} AND policies_accepted_at IS NOT NULL) AS "policiesCurrent"
     FROM game.players WHERE id=${id}::uuid`;
   const row=rows[0];
-  return row ? {id:String(row.id),username:typeof row.username==="string"?row.username:null,createdAt:String(row.createdAt),lastLoginAt:String(row.lastLoginAt),policiesCurrent:row.policiesCurrent===true,hasAvatar:row.hasAvatar===true,nextAvatarChangeAt:typeof row.nextAvatarChangeAt==="string"?row.nextAvatarChangeAt:null,bio:typeof row.bio==="string"?row.bio:"",visibility:(row.profile_visibility==="public"&&row.shared===true?"public":"private") as ProfileVisibility,profileHidden:row.hidden===true,hasBanner:row.hasBanner===true,nextBannerChangeAt:typeof row.nextBannerChangeAt==="string"?row.nextBannerChangeAt:null} : null;
+  return row ? {id:String(row.id),username:typeof row.username==="string"?row.username:null,createdAt:String(row.createdAt),lastLoginAt:String(row.lastLoginAt),policiesCurrent:row.policiesCurrent===true,hasAvatar:row.hasAvatar===true,nextAvatarChangeAt:typeof row.nextAvatarChangeAt==="string"?row.nextAvatarChangeAt:null,bio:typeof row.bio==="string"?row.bio:"",socialLinks:readSocialLinks(row),visibility:(row.profile_visibility==="public"&&row.shared===true?"public":"private") as ProfileVisibility,profileHidden:row.hidden===true,hasBanner:row.hasBanner===true,nextBannerChangeAt:typeof row.nextBannerChangeAt==="string"?row.nextBannerChangeAt:null} : null;
 }
 
 export async function googlePlayerExists(subject:string){
@@ -191,11 +191,11 @@ export async function updatePlayerProfileSettings(id:string, input:unknown){
   const settings=validateProfileSettings(input);
   if(!settings||!playerIdPattern.test(id))return null;
   const sql=playerSql();
-  const [row]=await sql`UPDATE game.players SET bio=${settings.bio},profile_visibility=${settings.visibility}, profile_shared_at=CASE WHEN ${settings.visibility}='public' THEN COALESCE(profile_shared_at,NOW()) ELSE NULL END
+  const [row]=await sql`UPDATE game.players SET bio=${settings.bio},social_x=COALESCE(${settings.socialLinks?.x??null},social_x),social_twitch=COALESCE(${settings.socialLinks?.twitch??null},social_twitch),social_youtube=COALESCE(${settings.socialLinks?.youtube??null},social_youtube),profile_visibility=${settings.visibility}, profile_shared_at=CASE WHEN ${settings.visibility}='public' THEN COALESCE(profile_shared_at,NOW()) ELSE NULL END
     WHERE id=${id}::uuid AND username IS NOT NULL AND terms_version=${TERMS_VERSION}
       AND privacy_version=${PRIVACY_VERSION} AND policies_accepted_at IS NOT NULL
-    RETURNING bio,profile_visibility`;
-  return row?settings:null;
+    RETURNING bio,profile_visibility,social_x,social_twitch,social_youtube`;
+  return row?{...settings,socialLinks:readSocialLinks(row)}:null;
 }
 
 export async function getBannerPath(id:string):Promise<string|null>{
@@ -253,12 +253,12 @@ const validPublicName=(value:string)=>/^[A-Za-z0-9_]{3,20}$/.test(value);
 export async function getPublicProfile(username:string){
   if(!validPublicName(username))return null;
   const sql=playerSql();
-  const [row]=await sql`SELECT username,bio,created_at::text AS "createdAt",
+  const [row]=await sql`SELECT username,bio,social_x,social_twitch,social_youtube,created_at::text AS "createdAt",
     avatar_path IS NOT NULL AS "hasAvatar",banner_path IS NOT NULL AS "hasBanner"
     FROM game.players WHERE lower(username)=lower(${username})
       AND profile_visibility='public' AND profile_shared_at IS NOT NULL AND NOT profile_hidden
       AND terms_version=${TERMS_VERSION} AND privacy_version=${PRIVACY_VERSION} AND policies_accepted_at IS NOT NULL`;
-  return row?{username:String(row.username),bio:String(row.bio),createdAt:String(row.createdAt),hasAvatar:row.hasAvatar===true,hasBanner:row.hasBanner===true}:null;
+  return row?{username:String(row.username),bio:String(row.bio),socialLinks:readSocialLinks(row),createdAt:String(row.createdAt),hasAvatar:row.hasAvatar===true,hasBanner:row.hasBanner===true}:null;
 }
 export async function getPublicProfileImage(username:string,kind:"avatar"|"banner"){
   if(!validPublicName(username))return null;

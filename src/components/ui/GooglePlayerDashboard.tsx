@@ -1,9 +1,9 @@
 import PlayerAvatar from "@/components/ui/PlayerAvatar";
 import PlayerBanner from "@/components/ui/PlayerBanner";
 import PlayerProfileSettings from "@/components/ui/PlayerProfileSettings";
-import type {ProfileVisibility} from "@/lib/playerProfileSettings";
+import type {ProfileVisibility,SocialLinks} from "@/lib/playerProfileSettings";
 
-type Player={username:string;createdAt:string;lastLoginAt:string;hasAvatar:boolean;nextAvatarChangeAt:string|null;bio:string;visibility:ProfileVisibility;hasBanner:boolean;nextBannerChangeAt:string|null;profileHidden:boolean};
+type Player={username:string;createdAt:string;lastLoginAt:string;hasAvatar:boolean;nextAvatarChangeAt:string|null;bio:string;socialLinks:SocialLinks;visibility:ProfileVisibility;hasBanner:boolean;nextBannerChangeAt:string|null;profileHidden:boolean};
 const gameSections=[
   {title:"Inventory",description:"Items you discover and collect."},
   {title:"Points",description:"Your in-game point balance."},
@@ -29,7 +29,7 @@ export default function GooglePlayerDashboard({player,avatarEnabled,onSignOut,on
         <PlayerAvatar initialHasAvatar={player.hasAvatar} initialNextChangeAt={player.nextAvatarChangeAt} enabled={avatarEnabled} username={player.username} memberSince={date(player.createdAt)}/>
       </section>
       <div className="mt-5 grid items-start gap-5 lg:grid-cols-[1.35fr_1fr]">
-        <PlayerProfileSettings initialBio={player.bio} initialVisibility={player.visibility} username={player.username} hidden={player.profileHidden}/>
+        <PlayerProfileSettings initialBio={player.bio} initialSocialLinks={player.socialLinks} initialVisibility={player.visibility} username={player.username} hidden={player.profileHidden}/>
         <section className="rounded-2xl border border-slate-700/80 bg-slate-900 p-6" aria-labelledby="account-details">
           <h2 id="account-details" className="text-lg font-bold">Account details</h2>
           <dl className="mt-4 divide-y divide-slate-700/70 text-sm">

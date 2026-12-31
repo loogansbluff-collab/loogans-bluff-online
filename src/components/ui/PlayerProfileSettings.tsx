@@ -1,14 +1,15 @@
 "use client";
 import {useState} from "react";
-import {BIO_LIMIT,type ProfileVisibility} from "@/lib/playerProfileSettings";
-export default function PlayerProfileSettings({initialBio,initialVisibility,username,hidden}:{initialBio:string;initialVisibility:ProfileVisibility;username:string;hidden:boolean}){
+import {BIO_LIMIT,SOCIAL_PLATFORMS,normalizeSocialLink,type SocialLinks,type ProfileVisibility} from "@/lib/playerProfileSettings";
+export default function PlayerProfileSettings({initialBio,initialSocialLinks,initialVisibility,username,hidden}:{initialBio:string;initialSocialLinks:SocialLinks;initialVisibility:ProfileVisibility;username:string;hidden:boolean}){
   const [bio,setBio]=useState(initialBio);
+  const [socialLinks,setSocialLinks]=useState(initialSocialLinks);
   const [visibility,setVisibility]=useState(initialVisibility);
-  const [saved,setSaved]=useState({bio:initialBio,visibility:initialVisibility});
+  const [saved,setSaved]=useState({bio:initialBio,visibility:initialVisibility,socialLinks:initialSocialLinks});
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState("");
   const [failed,setFailed]=useState(false);
-  const changed=bio!==saved.bio||visibility!==saved.visibility;
+  const changed=bio!==saved.bio||visibility!==saved.visibility||SOCIAL_PLATFORMS.some(({key})=>socialLinks[key]!==saved.socialLinks[key]);
   const link="https://looganstv.online/player/"+encodeURIComponent(username);
   const [shareMessage,setShareMessage]=useState("");
   async function copyLink(){
@@ -22,12 +23,14 @@ export default function PlayerProfileSettings({initialBio,initialVisibility,user
   async function save(event:React.FormEvent<HTMLFormElement>){
     event.preventDefault();
     if(busy||!changed)return;
+    const invalid=SOCIAL_PLATFORMS.find(({key})=>normalizeSocialLink(key,socialLinks[key])===null);
+    if(invalid){setFailed(true);setMessage("Enter a valid "+invalid.label+" profile or channel link, or leave it blank.");return;}
     setBusy(true);setMessage("");setFailed(false);
     try{
-      const response=await fetch("/api/player/profile",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({bio,visibility})});
+      const response=await fetch("/api/player/profile",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({bio,visibility,socialLinks})});
       const result=await response.json().catch(()=>null);
       if(!response.ok||!result)throw new Error(result?.error||"Could not save your profile.");
-      setBio(result.bio);setVisibility(result.visibility);setSaved({bio:result.bio,visibility:result.visibility});
+      setBio(result.bio);setVisibility(result.visibility);setSocialLinks(result.socialLinks);setSaved({bio:result.bio,visibility:result.visibility,socialLinks:result.socialLinks});
       setMessage("Profile settings saved.");
     }catch(e){setFailed(true);setMessage(e instanceof Error?e.message:"Could not save your profile.");}
     finally{setBusy(false);}
@@ -40,6 +43,14 @@ export default function PlayerProfileSettings({initialBio,initialVisibility,user
         <textarea id="player-bio" value={bio} disabled={busy} onChange={e=>{setBio(e.target.value);setMessage("");}} maxLength={BIO_LIMIT} rows={4} placeholder="Tell other players a little about yourself…" className="mt-2 w-full resize-y rounded-lg border border-slate-600 bg-slate-950 px-3 py-3 text-sm text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none focus:ring-1 focus:ring-emerald-400"/>
         <p className="mt-1.5 text-xs text-slate-400">Optional. Keep personal contact information out of your bio.</p>
       </div>
+      <fieldset disabled={busy} className="space-y-3">
+        <legend className="text-sm font-semibold text-slate-100">Social links</legend>
+        <p className="text-xs leading-relaxed text-slate-400">Optional. Add your X, Twitch or YouTube profile or channel links. You can change or remove them anytime.</p>
+        {SOCIAL_PLATFORMS.map(({key,label,placeholder})=><div key={key}>
+          <label htmlFor={"social-"+key} className="block text-xs font-semibold text-slate-200">{label}</label>
+          <input id={"social-"+key} inputMode="url" autoComplete="off" spellCheck={false} maxLength={300} value={socialLinks[key]} placeholder={placeholder} onChange={e=>{setSocialLinks(current=>({...current,[key]:e.target.value}));setMessage("");}} className="mt-1.5 w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none focus:ring-1 focus:ring-emerald-400"/>
+        </div>)}
+      </fieldset>
       <fieldset disabled={busy}>
         <legend className="text-sm font-semibold text-slate-100">Profile visibility</legend>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -48,11 +59,11 @@ export default function PlayerProfileSettings({initialBio,initialVisibility,user
             <span><span className="block text-sm font-semibold">{option.name}</span><span className="mt-1 block text-xs leading-relaxed text-slate-400">{option.description}</span></span>
           </label>)}
         </div>
-        <p className="mt-2 text-xs leading-relaxed text-slate-400">Saving Public makes your username, bio, photo and banner visible to anyone with the link. Switch to Private anytime to stop sharing.</p>
+        <p className="mt-2 text-xs leading-relaxed text-slate-400">Saving Public makes your username, bio, photo, banner and any social links you add visible to anyone with the link. Switch to Private anytime to stop sharing.</p>
       </fieldset>
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={busy||!changed} className="rounded-lg bg-emerald-400 px-5 py-2.5 text-sm font-bold text-slate-950 disabled:opacity-40">{busy?"Saving…":"Save settings"}</button>
-        {changed&&<button type="button" disabled={busy} onClick={()=>{setBio(saved.bio);setVisibility(saved.visibility);setMessage("");}} className="rounded-lg border border-slate-600 px-4 py-2.5 text-sm text-slate-200">Cancel</button>}
+        {changed&&<button type="button" disabled={busy} onClick={()=>{setBio(saved.bio);setVisibility(saved.visibility);setSocialLinks(saved.socialLinks);setMessage("");}} className="rounded-lg border border-slate-600 px-4 py-2.5 text-sm text-slate-200">Cancel</button>}
         {message&&<p role={failed?"alert":"status"} className={"text-sm "+(failed?"text-amber-200":"text-emerald-300")}>{message}</p>}
       </div>
     </form>

@@ -1,5 +1,6 @@
 import {notFound} from "next/navigation";
 import {getPublicProfile} from "@/lib/playerDatabase";
+import {SOCIAL_PLATFORMS} from "@/lib/playerProfileSettings";
 import PlayerReportForm from "@/components/ui/PlayerReportForm";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -24,6 +25,12 @@ export default async function PublicPlayerPage({params}:{params:Promise<{usernam
             <div className="min-w-0 flex-1 pt-4"><h1 className="break-words text-3xl font-bold">{profile.username}</h1><p className="mt-1 text-sm text-slate-400">Member since {date}</p></div>
           </div>
           {profile.bio&&<div className="mt-6"><h2 className="font-semibold">About me</h2><p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-200">{profile.bio}</p></div>}
+          {SOCIAL_PLATFORMS.some(({key})=>profile.socialLinks[key])&&<div className="mt-6">
+            <h2 className="font-semibold">Find me online</h2>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {SOCIAL_PLATFORMS.filter(({key})=>profile.socialLinks[key]).map(({key,label})=><a key={key} href={profile.socialLinks[key]} target="_blank" rel="noopener noreferrer nofollow ugc" className="inline-flex items-center gap-2 rounded-lg border border-slate-600 bg-slate-950 px-4 py-2.5 text-sm font-semibold hover:border-emerald-400 hover:text-emerald-300">{label}<span aria-hidden="true">↗</span></a>)}
+            </div>
+          </div>}
           <PlayerReportForm username={profile.username}/>
         </div>
       </section>

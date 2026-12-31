@@ -47,7 +47,10 @@ try {
   )`;
   await sql`CREATE INDEX IF NOT EXISTS profile_reports_reporter_time ON game.profile_reports(reporter_id,created_at)`;
   await sql`GRANT SELECT, INSERT ON game.profile_reports TO loogans_game_app`;
-  console.log("Player profile, banner and reporting schema verified; legacy tables unchanged.");
+  await sql`ALTER TABLE game.players ADD COLUMN IF NOT EXISTS social_x TEXT NOT NULL DEFAULT '' CHECK (char_length(social_x)<=300),
+    ADD COLUMN IF NOT EXISTS social_twitch TEXT NOT NULL DEFAULT '' CHECK (char_length(social_twitch)<=300),
+    ADD COLUMN IF NOT EXISTS social_youtube TEXT NOT NULL DEFAULT '' CHECK (char_length(social_youtube)<=300)`;
+  console.log("Player profile, social links, banner and reporting schema verified; legacy tables unchanged.");
 }catch{
   console.error("Player agreement migration failed. No credentials were logged.");
   process.exitCode=1;
