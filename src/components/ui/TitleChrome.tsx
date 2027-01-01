@@ -6,8 +6,8 @@ export default function TitleChrome() {
   const isHomepage = useGameStore((state) => state.mode === "aerial");
   const logo = (
     <img
-      src="/loogans-tv-online.webp"
-      alt="Loogans TV Online"
+      src="/loogans-online.webp"
+      alt="Loogans Online"
       className="h-16 w-16 object-contain drop-shadow-lg sm:h-20 sm:w-20"
     />
   );
@@ -19,8 +19,8 @@ export default function TitleChrome() {
           href="https://x.com/LoogansTV"
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="Loogans TV Online on X (opens in a new tab)"
-          title="Follow Loogans TV on X"
+          aria-label="Loogans Online on X (opens in a new tab)"
+          title="Follow Loogans Online on X"
           className="pointer-events-auto block rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
           {logo}

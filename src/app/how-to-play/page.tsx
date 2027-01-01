@@ -77,9 +77,9 @@ export default function HowToPlayPage() {
   return (
     <main className="min-h-screen bg-slate-950 px-5 py-10 text-slate-100 sm:px-6 sm:py-12">
       <div className="mx-auto max-w-3xl">
-        <Link href="/" className="text-sm text-slate-400 hover:text-white">← Back to Loogans TV Online</Link>
-        <h1 className="mt-6 text-3xl font-bold">How to Play Loogans TV Online</h1>
-        <p className="mt-3 leading-7 text-slate-300">Explore the public beta for free. Play as a guest or sign in with Google to save your discoveries to your personal inventory. No wallet is needed. Loogans TV Online is designed primarily for desktop and laptop computers with a keyboard and mouse.</p>
+        <Link href="/" className="text-sm text-slate-400 hover:text-white">← Back to Loogans Online</Link>
+        <h1 className="mt-6 text-3xl font-bold">How to Play Loogans Online</h1>
+        <p className="mt-3 leading-7 text-slate-300">Explore the public beta for free. Play as a guest or sign in with Google to save your discoveries to your personal inventory. No wallet is needed. Loogans Online is designed primarily for desktop and laptop computers with a keyboard and mouse.</p>
         <nav aria-label="Guide contents" className="mt-6 rounded-lg border border-slate-800 bg-slate-900/60 p-4">
           <h2 className="text-base font-semibold">Jump to a section</h2>
           <ul className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
@@ -138,7 +138,7 @@ export default function HowToPlayPage() {
           <p className="leading-7 text-slate-300">Every saved discovery awards points once per account. All 465 current town items are Common (10 points each), for a possible 4,650 points, plus 960 points for the 96 Common cave discoveries. Previous discoveries receive their points automatically. Future rarities may award 25 (Uncommon), 50 (Rare), 100 (Epic) or 250 (Legendary) points. Check your total on the player dashboard. Guests do not earn saved points. Points are not tokens and have no monetary value. Collection challenges award permanent achievement badges.</p>
           <h3 className="text-lg font-semibold text-slate-200">Collection challenges and achievements</h3>
           <p className="leading-7 text-slate-300">Your dashboard tracks all 75 dumpster, 240 business interior and 150 business exterior discoveries as three separate town challenges. Gold Rush Cave Discovery tracks 96 cave finds independently. Explore freely and complete them in any order. Previous discoveries count automatically. Progress moves from muted red to orange to blue, with green reserved for 100% completion. Completing a challenge permanently unlocks its achievement badge; it does not award additional points. Previously earned mission bonus points stay in your lifetime total. Published challenge targets are locked, so new content will have separate expansion challenges and never reduce your completed progress.</p>
-          <p className="leading-7 text-slate-300">More how-to videos will follow on the <a href="https://www.youtube.com/@LoogansTV" target="_blank" rel="noopener noreferrer" className="text-sky-300 underline">Loogans TV YouTube channel</a>.</p>
+          <p className="leading-7 text-slate-300">More how-to videos will follow on the <a href="https://www.youtube.com/@LoogansTV" target="_blank" rel="noopener noreferrer" className="text-sky-300 underline">Loogans Online YouTube channel</a>.</p>
         </section>
 
         <section id="exploration" className="mt-10 space-y-3 scroll-mt-6">
@@ -175,7 +175,7 @@ export default function HowToPlayPage() {
           <p className="leading-7 text-slate-300">Choose Movie Theatre (Bluff Theatre) or Music Hall (Bluff Tunes) in the Town Directory. Walk through the doors and up to the screen. Choose Shorts, Full Episodes or an artist, then press Play. Return to game takes you outside.</p>
         </section>
 
-        <Link href="/" className="mt-10 inline-block rounded border border-white/10 px-4 py-2 text-sm hover:bg-white/10">Return to Loogans TV Online</Link>
+        <Link href="/" className="mt-10 inline-block rounded border border-white/10 px-4 py-2 text-sm hover:bg-white/10">Return to Loogans Online</Link>
       </div>
     </main>
   );

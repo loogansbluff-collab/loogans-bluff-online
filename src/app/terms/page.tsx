@@ -16,7 +16,7 @@ const sections = [
   {
     title: "Entertainment Purpose",
     body: [
-      "Loogans TV Online is provided for entertainment purposes. The website, game world, features, content, mechanics, availability, and functionality may be changed, updated, suspended, or removed at any time without notice.",
+      "Loogans Online is provided for entertainment purposes. The website, game world, features, content, mechanics, availability, and functionality may be changed, updated, suspended, or removed at any time without notice.",
     ],
   },
   {
@@ -34,25 +34,25 @@ const sections = [
   {
     title: "Digital Assets and Volatility",
     body: [
-      "Any cryptocurrency, token, blockchain asset, or other digital asset associated with or referenced through Loogans TV Online may be highly volatile. Prices can rise or fall rapidly, liquidity can change, transactions may be irreversible, and digital assets may lose some or all of their value.",
+      "Any cryptocurrency, token, blockchain asset, or other digital asset associated with or referenced through Loogans Online may be highly volatile. Prices can rise or fall rapidly, liquidity can change, transactions may be irreversible, and digital assets may lose some or all of their value.",
     ],
   },
   {
     title: "Limitation of Responsibility",
     body: [
-      "Loogans TV Online is not responsible for losses caused by market volatility, user error, wallet compromise, lost passwords, lost seed phrases, blockchain failures, network congestion, smart-contract issues, third-party services, phishing, scams, hacks, downtime, failed transactions, incorrect addresses, or actions taken by users or third parties.",
+      "Loogans Online is not responsible for losses caused by market volatility, user error, wallet compromise, lost passwords, lost seed phrases, blockchain failures, network congestion, smart-contract issues, third-party services, phishing, scams, hacks, downtime, failed transactions, incorrect addresses, or actions taken by users or third parties.",
     ],
   },
   {
     title: "Security Reminder",
     body: [
-      "Never share your private keys, seed phrase, passwords, or other sensitive credentials with anyone claiming to represent Loogans TV Online. Loogans TV Online will never ask for your seed phrase or private keys.",
+      "Never share your private keys, seed phrase, passwords, or other sensitive credentials with anyone claiming to represent Loogans Online. Loogans Online will never ask for your seed phrase or private keys.",
     ],
   },
   {
     title: "Third-Party Services",
     body: [
-      "loogans.online may link to or interact with third-party websites, wallets, blockchain networks, social-media platforms, APIs, or other external services. These services operate independently and are subject to their own terms and privacy policies. Loogans TV Online does not control and is not responsible for their content, security, availability, conduct, or performance.",
+      "loogans.online may link to or interact with third-party websites, wallets, blockchain networks, social-media platforms, APIs, or other external services. These services operate independently and are subject to their own terms and privacy policies. Loogans Online does not control and is not responsible for their content, security, availability, conduct, or performance.",
     ],
   },
   {
@@ -64,13 +64,13 @@ const sections = [
   {
     title: "Intellectual Property",
     body: [
-      "All Loogans TV Online characters, names, branding, artwork, stories, graphics, game content, website design, code, and other original materials are owned by or licensed to Loogans TV Online unless otherwise stated. You may not copy, reproduce, redistribute, sell, modify, or commercially exploit protected content without permission.",
+      "All Loogans Online characters, names, branding, artwork, stories, graphics, game content, website design, code, and other original materials are owned by or licensed to Loogans Online unless otherwise stated. You may not copy, reproduce, redistribute, sell, modify, or commercially exploit protected content without permission.",
     ],
   },
   {
     title: "Limitation of Liability",
     body: [
-      "To the fullest extent permitted by law, Loogans TV Online and its operators will not be liable for indirect, incidental, special, consequential, punitive, financial, trading, investment, or other losses arising from use of or inability to use loogans.online.",
+      "To the fullest extent permitted by law, Loogans Online and its operators will not be liable for indirect, incidental, special, consequential, punitive, financial, trading, investment, or other losses arising from use of or inability to use loogans.online.",
     ],
   },
   {
@@ -92,7 +92,7 @@ export default function TermsPage() {
     <main className="min-h-screen bg-slate-950 px-6 py-12 text-slate-100">
       <div className="mx-auto max-w-3xl">
         <Link href="/" className="text-sm text-slate-400 hover:text-white">
-          ← Back to Loogans TV Online
+          ← Back to Loogans Online
         </Link>
 
         <h1 className="mt-6 text-3xl font-bold">Terms of Use</h1>

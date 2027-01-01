@@ -17,7 +17,7 @@ export default function PlayerProfileSettings({initialBio,initialSocialLinks,ini
     catch{setShareMessage("Copy the address shown below.");}
   }
   async function share(){
-    try{if(navigator.share)await navigator.share({title:username+" | Loogans TV Online",url:link});else await copyLink();}
+    try{if(navigator.share)await navigator.share({title:username+" | Loogans Online",url:link});else await copyLink();}
     catch{setShareMessage("You can copy the link to share it instead.");}
   }
   async function save(event:React.FormEvent<HTMLFormElement>){
@@ -73,7 +73,7 @@ export default function PlayerProfileSettings({initialBio,initialSocialLinks,ini
         <a href={link} target="_blank" rel="noopener noreferrer" className="block break-all rounded-lg border border-slate-700 bg-slate-950 p-2.5 text-xs text-sky-300 underline">{link}</a>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={()=>void copyLink()} className="rounded-lg border border-slate-600 px-3 py-2 text-sm font-semibold">Copy link</button>
-          <a href={"https://twitter.com/intent/tweet?text="+encodeURIComponent("Check out my Loogans TV Online player profile!")+"&url="+encodeURIComponent(link)} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-slate-600 px-3 py-2 text-sm font-semibold">Share on X</a>
+          <a href={"https://twitter.com/intent/tweet?text="+encodeURIComponent("Check out my Loogans Online player profile!")+"&url="+encodeURIComponent(link)} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-slate-600 px-3 py-2 text-sm font-semibold">Share on X</a>
           <button type="button" onClick={()=>void share()} className="rounded-lg border border-slate-600 px-3 py-2 text-sm font-semibold">Share…</button>
         </div>
         <p className="text-xs text-slate-400">Copy the link to share it on Instagram or any other platform.</p>

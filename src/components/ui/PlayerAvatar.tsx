@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 
-const DEFAULT="/loogans-tv-online.webp";
+const DEFAULT="/loogans-online.webp";
 const MAX_FILE=5*1024*1024;
 async function resizePhoto(file:File):Promise<Blob>{
   if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("Choose a JPEG, PNG or WebP image.");

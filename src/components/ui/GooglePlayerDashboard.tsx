@@ -15,8 +15,8 @@ export default async function GooglePlayerDashboard({player,avatarEnabled,onSign
     <div className="mx-auto max-w-5xl">
       <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <a href="/" className="flex min-w-0 items-center gap-3">
-          <img src="/loogans-tv-online.webp" width={48} height={48} alt="" className="h-12 w-12 shrink-0 rounded-full object-contain"/>
-          <div><p className="text-xs font-semibold text-emerald-300">Loogans TV Online</p><h2 className="text-lg font-bold">Player dashboard</h2></div>
+          <img src="/loogans-online.webp" width={48} height={48} alt="" className="h-12 w-12 shrink-0 rounded-full object-contain"/>
+          <div><p className="text-xs font-semibold text-emerald-300">Loogans Online</p><h2 className="text-lg font-bold">Player dashboard</h2></div>
         </a>
         <div className="flex flex-wrap items-center gap-2">
           <a href="/?play=1" className="rounded-lg bg-emerald-400 px-5 py-2.5 text-sm font-bold text-slate-950 hover:bg-emerald-300">Enter the game</a>
@@ -53,7 +53,7 @@ export default async function GooglePlayerDashboard({player,avatarEnabled,onSign
         <TownChallengeList challenges={challenges}/>
       </section>
       <footer className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-4 text-xs text-slate-400">
-        <span>Loogans TV Online</span><div className="flex gap-4 text-sky-300"><a href="/privacy">Privacy Policy</a><a href="/terms">Terms and Conditions</a></div>
+        <span>Loogans Online</span><div className="flex gap-4 text-sky-300"><a href="/privacy">Privacy Policy</a><a href="/terms">Terms and Conditions</a></div>
       </footer>
     </div>
   </main>;

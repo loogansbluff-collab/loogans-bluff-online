@@ -10,7 +10,7 @@ import { usernameError, USERNAME_NOTE } from "@/lib/playerUsername";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Player account | Loogans TV Online", robots: {index:false, follow:false} };
+export const metadata = { title: "Player account | Loogans Online", robots: {index:false, follow:false} };
 
 async function startGoogle(form:FormData) {
   "use server";
@@ -81,7 +81,7 @@ export default async function PlayerAccount({searchParams}:{searchParams:Promise
   </section></main>;
   return <main className="min-h-screen bg-slate-950 px-4 py-12 text-white">
     <section className="mx-auto max-w-md rounded-xl border border-slate-700 bg-slate-900 p-6">
-      <a className="text-sm text-sky-300 underline" href="/">Back to Loogans TV Online</a>
+      <a className="text-sm text-sky-300 underline" href="/">Back to Loogans Online</a>
       <h1 className="mt-6 text-2xl font-bold">{signupsOpen?"Create your free player account":"Sign in to your player account"}</h1>
       <p className="mt-3 text-slate-300">{signupsOpen?"Create or sign in to your account with Google.":"Sign in with your existing Google account."}</p>
       {unavailable&&<p role="alert" className="mt-4 text-amber-200">The account service is temporarily unavailable. Please try again later.</p>}

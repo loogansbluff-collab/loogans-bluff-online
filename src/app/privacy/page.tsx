@@ -4,7 +4,7 @@ export default function PrivacyPage() {
   return (
     <main className="min-h-screen bg-slate-950 px-6 py-12 text-slate-100">
       <div className="mx-auto max-w-3xl">
-        <Link href="/" className="text-sm text-slate-400 hover:text-white">← Back to Loogans TV Online</Link>
+        <Link href="/" className="text-sm text-slate-400 hover:text-white">← Back to Loogans Online</Link>
 
         <h1 className="mt-6 text-3xl font-bold">Privacy Policy</h1>
         <p className="mt-2 text-sm text-slate-400"><strong>Last updated:</strong> December 31, 2026</p>
@@ -12,7 +12,7 @@ export default function PrivacyPage() {
         <section className="mt-8 space-y-4">
           <h2 className="text-xl font-semibold">Overview</h2>
           <p className="text-slate-300">
-            Loogans TV Online operates <strong>loogans.online</strong>. This Privacy Policy explains how information may be collected, used, stored, and disclosed when you visit the website, explore the Loogans TV Online game world, use interactive features, follow links, or contact Loogans TV Online.
+            Loogans Online operates <strong>loogans.online</strong>. This Privacy Policy explains how information may be collected, used, stored, and disclosed when you visit the website, explore the Loogans Online game world, use interactive features, follow links, or contact Loogans Online.
           </p>
         </section>
 
@@ -28,7 +28,7 @@ export default function PrivacyPage() {
             <strong>Player accounts.</strong> If you choose to register with Google, we receive a Google account identifier and verified email address. We store a unique game player ID, your chosen username, account creation and last sign-in dates, and the date and versions of the terms and privacy policy you acknowledged. We use these records to authenticate and administer your account. Guest exploration does not require a player account. We also store your saved discoveries, game points, challenge progress and achievement badges to maintain your gameplay progress.
           </p>
           <p className="text-slate-300">
-            <strong>Information you provide.</strong> If you contact Loogans TV Online through X or another communication method, we may receive the information you choose to provide, such as your X username, message, or other contact information.
+            <strong>Information you provide.</strong> If you contact Loogans Online through X or another communication method, we may receive the information you choose to provide, such as your X username, message, or other contact information.
           </p>
           <p className="text-slate-300">
             <strong>Cookies and browser storage.</strong> loogans.online does not currently use its own cookies for advertising or behavioral tracking. The website, hosting platform, security services, or future site features may use essential cookies or similar browser technologies where needed for security, functionality, preferences, administration, or performance.
@@ -42,7 +42,7 @@ export default function PrivacyPage() {
           <h2 className="text-xl font-semibold">How We Use Information</h2>
           <p className="text-slate-300">We may use information to:</p>
           <ul className="list-disc space-y-2 pl-6 text-slate-300">
-            <li>Operate and maintain loogans.online and the Loogans TV Online game.</li>
+            <li>Operate and maintain loogans.online and the Loogans Online game.</li>
             <li>Provide and improve gameplay, navigation, interactive features, and visitor experience.</li>
             <li>Protect the website from spam, fraud, abuse, attacks, or unauthorized access.</li>
             <li>Troubleshoot technical problems and monitor site performance.</li>
@@ -82,7 +82,7 @@ export default function PrivacyPage() {
             <li>Analytics, security, hosting, or performance services that may be added to the website</li>
           </ul>
           <p className="text-slate-300">
-            These services operate under their own terms and privacy policies. Loogans TV Online does not control how third-party services collect or use information.
+            These services operate under their own terms and privacy policies. Loogans Online does not control how third-party services collect or use information.
           </p>
         </section>
 
@@ -133,7 +133,7 @@ export default function PrivacyPage() {
         <section className="mt-8 space-y-4">
           <h2 className="text-xl font-semibold">Children</h2>
           <p className="text-slate-300">
-            Loogans TV Online is an entertainment and comedy project. The game and related content may contain humor or themes intended for mature audiences and are not specifically directed toward young children.
+            Loogans Online is an entertainment and comedy project. The game and related content may contain humor or themes intended for mature audiences and are not specifically directed toward young children.
           </p>
         </section>
 
@@ -147,7 +147,7 @@ export default function PrivacyPage() {
         <section className="mt-8 space-y-4">
           <h2 className="text-xl font-semibold">Changes to This Policy</h2>
           <p className="text-slate-300">
-            We may update this Privacy Policy as Loogans TV Online and loogans.online develop, including when new gameplay, wallet, ownership, analytics, or other interactive features are introduced. Any updated version will show a revised date at the top of this page.
+            We may update this Privacy Policy as Loogans Online and loogans.online develop, including when new gameplay, wallet, ownership, analytics, or other interactive features are introduced. Any updated version will show a revised date at the top of this page.
           </p>
         </section>
 
