@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {registerHooks} from "node:module";
-registerHooks({resolve(specifier,context,nextResolve){return nextResolve(["../data/disposal","../data/interiorCollectibles","../data/exteriorProps","../data/exteriorItemNames"].includes(specifier)&&context.parentURL?.endsWith("/playerInventory.ts")?specifier+".ts":specifier,context)}});
-const {validInventoryClaim,inventoryAttempt,inventoryToolMatches,DUMPSTER_CATALOG,INTERIOR_CATALOG,EXTERIOR_CATALOG,INVENTORY_CATALOG,interiorSource,INVENTORY_TEST_ITEM,inventoryDiscovery,inventoryItemBySource,INVENTORY_RATE_LIMIT,INVENTORY_RATE_WINDOW_SECONDS}=await import("../src/lib/playerInventory.ts");
+registerHooks({resolve(specifier,context,nextResolve){return nextResolve(["../data/disposal","../data/interiorCollectibles","../data/exteriorProps","../data/exteriorItemNames","../data/residentialPreview"].includes(specifier)&&context.parentURL?.endsWith("/playerInventory.ts")?specifier+".ts":specifier,context)}});
+const {validInventoryClaim,inventoryAttempt,inventoryToolMatches,DUMPSTER_CATALOG,INTERIOR_CATALOG,EXTERIOR_CATALOG,RESIDENTIAL_CATALOG,INVENTORY_CATALOG,interiorSource,INVENTORY_TEST_ITEM,inventoryDiscovery,inventoryItemBySource,INVENTORY_RATE_LIMIT,INVENTORY_RATE_WINDOW_SECONDS}=await import("../src/lib/playerInventory.ts");
 assert.equal(DUMPSTER_CATALOG.length,75);
 assert.equal(new Set(DUMPSTER_CATALOG.map(i=>i.key)).size,75);
 assert.equal(new Set(DUMPSTER_CATALOG.map(i=>i.source)).size,75);
@@ -41,9 +41,9 @@ assert.equal(INVENTORY_RATE_LIMIT,8);assert.equal(INVENTORY_RATE_WINDOW_SECONDS,
 console.log("All 450 character/tool combinations checked: 75 permitted, 375 rejected. Legacy discoveries and rate configuration passed.");
 
 assert.equal(INTERIOR_CATALOG.length,240);
-assert.equal(INVENTORY_CATALOG.length,561);
-assert.equal(new Set(INVENTORY_CATALOG.map(i=>i.source)).size,561);
-assert.equal(new Set(INVENTORY_CATALOG.map(i=>i.key)).size,561);
+assert.equal(INVENTORY_CATALOG.length,570);
+assert.equal(new Set(INVENTORY_CATALOG.map(i=>i.source)).size,570);
+assert.equal(new Set(INVENTORY_CATALOG.map(i=>i.key)).size,570);
 const rooms=new Set(INTERIOR_CATALOG.map(i=>i.roomId));
 assert.equal(rooms.size,80);
 for(const room of rooms){
@@ -87,3 +87,6 @@ for(const prop of PROPS){
 }
 assert.equal(exteriorAccepted,150);assert.equal(exteriorRejected,750);
 console.log("All 900 exterior character/tool combinations checked: 150 permitted, 750 rejected. All 150 names/models verified.");
+
+assert.equal(RESIDENTIAL_CATALOG.length,9);
+for(const x of RESIDENTIAL_CATALOG){assert.equal(inventoryDiscovery(x.key,x.source),x);assert.equal(x.kind,"residential");assert.equal(x.category,"Residential");assert.equal(validInventoryClaim({itemKey:x.key,character:x.character,side:x.toolSide}),x);}

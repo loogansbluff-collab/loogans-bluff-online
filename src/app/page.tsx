@@ -65,12 +65,13 @@ export default function HomePage() {
     const query=new URLSearchParams(window.location.search);
     const interiorTest=process.env.NEXT_PUBLIC_VERCEL_ENV!=="production"?query.get("interiorTest"):null;
     const caveTest=query.get("goldCaveTest");
-    const spawn=query.get("inventoryTest")==="1"||query.has("dumpsterTest")||!!interiorTest||caveTest!==null;
+    const houseTest=query.get("houseTest");
+    const spawn=query.get("inventoryTest")==="1"||query.has("dumpsterTest")||!!interiorTest||caveTest!==null||houseTest!==null;
     const play=query.get("play")==="1"&&!spawn;
     setInventorySpawn(spawn);
     setDashboardEntry(play);
     let active=true;
-    useGameStore.setState({inventoryStatus:"loading",inventoryClaimed:[]});
+    useGameStore.setState({inventoryStatus:"loading",inventoryClaimed:[],residentialTestEnabled:false});
     void (async()=>{
       try{
         const response=await fetch("/api/player/inventory",{cache:"no-store"});
@@ -80,7 +81,7 @@ export default function HomePage() {
         const data=await response.json();
         if(!active)return;
         if(!Array.isArray(data.items))throw Error();
-        useGameStore.setState({inventoryStatus:"ready",inventoryClaimed:data.items.map((item:{key:string})=>item.key)});
+        useGameStore.setState({inventoryStatus:"ready",residentialTestEnabled:data.residentialTestEnabled===true,inventoryClaimed:data.items.map((item:{key:string})=>item.key)});
         if(play){
           // Dashboard entry starts at the normal walking spawn after session validation.
           // It does not run the aerial homepage's Play button a second time.
@@ -89,6 +90,13 @@ export default function HomePage() {
           return;
         }
         if(!spawn)return;
+        if(houseTest!==null){
+          if(data.residentialTestEnabled!==true){setInventorySpawn(false);return;}
+          const {residentialDoor}=await import("@/lib/residentialDoors");
+          const d=/^[123]$/.test(houseTest)?residentialDoor(Number(houseTest)):undefined;if(!active||!d){setInventorySpawn(false);return;}
+          useGameStore.setState({mode:"street",walkingView:"third",testCharacter:"larry",streetEntry:[d.outside.x,townData.streetSpawn[1],d.outside.z],streetEntryYaw:d.spawnYaw,selectedId:null});
+          setTownAwake(true);return;
+        }
         if(caveTest!==null){
           // Temporary authenticated QA entry; goes away when signups reopen.
           if(data.caveTestEnabled!==true){setInventorySpawn(false);return;}
@@ -117,12 +125,12 @@ export default function HomePage() {
         setTownAwake(true);
       }catch{if(active)useGameStore.setState({inventoryStatus:"error"});}
     })();
-    return ()=>{active=false;useGameStore.setState({inventoryStatus:"off",inventoryClaimed:[],inventoryBusy:false});};
+    return ()=>{active=false;useGameStore.setState({inventoryStatus:"off",inventoryClaimed:[],inventoryBusy:false,residentialTestEnabled:false});};
   },[]);
 
   useEffect(() => {
     const query=new URLSearchParams(window.location.search);
-    if(query.get("play")==="1"||query.get("inventoryTest")==="1"||query.has("dumpsterTest")||query.has("interiorTest")||query.has("goldCaveTest"))return;
+    if(query.get("play")==="1"||query.get("inventoryTest")==="1"||query.has("dumpsterTest")||query.has("interiorTest")||query.has("goldCaveTest")||query.has("houseTest"))return;
     if(process.env.NEXT_PUBLIC_VERCEL_ENV==="production")return;
     // Preview-only direct walking test. Keep the public postcard flow unchanged.
     if(query.get("cameraTest")==="1"){

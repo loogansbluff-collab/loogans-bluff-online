@@ -25,6 +25,7 @@ type GameState = {
   // Activated Google players can collect the enabled dumpster catalogue.
   inventoryStatus: "off"|"loading"|"ready"|"guest"|"error";
   inventoryClaimed:string[];
+  residentialTestEnabled:boolean;
   inventoryBusy:boolean;
   collectionNotice:string;
   requestCollection: (source?:string,impact?:InventoryToolImpact) => false;
@@ -74,13 +75,13 @@ export const useGameStore = create<GameState>((set,get) => ({
   forestGoods: [],
   claimedForestGoods: [],
   guestCollectionNoticeUntil: 0,
-  inventoryStatus:"off",inventoryClaimed:[],inventoryBusy:false,collectionNotice:GUEST_COLLECTION_MESSAGE,
+  inventoryStatus:"off",inventoryClaimed:[],inventoryBusy:false,residentialTestEnabled:false,collectionNotice:GUEST_COLLECTION_MESSAGE,
   requestCollection: (source,impact) => {
     const state=get();
     const notice=(message:string)=>set({collectionNotice:message,guestCollectionNoticeUntil:Date.now()+GUEST_COLLECTION_NOTICE_MS});
     if(state.inventoryStatus==="ready"){
       const item=inventoryItemBySource(source);
-      if(!item?.enabled){notice("This collectible is not enabled yet.");return false;}
+      if(!item?.enabled||(item.kind==="residential"&&!state.residentialTestEnabled)){notice("This collectible is not enabled yet.");return false;}
       // Require a genuine tool attempt, but an existing discovery takes precedence
       // over the required character/hand. The server covers stale inventory caches.
       if(!impact||impact.character!==state.testCharacter||(impact.side!==-1&&impact.side!==1))return false;
@@ -91,7 +92,7 @@ export const useGameStore = create<GameState>((set,get) => ({
         try{
           const response=await fetch("/api/player/inventory",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({itemKey:item.key,character:impact.character,side:impact.side})});
           const result=await response.json();
-          if(response.status===401){set({inventoryStatus:"guest",inventoryClaimed:[]});notice(GUEST_COLLECTION_MESSAGE);return;}
+          if(response.status===401){set({inventoryStatus:"guest",inventoryClaimed:[],residentialTestEnabled:false});notice(GUEST_COLLECTION_MESSAGE);return;}
           // An incorrect hit is intentionally silent; the object shake is the clue.
           if(response.status===400&&result.code==="WRONG_TOOL"){set({guestCollectionNoticeUntil:0});return;}
           if(response.status===429){notice("Collecting too quickly. Please wait a moment.");return;}

@@ -18,6 +18,7 @@ import { marinaHeight } from "@/lib/marina";
 import { boardingBoat } from "@/lib/boatNavigation";
 import { StreetJump, binAt } from "@/lib/streetJump";
 import { enterInterior } from "@/lib/enterInterior";
+import { residentialEntryAt } from "@/lib/residentialDoors";
 import { tryAutomaticEntry } from "@/lib/automaticDoors";
 import { tryBoardGyro } from "@/lib/gyroBoarding";
 import { tryBoardRental } from "@/lib/carRentals";
@@ -587,6 +588,10 @@ export default function StreetControls() {
         const groundY=camera.position.y-townData.streetSpawn[1]-jump.height;
         if(!jump.airborne&&!jump.locked&&tryBoardRemoteMedical(remoteSite,camera.position.x,camera.position.z,movement.current.x,movement.current.z,groundY))return;
 
+        if(!jump.airborne&&!jump.locked&&useGameStore.getState().residentialTestEnabled){
+          const home=residentialEntryAt(camera.position.x,camera.position.z,movement.current.x,movement.current.z);
+          if(home&&enterInterior(home.id))return;
+        }
         // Trigger at the centered barber door before the solid wall.
         if (
           BARBER &&

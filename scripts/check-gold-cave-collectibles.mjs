@@ -9,7 +9,7 @@ const {buildCaveModel}=await import("../src/components/scene/caveModels.ts");
 const {wildlifeRoute,wildlifePatrol,peacefulSpeed}=await import("../src/lib/wildlife.ts");
 const {readTownChallengeProgress}=await import("../src/lib/playerGameStats.ts");
 const snapshot=JSON.parse(readFileSync("src/data/goldCaveChallenge.json","utf8"));
-assert.equal(CAVE_CATALOG.length,96);assert.equal(INVENTORY_CATALOG.length,561);
+assert.equal(CAVE_CATALOG.length,96);assert.equal(INVENTORY_CATALOG.length,570);
 for(const field of ["key","source","name","model","caveNumber"])assert.equal(new Set(CAVE_CATALOG.map(x=>x[field])).size,96,field);
 assert.equal(goldCaveTestEntry(0),undefined);assert.equal(goldCaveTestEntry(97),undefined);assert.equal(goldCaveTestEntry(1.5),undefined);
 let accepted=0,rejected=0,bears=0,wolves=0,points=0,patrols=0;

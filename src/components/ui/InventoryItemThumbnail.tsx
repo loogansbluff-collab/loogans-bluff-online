@@ -13,7 +13,7 @@ const InteriorItemThumbnail=dynamic(()=>import("./InteriorItemThumbnail"),{ssr:f
 export default function InventoryItemThumbnail({itemKey,name}:{itemKey:string;name:string}){
   const definition=inventoryItemByKey(itemKey);
   if(!definition)return null;
-  if(definition.kind==="interior")return <InteriorItemThumbnail definition={definition} name={name}/>;
+  if(definition.kind==="interior"||definition.kind==="residential")return <InteriorItemThumbnail definition={definition} name={name}/>;
   if(definition.kind==="exterior")return <ExteriorItemThumbnail definition={definition} name={name}/>;
   if(definition.kind==="cave")return <div role="img" aria-label={name} className="h-24 w-24 shrink-0 overflow-hidden rounded-lg border border-slate-700 bg-slate-800">
     <Canvas camera={{position:[.9,.85,1.35],fov:40,near:.1,far:10}} frameloop="demand" dpr={[1,1.5]} gl={{alpha:true,antialias:true}}>
