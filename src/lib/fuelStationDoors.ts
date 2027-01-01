@@ -35,10 +35,22 @@ const jokes={
  ["COME BACK SOON","Preferably with","a full wallet."],
  ],
 } as const;
-const nextIndex={entrance:-1,exit:-1};
-export function nextFuelDoorJoke(kind:keyof typeof jokes):readonly string[]{
- const lines=jokes[kind];nextIndex[kind]=nextIndex[kind]<0?Math.floor(Math.random()*lines.length):(nextIndex[kind]+1)%lines.length;
- return lines[nextIndex[kind]];
+// Separate joke cycles for each brand, preserving Sammy's original messages.
+const stationJokes:Record<string,{entrance:readonly (readonly string[])[];exit:readonly (readonly string[])[];sign:readonly string[]}>={
+ "FUEL-02":{entrance:[["COME ON IN","Our car wash removes","everything but dents."],["LINDA'S WELCOMES YOU","Candy is cheaper","than therapy."],["FILL UP","Your car gets a bath.","You get a slushie."]],exit:[["THANKS FOR STOPPING","Mind the brain freeze."],["DRIVE SAFELY","Clean car, dirty jokes."],["SEE YOU AGAIN","Bring the mud back."]],sign:["Clean cars.","Questionable snacks."]},
+ "FUEL-03":{entrance:[["WELCOME TO JOHNNY'S","Fast fuel.","Slow hot dogs."],["COME ON IN","The hot dogs have","their own mileage."],["PIT STOP","We sell fuel.","Not racing licences."]],exit:[["THANKS FOR STOPPING","Don't race the hot dog."],["DRIVE SAFELY","The jerky can wait."],["COME BACK SOON","Our hot dogs will."]],sign:["Fast fuel.","Patient hot dogs."]},
+ "FUEL-04":{entrance:[["WELCOME TO MABEL'S","Hot chocolate cures","cold steering wheels."],["COME ON IN","Our cookies have","no speed limit."],["SNACK BREAK","Doughnuts count","as spare tires."]],exit:[["DRIVE SAFELY","Save a cookie for later."],["THANKS FOR STOPPING","Watch the chocolate."],["SEE YOU SOON","No crumbs in the rental."]],sign:["Coffee optional.","Doughnuts mandatory."]},
+ "FUEL-05":{entrance:[["WELCOME TO EDDIE'S","Pit stop, not a pit fall."],["COME ON IN","Sandwiches assembled","by qualified loafers."],["FILL UP","Even your stomach","has a fuel gauge."]],exit:[["DRIVE SAFELY","Don't eat the road."],["THANKS FOR STOPPING","Keep the crumbs local."],["COME BACK SOON","We missed your appetite."]],sign:["Fuel for cars.","Fuel for loafers."]},
+ "FUEL-06":{entrance:[["PURPLE MOOSE FUEL","No actual moose","operate our pumps."],["COME ON IN","The muffins are wild.","The moose are not."],["LAST STOP","Even moose need","a tea break."]],exit:[["DRIVE SAFELY","No antlers required."],["THANKS FOR STOPPING","Watch for real moose."],["SEE YOU AGAIN","Purple suits you."]],sign:["No moose parking.","Antlers extra."]}
+};
+const nextIndex=new Map<string,number>();
+export function nextFuelDoorJoke(kind:keyof typeof jokes,stationId="FUEL-01"):readonly string[]{
+ const lines=(stationJokes[stationId]??jokes)[kind],key=stationId+":"+kind;
+ const prior=nextIndex.get(key),index=prior===undefined?Math.floor(Math.random()*lines.length):(prior+1)%lines.length;
+ nextIndex.set(key,index);return lines[index];
+}
+export function fuelStationSignJoke(stationId:string):readonly string[]{
+ return stationJokes[stationId]?.sign??["Our fuel is faster","than our service."];
 }
 
 // Deliberate look into the doorway, not merely passing within opening range.

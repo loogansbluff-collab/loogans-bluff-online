@@ -41,9 +41,9 @@ assert.equal(INVENTORY_RATE_LIMIT,8);assert.equal(INVENTORY_RATE_WINDOW_SECONDS,
 console.log("All 450 character/tool combinations checked: 75 permitted, 375 rejected. Legacy discoveries and rate configuration passed.");
 
 assert.equal(INTERIOR_CATALOG.length,240);
-assert.equal(INVENTORY_CATALOG.length,573);
-assert.equal(new Set(INVENTORY_CATALOG.map(i=>i.source)).size,573);
-assert.equal(new Set(INVENTORY_CATALOG.map(i=>i.key)).size,573);
+assert.equal(INVENTORY_CATALOG.length,588);
+assert.equal(new Set(INVENTORY_CATALOG.map(i=>i.source)).size,588);
+assert.equal(new Set(INVENTORY_CATALOG.map(i=>i.key)).size,588);
 const rooms=new Set(INTERIOR_CATALOG.map(i=>i.roomId));
 assert.equal(rooms.size,80);
 for(const room of rooms){
@@ -91,11 +91,11 @@ console.log("All 900 exterior character/tool combinations checked: 150 permitted
 assert.equal(RESIDENTIAL_CATALOG.length,9);
 for(const x of RESIDENTIAL_CATALOG){assert.equal(inventoryDiscovery(x.key,x.source),x);assert.equal(x.kind,"residential");assert.equal(x.category,"Residential");assert.equal(validInventoryClaim({itemKey:x.key,character:x.character,side:x.toolSide}),x);}
 
-assert.equal(FUEL_SHOP_CATALOG.length,3);
+assert.equal(FUEL_SHOP_CATALOG.length,18);
 for(const item of FUEL_SHOP_CATALOG){
  assert.equal(inventoryDiscovery(item.key,item.source),item);
  assert.equal(item.category,"Service Station");
  assert.equal(item.rarity,"Common");
  for(const character of characters)for(const side of [-1,1])assert.equal(validInventoryClaim({itemKey:item.key,character,side}),item.character===character&&item.toolSide===side?item:null);
 }
-console.log("Three Sammy's collectibles and all 18 tool combinations verified.");
+console.log("All 18 service station collectibles and tool combinations verified.");

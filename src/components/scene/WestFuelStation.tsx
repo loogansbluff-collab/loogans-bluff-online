@@ -2,7 +2,7 @@
 import {useEffect,useMemo,useRef,useState} from "react";
 import {useFrame} from "@react-three/fiber";
 import {useGameStore} from "@/state/gameStore";
-import {FUEL_SHOP_DOOR,nextFuelDoorJoke,fuelStationDoorOpen} from "@/lib/fuelStationDoors";
+import {FUEL_SHOP_DOOR,nextFuelDoorJoke,fuelStationDoorOpen,fuelStationSignJoke} from "@/lib/fuelStationDoors";
 import DoorwayMessage from "./DoorwayMessage";
 import {BufferGeometry,CanvasTexture,Float32BufferAttribute,SRGBColorSpace,MathUtils,type Group} from "three";
 import {appendWestSurfacePolygon,type SurfacePoint} from "@/lib/westSurfacePatch";
@@ -107,7 +107,7 @@ function FuelShopEntrance({station,y}:{station:Station;y:number}){
  useFrame((_,dt)=>{
    const state=useGameStore.getState(),p=westFuelLocal(station,state.playerPosition[0],state.playerPosition[2]);
    const open=state.mode==="street"&&Date.now()>=state.businessEntryLockUntil&&fuelStationDoorOpen(p.a,p.b);
-   if(open&&!wasOpen.current)setJoke(nextFuelDoorJoke("entrance"));
+   if(open&&!wasOpen.current)setJoke(nextFuelDoorJoke("entrance",station.id));
    wasOpen.current=open;
    if(hinge.current)hinge.current.rotation.y=MathUtils.damp(hinge.current.rotation.y,open?-Math.PI/2:0,18,dt);
    if(message.current)message.current.visible=open&&!!hinge.current&&hinge.current.rotation.y<-1.46;
@@ -178,7 +178,7 @@ export default function WestFuelStation({station:s}:{station:Station}){
    <Board lines={[s.name]} p={[0,shopY+2.85,24.91]} size={[9.5,.59]} brand={s.color} rotation={Math.PI}/>
    <FuelShopEntrance station={s} y={shopY}/>
    {[-5,5].map((a,i)=><ShopWindow key={a} a={a} y={shopY+1.65} kind={i} brand={s.color}/>)}
-   <Board lines={["Our fuel is faster","than our service."]} p={[1.76,shopY+1.28,24.965]} size={[1.22,.64]} brand={s.color} rotation={Math.PI}/>
+   <Board lines={[...fuelStationSignJoke(s.id)]} p={[1.76,shopY+1.28,24.965]} size={[1.22,.64]} brand={s.color} rotation={Math.PI}/>
    {/* The sign lives directly opposite the forecourt. Each face uses its own direction. */}
    <Box p={[0,signY+.975,FUEL_STATION_LAYOUT.signOffset]} size={[.30,1.95,.30]} color="#888d8d"/>
    <Box p={[0,signY+2.8,FUEL_STATION_LAYOUT.signOffset]} size={[.12,1.7,3.6]} color="#18543c"/>

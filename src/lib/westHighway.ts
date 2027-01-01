@@ -307,20 +307,20 @@ function arcKmAt(d:number){
  return arc/WEST_UNITS_PER_KM;
 }
 // Surveyed against the actual curved centreline, dry terrain and existing lots.
- // Only FUEL-01 is active; planned locations do not create rendering or collision work.
+// All six surveyed sites use the approved Sammy’s template.
 const surveyedFuelSites=[
  ["FUEL-01","SAMMY'S GAS & GO","#f0c631","#262c2f",24949.572034651992,-1],
- ["FUEL-02","LINDA'S FUEL & WASH","#36a46d","#e8eee6",53002.31881928698,-1],
- ["FUEL-03","JOHNNY'S FAST FUEL","#d74732","#eee2c4",81008.01880533883,-1],
- ["FUEL-04","MABEL'S MOTOR MART","#4c88c8","#e5e7e8",109041.36530535384,-1],
- ["FUEL-05","EDDIE'S PIT STOP","#e28a39","#313238",137071.5501874939,-1],
- ["FUEL-06","NORTH STAR FUEL","#9760a4","#e8e3ea",165110.49452209857,-1],
+ ["FUEL-02","LINDA'S FUEL & WASH","#176343","#e8eee6",53002.31881928698,-1],
+ ["FUEL-03","JOHNNY'S FAST FUEL","#c92c32","#eee2c4",81008.01880533883,-1],
+ ["FUEL-04","MABEL'S MOTOR MART","#2268bd","#e5e7e8",109041.36530535384,-1],
+ ["FUEL-05","EDDIE'S PIT STOP","#e38a27","#313238",137071.5501874939,-1],
+ ["FUEL-06","PURPLE MOOSE FUEL","#812bc3","#e8e3ea",165110.49452209857,-1],
 ] as const;
 export const westPlannedFuelStations:readonly WestFuelStation[]=surveyedFuelSites.map(([id,name,color,accent,d,side])=>{
  const p=westRoadPose(d);
  return {id,name,color,accent,km:arcKmAt(d),d,x:p.x,z:p.z,tx:p.tx*side,tz:p.tz*side,nx:-p.tz*side,nz:p.tx*side,side,chunk:Math.floor((WEST_TERRAIN_START_X-p.x)/WEST_CHUNK_LENGTH)};
 });
-export const westFuelStations:readonly WestFuelStation[]=westPlannedFuelStations.slice(0,1);
+export const westFuelStations:readonly WestFuelStation[]=westPlannedFuelStations;
 export const WEST_FUEL_OPEN_END_KM=arcKmAt(WEST_ROADBLOCK_D);
 export const WEST_FUEL_FINAL_END_KM=arcKmAt(WEST_HIGHWAY_LENGTH);
 export function westFuelStationsInChunk(chunk:number){return westFuelStations.filter(s=>s.chunk===chunk);}

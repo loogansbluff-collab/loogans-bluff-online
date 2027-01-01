@@ -25,7 +25,8 @@ function Label({text,p,size,color,rotation=0}:{text:string;p:Vec;size:[number,nu
   g.fillStyle=color;g.fillRect(0,0,w,h);
   let px=Math.floor(h*.68);g.textAlign="center";g.textBaseline="middle";g.font="bold "+px+"px Arial";
   px=Math.floor(px*Math.min(1,w*.94/g.measureText(text).width));g.font="bold "+px+"px Arial";
-  g.fillStyle="#17212a";g.fillText(text,w/2,h/2);
+  const rgb=parseInt(color.slice(1),16),luma=((rgb>>16)*.2126+((rgb>>8)&255)*.7152+(rgb&255)*.0722);
+  g.fillStyle=luma<125?"#fffdf1":"#17212a";g.fillText(text,w/2,h/2);
  }),[text,color,size[0],size[1]]);
  useEffect(()=>()=>map.dispose(),[map]);
  return <mesh position={p} rotation={[0,rotation,0]}><planeGeometry args={size}/><meshBasicMaterial map={map} toneMapped={false}/></mesh>;
@@ -102,8 +103,31 @@ function CollectibleGoods({station}:{station:WestFuelStation}){
  },[station,targets,camera,ray,bounds,blockers,hit]);
  return <>{targets.map((t,i)=><group key={t.character} position={t.position}><group ref={g=>{groups.current[i]=g}}><FuelShopItemModel kind={t.model}/></group></group>)}</>;
 }
+function SnackMachine({kind,color}:{kind:"slushie"|"hotdog"|"chocolate";color:string}){
+ const title=kind==="slushie"?"FROZEN SLUSH":kind==="hotdog"?"HOT DOGS":"HOT CHOCOLATE";
+ return <group position={[5.4,1.22,1.02]}>
+  <Box p={[0,.34,-.11]} s={[.78,.68,.36]} c="#343e43"/>
+  <Box p={[0,-.015,.22]} s={[.70,.03,.48]} c="#8a969a"/>
+  {[-1,1].map(n=><Box key={n} p={[n*.32,.025,.30]} s={[.045,.05,.48]} c="#a1a9aa"/>)}
+  <Box p={[0,.018,.57]} s={[.70,.036,.035]} c="#a1a9aa"/>
+  <Box p={[0,.65,.10]} s={[.82,.15,.44]} c={color}/>
+  <Label text={title} p={[0,.65,.325]} size={[.76,.13]} color={color}/>
+  {kind==="hotdog"?<>
+    <Box p={[-.39,.34,.19]} s={[.045,.62,.42]} c="#a1a8a9"/>
+    {/* Door visibly swung open to the right, away from the collectible. */}
+    <group position={[.39,.34,.32]} rotation={[0,-Math.PI/2,0]}>
+      <Box p={[.29,0,0]} s={[.58,.58,.035]} c="#69767b"/>
+      <Box p={[.29,0,.023]} s={[.47,.46,.012]} c="#a7c0c6"/>
+    </group>
+  </>:kind==="slushie"?<>
+    <mesh position={[0,.87,-.02]}><cylinderGeometry args={[.28,.25,.39,16]}/><meshStandardMaterial color="#33a3d8"/></mesh>
+    <Box p={[0,1.08,-.02]} s={[.58,.075,.58]} c="#e4e9eb"/>
+    <Box p={[0,.53,.29]} s={[.13,.13,.16]} c="#c3c9ca"/>
+  </>:<Box p={[0,.53,.29]} s={[.13,.10,.16]} c="#b6b9b5"/>}
+ </group>;
+}
 export default function FuelShopInterior({station}:{station:WestFuelStation}){
- const [exitLines]=useState(()=>nextFuelDoorJoke("exit"));
+ const [exitLines]=useState(()=>nextFuelDoorJoke("exit",station.id));
  const floor=useMemo(()=>{const t=textureCanvas(256,256,(g,w,h)=>{
   g.fillStyle="#c5bba8";g.fillRect(0,0,w,h);
   for(let a=0;a<4;a++)for(let b=0;b<4;b++){g.fillStyle=(a+b)%2?"#ddd4c4":"#d1c7b7";g.fillRect(a*64+1,b*64+1,62,62);}
@@ -138,7 +162,7 @@ export default function FuelShopInterior({station}:{station:WestFuelStation}){
      {counter?<>
       <Box p={[x,h+.06,z]} s={[w+.07,.12,d+.06]} c="#bfb7a5"/>
       <Box p={[x,h*.58,front+.018]} s={[w-.13,h*.65,.034]} c={station.color}/>
-      <Label text={f.label} p={[x,h*.58,front+.044]} size={[w-.24,.32]} color={station.color}/>
+      <Label text={f.kind==="coffee"?({"FUEL-02":"FROZEN SLUSH","FUEL-03":"HOT DOGS","FUEL-04":"HOT CHOCOLATE","FUEL-05":"JUICE & COFFEE","FUEL-06":"TEA & COFFEE"} as Record<string,string>)[station.id]??f.label:f.label} p={[x,h*.58,front+.044]} size={[w-.24,.32]} color={station.color}/>
      </>:<>
       <ProductFace p={[x,y-.05,front+.015]} size={[w-.12,h-.23]} kind={f.kind} seed={i}/>
       {f.kind==="island"&&<ProductFace p={[x,y-.05,z-d/2-.015]} size={[w-.12,h-.23]} kind={f.kind} rotation={Math.PI} seed={i+2}/>}
@@ -159,6 +183,9 @@ export default function FuelShopInterior({station}:{station:WestFuelStation}){
     <Box p={[0,.18,.29]} s={[.5,.08,.11]} c="#9ba3a2"/>
     <Box p={[0,.53,.286]} s={[.38,.18,.045]} c="#788a80"/>
   </group>
+  {station.id==="FUEL-02"&&<SnackMachine kind="slushie" color={station.color}/>}
+  {station.id==="FUEL-03"&&<SnackMachine kind="hotdog" color={station.color}/>}
+  {station.id==="FUEL-04"&&<SnackMachine kind="chocolate" color={station.color}/>}
   <Label text={station.name} p={[0,2.95,-3.25]} size={[5.4,.34]} color={station.color}/>
  </>;
 }
