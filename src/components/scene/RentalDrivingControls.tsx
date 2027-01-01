@@ -4,7 +4,7 @@ import { OUTDOOR_VIEW_DISTANCE } from "@/lib/outdoorView";
 
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
-import { CanvasTexture, Group, MathUtils, PerspectiveCamera, SRGBColorSpace } from "three";
+import { BufferGeometry, CanvasTexture, Float32BufferAttribute, Group, MathUtils, PerspectiveCamera, Quaternion, SRGBColorSpace, Vector3 } from "three";
 import { townData } from "@/data/town";
 import { useGameStore } from "@/state/gameStore";
 import { carGroundHeight, carWorld, exitCandidates, getCarPose, onDriveSurface, onRentalLot, rentalCars, rentalSolidsBlocked, setCarPose, type CarPose, type RentalCar } from "@/lib/carRentals";
@@ -21,33 +21,59 @@ const clamp=MathUtils.clamp;
 const commands=new Set(["KeyW","KeyA","KeyS","KeyD","Space","KeyE"]);
 const tankDistance=2400; // demo distance budget, not a charge or real-world unit
 type Telemetry={speed:number;fuel:number;steering:number;message:string};
+// The cockpit is a camera-local visual shell; real car dimensions and steering stay unchanged.
 function makeDashboard(){
-  const canvas=document.createElement("canvas");canvas.width=1200;canvas.height=200;
+  const canvas=document.createElement("canvas");canvas.width=1080;canvas.height=228;
   const ctx=canvas.getContext("2d")!,texture=new CanvasTexture(canvas);texture.colorSpace=SRGBColorSpace;texture.anisotropy=4;
   return {ctx,texture};
 }
 function paintDashboard(ctx:CanvasRenderingContext2D,car:RentalCar,t:Telemetry){
-  const grad=ctx.createLinearGradient(0,0,0,200);
-  grad.addColorStop(0,"#303b42");grad.addColorStop(1,"#0a1117");
-  ctx.fillStyle=grad;ctx.fillRect(0,0,1200,200);
-  ctx.strokeStyle="#71838a";ctx.lineWidth=5;ctx.strokeRect(6,6,1188,188);
-  ctx.fillStyle="#101820";ctx.fillRect(18,18,315,164);ctx.fillRect(867,18,315,164);
-  ctx.fillStyle="#bdcbd0";ctx.font="bold 24px Arial";ctx.textAlign="center";
-  ctx.fillText("SPEED",175,48);ctx.fillText("FUEL",1025,48);
-  ctx.fillStyle="#b0efc2";ctx.font="bold 54px monospace";
-  ctx.fillText(String(Math.round(Math.abs(t.speed)*3.6)),132,109);
-  ctx.font="bold 22px Arial";ctx.fillText("km/h",238,106);
-  ctx.font="bold 48px monospace";ctx.fillText(`${Math.ceil(t.fuel*100)}%`,1025,105);
+  ctx.clearRect(0,0,1080,228);
+  // Each instrument has its own recessed, bevelled housing. Centre is smallest.
+  const gauge=(x:number,w:number)=>{
+    const y=8,h=212,c=23;
+    ctx.beginPath();ctx.moveTo(x+c,y);ctx.lineTo(x+w-c,y);ctx.lineTo(x+w,y+c);
+    ctx.lineTo(x+w,y+h-c);ctx.lineTo(x+w-c,y+h);ctx.lineTo(x+c,y+h);
+    ctx.lineTo(x,y+h-c);ctx.lineTo(x,y+c);ctx.closePath();
+    const grad=ctx.createLinearGradient(0,y,0,y+h);
+    grad.addColorStop(0,"#222b33");grad.addColorStop(1,"#090e14");
+    ctx.fillStyle=grad;ctx.fill();ctx.strokeStyle="#515d66";ctx.lineWidth=8;ctx.stroke();
+    ctx.strokeStyle="#141c24";ctx.lineWidth=2;ctx.stroke();
+  };
+  gauge(10,350);gauge(379,322);gauge(720,350);
+  ctx.fillStyle="#d9e1e5";ctx.font="bold 32px Arial";ctx.textAlign="center";
+  ctx.fillText("SPEED",185,52);ctx.fillText("FUEL",895,52);
+  ctx.fillStyle="#b0efc2";ctx.font="bold 70px monospace";
+  ctx.fillText(String(Math.round(Math.abs(t.speed)*3.6)),151,129,174);
+  ctx.font="bold 27px Arial";ctx.fillText("km/h",275,125);
+  ctx.font="bold 64px monospace";ctx.fillText(`${Math.ceil(t.fuel*100)}%`,895,129);
   const fuel=clamp(t.fuel,0,1);
-  ctx.fillStyle="#334147";ctx.fillRect(901,131,248,20);
-  ctx.fillStyle=fuel<.15?"#ef6960":fuel<.3?"#f3c567":"#77cf9b";
-  ctx.fillRect(901,131,248*fuel,20);
-  ctx.fillStyle="#334147";ctx.fillRect(50,131,250,20);
-  ctx.fillStyle="#77cf9b";ctx.fillRect(50,131,250*clamp(Math.abs(t.speed)/car.maxSpeed,0,1),20);
-  ctx.textAlign="center";ctx.font="bold 23px Arial";ctx.fillStyle="#c8d4ce";ctx.fillText(car.name.toUpperCase(),600,49,500);
-  ctx.font="bold 48px monospace";ctx.fillStyle="#f3cc7c";
-  ctx.fillText(t.speed<-.15?"R":Math.abs(t.speed)<.15?"P":"D",600,111);
-  ctx.font="bold 23px Arial";ctx.fillStyle="#c8d4ce";ctx.fillText(t.message,600,157,500);
+  ctx.fillStyle="#334147";ctx.fillRect(43,168,284,15);ctx.fillRect(753,168,284,15);
+  ctx.fillStyle="#77cf9b";ctx.fillRect(43,168,284*clamp(Math.abs(t.speed)/car.maxSpeed,0,1),15);
+  ctx.fillStyle=fuel<.15?"#ef6960":fuel<.3?"#f3c567":"#77cf9b";ctx.fillRect(753,168,284*fuel,15);
+  ctx.font="bold 28px Arial";ctx.fillStyle="#e2e8ec";ctx.fillText(car.name.toUpperCase(),540,52,290);
+  ctx.font="bold 67px monospace";ctx.fillStyle="#f3cc7c";
+  ctx.fillText(t.speed<-.15?"R":Math.abs(t.speed)<.15?"P":"D",540,124);
+  // Keep long collision/parking notices legible in the smaller centre instrument.
+  const lines=t.message.includes(" • ")?t.message.split(" • "):t.message.includes(" / ")?t.message.split(" / "):[t.message];
+  ctx.font="bold 25px Arial";ctx.fillStyle="#dbe3e8";
+  lines.slice(0,2).forEach((line,i)=>ctx.fillText(line,540,lines.length>1?160+i*30:177,286));
+}
+function makeHood(){
+  const g=new BufferGeometry();
+  // Taper the visible hood to 0.62 at the nose and 0.72 at the cowl.
+  const p=[-.36,-.77,-1.39,.36,-.77,-1.39,-.31,-.86,-2.55,.31,-.86,-2.55,
+    -.36,-.88,-1.39,.36,-.88,-1.39,-.31,-.97,-2.55,.31,-.97,-2.55];
+  g.setAttribute("position",new Float32BufferAttribute(p,3));
+  g.setIndex([0,1,2,1,3,2,0,4,1,1,4,5,0,2,4,2,6,4,1,5,3,3,5,7,2,3,6,3,7,6,4,6,5,5,6,7]);
+  g.computeVertexNormals();return g;
+}
+function CabinPillar({side}:{side:number}){
+  // Top runs rearward over the side of the seated driver/passenger.
+  const bottom=new Vector3(side*1.10,-.65,-1.20),top=new Vector3(side*.97,.68,-.59);
+  const axis=top.clone().sub(bottom),mid=bottom.clone().add(top).multiplyScalar(.5);
+  const rotation=new Quaternion().setFromUnitVectors(new Vector3(0,1,0),axis.clone().normalize());
+  return <mesh position={mid} quaternion={rotation}><boxGeometry args={[.095,axis.length(),.105]}/><meshStandardMaterial color="#42474c" roughness={.9}/></mesh>;
 }
 function canDrive(car:RentalCar,pose:CarPose){
   if(!onDriveSurface(pose.x,pose.z)||isStreetBlocked(pose.x,pose.z,car.id))return false;
@@ -68,10 +94,11 @@ function canDrive(car:RentalCar,pose:CarPose){
 export default function RentalDrivingControls(){
   const {camera,gl}=useThree();
   const id=useGameStore(s=>s.rentalCarId),car=rentalCars.find(c=>c.id===id);
-  const panel=useMemo(makeDashboard,[]);
+  const panel=useMemo(makeDashboard,[]),hood=useMemo(makeHood,[]);
   const cockpit=useRef<Group>(null),wheel=useRef<Group>(null),keys=useRef(new Set<string>()),pose=useRef<CarPose>({x:0,z:0,yaw:0}),speed=useRef(0),fuel=useRef(1),clock=useRef(0),initialized=useRef(false),message=useRef("READY"),exitRequested=useRef(false);
   const mouseDelta=useRef(0),manualSteerSeconds=useRef(0),wheelAngle=useRef(0),touch=useRef<{id:number;x:number}|null>(null);
   useEffect(()=>()=>panel.texture.dispose(),[panel]);
+  useEffect(()=>()=>hood.dispose(),[hood]);
   useEffect(()=>{
     if(!car){useGameStore.setState({mode:"street",rentalCarId:null});return;}
     pose.current={...getCarPose(car)};speed.current=0;fuel.current=1;message.current="READY";clock.current=0;exitRequested.current=false;mouseDelta.current=0;manualSteerSeconds.current=0;wheelAngle.current=0;touch.current=null;initialized.current=true;
@@ -180,16 +207,27 @@ export default function RentalDrivingControls(){
   },-1);
   if(!car)return null;
   return <group ref={cockpit}>
-    <mesh position={[0,-.62,-1.25]}><boxGeometry args={[1.9,.30,.25]}/><meshStandardMaterial color="#20262c" roughness={.8}/></mesh>
-    <mesh position={[0,-.61,-1.115]}><planeGeometry args={[1.84,.30]}/><meshBasicMaterial map={panel.texture} toneMapped={false}/></mesh>
-    <mesh position={[0,-.84,-1.92]}><boxGeometry args={[1.77,.13,1.31]}/><meshStandardMaterial color={car.color} metalness={.38} roughness={.32}/></mesh>
-    <mesh position={[0,.66,-1.14]}><boxGeometry args={[1.84,.055,.10]}/><meshStandardMaterial color="#272e32"/></mesh>
+    <mesh geometry={hood}><meshStandardMaterial color={car.color} metalness={.32} roughness={.36}/></mesh>
+    {/* Roof canopy continues behind the viewpoint rather than floating ahead of it. */}
+    <mesh position={[0,.70,-.38]}><boxGeometry args={[2.20,.13,.98]}/><meshStandardMaterial color="#30363c" roughness={.93}/></mesh>
+    <mesh position={[0,-.79,-1.39]}><boxGeometry args={[2.28,.26,.37]}/><meshStandardMaterial color="#252b31" roughness={.87}/></mesh>
+    <mesh position={[0,-.64,-1.24]}><boxGeometry args={[2.20,.055,.15]}/><meshStandardMaterial color="#3a4047" roughness={.86}/></mesh>
+    {/* Low centre instrument cluster, approximately half of the old width. */}
+    <mesh position={[0,-.681,-1.17]}><boxGeometry args={[1.07,.235,.09]}/><meshStandardMaterial color="#181e24" roughness={.9}/></mesh>
+    <mesh position={[0,-.681,-1.118]}><planeGeometry args={[1.00,.211]}/><meshBasicMaterial map={panel.texture} transparent toneMapped={false}/></mesh>
     {[-1,1].map(s=><group key={s}>
-      <mesh position={[s*.87,.04,-1.12]} rotation={[0,0,s*.14]}><boxGeometry args={[.064,1.22,.085]}/><meshStandardMaterial color="#282e32"/></mesh>
-      <mesh position={[s*.97,-.18,-1.06]}><boxGeometry args={[.27,.13,.16]}/><meshStandardMaterial color={car.color}/></mesh>
-      <mesh position={[s*.97,-.18,-.965]}><planeGeometry args={[.23,.095]}/><meshStandardMaterial color="#8799a0" metalness={.8} roughness={.16}/></mesh>
+      <CabinPillar side={s}/>
+      {/* Side door trim attaches the pillar to the cabin, extending toward the viewer. */}
+      <mesh position={[s*1.04,-.75,-.53]} rotation={[0,s*.08,0]}><boxGeometry args={[.17,.25,1.31]}/><meshStandardMaterial color="#30363c" roughness={.9}/></mesh>
+      <mesh position={[s*1.18,-.43,-1.14]}><boxGeometry args={[.36,.07,.12]}/><meshStandardMaterial color="#2a3035"/></mesh>
+      <group position={[s*1.34,-.36,-1.26]} rotation={[0,s*.13,0]}>
+        <mesh><boxGeometry args={[.33,.17,.17]}/><meshStandardMaterial color={car.color} roughness={.5}/></mesh>
+        <mesh position={[0,0,.09]}><boxGeometry args={[.29,.133,.016]}/><meshStandardMaterial color="#263039" roughness={.9}/></mesh>
+        {/* Neutral rear-facing glass, not a misleading forward scene or costly second render pass. */}
+        <mesh position={[0,0,.10]}><planeGeometry args={[.265,.112]}/><meshBasicMaterial color="#52626e" toneMapped={false}/></mesh>
+      </group>
     </group>)}
-    <group ref={wheel} position={[-.41,-.75,-.88]} scale={.60}>
+    <group ref={wheel} position={[-.57,-.85,-.88]} scale={.72}>
       <mesh><torusGeometry args={[.23,.035,8,28]}/><meshStandardMaterial color="#171b20" roughness={.9}/></mesh>
       <mesh><boxGeometry args={[.39,.045,.035]}/><meshStandardMaterial color="#333b42"/></mesh>
       <mesh><boxGeometry args={[.13,.13,.05]}/><meshStandardMaterial color="#222a31"/></mesh>
@@ -197,5 +235,3 @@ export default function RentalDrivingControls(){
     </group>
   </group>;
 }
-
-
