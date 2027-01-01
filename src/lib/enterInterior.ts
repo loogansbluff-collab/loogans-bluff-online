@@ -2,6 +2,9 @@
 
 import { enterStreetInFront } from "@/lib/enterBuildingStreet";
 import { useGameStore } from "@/state/gameStore";
+import { residentialPilot,residentialPilotEnabled } from "@/data/residentialPreview";
+import { residentialExitPose } from "@/lib/residentialDoors";
+import { townData } from "@/data/town";
 
 export const INTERIOR_SHOP_IDS = new Set<string>([
   "LB-TUNES-001",
@@ -82,7 +85,7 @@ export const INTERIOR_SHOP_IDS = new Set<string>([
 ]);
 
 export function isInteriorShopId(id: string) {
-  return INTERIOR_SHOP_IDS.has(id);
+  return INTERIOR_SHOP_IDS.has(id)||(residentialPilotEnabled()&&!!residentialPilot(id));
 }
 
 export function enterInterior(id: string, unit?: number, exitYaw?: number|null) {
@@ -104,6 +107,13 @@ export function exitInterior() {
   const interiorId = state.interiorId;
   if (state.mode !== "interior" || !interiorId || !isInteriorShopId(interiorId)) return false;
 
+  const home=residentialPilot(interiorId);
+  if(home){
+    const pose=residentialExitPose(home.lot);if(!pose)return false;
+    const entry:[number,number,number]=[pose.x,townData.streetSpawn[1],pose.z];
+    useGameStore.setState({interiorId:null,interiorUnit:undefined,interiorExitYaw:null,selectedId:null,streetEntry:entry,streetEntryYaw:pose.yaw,walkingView:"third",businessEntryLockUntil:Date.now()+1200,playerPosition:[pose.x,entry[1]+pose.y,pose.z],mode:"street"});
+    return true;
+  }
   const unit=state.interiorUnit;
   if(!enterStreetInFront(interiorId,"exit",undefined,unit,state.interiorExitYaw))return false;
   state.setInteriorId(null);

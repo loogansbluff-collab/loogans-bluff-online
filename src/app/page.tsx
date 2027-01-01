@@ -194,6 +194,14 @@ export default function HomePage() {
         setTownAwake(true);
       });return;
     }
+    const home=query.get("houseTest");
+    if(home!==null){
+      void import("@/lib/residentialDoors").then(({residentialDoor})=>{
+        const d=residentialDoor(Number(home));if(!d)return;
+        useGameStore.setState({mode:"street",walkingView:"third",testCharacter:"larry",streetEntry:[d.outside.x,townData.streetSpawn[1],d.outside.z],streetEntryYaw:d.spawnYaw,selectedId:null});
+        setTownAwake(true);
+      });return;
+    }
     const raw=query.get("westLot");
     if(!raw)return;
     const id=Number(raw);
