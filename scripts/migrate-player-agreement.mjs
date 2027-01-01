@@ -63,11 +63,16 @@ try {
   // Future expansions use new challenge IDs and their own member snapshots.
   const catalog=JSON.parse(readFileSync(new URL("../src/data/townMissionCatalog.json",import.meta.url),"utf8"));
   const challenges=JSON.parse(readFileSync(new URL("../src/data/townChallenges.json",import.meta.url),"utf8"));
-  const members=challenges.flatMap(def=>catalog.filter(x=>x.kind===def.kind)
+  const townMembers=challenges.flatMap(def=>catalog.filter(x=>x.kind===def.kind)
     .map(x=>({challenge_id:def.id,source_key:x.source_key,item_key:x.item_key,legacy_key:x.legacy_key})));
   if(catalog.length!==465||new Set(catalog.map(x=>x.source_key)).size!==465||
     challenges.length!==3||new Set(challenges.map(x=>x.id)).size!==3||
-    members.length!==465||challenges.some(def=>members.filter(x=>x.challenge_id===def.id).length!==def.target))throw new Error("Invalid locked challenge catalog");
+    townMembers.length!==465||challenges.some(def=>townMembers.filter(x=>x.challenge_id===def.id).length!==def.target))throw new Error("Invalid locked challenge catalog");
+  const cave=JSON.parse(readFileSync(new URL("../src/data/goldCaveChallenge.json",import.meta.url),"utf8"));
+  if(cave.target!==96||cave.members.length!==96||new Set(cave.members.map(x=>x.source_key)).size!==96||cave.members.some((x,i)=>x.source_key!=="gold-cave:"+String(i+1).padStart(3,"0")||x.item_key!==x.source_key||x.legacy_key!==null))throw new Error("Invalid locked cave catalog");
+  const {members:caveMembers,...caveDef}=cave;
+  challenges.push(caveDef);
+  const members=[...townMembers,...caveMembers.map(x=>({...x,challenge_id:cave.id}))];
   // One transaction installs the award trigger and credits existing discoveries.
   // The inventory table lock prevents concurrent inserts from falling between
   // backfill and trigger installation. The migration can run on every deploy.

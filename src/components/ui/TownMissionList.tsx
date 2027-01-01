@@ -6,7 +6,7 @@ export default function TownChallengeList({challenges,publicView=false}:{challen
   return <>
     <section className="mb-3 rounded-xl border border-slate-700/80 bg-slate-900 p-5" aria-labelledby="town-challenges">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="town-challenges" className="font-bold text-white">Challenges — Town Discovery</h3>
+        <h3 id="town-challenges" className="font-bold text-white">Challenges — World Discovery</h3>
         {challenges!==null&&<span className="text-sm text-slate-400">{earned.length} of {challenges.length} completed</span>}
       </div>
       {!publicView&&<p className="mt-2 text-xs text-slate-400">Explore freely. Complete challenges in any order. Every discovery counts.</p>}

@@ -1,0 +1,770 @@
+[
+  {
+    "caveNumber": 1,
+    "key": "gold-cave:001",
+    "name": "Antique bear trap",
+    "character": "larry",
+    "toolSide": -1,
+    "model": 0
+  },
+  {
+    "caveNumber": 2,
+    "key": "gold-cave:002",
+    "name": "Hunting bow",
+    "character": "larry",
+    "toolSide": 1,
+    "model": 16
+  },
+  {
+    "caveNumber": 3,
+    "key": "gold-cave:003",
+    "name": "Binoculars",
+    "character": "barry",
+    "toolSide": -1,
+    "model": 32
+  },
+  {
+    "caveNumber": 4,
+    "key": "gold-cave:004",
+    "name": "Trail camera",
+    "character": "barry",
+    "toolSide": 1,
+    "model": 48
+  },
+  {
+    "caveNumber": 5,
+    "key": "gold-cave:005",
+    "name": "Eagle feather",
+    "character": "garry",
+    "toolSide": -1,
+    "model": 64
+  },
+  {
+    "caveNumber": 6,
+    "key": "gold-cave:006",
+    "name": "Gold nugget",
+    "character": "garry",
+    "toolSide": 1,
+    "model": 80
+  },
+  {
+    "caveNumber": 7,
+    "key": "gold-cave:007",
+    "name": "Antique crossbow",
+    "character": "larry",
+    "toolSide": 1,
+    "model": 17
+  },
+  {
+    "caveNumber": 8,
+    "key": "gold-cave:008",
+    "name": "Spotting scope",
+    "character": "barry",
+    "toolSide": -1,
+    "model": 33
+  },
+  {
+    "caveNumber": 9,
+    "key": "gold-cave:009",
+    "name": "Handheld GPS",
+    "character": "barry",
+    "toolSide": 1,
+    "model": 49
+  },
+  {
+    "caveNumber": 10,
+    "key": "gold-cave:010",
+    "name": "Owl feather",
+    "character": "garry",
+    "toolSide": -1,
+    "model": 65
+  },
+  {
+    "caveNumber": 11,
+    "key": "gold-cave:011",
+    "name": "Silver nugget",
+    "character": "garry",
+    "toolSide": 1,
+    "model": 81
+  },
+  {
+    "caveNumber": 12,
+    "key": "gold-cave:012",
+    "name": "Wood axe",
+    "character": "larry",
+    "toolSide": -1,
+    "model": 1
+  },
+  {
+    "caveNumber": 13,
+    "key": "gold-cave:013",
+    "name": "Hunting rangefinder",
+    "character": "barry",
+    "toolSide": -1,
+    "model": 34
+  },
+  {
+    "caveNumber": 14,
+    "key": "gold-cave:014",
+    "name": "Walkie-talkie",
+    "character": "barry",
+    "toolSide": 1,
+    "model": 50
+  },
+  {
+    "caveNumber": 15,
+    "key": "gold-cave:015",
+    "name": "Raven feather",
+    "character": "garry",
+    "toolSide": -1,
+    "model": 66
+  },
+  {
+    "caveNumber": 16,
+    "key": "gold-cave:016",
+    "name": "Copper ore",
+    "character": "garry",
+    "toolSide": 1,
+    "model": 82
+  },
+  {
+    "caveNumber": 17,
+    "key": "gold-cave:017",
+    "name": "Splitting maul",
+    "character": "larry",
+    "toolSide": -1,
+    "model": 2
+  },
+  {
+    "caveNumber": 18,
+    "key": "gold-cave:018",
+    "name": "Hunting knife",
+    "character": "larry",
+    "toolSide": 1,
+    "model": 18
+  },
+  {
+    "caveNumber": 19,
+    "key": "gold-cave:019",
+    "name": "Portable radio",
+    "character": "barry",
+    "toolSide": 1,
+    "model": 51
+  },
+  {
+    "caveNumber": 20,
+    "key": "gold-cave:020",
+    "name": "Wild turkey feather",
+    "character": "garry",
+    "toolSide": -1,
+    "model": 67
+  },
+  {
+    "caveNumber": 21,
+    "key": "gold-cave:021",
+    "name": "Iron ore",
+    "character": "garry",
+    "toolSide": 1,
+    "model": 83
+  },
+  {
+    "caveNumber": 22,
+    "key": "gold-cave:022",
+    "name": "Camping hatchet",
+    "character": "larry",
+    "toolSide": -1,
+    "model": 3
+  },
+  {
+    "caveNumber": 23,
+    "key": "gold-cave:023",
+    "name": "Empty rifle case",
+    "character": "larry",
+    "toolSide": 1,
+    "model": 19
+  },
+  {
+    "caveNumber": 24,
+    "key": "gold-cave:024",
+    "name": "Brass telescope",
+    "character": "barry",
+    "toolSide": -1,
+    "model": 35
+  },
+  {
+    "caveNumber": 25,
+    "key": "gold-cave:025",
+    "name": "Shed deer antler",
+    "character": "garry",
+    "toolSide": -1,
+    "model": 68
+  },
+  {
+    "caveNumber": 26,
+    "key": "gold-cave:026",
+    "name": "Amethyst crystal",
+    "character": "garry",
+    "toolSide": 1,
+    "model": 84
+  },
+  {
+    "caveNumber": 27,
+    "key": "gold-cave:027",
+    "name": "Sledgehammer",
+    "character": "larry",
+    "toolSide": -1,
+    "model": 4
+  },
+  {
+    "caveNumber": 28,
+    "key": "gold-cave:028",
+    "name": "Trapper's toolbox",
+    "character": "larry",
+    "toolSide": 1,
+    "model": 20
+  },
+  {
+    "caveNumber": 29,
+    "key": "gold-cave:029",
+    "name": "Pocket compass",
+    "character": "barry",
+    "toolSide": -1,
+    "model": 36
+  },
+  {
+    "caveNumber": 30,
+    "key": "gold-cave:030",
+    "name": "Metal detector",
+    "character": "barry",
+    "toolSide": 1,
+    "model": 52
+  },
+  {
+    "caveNumber": 31,
+    "key": "gold-cave:031",
+    "name": "Rose quartz",
+    "character": "garry",
+    "toolSide": 1,
+    "model": 85
+  },
+  {
+    "caveNumber": 32,
+    "key": "gold-cave:032",
+    "name": "Mining pickaxe",
+    "character": "larry",
+    "toolSide": -1,
+    "model": 5
+  },
+  {
+    "caveNumber": 33,
+    "key": "gold-cave:033",
+    "name": "Metal footlocker",
+    "character": "larry",
+    "toolSide": 1,
+    "model": 21
+  },
+  {
+    "caveNumber": 34,
+    "key": "gold-cave:034",
+    "name": "Oil lantern",
+    "character": "barry",
+    "toolSide": -1,
+    "model": 37
+  },
+  {
+    "caveNumber": 35,
+    "key": "gold-cave:035",
+    "name": "Cable reel",
+    "character": "barry",
+    "toolSide": 1,
+    "model": 53
+  },
+  {
+    "caveNumber": 36,
+    "key": "gold-cave:036",
+    "name": "Shed moose antler",
+    "character": "garry",
+    "toolSide": -1,
+    "model": 69
+  },
+  {
+    "caveNumber": 37,
+    "key": "gold-cave:037",
+    "name": "Ice axe",
+    "character": "larry",
+    "toolSide": -1,
+    "model": 6
+  },
+  {
+    "caveNumber": 38,
+    "key": "gold-cave:038",
+    "name": "Wooden supply crate",
+    "character": "larry",
+    "toolSide": 1,
+    "model": 22
+  },
+  {
+    "caveNumber": 39,
+    "key": "gold-cave:039",
+    "name": "Camping stove",
+    "character": "barry",
+    "toolSide": -1,
+    "model": 38
+  },
+  {
+    "caveNumber": 40,
+    "key": "gold-cave:040",
+    "name": "Fishing reel",
+    "character": "barry",
+    "toolSide": 1,
+    "model": 54
+  },
+  {
+    "caveNumber": 41,
+    "key": "gold-cave:041",
+    "name": "Animal track cast",
+    "character": "garry",
+    "toolSide": -1,
+    "model": 70
+  },
+  {
+    "caveNumber": 42,
+    "key": "gold-cave:042",
+    "name": "Smoky quartz",
+    "character": "garry",
+    "toolSide": 1,
+    "model": 86
+  },
+  {
+    "caveNumber": 43,
+    "key": "gold-cave:043",
+    "name": "Hunting backpack",
+    "character": "larry",
+    "toolSide": 1,
+    "model": 23
+  },
+  {
+    "caveNumber": 44,
+    "key": "gold-cave:044",
+    "name": "Water pump",
+    "character": "barry",
+    "toolSide": -1,
+    "model": 39
+  },
+  {
+    "caveNumber": 45,
+    "key": "gold-cave:045",
+    "name": "Fishing line spool",
+    "character": "barry",
+    "toolSide": 1,
+    "model": 55
+  },
+  {
+    "caveNumber": 46,
+    "key": "gold-cave:046",
+    "name": "Porcupine quill",
+    "character": "garry",
+    "toolSide": -1,
+    "model": 71
+  },
+  {
+    "caveNumber": 47,
+    "key": "gold-cave:047",
+    "name": "Clear quartz",
+    "character": "garry",
+    "toolSide": 1,
+    "model": 87
+  },
+  {
+    "caveNumber": 48,
+    "key": "gold-cave:048",
+    "name": "Blacksmith's hammer",
+    "character": "larry",
+    "toolSide": -1,
+    "model": 7
+  },
+  {
+    "caveNumber": 49,
+    "key": "gold-cave:049",
+    "name": "Antique pressure gauge",
+    "character": "barry",
+    "toolSide": -1,
+    "model": 40
+  },
+  {
+    "caveNumber": 50,
+    "key": "gold-cave:050",
+    "name": "Climbing rope",
+    "character": "barry",
+    "toolSide": 1,
+    "model": 56
+  },
+  {
+    "caveNumber": 51,
+    "key": "gold-cave:051",
+    "name": "Pine cone",
+    "character": "garry",
+    "toolSide": -1,
+    "model": 72
+  },
+  {
+    "caveNumber": 52,
+    "key": "gold-cave:052",
+    "name": "Obsidian",
+    "character": "garry",
+    "toolSide": 1,
+    "model": 88
+  },
+  {
+    "caveNumber": 53,
+    "key": "gold-cave:053",
+    "name": "Cast-iron skillet",
+    "character": "larry",
+    "toolSide": -1,
+    "model": 8
+  },
+  {
+    "caveNumber": 54,
+    "key": "gold-cave:054",
+    "name": "Leather saddlebag",
+    "character": "larry",
+    "toolSide": 1,
+    "model": 24
+  },
+  {
+    "caveNumber": 55,
+    "key": "gold-cave:055",
+    "name": "Emergency whistle",
+    "character": "barry",
+    "toolSide": 1,
+    "model": 57
+  },
+  {
+    "caveNumber": 56,
+    "key": "gold-cave:056",
+    "name": "Fossilized leaf",
+    "character": "garry",
+    "toolSide": -1,
+    "model": 73
+  },
+  {
+    "caveNumber": 57,
+    "key": "gold-cave:057",
+    "name": "Petrified wood",
+    "character": "garry",
+    "toolSide": 1,
+    "model": 89
+  },
+  {
+    "caveNumber": 58,
+    "key": "gold-cave:058",
+    "name": "Iron kettle",
+    "character": "larry",
+    "toolSide": -1,
+    "model": 9
+  },
+  {
+    "caveNumber": 59,
+    "key": "gold-cave:059",
+    "name": "Fishing tackle box",
+    "character": "larry",
+    "toolSide": 1,
+    "model": 25
+  },
+  {
+    "caveNumber": 60,
+    "key": "gold-cave:060",
+    "name": "Steel thermos",
+    "character": "barry",
+    "toolSide": -1,
+    "model": 41
+  },
+  {
+    "caveNumber": 61,
+    "key": "gold-cave:061",
+    "name": "Wildlife field guide",
+    "character": "garry",
+    "toolSide": -1,
+    "model": 74
+  },
+  {
+    "caveNumber": 62,
+    "key": "gold-cave:062",
+    "name": "Ancient arrowhead",
+    "character": "garry",
+    "toolSide": 1,
+    "model": 90
+  },
+  {
+    "caveNumber": 63,
+    "key": "gold-cave:063",
+    "name": "Logging wedge",
+    "character": "larry",
+    "toolSide": -1,
+    "model": 10
+  },
+  {
+    "caveNumber": 64,
+    "key": "gold-cave:064",
+    "name": "Folding camp chair",
+    "character": "larry",
+    "toolSide": 1,
+    "model": 26
+  },
+  {
+    "caveNumber": 65,
+    "key": "gold-cave:065",
+    "name": "Water filtration pump",
+    "character": "barry",
+    "toolSide": -1,
+    "model": 42
+  },
+  {
+    "caveNumber": 66,
+    "key": "gold-cave:066",
+    "name": "Wildlife tracking collar",
+    "character": "barry",
+    "toolSide": 1,
+    "model": 58
+  },
+  {
+    "caveNumber": 67,
+    "key": "gold-cave:067",
+    "name": "Fossilized ammonite",
+    "character": "garry",
+    "toolSide": 1,
+    "model": 91
+  },
+  {
+    "caveNumber": 68,
+    "key": "gold-cave:068",
+    "name": "Antique horseshoe",
+    "character": "larry",
+    "toolSide": -1,
+    "model": 11
+  },
+  {
+    "caveNumber": 69,
+    "key": "gold-cave:069",
+    "name": "Old snowshoes",
+    "character": "larry",
+    "toolSide": 1,
+    "model": 27
+  },
+  {
+    "caveNumber": 70,
+    "key": "gold-cave:070",
+    "name": "Portable generator",
+    "character": "barry",
+    "toolSide": -1,
+    "model": 43
+  },
+  {
+    "caveNumber": 71,
+    "key": "gold-cave:071",
+    "name": "Camping flashlight",
+    "character": "barry",
+    "toolSide": 1,
+    "model": 59
+  },
+  {
+    "caveNumber": 72,
+    "key": "gold-cave:072",
+    "name": "Trapper's journal",
+    "character": "garry",
+    "toolSide": -1,
+    "model": 75
+  },
+  {
+    "caveNumber": 73,
+    "key": "gold-cave:073",
+    "name": "Steel tent pegs",
+    "character": "larry",
+    "toolSide": -1,
+    "model": 12
+  },
+  {
+    "caveNumber": 74,
+    "key": "gold-cave:074",
+    "name": "Camping shovel",
+    "character": "larry",
+    "toolSide": 1,
+    "model": 28
+  },
+  {
+    "caveNumber": 75,
+    "key": "gold-cave:075",
+    "name": "Old fuel can",
+    "character": "barry",
+    "toolSide": -1,
+    "model": 44
+  },
+  {
+    "caveNumber": 76,
+    "key": "gold-cave:076",
+    "name": "Solar lantern",
+    "character": "barry",
+    "toolSide": 1,
+    "model": 60
+  },
+  {
+    "caveNumber": 77,
+    "key": "gold-cave:077",
+    "name": "Old treasure map",
+    "character": "garry",
+    "toolSide": -1,
+    "model": 76
+  },
+  {
+    "caveNumber": 78,
+    "key": "gold-cave:078",
+    "name": "Antique pocket watch",
+    "character": "garry",
+    "toolSide": 1,
+    "model": 92
+  },
+  {
+    "caveNumber": 79,
+    "key": "gold-cave:079",
+    "name": "Emergency supply box",
+    "character": "larry",
+    "toolSide": 1,
+    "model": 29
+  },
+  {
+    "caveNumber": 80,
+    "key": "gold-cave:080",
+    "name": "Hand-crank winch",
+    "character": "barry",
+    "toolSide": -1,
+    "model": 45
+  },
+  {
+    "caveNumber": 81,
+    "key": "gold-cave:081",
+    "name": "Wire basket",
+    "character": "barry",
+    "toolSide": 1,
+    "model": 61
+  },
+  {
+    "caveNumber": 82,
+    "key": "gold-cave:082",
+    "name": "Miner's photograph",
+    "character": "garry",
+    "toolSide": -1,
+    "model": 77
+  },
+  {
+    "caveNumber": 83,
+    "key": "gold-cave:083",
+    "name": "Buried silver coin",
+    "character": "garry",
+    "toolSide": 1,
+    "model": 93
+  },
+  {
+    "caveNumber": 84,
+    "key": "gold-cave:084",
+    "name": "Prospecting hammer",
+    "character": "larry",
+    "toolSide": -1,
+    "model": 13
+  },
+  {
+    "caveNumber": 85,
+    "key": "gold-cave:085",
+    "name": "Mechanical weighing scale",
+    "character": "barry",
+    "toolSide": -1,
+    "model": 46
+  },
+  {
+    "caveNumber": 86,
+    "key": "gold-cave:086",
+    "name": "Leather binocular case",
+    "character": "barry",
+    "toolSide": 1,
+    "model": 62
+  },
+  {
+    "caveNumber": 87,
+    "key": "gold-cave:087",
+    "name": "Leather canteen",
+    "character": "garry",
+    "toolSide": -1,
+    "model": 78
+  },
+  {
+    "caveNumber": 88,
+    "key": "gold-cave:088",
+    "name": "Miner's badge",
+    "character": "garry",
+    "toolSide": 1,
+    "model": 94
+  },
+  {
+    "caveNumber": 89,
+    "key": "gold-cave:089",
+    "name": "Hand saw",
+    "character": "larry",
+    "toolSide": -1,
+    "model": 14
+  },
+  {
+    "caveNumber": 90,
+    "key": "gold-cave:090",
+    "name": "Wooden treasure chest",
+    "character": "larry",
+    "toolSide": 1,
+    "model": 30
+  },
+  {
+    "caveNumber": 91,
+    "key": "gold-cave:091",
+    "name": "Bear bell",
+    "character": "barry",
+    "toolSide": 1,
+    "model": 63
+  },
+  {
+    "caveNumber": 92,
+    "key": "gold-cave:092",
+    "name": "Forgotten hunting cap",
+    "character": "garry",
+    "toolSide": -1,
+    "model": 79
+  },
+  {
+    "caveNumber": 93,
+    "key": "gold-cave:093",
+    "name": "Buried gold medallion",
+    "character": "garry",
+    "toolSide": 1,
+    "model": 95
+  },
+  {
+    "caveNumber": 94,
+    "key": "gold-cave:094",
+    "name": "Antique anvil",
+    "character": "larry",
+    "toolSide": -1,
+    "model": 15
+  },
+  {
+    "caveNumber": 95,
+    "key": "gold-cave:095",
+    "name": "Vintage trapper's trunk",
+    "character": "larry",
+    "toolSide": 1,
+    "model": 31
+  },
+  {
+    "caveNumber": 96,
+    "key": "gold-cave:096",
+    "name": "Brass survey instrument",
+    "character": "barry",
+    "toolSide": -1,
+    "model": 47
+  }
+]

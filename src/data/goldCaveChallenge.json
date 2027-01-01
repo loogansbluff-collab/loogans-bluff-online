@@ -1,0 +1,489 @@
+{
+  "id": "gold-caves-v1",
+  "kind": "cave",
+  "name": "Gold Rush Cave Discovery",
+  "description": "Discover all 96 Gold Rush Trail cave items.",
+  "target": 96,
+  "members": [
+    {
+      "source_key": "gold-cave:001",
+      "item_key": "gold-cave:001",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:002",
+      "item_key": "gold-cave:002",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:003",
+      "item_key": "gold-cave:003",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:004",
+      "item_key": "gold-cave:004",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:005",
+      "item_key": "gold-cave:005",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:006",
+      "item_key": "gold-cave:006",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:007",
+      "item_key": "gold-cave:007",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:008",
+      "item_key": "gold-cave:008",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:009",
+      "item_key": "gold-cave:009",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:010",
+      "item_key": "gold-cave:010",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:011",
+      "item_key": "gold-cave:011",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:012",
+      "item_key": "gold-cave:012",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:013",
+      "item_key": "gold-cave:013",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:014",
+      "item_key": "gold-cave:014",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:015",
+      "item_key": "gold-cave:015",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:016",
+      "item_key": "gold-cave:016",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:017",
+      "item_key": "gold-cave:017",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:018",
+      "item_key": "gold-cave:018",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:019",
+      "item_key": "gold-cave:019",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:020",
+      "item_key": "gold-cave:020",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:021",
+      "item_key": "gold-cave:021",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:022",
+      "item_key": "gold-cave:022",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:023",
+      "item_key": "gold-cave:023",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:024",
+      "item_key": "gold-cave:024",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:025",
+      "item_key": "gold-cave:025",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:026",
+      "item_key": "gold-cave:026",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:027",
+      "item_key": "gold-cave:027",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:028",
+      "item_key": "gold-cave:028",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:029",
+      "item_key": "gold-cave:029",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:030",
+      "item_key": "gold-cave:030",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:031",
+      "item_key": "gold-cave:031",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:032",
+      "item_key": "gold-cave:032",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:033",
+      "item_key": "gold-cave:033",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:034",
+      "item_key": "gold-cave:034",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:035",
+      "item_key": "gold-cave:035",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:036",
+      "item_key": "gold-cave:036",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:037",
+      "item_key": "gold-cave:037",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:038",
+      "item_key": "gold-cave:038",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:039",
+      "item_key": "gold-cave:039",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:040",
+      "item_key": "gold-cave:040",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:041",
+      "item_key": "gold-cave:041",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:042",
+      "item_key": "gold-cave:042",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:043",
+      "item_key": "gold-cave:043",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:044",
+      "item_key": "gold-cave:044",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:045",
+      "item_key": "gold-cave:045",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:046",
+      "item_key": "gold-cave:046",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:047",
+      "item_key": "gold-cave:047",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:048",
+      "item_key": "gold-cave:048",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:049",
+      "item_key": "gold-cave:049",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:050",
+      "item_key": "gold-cave:050",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:051",
+      "item_key": "gold-cave:051",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:052",
+      "item_key": "gold-cave:052",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:053",
+      "item_key": "gold-cave:053",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:054",
+      "item_key": "gold-cave:054",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:055",
+      "item_key": "gold-cave:055",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:056",
+      "item_key": "gold-cave:056",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:057",
+      "item_key": "gold-cave:057",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:058",
+      "item_key": "gold-cave:058",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:059",
+      "item_key": "gold-cave:059",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:060",
+      "item_key": "gold-cave:060",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:061",
+      "item_key": "gold-cave:061",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:062",
+      "item_key": "gold-cave:062",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:063",
+      "item_key": "gold-cave:063",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:064",
+      "item_key": "gold-cave:064",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:065",
+      "item_key": "gold-cave:065",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:066",
+      "item_key": "gold-cave:066",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:067",
+      "item_key": "gold-cave:067",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:068",
+      "item_key": "gold-cave:068",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:069",
+      "item_key": "gold-cave:069",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:070",
+      "item_key": "gold-cave:070",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:071",
+      "item_key": "gold-cave:071",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:072",
+      "item_key": "gold-cave:072",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:073",
+      "item_key": "gold-cave:073",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:074",
+      "item_key": "gold-cave:074",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:075",
+      "item_key": "gold-cave:075",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:076",
+      "item_key": "gold-cave:076",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:077",
+      "item_key": "gold-cave:077",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:078",
+      "item_key": "gold-cave:078",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:079",
+      "item_key": "gold-cave:079",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:080",
+      "item_key": "gold-cave:080",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:081",
+      "item_key": "gold-cave:081",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:082",
+      "item_key": "gold-cave:082",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:083",
+      "item_key": "gold-cave:083",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:084",
+      "item_key": "gold-cave:084",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:085",
+      "item_key": "gold-cave:085",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:086",
+      "item_key": "gold-cave:086",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:087",
+      "item_key": "gold-cave:087",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:088",
+      "item_key": "gold-cave:088",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:089",
+      "item_key": "gold-cave:089",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:090",
+      "item_key": "gold-cave:090",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:091",
+      "item_key": "gold-cave:091",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:092",
+      "item_key": "gold-cave:092",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:093",
+      "item_key": "gold-cave:093",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:094",
+      "item_key": "gold-cave:094",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:095",
+      "item_key": "gold-cave:095",
+      "legacy_key": null
+    },
+    {
+      "source_key": "gold-cave:096",
+      "item_key": "gold-cave:096",
+      "legacy_key": null
+    }
+  ]
+}

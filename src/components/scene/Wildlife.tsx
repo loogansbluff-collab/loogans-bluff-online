@@ -12,6 +12,7 @@ import { routeAtZ,southLandHeight,southAdventureHeight } from "@/lib/southAdvent
 import { wildlifeTraits,roadsideKinds,toolCanHit,WILDLIFE_COMBAT_ENABLED,wildlifeRoute,wildlifePatrol,peacefulSpeed,type WildlifeKind,type EncounterPhase,type WildlifeRoute } from "@/lib/wildlife";
 
 import MooseModel from "./MooseModel";
+import GoldCaveCollectible from "./GoldCaveCollectible";
 import { beginWildlifeContact,impactWildlifeContact,endWildlifeContact,facesWildlife,contactPose,CONTACT_IMPACT,CONTACT_END,wildlifeContactProfile,pupShouldHide,pupCanEmerge,setWildlifeBody,removeWildlifeBody,wildlifeBodyTouches,type Point2 } from "@/lib/wildlifeContact";
 
 type Motion={speed:number;time:number;alert:boolean;bumpLower?:number;bumpLunge?:number};
@@ -379,7 +380,7 @@ export default function Wildlife(){
  return items;},[dens,region.south,region.approach]);
  const roadside=useMemo(()=>Array.from({length:3},(_,i)=>region.road+i-1).filter(id=>id>=0&&id*232.294473+85<WEST_ROADBLOCK_D),[region.road]);
  return <group><spotLight ref={lamp} visible={flash} intensity={105} distance={42} angle={.36} penumbra={.7} decay={1.5}/>
- {dens.map(den=><group key={den.id}><DenSign den={den}/><Cave den={den} cleared={cleared.has(den.id)}/></group>)}
+ {dens.map(den=><group key={den.id}><DenSign den={den}/><Cave den={den} cleared={cleared.has(den.id)}/><GoldCaveCollectible den={den}/></group>)}
  {sites.map(site=><group key={site.id}>{!site.den&&!site.original&&<StormDen site={site}/>}
  {WILDLIFE_COMBAT_ENABLED?<Predator site={site} onDamage={damage} onClear={clear} cleared={cleared.has(site.id)}/>:<PeacefulDen site={site}/>}
  {site.kind==="wolf"&&!site.original&&(WILDLIFE_COMBAT_ENABLED?<Pups site={site}/>:<PeacefulPups site={site}/>)}</group>)}

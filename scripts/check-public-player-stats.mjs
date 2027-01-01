@@ -46,6 +46,7 @@ const mocks={
   "server-only":"",
   "@neondatabase/serverless":"export const neon=()=>globalThis.profileStatsMockSql;",
   "@/data/townChallenges.json":"export default "+JSON.stringify(config),
+  "@/data/goldCaveChallenge.json":"export default "+readFileSync("src/data/goldCaveChallenge.json","utf8"),
   "@/lib/playerSignupPolicy":"export const playerSignupsOpen=()=>false;",
   "@/lib/playerUsername":"export const usernameError=()=>null;",
   "@/lib/playerInventory":"export const inventoryDiscovery=()=>null,inventoryItemByKey=()=>null,pointsForRarity=()=>10,INVENTORY_RATE_LIMIT=10,INVENTORY_RATE_WINDOW_SECONDS=60;",

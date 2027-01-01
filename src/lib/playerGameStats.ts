@@ -1,5 +1,8 @@
 import townChallenges from "../data/townChallenges.json" with {type:"json"};
 
+import caveChallenge from "../data/goldCaveChallenge.json" with {type:"json"};
+const {members: _caveMembers,...caveDef}=caveChallenge;
+
 export type TownChallengeProgress={id:string;name:string;description:string;target:number;progress:number;completedAt:string|null};
 
 function nonnegativeInteger(value:unknown):number{
@@ -10,7 +13,10 @@ function nonnegativeInteger(value:unknown):number{
 }
 export function readTownChallengeProgress(rows:unknown):TownChallengeProgress[]{
   if(!Array.isArray(rows))throw new Error("Invalid challenge progress");
-  return townChallenges.map(def=>{
+  // Preview deployments never modify the production database. Until the approved
+  // publication seeds the cave badge, show only the existing locked town rows.
+  const includeCaves=rows.some(r=>r?.challenge_id===caveDef.id)||process.env.VERCEL_ENV==="production";
+  return [...townChallenges,...(includeCaves?[caveDef]:[])].map(def=>{
     const matches=rows.filter(r=>r?.challenge_id===def.id);
     if(matches.length!==1)throw new Error("Invalid challenge progress");
     const row=matches[0];

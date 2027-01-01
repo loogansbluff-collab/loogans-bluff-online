@@ -14,8 +14,8 @@ const hooks=registerHooks({resolve(specifier,context,next){
 try{
  const {INVENTORY_CATALOG,pointsForRarity,POINTS_BY_RARITY,inventoryItemByKey}=await import("../src/lib/playerInventory.ts");
  assert.deepEqual(POINTS_BY_RARITY,{Common:10,Uncommon:25,Rare:50,Epic:100,Legendary:250});
- assert.equal(INVENTORY_CATALOG.length,465);
- assert.equal(INVENTORY_CATALOG.reduce((sum,item)=>sum+pointsForRarity(item.rarity),0),4650);
+ assert.equal(INVENTORY_CATALOG.length,561);
+ assert.equal(INVENTORY_CATALOG.reduce((sum,item)=>sum+pointsForRarity(item.rarity),0),5610);
  assert.throws(()=>pointsForRarity("invalid"));
  const {GET,POST}=await import("../src/app/api/player/inventory/route.ts");
  const accounts=new Map();
@@ -66,7 +66,7 @@ try{
  assert.equal((migration.match(/ON CONFLICT\(player_id,event_type,event_key\) DO NOTHING/g)??[]).length,2);
  assert.match(migration,/REVOKE ALL ON game\.points_ledger FROM PUBLIC, loogans_game_app/);
  assert.match(migration,/GRANT SELECT ON game\.points_ledger TO loogans_game_app/);
- console.log("PASS: rarity table, 4,650 total points, guest and tampered requests, wrong tool, duplicate and independent player API awards (mock DB), migration invariants.");
+ console.log("PASS: rarity table, 5,610 total points, guest and tampered requests, wrong tool, duplicate and independent player API awards (mock DB), migration invariants.");
 }finally{
  delete globalThis.pointsTestPlayer;delete globalThis.pointsTestRead;delete globalThis.pointsTestCollect;hooks.deregister();
 }

@@ -1,3 +1,4 @@
+import caveItems from "../data/goldCaveCollectibles.json" with {type:"json"};
 import {disposal} from "../data/disposal";
 import {PROPS} from "../data/exteriorProps";
 import {exteriorItemNames} from "../data/exteriorItemNames";
@@ -29,7 +30,12 @@ export const EXTERIOR_CATALOG=PROPS.map(prop=>({
   name:exteriorItemNames[prop.kind],model:prop.kind,character:prop.character,toolSide:prop.side,
   category:"Exterior",rarity:"Common",enabled:true
 }));
-export const INVENTORY_CATALOG=[...DUMPSTER_CATALOG,...INTERIOR_CATALOG,...EXTERIOR_CATALOG];
+export const CAVE_CATALOG=caveItems.map(item=>({
+  ...item,kind:"cave" as const,source:item.key,buildingId:item.key,
+  character:item.character as "larry"|"barry"|"garry",toolSide:item.toolSide as -1|1,
+  category:"Cave",rarity:"Common",enabled:true
+}));
+export const INVENTORY_CATALOG=[...DUMPSTER_CATALOG,...INTERIOR_CATALOG,...EXTERIOR_CATALOG,...CAVE_CATALOG];
 export type InventoryDefinition=typeof INVENTORY_CATALOG[number];
 export const INVENTORY_TEST_ITEM=DUMPSTER_CATALOG.find(item=>item.buildingId==="LB-MEDICAL-001")!;
 export const POINTS_BY_RARITY={Common:10,Uncommon:25,Rare:50,Epic:100,Legendary:250} as const;

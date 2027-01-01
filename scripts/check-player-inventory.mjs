@@ -41,9 +41,9 @@ assert.equal(INVENTORY_RATE_LIMIT,8);assert.equal(INVENTORY_RATE_WINDOW_SECONDS,
 console.log("All 450 character/tool combinations checked: 75 permitted, 375 rejected. Legacy discoveries and rate configuration passed.");
 
 assert.equal(INTERIOR_CATALOG.length,240);
-assert.equal(INVENTORY_CATALOG.length,465);
-assert.equal(new Set(INVENTORY_CATALOG.map(i=>i.source)).size,465);
-assert.equal(new Set(INVENTORY_CATALOG.map(i=>i.key)).size,465);
+assert.equal(INVENTORY_CATALOG.length,561);
+assert.equal(new Set(INVENTORY_CATALOG.map(i=>i.source)).size,561);
+assert.equal(new Set(INVENTORY_CATALOG.map(i=>i.key)).size,561);
 const rooms=new Set(INTERIOR_CATALOG.map(i=>i.roomId));
 assert.equal(rooms.size,80);
 for(const room of rooms){

@@ -1,5 +1,6 @@
 import "server-only";
 import townChallenges from "@/data/townChallenges.json";
+import caveChallenge from "@/data/goldCaveChallenge.json";
 import {readTownChallengeProgress,readPublicGameStats,type TownChallengeProgress} from "@/lib/playerGameStats";
 export type {TownChallengeProgress} from "@/lib/playerGameStats";
 import { randomUUID } from "node:crypto";
@@ -312,7 +313,8 @@ export async function getPlayerInventory(id:string):Promise<InventoryEntry[]>{
     const building=townData.buildings.find(b=>b.id===item.buildingId);
     return [{
       key:item.key,name:item.name,category:item.category,rarity:item.rarity,
-      location:item.kind==="interior"
+      location:item.kind==="cave"?"Gold Rush Trail — cave "+item.caveNumber
+        :item.kind==="interior"
         ?(building?.name??item.buildingId)+(item.roomId.includes("/")?(item.roomId.endsWith("/6")?" — office":" — room "+item.roomId.split("/")[1]):" — interior")
         :item.kind==="exterior"?(building?.name??item.buildingId)+" — exterior"
         :item.key==="first-aid-kit"?"Medical clinic dumpster":(building?.name??item.buildingId)+" dumpster",
@@ -343,7 +345,7 @@ export async function getNewChallengeBadges(id:string,source:string):Promise<{na
   const rows=await sql`SELECT challenge_id FROM game.challenge_badges
     WHERE player_id=${id}::uuid AND trigger_source_key=${source}`;
   return rows.flatMap(row=>{
-    const def=townChallenges.find(c=>c.id===row.challenge_id);
+    const def=[...townChallenges,caveChallenge].find(c=>c.id===row.challenge_id);
     return def?[{name:def.name}]:[];
   });
 }
