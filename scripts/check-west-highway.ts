@@ -17,11 +17,11 @@ for(const fps of [60,30,10,5]){
   assert(Math.abs(traveled-280/3.6*3*10)<.0001,"cruise travel at "+fps+" fps");
 }
 assert(flightStepDuration(1,true)===.25,"long stalls remain bounded");
-assert.equal(roadTravelMultiplier("CAR-05",220/3.6),2);
+assert.equal(roadTravelMultiplier("CAR-05",140/3.6),1);
 assert.equal(roadTravelMultiplier("CAR-04",21),1.5);
 assert.equal(roadTravelMultiplier("CAR-05",-4.8),1);
 assert.equal(roadTravelMultiplier("CAR-03",17),1);
-const maxCar=220/3.6*roadTravelMultiplier("CAR-05",220/3.6);
+const maxCar=140/3.6*roadTravelMultiplier("CAR-05",140/3.6);
 assert(maxCar*.09/travelSubsteps(maxCar,.09,.18)<=.18);
 assert(westLakes.length>60);
 let islands=0;

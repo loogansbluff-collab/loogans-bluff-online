@@ -18,6 +18,7 @@ import { marinaHeight } from "@/lib/marina";
 import { boardingBoat } from "@/lib/boatNavigation";
 import { StreetJump, binAt } from "@/lib/streetJump";
 import { enterInterior } from "@/lib/enterInterior";
+import { fuelStationEntryAt,fuelShopId,fuelStationDoorEye } from "@/lib/fuelStationDoors";
 import { residentialEntryAt } from "@/lib/residentialDoors";
 import { tryAutomaticEntry } from "@/lib/automaticDoors";
 import { tryBoardGyro } from "@/lib/gyroBoarding";
@@ -101,6 +102,12 @@ export default function StreetControls() {
   const bridgeTilt = useRef(0);
   const caveResetUntil=useRef(0);
   const caveEye=useRef(false);
+  const doorLook=useRef(new Vector3());
+  const lookingIntoFuelDoor=()=>{
+    if(jump.airborne||hospitalRooftop.current||Date.now()<useGameStore.getState().businessEntryLockUntil)return false;
+    camera.getWorldDirection(doorLook.current);
+    return fuelStationDoorEye(camera.position.x,camera.position.z,doorLook.current.x,doorLook.current.z);
+  };
   const syncCaveView=()=>{
     const was=caveEye.current;
     caveEye.current=goldCaveEyeView(camera.position.x,camera.position.z,was);
@@ -588,6 +595,10 @@ export default function StreetControls() {
         const groundY=camera.position.y-townData.streetSpawn[1]-jump.height;
         if(!jump.airborne&&!jump.locked&&tryBoardRemoteMedical(remoteSite,camera.position.x,camera.position.z,movement.current.x,movement.current.z,groundY))return;
 
+        if(!jump.airborne&&!jump.locked){
+          const station=fuelStationEntryAt(camera.position.x,camera.position.z,movement.current.x,movement.current.z);
+          if(station&&enterInterior(fuelShopId(station)))return;
+        }
         if(!jump.airborne&&!jump.locked&&useGameStore.getState().residentialTestEnabled){
           const home=residentialEntryAt(camera.position.x,camera.position.z,movement.current.x,movement.current.z);
           if(home&&enterInterior(home.id))return;
@@ -759,7 +770,7 @@ export default function StreetControls() {
     <>
       <GameMouseLook />
       <DumpsterSearch jump={jump} />
-      {walkingView === "third" && <ThirdPersonView forceEye={() => caveEye.current || jump.locked || !!standing.current || medicalExcursion.current} airborne={() => jump.airborne} />}
+      {walkingView === "third" && <ThirdPersonView forceEye={() => caveEye.current || jump.locked || !!standing.current || medicalExcursion.current || lookingIntoFuelDoor()} airborne={() => jump.airborne} />}
     </>
   );
 }

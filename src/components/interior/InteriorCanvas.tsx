@@ -23,6 +23,8 @@ import ShopInterior from "@/components/interior/ShopInterior";
 import TavernDress from "@/components/interior/TavernDress";
 import { isProtectedInteriorId } from "@/data/interiorLighting";
 import { useGameStore } from "@/state/gameStore";
+import FuelShopInterior from "./FuelShopInterior";
+import {fuelShopStation,FUEL_SHOP_ROOM} from "@/lib/fuelStationDoors";
 import ResidentialInterior from "./ResidentialInterior";
 import { residentialPilot } from "@/data/residentialPreview";
 
@@ -31,6 +33,7 @@ const INTERIOR_CAMERA: [number, number, number] = [0, 1.7, 3.5];
 export default function InteriorCanvas() {
   const interiorId = useGameStore((state) => state.interiorId);
   const home=residentialPilot(interiorId);
+  const station=fuelShopStation(interiorId);
   const [watching, setWatching] = useState(false);
   const isProtected = isProtectedInteriorId(interiorId);
   const isAquatics = interiorId === "LB-COMMUNITY-001";
@@ -45,7 +48,7 @@ export default function InteriorCanvas() {
       style={{ width: "100%", height: "100%" }}
     >
       <color attach="background" args={[isProtected ? "#111827" : "#202938"]} />
-      {home ? <><ResidentialInterior key={home.lot} pilot={home}/><InteriorTouchLook/></> : interiorId === "LB-TUNES-001" ? (
+      {station ? <><FuelShopInterior key={station.id} station={station}/><InteriorTouchLook spawnZ={FUEL_SHOP_ROOM.spawnZ} backZ={-FUEL_SHOP_ROOM.halfDepth}/></> : home ? <><ResidentialInterior key={home.lot} pilot={home}/><InteriorTouchLook/></> : interiorId === "LB-TUNES-001" ? (
         <>
           <NewInteriorControls blocked={(x, z) => venueBlocked("LB-TUNES-001",x,z) || z < -4.15 || (z < -3.4 && Math.abs(x) > 3.7)} />
           <InteriorTouchLook />
@@ -78,7 +81,7 @@ export default function InteriorCanvas() {
           <InteriorFixtures />
         </>
       )}
-      {!home&&(interiorId === "LB-HOME-004" ? <MotelNotice /> : interiorId && <TownHumour id={interiorId} />)}
+      {!home&&!station&&(interiorId === "LB-HOME-004" ? <MotelNotice /> : interiorId && <TownHumour id={interiorId} />)}
       {interiorId && venues[interiorId] && <ShopSearch key={interiorId} id={interiorId} paused={watching} />}
       {!watching && <FirstPersonHands />}
     </Canvas>

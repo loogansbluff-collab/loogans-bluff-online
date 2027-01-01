@@ -66,7 +66,8 @@ export default function HomePage() {
     const interiorTest=process.env.NEXT_PUBLIC_VERCEL_ENV!=="production"?query.get("interiorTest"):null;
     const caveTest=query.get("goldCaveTest");
     const houseTest=query.get("houseTest");
-    const spawn=query.get("inventoryTest")==="1"||query.has("dumpsterTest")||!!interiorTest||caveTest!==null||houseTest!==null;
+    const fuelShopTest=query.get("fuelShopTest")==="1";
+    const spawn=query.get("inventoryTest")==="1"||query.has("dumpsterTest")||!!interiorTest||caveTest!==null||houseTest!==null||fuelShopTest;
     const play=query.get("play")==="1"&&!spawn;
     setInventorySpawn(spawn);
     setDashboardEntry(play);
@@ -90,6 +91,15 @@ export default function HomePage() {
           return;
         }
         if(!spawn)return;
+        if(fuelShopTest){
+          // Authenticated pilot QA only, while registrations remain closed.
+          if(data.caveTestEnabled!==true){setInventorySpawn(false);return;}
+          const h=await import("@/lib/westHighway");
+          const s=h.westFuelStations[0];if(!active||!s){setInventorySpawn(false);return;}
+          const q=h.westFuelPoint(s,0,21.5);
+          useGameStore.setState({mode:"street",walkingView:"third",streetEntry:[q.x,townData.streetSpawn[1],q.z],streetEntryYaw:Math.atan2(-s.nx,-s.nz),selectedId:null});
+          setTownAwake(true);return;
+        }
         if(houseTest!==null){
           if(data.residentialTestEnabled!==true){setInventorySpawn(false);return;}
           const {residentialDoor}=await import("@/lib/residentialDoors");
@@ -130,8 +140,29 @@ export default function HomePage() {
 
   useEffect(() => {
     const query=new URLSearchParams(window.location.search);
-    if(query.get("play")==="1"||query.get("inventoryTest")==="1"||query.has("dumpsterTest")||query.has("interiorTest")||query.has("goldCaveTest")||query.has("houseTest"))return;
+    if(query.get("play")==="1"||query.get("inventoryTest")==="1"||query.has("dumpsterTest")||query.has("interiorTest")||query.has("goldCaveTest")||query.has("houseTest")||query.has("fuelShopTest"))return;
     if(process.env.NEXT_PUBLIC_VERCEL_ENV==="production")return;
+    if(query.get("fuelStationTest")==="door"||query.get("fuelStationTest")==="shop"){
+      void Promise.all([import("@/lib/westHighway"),import("@/lib/fuelStationDoors"),import("@/lib/carRentals"),import("@/lib/rentalFuel")]).then(([h,d,c,f])=>{
+        const s=h.westFuelStations[0];if(!s)return;
+        const parked=h.westFuelPoint(s,-4,13.7);
+        c.setCarPose("CAR-05",{x:parked.x,z:parked.z,yaw:Math.atan2(-s.tx,-s.tz)});f.setRentalFuel("CAR-05",1);
+        const q=h.westFuelPoint(s,0,21.5);
+        if(query.get("fuelStationTest")==="shop")useGameStore.setState({mode:"interior",interiorId:d.fuelShopId(s),selectedId:null});
+        else useGameStore.setState({mode:"street",walkingView:"third",streetEntry:[q.x,townData.streetSpawn[1],q.z],streetEntryYaw:Math.atan2(-s.nx,-s.nz),selectedId:null});
+        setTownAwake(true);
+      });return;
+    }
+    if(query.get("fuelStationTest")==="1"||query.get("fuelStationTest")==="pump"){
+      void Promise.all([import("@/lib/westHighway"),import("@/lib/carRentals"),import("@/lib/rentalFuel")]).then(([h,c,f])=>{
+        const s=h.westFuelStations[0];if(!s)return;
+        const pump=query.get("fuelStationTest")==="pump",heading=h.westRoadPose(s.d-35);
+        const q=pump?h.westFuelPoint(s,-4,13.7):{x:heading.x-heading.tz*.97,z:heading.z+heading.tx*.97};
+        const yaw=pump?Math.atan2(-s.tx,-s.tz):Math.atan2(-heading.tx,-heading.tz);
+        c.setCarPose("CAR-05",{x:q.x,z:q.z,yaw});f.setRentalFuel("CAR-05",.25);
+        useGameStore.setState({mode:"drive",rentalCarId:"CAR-05",streetEntry:null,streetEntryYaw:null,selectedId:null});setTownAwake(true);
+      });return;
+    }
     // Preview-only direct walking test. Keep the public postcard flow unchanged.
     if(query.get("cameraTest")==="1"){
       useGameStore.setState({

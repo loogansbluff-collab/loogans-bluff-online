@@ -1,4 +1,5 @@
 "use client";
+import {formatFuelPercent} from "@/lib/fuelDisplay";
 
 import { OUTDOOR_VIEW_DISTANCE } from "@/lib/outdoorView";
 
@@ -78,7 +79,7 @@ function drawPanel(ctx:CanvasRenderingContext2D,t:Telemetry,time:number,medical:
     const angle=Math.PI*.75+Math.PI*1.5*clamp(value/max,0,1);ctx.lineWidth=5;ctx.strokeStyle="#ffb94b";ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(angle)*81,y+Math.sin(angle)*81);ctx.stroke();
     ctx.fillStyle="#afb7b8";ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.fill();
     ctx.font="bold 28px Arial";ctx.fillStyle="#eef3e5";ctx.fillText(label,x,y-52);
-    ctx.font="bold 30px monospace";ctx.fillStyle="#a4e1b4";ctx.fillText(Math.round(value)+" "+unit,x,y+66);
+    ctx.font="bold 30px monospace";ctx.fillStyle="#a4e1b4";ctx.fillText(unit==="%"?formatFuelPercent(value/max):Math.round(value)+" "+unit,x,y+66);
   }
   // Replace the altimeter and old sweep-style heading gauge with one readable compass.
   // The compass card rotates under a fixed aircraft and red heading index.

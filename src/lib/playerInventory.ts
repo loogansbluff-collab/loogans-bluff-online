@@ -1,3 +1,4 @@
+import {fuelShopCollectibles,fuelShopSource} from "../data/fuelShopCollectibles";
 import caveItems from "../data/goldCaveCollectibles.json" with {type:"json"};
 import {disposal} from "../data/disposal";
 import {PROPS} from "../data/exteriorProps";
@@ -43,7 +44,12 @@ export const RESIDENTIAL_CATALOG=residentialPilots.flatMap(home=>home.targets.ma
   key:residentialSource(home.lot,target.character),source:residentialSource(home.lot,target.character),
   category:"Residential",rarity:"Common",enabled:residentialPilotEnabled()
 })));
-export const INVENTORY_CATALOG=[...DUMPSTER_CATALOG,...INTERIOR_CATALOG,...EXTERIOR_CATALOG,...CAVE_CATALOG,...RESIDENTIAL_CATALOG];
+export const FUEL_SHOP_CATALOG=fuelShopCollectibles.map(target=>({
+ ...target,kind:"fuelShop" as const,buildingId:target.stationId+"-SHOP",
+ key:fuelShopSource(target.stationId,target.character),source:fuelShopSource(target.stationId,target.character),
+ category:"Service Station",rarity:"Common",enabled:true
+}));
+export const INVENTORY_CATALOG=[...DUMPSTER_CATALOG,...INTERIOR_CATALOG,...EXTERIOR_CATALOG,...CAVE_CATALOG,...RESIDENTIAL_CATALOG,...FUEL_SHOP_CATALOG];
 export type InventoryDefinition=typeof INVENTORY_CATALOG[number];
 export const INVENTORY_TEST_ITEM=DUMPSTER_CATALOG.find(item=>item.buildingId==="LB-MEDICAL-001")!;
 export const POINTS_BY_RARITY={Common:10,Uncommon:25,Rare:50,Epic:100,Legendary:250} as const;

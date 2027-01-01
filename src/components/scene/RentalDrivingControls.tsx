@@ -1,4 +1,5 @@
 "use client";
+import {formatFuelPercent} from "@/lib/fuelDisplay";
 
 import { OUTDOOR_VIEW_DISTANCE } from "@/lib/outdoorView";
 
@@ -13,9 +14,10 @@ import { isStreetBlocked } from "@/lib/streetCollision";
 import { marinaLaunch,marinaLot } from "@/lib/marina";
 import { resortParkingObstacle,golfRoadEndVehicleObstacle } from "@/lib/resortHighway";
 import { rentalHighwayHeading, nearWestAirport, westBridgePitch, isOnWestBridgeDeck, westAirportAircraftBlocked } from "@/lib/westWorld";
-import { WEST_HIGHWAY_START_X,westHighwayDrive,westTerrainSurface,westRoadPose } from "@/lib/westHighway";
+import { WEST_HIGHWAY_START_X,WEST_UNITS_PER_KM,westHighwayDrive,westTerrainSurface,westRoadPose,westFuelSolid,westFuelPumpNearby } from "@/lib/westHighway";
 import { roadTravelMultiplier,travelSubsteps } from "@/lib/vehicleTravel";
 import {wildlifeVehicleContact} from "@/lib/wildlifeContact";
+import {getRentalFuel,setRentalFuel,resetRentalFuel,consumeRentalFuel,refillRentalFuel,RENTAL_HIGHWAY_RANGE_KM} from "@/lib/rentalFuel";
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
 
 const clamp=MathUtils.clamp;
@@ -47,7 +49,7 @@ function paintDashboard(ctx:CanvasRenderingContext2D,car:RentalCar,t:Telemetry){
   ctx.fillStyle="#b0efc2";ctx.font="bold 70px monospace";
   ctx.fillText(String(Math.round(Math.abs(t.speed)*3.6)),151,129,174);
   ctx.font="bold 27px Arial";ctx.fillText("km/h",275,125);
-  ctx.font="bold 64px monospace";ctx.fillText(`${Math.ceil(t.fuel*100)}%`,895,129);
+  ctx.font="bold 64px monospace";ctx.fillText(formatFuelPercent(t.fuel),895,129,198);
   const fuel=clamp(t.fuel,0,1);
   ctx.fillStyle="#334147";ctx.fillRect(43,168,284,15);ctx.fillRect(753,168,284,15);
   ctx.fillStyle="#77cf9b";ctx.fillRect(43,168,284*clamp(Math.abs(t.speed)/car.maxSpeed,0,1),15);
@@ -172,7 +174,7 @@ function canDrive(car:RentalCar,pose:CarPose){
       // water's edge, and prevent crossing other marina curbs onto the pier.
       if(pose.z>marinaLot.maxZ-car.length&&pose.x>=marinaLot.minX&&pose.x<=marinaLot.maxX&&p.z>marinaLaunch.north&&
         (Math.abs(p.x-marinaLaunch.x)>marinaLaunch.halfWidth-.18||p.z>197.92))return false;
-      if(rentalSolidsBlocked(p.x,p.z,.12,car.id)||resortParkingObstacle(p.x,p.z,.12)||golfRoadEndVehicleObstacle(p.x,p.z,.12)|| (nearWestAirport(p.x,p.z,2)&&westAirportAircraftBlocked(p.x,p.z)))return false;
+      if(westFuelSolid(p.x,p.z,.12)||rentalSolidsBlocked(p.x,p.z,.12,car.id)||resortParkingObstacle(p.x,p.z,.12)||golfRoadEndVehicleObstacle(p.x,p.z,.12)|| (nearWestAirport(p.x,p.z,2)&&westAirportAircraftBlocked(p.x,p.z)))return false;
     }
   }
   return true;
@@ -186,10 +188,10 @@ export default function RentalDrivingControls(){
   useEffect(()=>()=>panel.texture.dispose(),[panel]);
   useEffect(()=>{
     if(!car){useGameStore.setState({mode:"street",rentalCarId:null});return;}
-    pose.current={...getCarPose(car)};speed.current=0;fuel.current=1;message.current="READY";clock.current=0;exitRequested.current=false;mouseDelta.current=0;manualSteerSeconds.current=0;wheelAngle.current=0;touch.current=null;initialized.current=true;
+    pose.current={...getCarPose(car)};speed.current=0;fuel.current=getRentalFuel(car.id);message.current=fuel.current<=0?"FUEL EMPTY • STOP & EXIT":"READY";clock.current=0;exitRequested.current=false;mouseDelta.current=0;manualSteerSeconds.current=0;wheelAngle.current=0;touch.current=null;initialized.current=true;
     camera.rotation.order="YXZ";
     if(camera instanceof PerspectiveCamera){camera.fov=76;camera.near=.075;camera.far=OUTDOOR_VIEW_DISTANCE;camera.updateProjectionMatrix();}
-    paintDashboard(panel.ctx,car,{speed:0,fuel:1,steering:0,message:"READY"});panel.texture.needsUpdate=true;
+    paintDashboard(panel.ctx,car,{speed:0,fuel:fuel.current,steering:0,message:message.current});panel.texture.needsUpdate=true;
     const down=(e:KeyboardEvent)=>{
       if(!commands.has(e.code))return;
       if(e.target instanceof HTMLElement&&e.target.closest("input,textarea,select,[contenteditable=true]"))return;
@@ -224,6 +226,7 @@ export default function RentalDrivingControls(){
         setCarPose(car.id,parked);
         const exit=exitCandidates(car,parked).find(q=>!isStreetBlocked(q.x,q.z));
         if(exit){
+          if(returning)resetRentalFuel(car.id);else setRentalFuel(car.id,fuel.current);
           const exitYaw=Math.atan2(exit.x-parked.x,exit.z-parked.z);
           useGameStore.setState({mode:"street",rentalCarId:null,streetEntry:[exit.x,townData.streetSpawn[1],exit.z],streetEntryYaw:exitYaw});return;
         }
@@ -257,7 +260,7 @@ export default function RentalDrivingControls(){
     const steps=travelSubsteps(v,dt,.18),step=dt/steps;
     let collision=false;
     for(let i=0;i<steps;i++){
-      if(Math.abs(speed.current)<.015)break;
+      if(Math.abs(speed.current)<.015||fuel.current<=0)break;
       const next={x:p.x-Math.sin(p.yaw)*speed.current*multiplier*step,z:p.z-Math.cos(p.yaw)*speed.current*multiplier*step,yaw:p.yaw};
       if(next.x<=WEST_HIGHWAY_START_X&&wildlifeVehicleContact(next,car.width,car.length,()=>carGroundHeight(next.x,next.z),car.height)){
         // Preserve the rental, points, discoveries and fuel. Move the car back
@@ -274,12 +277,19 @@ export default function RentalDrivingControls(){
       p.x=next.x;p.z=next.z;
       // Extended-range highway travel in the public exploration beta.
       const highway=p.x<=WEST_HIGHWAY_START_X&&westHighwayDrive(p.x,p.z);
-      fuel.current=Math.max(0,fuel.current-travel/(highway?260000:tankDistance));
+      // The complete network must exist before shorter ranges become production policy.
+      const budget=process.env.NEXT_PUBLIC_VERCEL_ENV!=="production"?RENTAL_HIGHWAY_RANGE_KM[car.id]*WEST_UNITS_PER_KM:(highway?260000:tankDistance);
+      fuel.current=consumeRentalFuel(fuel.current,travel,budget);
     }
     // Permit a slight steering correction at a standstill after contacting a road edge.
     if(steer&&Math.abs(v)<=.08&&k.has("KeyW")&&fuel.current>0)p.yaw+=steer*1.25*dt;
     if(!collision&&Math.abs(speed.current)>.5)message.current=nearWestAirport(p.x,p.z,.1)?"AIRPORT • PARK & PRESS E":(p.x>291&&p.x<355&&p.z>127&&p.z<174)?"MARINA • PARK & PRESS E":(p.x>170&&p.x<225&&p.z>-8&&p.z<31)?"CASINO • PARK & PRESS E":"DRIVING";
-    if(fuel.current<=0)message.current="FUEL EMPTY • STOP & EXIT";
+    const atPump=!!westFuelPumpNearby(p.x,p.z),stopped=Math.abs(speed.current)<.15;
+    if(atPump&&stopped&&!k.has("KeyW")&&!k.has("KeyS")){
+      fuel.current=refillRentalFuel(fuel.current,dt,true,true,false);
+      message.current=fuel.current>=1?"FUEL FULL":"REFUELLING • PLEASE WAIT";
+    }else if(fuel.current<=0)message.current="FUEL EMPTY • STOP & EXIT";
+    setRentalFuel(car.id,fuel.current);
     if(Math.abs(movingBefore)>0||Math.abs(speed.current)>0||steer||mouseTurn)setCarPose(car.id,p);
     const ground=carGroundHeight(p.x,p.z),tilt=isOnWestBridgeDeck(p.x,p.z)?westBridgePitch(p.x,-Math.sin(p.yaw))*.7:p.x<=WEST_HIGHWAY_START_X?Math.atan2(westTerrainSurface(p.x-Math.sin(p.yaw)*2,p.z-Math.cos(p.yaw)*2)-ground,2):0;
     camera.position.set(p.x,ground+(car.id==="CAR-03"?1.74:1.37),p.z);

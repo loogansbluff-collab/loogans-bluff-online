@@ -17,7 +17,7 @@ export const rentalCars = [
   { id:"CAR-02", name:"Luxury Limousine", color:"#36b96a", width:1.77, length:5.2, height:1.52, maxSpeed:15, accel:7, x:51.0, z:28, yaw:Math.PI },
   { id:"CAR-03", name:"Luxury SUV", color:"#82cefa", width:1.83, length:4.22, height:1.83, maxSpeed:17, accel:9, x:55.8, z:28, yaw:Math.PI },
   { id:"CAR-04", name:"Sports Car", color:"#bd2637", width:1.73, length:3.76, height:1.14, maxSpeed:21, accel:12, x:60.6, z:28, yaw:Math.PI },
-  { id:"CAR-05", name:"Supercar", color:"#fa7624", width:1.82, length:3.92, height:1.08, maxSpeed:220/3.6, accel:15, x:65.4, z:28, yaw:Math.PI },
+  { id:"CAR-05", name:"Supercar", color:"#fa7624", width:1.82, length:3.92, height:1.08, maxSpeed:140/3.6, accel:10, x:65.4, z:28, yaw:Math.PI },
 ] as const;
 export type RentalCar = typeof rentalCars[number];
 export type CarPose = {x:number;z:number;yaw:number};

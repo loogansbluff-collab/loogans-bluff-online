@@ -1,4 +1,5 @@
 "use client";
+import {formatFuelPercent} from "@/lib/fuelDisplay";
 
 import { useMemo,useEffect } from "react";
 import { CanvasTexture,CatmullRomCurve3,ExtrudeGeometry,Group,PlaneGeometry,Shape,TubeGeometry,Vector3 } from "three";
@@ -31,7 +32,7 @@ export function drawMedicalPanel(ctx:CanvasRenderingContext2D,t:Instruments,time
     ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a)*(r-24),y+Math.sin(a)*(r-24));ctx.lineWidth=5;ctx.strokeStyle="#f6d764";ctx.stroke();
     ctx.beginPath();ctx.arc(x,y,8,0,Math.PI*2);ctx.fillStyle="#a2abb0";ctx.fill();
     ctx.font="bold 20px Arial";ctx.fillStyle="#e5ecee";ctx.fillText(label,x,y-27);
-    ctx.font="bold 24px monospace";ctx.fillStyle="#f3f5f4";ctx.fillText(Math.round(value)+" "+unit,x,y+53);
+    ctx.font="bold 24px monospace";ctx.fillStyle="#f3f5f4";ctx.fillText(unit==="%"?formatFuelPercent(value/max):Math.round(value)+" "+unit,x,y+53);
   }
   gauge(165,"SPEED",clamp(t.speed*3.6,0,280),280,"km/h",14);
   const cx=455;

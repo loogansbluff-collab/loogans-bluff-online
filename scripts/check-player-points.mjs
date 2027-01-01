@@ -10,14 +10,14 @@ const hooks=registerHooks({resolve(specifier,context,next){
   if(specifier==="@/lib/playerInventory")return next(pathToFileURL(resolve("src/lib/playerInventory.ts")).href,context);
   if(specifier==="@/lib/playerAuth")return {url:"data:text/javascript,export const currentActivatedPlayerId=async()=>globalThis.pointsTestPlayer",shortCircuit:true};
   if(specifier==="@/lib/playerDatabase")return {url:"data:text/javascript,export const getPlayerInventory=(id)=>globalThis.pointsTestRead(id);export const collectInventoryItem=(id,key)=>globalThis.pointsTestCollect(id,key);export const getNewChallengeBadges=async(id,source)=>source.startsWith('residential:')?[]:[{name:'Dumpster Diving'}]",shortCircuit:true};
-  if(["../data/disposal","../data/interiorCollectibles","../data/exteriorProps","../data/exteriorItemNames","../data/residentialPreview"].includes(specifier)&&context.parentURL?.endsWith("/playerInventory.ts"))return next(specifier+".ts",context);
+  if(["../data/disposal","../data/interiorCollectibles","../data/exteriorProps","../data/exteriorItemNames","../data/residentialPreview","../data/fuelShopCollectibles"].includes(specifier)&&context.parentURL?.endsWith("/playerInventory.ts"))return next(specifier+".ts",context);
   return next(specifier,context);
 }});
 try{
  const {INVENTORY_CATALOG,RESIDENTIAL_CATALOG,pointsForRarity,POINTS_BY_RARITY,inventoryItemByKey}=await import("../src/lib/playerInventory.ts");
  assert.deepEqual(POINTS_BY_RARITY,{Common:10,Uncommon:25,Rare:50,Epic:100,Legendary:250});
- assert.equal(INVENTORY_CATALOG.length,570);
- assert.equal(INVENTORY_CATALOG.reduce((sum,item)=>sum+pointsForRarity(item.rarity),0),5700);
+ assert.equal(INVENTORY_CATALOG.length,573);
+ assert.equal(INVENTORY_CATALOG.reduce((sum,item)=>sum+pointsForRarity(item.rarity),0),5730);
  assert.throws(()=>pointsForRarity("invalid"));
  const {GET,POST}=await import("../src/app/api/player/inventory/route.ts");
  const accounts=new Map();

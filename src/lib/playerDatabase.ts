@@ -315,6 +315,7 @@ export async function getPlayerInventory(id:string):Promise<InventoryEntry[]>{
     return [{
       key:item.key,name:item.name,category:item.category,rarity:item.rarity,
       location:item.kind==="residential"?"West Highway — Property "+String(item.lot).padStart(3,"0")+" — "+(westPropertyNames[item.lot-1]??"Residence")+" — Interior"
+        :item.kind==="fuelShop"?"West Highway — "+item.stationName+" — Interior"
         :item.kind==="cave"?"Gold Rush Trail — Cave "+String(item.caveNumber).padStart(3,"0")
         :item.kind==="interior"
         ?"Town — "+(building?.name??item.buildingId)+" — Interior"+(item.roomId.includes("/")?(item.roomId.endsWith("/6")?" — Office":" — Room "+item.roomId.split("/")[1]):"")

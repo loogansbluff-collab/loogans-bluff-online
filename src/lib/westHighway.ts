@@ -115,8 +115,8 @@ export function westLotSurface(x:number,z:number,vehicle=false){
   }
   return false;
 }
-export function westHighwayDrive(x:number,z:number){return x>=WEST_ROADBLOCK_X+2.4&&(nearWestHighway(x,z,-.40)||westLotSurface(x,z,true));}
-export function westHighwayWalk(x:number,z:number){return x>=WEST_ROADBLOCK_X+.65&&(nearWestHighway(x,z,3.15)||westLotSurface(x,z));}
+export function westHighwayDrive(x:number,z:number){return x>=WEST_ROADBLOCK_X+2.4&&(nearWestHighway(x,z,-.40)||westLotSurface(x,z,true)||westFuelSurface(x,z,true));}
+export function westHighwayWalk(x:number,z:number){return x>=WEST_ROADBLOCK_X+.65&&(nearWestHighway(x,z,3.15)||westLotSurface(x,z)||westFuelSurface(x,z));}
 // Local front (+z) faces the driveway and highway. Keep the visual model and street obstacles on the same surveyed lot.
 export function firstFarmhouseYaw(lot:WestLot){return Math.atan2(-lot.nx,-lot.nz);}
 export function firstFarmhouseBlocked(x:number,z:number){
@@ -127,6 +127,7 @@ export function firstFarmhouseBlocked(x:number,z:number){
   return inside(lx,lz,-5.95,2.85,-5.1,1.99)||inside(lx,lz,2.7,7.0,-5.35,2.19)||inside(lx,lz,-4.6,1.5,3.43,3.65)&&!(lx>-2.55&&lx<-.55)||inside(lx,lz,-7.5,-4.4,7.52,7.68)||inside(lx,lz,7.7,7.9,7.52,7.68);
 }
 export function westHighwaySignBlocked(x:number,z:number){
+  if(westFuelSolid(x,z,.18))return true;
   if(firstFarmhouseBlocked(x,z))return true;
   for(const lot of nearbyLots(x)){
     const spec=ruralHomeSpec(lot.id);if(!spec||Math.hypot(x-lot.x,z-lot.z)>14)continue;
@@ -259,6 +260,7 @@ export function westTerrainSurface(x:number,z:number){
 }
 export function westGroundHeight(x:number,z:number){return inWestTerrain(x,z)?westTerrainSurface(x,z):0;}
 export function westHighwayTreeClear(x:number,z:number){
+  if(westFuelClearTrees(x,z))return false;
   const d=WEST_HIGHWAY_START_X-x;
   if(d<0||westFarmWeight(d)>.15)return false;
   if(Math.abs(z-westRoadCenter(d))<9)return false;
@@ -291,4 +293,63 @@ export function westWeather(x:number){
   const overcast=band%2===1?envelope:band%4===2?.32*envelope:0;
   const rain=band%4===3?ease((local-7)/5)*(1-ease((local-22)/5))*.55:0;
   return {west,overcast:overcast*west,rain:rain*west,storm:rain>0?Math.floor(band/4):-1,stormProgress:clamp((local-7)/20)};
+}
+
+// Highway fuel pilot. More stations are activated as their forecourts are
+// completed; numbered residential lots and highway width are never moved.
+export type WestFuelStation={id:string;name:string;color:string;accent:string;km:number;d:number;x:number;z:number;tx:number;tz:number;nx:number;nz:number;side:number;chunk:number};
+export const FUEL_STATION_LAYOUT={pad:[-19,19,7,33] as const,driveways:[[-18,-10,1.45,11],[10,18,1.45,11]] as const,pumps:[-4,4] as const,pumpOffset:16.5,building:[-9,9,25,32] as const,signOffset:-7.8};
+export function westFuelPoint(s:WestFuelStation,a:number,b:number){return {x:s.x+s.tx*a+s.nx*b,z:s.z+s.tz*a+s.nz*b};}
+export function westFuelLocal(s:WestFuelStation,x:number,z:number){const dx=x-s.x,dz=z-s.z;return {a:dx*s.tx+dz*s.tz,b:dx*s.nx+dz*s.nz};}
+function arcKmAt(d:number){
+ let prior:WestLot|undefined;for(const l of westLots){if(l.d>d)break;prior=l;}const from=prior?.d??0;let arc=(prior?.km??0)*WEST_UNITS_PER_KM;
+ for(let v=from;v<d;){const n=Math.min(d,v+4);arc+=Math.hypot(n-v,westRoadCenter(n)-westRoadCenter(v));v=n;}
+ return arc/WEST_UNITS_PER_KM;
+}
+// Surveyed against the actual curved centreline, dry terrain and existing lots.
+ // Only FUEL-01 is active; planned locations do not create rendering or collision work.
+const surveyedFuelSites=[
+ ["FUEL-01","SAMMY'S GAS & GO","#f0c631","#262c2f",24949.572034651992,-1],
+ ["FUEL-02","LINDA'S FUEL & WASH","#36a46d","#e8eee6",53002.31881928698,-1],
+ ["FUEL-03","JOHNNY'S FAST FUEL","#d74732","#eee2c4",81008.01880533883,-1],
+ ["FUEL-04","MABEL'S MOTOR MART","#4c88c8","#e5e7e8",109041.36530535384,-1],
+ ["FUEL-05","EDDIE'S PIT STOP","#e28a39","#313238",137071.5501874939,-1],
+ ["FUEL-06","NORTH STAR FUEL","#9760a4","#e8e3ea",165110.49452209857,-1],
+] as const;
+export const westPlannedFuelStations:readonly WestFuelStation[]=surveyedFuelSites.map(([id,name,color,accent,d,side])=>{
+ const p=westRoadPose(d);
+ return {id,name,color,accent,km:arcKmAt(d),d,x:p.x,z:p.z,tx:p.tx*side,tz:p.tz*side,nx:-p.tz*side,nz:p.tx*side,side,chunk:Math.floor((WEST_TERRAIN_START_X-p.x)/WEST_CHUNK_LENGTH)};
+});
+export const westFuelStations:readonly WestFuelStation[]=westPlannedFuelStations.slice(0,1);
+export const WEST_FUEL_OPEN_END_KM=arcKmAt(WEST_ROADBLOCK_D);
+export const WEST_FUEL_FINAL_END_KM=arcKmAt(WEST_HIGHWAY_LENGTH);
+export function westFuelStationsInChunk(chunk:number){return westFuelStations.filter(s=>s.chunk===chunk);}
+function fuelStationNear(x:number,z:number){return westFuelStations.find(s=>Math.abs(x-s.x)<50&&Math.abs(z-s.z)<50);}
+function fuelRect(a:number,b:number,r:readonly [number,number,number,number],pad=0){return a>=r[0]-pad&&a<=r[1]+pad&&b>=r[2]-pad&&b<=r[3]+pad;}
+export function westFuelSurface(x:number,z:number,vehicle=false){
+ const s=fuelStationNear(x,z);if(!s)return false;const {a,b}=westFuelLocal(s,x,z),pad=vehicle?0:1;
+ return fuelRect(a,b,FUEL_STATION_LAYOUT.pad,pad)||FUEL_STATION_LAYOUT.driveways.some(r=>fuelRect(a,b,r,pad));
+}
+export function westFuelSolid(x:number,z:number,margin=0){
+ const s=fuelStationNear(x,z);if(!s)return false;const {a,b}=westFuelLocal(s,x,z);
+ return fuelRect(a,b,FUEL_STATION_LAYOUT.building,.3+margin)||
+ FUEL_STATION_LAYOUT.pumps.some(p=>Math.abs(a-p)<.52+margin&&Math.abs(b-FUEL_STATION_LAYOUT.pumpOffset)<.44+margin)||
+ [-10,10].some(p=>Math.abs(a-p)<.30+margin&&Math.abs(b-FUEL_STATION_LAYOUT.pumpOffset)<.30+margin)||
+ Math.abs(a)<.30+margin&&Math.abs(b-FUEL_STATION_LAYOUT.signOffset)<.30+margin;
+}
+export function westFuelPumpNearby(x:number,z:number){
+ const s=fuelStationNear(x,z);if(!s)return undefined;const {a,b}=westFuelLocal(s,x,z);
+ return FUEL_STATION_LAYOUT.pumps.some(p=>Math.abs(a-p)<=2.5&&Math.abs(b-FUEL_STATION_LAYOUT.pumpOffset)>=1.3&&Math.abs(b-FUEL_STATION_LAYOUT.pumpOffset)<=3.8)?s:undefined;
+}
+export function westFuelClearTrees(x:number,z:number){
+ const s=fuelStationNear(x,z);if(!s)return false;const {a,b}=westFuelLocal(s,x,z);
+ return fuelRect(a,b,[-24,24,-11,38]);
+}
+export function westFuelSignLines(s:WestFuelStation,headingWest:boolean){
+ const ordered=westPlannedFuelStations.filter(q=>headingWest?q.km>s.km:q.km<s.km).sort((a,b)=>headingWest?a.km-b.km:b.km-a.km);
+ if(ordered.length){
+  const next=ordered[0],open=westFuelStations.some(q=>q.id===next.id);
+  return ["CHECK YOUR FUEL",open?"NEXT FUEL STATION":"NEXT STATION (PLANNED)",Math.round(Math.abs(next.km-s.km))+" KM"];
+ }
+ return headingWest?["CHECK YOUR FUEL","LAST FUEL STATION","TURN BACK WITH RESERVE"]:["CHECK YOUR FUEL","HIGHWAY START / TOWN",Math.round(s.km)+" KM"];
 }

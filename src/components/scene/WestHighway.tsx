@@ -6,11 +6,12 @@ import TreeScenery,{type TreePlacement} from "./TreeScenery";
 import FlightObstacleGroup from "./FlightObstacleGroup";
 import FirstRuralFarmhouse from "./FirstRuralFarmhouse";
 import RuralHomes from "./RuralHomes";
+import WestFuelStation from "./WestFuelStation";
 import {appendWestSurfacePolygon,type SurfacePoint} from "@/lib/westSurfacePatch";
 import { WEST_PROPERTY_SIGN as sign, propertySignLayout } from "@/lib/westPropertySign";
 import { STREET_WIDTH } from "@/lib/streetDimensions";
 import { useGameStore } from "@/state/gameStore";
-import { WEST_CHUNK_LENGTH,WEST_TERRAIN_START_X,WEST_HIGHWAY_START_X,WEST_HIGHWAY_LENGTH,WEST_TERRAIN_STEP,WEST_TERRAIN_NORTH,WEST_TERRAIN_SOUTH,WEST_LAST_CHUNK,WEST_ROADBLOCK_D,WEST_ROADBLOCK_CHUNK,WEST_OPEN_LOTS,WEST_FARM_CENTER,westFarmWeight,westTerrainHeight,westTerrainSurface,westRoadPose,westRoadCenter,westLakeAt,westLakeRadius,westLakeField,westLakes,westLotsInChunk,westLotDriveEnd,westLotStakePositions,westRandom,westHighwayTreeClear,westWingHeight,type WestLot } from "@/lib/westHighway";
+import { WEST_CHUNK_LENGTH,WEST_TERRAIN_START_X,WEST_HIGHWAY_START_X,WEST_HIGHWAY_LENGTH,WEST_TERRAIN_STEP,WEST_TERRAIN_NORTH,WEST_TERRAIN_SOUTH,WEST_LAST_CHUNK,WEST_ROADBLOCK_D,WEST_ROADBLOCK_CHUNK,WEST_OPEN_LOTS,WEST_FARM_CENTER,westFarmWeight,westTerrainHeight,westTerrainSurface,westRoadPose,westRoadCenter,westLakeAt,westLakeRadius,westLakeField,westLakes,westLotsInChunk,westLotDriveEnd,westLotStakePositions,westRandom,westHighwayTreeClear,westWingHeight,westFuelStationsInChunk,type WestLot } from "@/lib/westHighway";
 
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
 function span(chunk:number){
@@ -180,6 +181,7 @@ function Segment({chunk,detail}:{chunk:number;detail:boolean}){
     {roads.map((g,i)=><mesh key={i} geometry={g} raycast={()=>null}><meshStandardMaterial color={paints[i]} roughness={.96} polygonOffset polygonOffsetFactor={-1-i} polygonOffsetUnits={-1-i}/></mesh>)}
     <Lake chunk={chunk}/>
     <RuralHomes chunk={chunk} detail={detail}/>
+    {detail&&westFuelStationsInChunk(chunk).map(station=><WestFuelStation key={station.id} station={station}/>)}
     {detail&&<TreeScenery trees={trees} tileSize={160}/>}
     {detail&&westLotsInChunk(chunk).filter(lot=>lot.id<=WEST_OPEN_LOTS).map(lot=><LotMarker key={lot.id} lot={lot}/>)}
     {chunk===WEST_ROADBLOCK_CHUNK&&<EndMarker/>}
