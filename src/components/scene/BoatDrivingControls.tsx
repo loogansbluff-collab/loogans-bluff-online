@@ -1,4 +1,5 @@
 "use client";
+import {formatFuelPercent} from "@/lib/fuelDisplay";
 
 import { OUTDOOR_VIEW_DISTANCE } from "@/lib/outdoorView";
 
@@ -70,7 +71,7 @@ function paintPanel(ctx:CanvasRenderingContext2D,b:Motorboat,t:Telemetry){
   ctx.font="bold 30px monospace";ctx.fillStyle="#ffdb99";ctx.fillText(t.distance<15?"BERTH NEARBY":Math.round(t.distance)+" m TO BERTH",890,82,465);
   ctx.font="bold 23px monospace";ctx.fillStyle="#b4e0d4";ctx.fillText("HOME "+headingDegreesText(t.homeHeading)+" "+headingLabel(t.homeHeading),890,116);
   const warning=boatFuelWarning(t.fuel),fuelColor=warning==="critical"||warning==="empty"?"#ff7566":warning==="low"?"#ffcb65":"#80e1a0";
-  ctx.font="bold 30px monospace";ctx.fillStyle=fuelColor;ctx.fillText("FUEL "+boatFuelTime(t.fuel)+"  "+Math.ceil(t.fuel/BOAT_FUEL_SECONDS*100)+"%",890,151,474);
+  ctx.font="bold 30px monospace";ctx.fillStyle=fuelColor;ctx.fillText("FUEL "+boatFuelTime(t.fuel)+"  "+formatFuelPercent(t.fuel/BOAT_FUEL_SECONDS),890,151,474);
   ctx.fillStyle="#273e46";ctx.fillRect(665,174,450,18);
   ctx.fillStyle=fuelColor;ctx.fillRect(665,174,450*t.fuel/BOAT_FUEL_SECONDS,18);
   ctx.strokeStyle="#a3b9bc";ctx.lineWidth=2;ctx.strokeRect(665,174,450,18);
