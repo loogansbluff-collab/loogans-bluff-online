@@ -132,6 +132,16 @@ export default function HomePage() {
     const query=new URLSearchParams(window.location.search);
     if(query.get("play")==="1"||query.get("inventoryTest")==="1"||query.has("dumpsterTest")||query.has("interiorTest")||query.has("goldCaveTest")||query.has("houseTest"))return;
     if(process.env.NEXT_PUBLIC_VERCEL_ENV==="production")return;
+    if(query.get("fuelStationTest")==="1"||query.get("fuelStationTest")==="pump"){
+      void Promise.all([import("@/lib/westHighway"),import("@/lib/carRentals"),import("@/lib/rentalFuel")]).then(([h,c,f])=>{
+        const s=h.westFuelStations[0];if(!s)return;
+        const pump=query.get("fuelStationTest")==="pump",heading=h.westRoadPose(s.d-35);
+        const q=pump?h.westFuelPoint(s,-4,13.7):{x:heading.x-heading.tz*.97,z:heading.z+heading.tx*.97};
+        const yaw=pump?Math.atan2(-s.tx,-s.tz):Math.atan2(-heading.tx,-heading.tz);
+        c.setCarPose("CAR-05",{x:q.x,z:q.z,yaw});f.setRentalFuel("CAR-05",.25);
+        useGameStore.setState({mode:"drive",rentalCarId:"CAR-05",streetEntry:null,streetEntryYaw:null,selectedId:null});setTownAwake(true);
+      });return;
+    }
     // Preview-only direct walking test. Keep the public postcard flow unchanged.
     if(query.get("cameraTest")==="1"){
       useGameStore.setState({
