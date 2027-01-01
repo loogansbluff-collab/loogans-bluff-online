@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {westFuelStations,westPlannedFuelStations,westFuelPoint,westHighwayWalk,westHighwaySignBlocked} from "../src/lib/westHighway";
-import {fuelShopId,fuelShopStation,fuelStationEntryAt,fuelStationExitPose,FUEL_SHOP_ROOM,nextFuelDoorJoke} from "../src/lib/fuelStationDoors";
+import {fuelShopId,fuelShopStation,fuelStationEntryAt,fuelStationExitPose,FUEL_SHOP_ROOM,nextFuelDoorJoke,fuelStationDoorEye} from "../src/lib/fuelStationDoors";
 import {fuelShopBlocked,fuelShopFixtures} from "../src/lib/fuelShopLayout";
 const s=westFuelStations[0];
 assert.equal(fuelShopStation(fuelShopId(s)),s);
@@ -27,19 +27,33 @@ assert.equal(formatFuelPercent(.00001),"0.1%");
 assert.equal(formatFuelPercent(0),"0.0%");
 import {fuelShopCollectibles,fuelShopSource} from "../src/data/fuelShopCollectibles";
 import {inventoryItemBySource,pointsForRarity,INVENTORY_CATALOG} from "../src/lib/playerInventory";
-import {Box3,Vector3,Ray} from "three";
+import {Vector3,Ray} from "three";
+import {fuelShopTargetBounds,fuelShopAimBlockers,aimedFuelShopTarget} from "../src/lib/fuelShopAim";
+import {inventoryToolMatches} from "../src/lib/playerInventory";
 assert.equal(INVENTORY_CATALOG.length,573);
-for(const t of fuelShopCollectibles){
+const bounds=fuelShopCollectibles.map(fuelShopTargetBounds),blockers=fuelShopAimBlockers(),hit=new Vector3();
+for(const [i,t] of fuelShopCollectibles.entries()){
  const [x,y,z]=t.position,[w,h,d]=t.size;
- const eye=new Vector3(x,1.7,z+1.4),center=new Vector3(x,y+h*.5,z);
- assert(!fuelShopBlocked(eye.x,eye.z),t.name+" reachable from customer aisle");
- const ray=new Ray(eye,center.clone().sub(eye).normalize()),hit=new Vector3();
- const b=new Box3(new Vector3(x-w/2-.045,y+.008,z-d/2-.045),new Vector3(x+w/2+.045,y+h+.045,z+d/2+.045));
- assert(ray.intersectBox(b,hit));
- const distance=hit.distanceTo(eye);
- assert(distance<3.65);
- for(const f of fuelShopFixtures){const box=new Box3().setFromCenterAndSize(new Vector3(...f.p),new Vector3(...f.s));const p=ray.intersectBox(box,new Vector3());assert(!p||p.distanceTo(eye)>distance,t.name+" unobstructed");}
+ for(const offset of [-.35,0,.35]){
+  const eye=new Vector3(x+offset,1.7,z+1.4),center=new Vector3(x,y+h*.5,z);
+  assert(!fuelShopBlocked(eye.x,eye.z),t.name+" reachable from customer aisle");
+  const ray=new Ray(eye,center.clone().sub(eye).normalize());
+  assert.equal(aimedFuelShopTarget(ray,bounds,blockers,hit),i,t.name+" unobstructed at offset "+offset);
+ }
  const item=inventoryItemBySource(fuelShopSource(t.stationId,t.character))!;
  assert(item&&pointsForRarity(item.rarity)===10);
+ assert(inventoryToolMatches(item,t.character,t.toolSide));
+ assert(!inventoryToolMatches(item,t.character,t.toolSide===1?-1:1));
 }
-console.log("Fuel gauge precision and all three customer-side collectible aiming paths passed.");
+const cup=fuelShopCollectibles[1];
+for(const aimOffset of [-.17,.17]){
+ const eye=new Vector3(5.4,1.7,2.7),target=new Vector3(cup.position[0]+aimOffset,cup.position[1]+.20,cup.position[2]);
+ assert.equal(aimedFuelShopTarget(new Ray(eye,target.sub(eye).normalize()),bounds,blockers,hit),1,"coffee edge aim");
+}
+const approach=westFuelPoint(s,0,22.7),side=westFuelPoint(s,2,22.7),far=westFuelPoint(s,0,21.5);
+assert(fuelStationDoorEye(approach.x,approach.z,s.nx,s.nz));
+assert(!fuelStationDoorEye(approach.x,approach.z,s.tx,s.tz),"parallel walking");
+assert(!fuelStationDoorEye(approach.x,approach.z,-s.nx,-s.nz),"leaving");
+assert(!fuelStationDoorEye(side.x,side.z,s.nx,s.nz),"off-centre");
+assert(!fuelStationDoorEye(far.x,far.z,s.nx,s.nz),"outside deliberate approach");
+console.log("Fuel gauge, collectible aiming and correct tools, doorway approach and pass-by checks passed.");
