@@ -111,3 +111,18 @@ export function doorwayOpenAt(door:EntryDoorway,x:number,z:number,margin=0){
 export function openBusinessDoorAt(x:number,z:number){
   return entryDoorways.filter(door=>doorwayOpenAt(door,x,z)).sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z))[0];
 }
+
+// Pilot: deliberate doorway look/approach only at the barber, never other shops.
+export const barberDoor=entryDoorways.find(d=>d.id==="LB-BARBER-001")!;
+export function barberDoorIntent(x:number,z:number,fx:number,fz:number){
+ const side=x-barberDoor.x,depth=z-barberDoor.z;
+ if(depth<.39||depth>2.8||Math.abs(side)>1.1)return false;
+ const length=Math.hypot(fx,fz);
+ if(length<.01||-fz/length<.72)return false;
+ return (-side*fx-depth*fz)/(Math.hypot(side,depth)*length)>.88;
+}
+// Updated by the walking controller; the optional F shortcut obeys the same intent.
+export const barberDoorFocus={active:false};
+export function barberWalkEntry(x:number,z:number,dx:number,dz:number,fx:number,fz:number){
+ return dz<-.001&&barberDoorIntent(x,z,fx,fz)&&z>=barberDoor.z+.39&&z+dz<=barberDoor.z+.75&&Math.abs(x+dx-barberDoor.x)<=barberDoor.width/2;
+}

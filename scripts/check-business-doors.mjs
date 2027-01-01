@@ -9,12 +9,12 @@ const hooks=registerHooks({resolve(specifier,context,next){
  else if(specifier.startsWith(".")&&context.parentURL?.startsWith(pathToFileURL(resolve("src")).href+"/"))path=resolve(dirname(fileURLToPath(context.parentURL)),specifier);
  if(path){
   if(!extname(path)&&existsSync(path+".ts"))path+=".ts";
-  if(path.endsWith(".json")&&existsSync(path))return {url:"data:text/javascript,"+encodeURIComponent("export default "+readFileSync(path,"utf8")),shortCircuit:true};
+  if(path.endsWith(".json")&&existsSync(path)){if(context.importAttributes?.type==="json")return next(pathToFileURL(path).href,context);return {url:"data:text/javascript,"+encodeURIComponent("export default "+readFileSync(path,"utf8")),shortCircuit:true};}
   if(existsSync(path))return next(pathToFileURL(path).href,context);
  }
  return next(specifier,context);
 }});
-const {entryDoorways,doorwayOpenAt,openBusinessDoorAt}=await import("../src/lib/businessDoorSpecs.ts");
+const {entryDoorways,doorwayOpenAt,openBusinessDoorAt,barberDoor,barberDoorIntent,barberWalkEntry,barberDoorFocus}=await import("../src/lib/businessDoorSpecs.ts");
 const {INTERIOR_SHOP_IDS,enterInterior,exitInterior}=await import("../src/lib/enterInterior.ts");
 const {tryOpenBusinessDoorEntry,tryAutomaticEntry}=await import("../src/lib/automaticDoors.ts");
 const {useGameStore:store}=await import("../src/state/gameStore.ts");
@@ -32,7 +32,13 @@ for(const door of entryDoorways){
   assert.equal(store.getState().testCharacter,character);
   const x=door.x+(door.axis==="x"?door.direction:0),z=door.z+(door.axis==="z"?door.direction:0);
   assert.equal(doorwayOpenAt(door,x,z),true);
+  if(door.id===barberDoor.id){
+   barberDoorFocus.active=false;
+   assert.equal(tryOpenBusinessDoorEntry(x,z),false,"barber cannot enter via F while looking away");
+   barberDoorFocus.active=true;
+  }
   assert.equal(tryOpenBusinessDoorEntry(x,z),true);
+  barberDoorFocus.active=false;
   assert.equal(store.getState().interiorId,door.id);
   assert.equal(store.getState().interiorUnit,door.unit);
   assert.equal(store.getState().testCharacter,character);
@@ -58,4 +64,24 @@ for(const door of entryDoorways){
 }
 assert.deepEqual(bad,[],"all exit points must be outside opening zones and clear of props");
 console.log("PASS: "+tested+" business exits; all 80 doors, 3 characters, manual V preservation, third-person return, safe position and closed-door F guard.");
+const {x,z}=barberDoor;
+assert(barberDoorIntent(x,z+1.85,0,-1),"facing from sidewalk");
+assert(barberDoorIntent(x,z+2.65,0,-1),"direct approach from street");
+assert(!barberDoorIntent(x,z+1.85,1,0),"parallel east");
+assert(!barberDoorIntent(x,z+1.85,-1,0),"parallel west");
+assert(!barberDoorIntent(x,z+1.85,0,1),"turning away");
+assert(!barberDoorIntent(x+2,z+1.85,0,-1),"wrong doorway");
+assert(!barberWalkEntry(x,z+1.85,0,-.1,0,-1),"reading space");
+assert(!barberWalkEntry(x,z+.8,0,-.1,1,0),"side-facing entry rejected");
+assert(barberWalkEntry(x,z+.8,0,-.1,0,-1),"walking inward enters");
+assert(!isStreetBlocked(x-3.2,z+1.85)&&townTrafficDepth(x-3.2,z+1.85)<=.015,"test spawn sidewalk");
+for(const yaw of [-Math.PI/2,Math.PI/2]){
+ store.setState({mode:"street",businessEntryLockUntil:0});
+ assert(enterInterior(barberDoor.id,undefined,yaw));
+ assert(exitInterior());
+ const [px,,pz]=store.getState().streetEntry;
+ assert(!barberDoorIntent(px,pz,0,-1)&&!isStreetBlocked(px,pz)&&townTrafficDepth(px,pz)<=.015,"exit clears reading zone and traffic");
+ assert.equal(store.getState().walkingView,"third");
+}
+console.log("PASS: barber facing, sidewalk pass-by, street approach, reading buffer, entry, and both sidewalk exit headings.");
 hooks.deregister();

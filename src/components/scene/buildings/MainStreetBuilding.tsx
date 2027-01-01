@@ -1,9 +1,10 @@
 "use client";
 
 import { useGameStore } from "@/state/gameStore";
-import { MathUtils, SRGBColorSpace } from "three";
+import { MathUtils, SRGBColorSpace, Vector3 } from "three";
 import DoorwayMessage from "@/components/scene/DoorwayMessage";
 import AutomaticDoor from "@/components/scene/AutomaticDoor";
+import {barberDoorIntent} from "@/lib/businessDoorSpecs";
 import { automaticDoors } from "@/lib/automaticDoors";
 import { Text } from "@react-three/drei";
 import { useEffect, useMemo, useRef } from "react";
@@ -469,23 +470,29 @@ function BarberPole({ x, z }: { x: number; z: number }) {
   );
 }
 
-function BarberDoor({ z, worldX, worldZ }: { z: number; worldX: number; worldZ: number }) {
-  const hinge = useRef<Group>(null);
-  useFrame((_, delta) => {
+function BarberDoor({ z }: { z: number }) {
+  const hinge = useRef<Group>(null), message=useRef<Group>(null);
+  const look=useMemo(()=>new Vector3(),[]);
+  useFrame(({camera}, delta) => {
     if (!hinge.current) return;
-    const { mode, playerPosition, businessEntryLockUntil } = useGameStore.getState();
-    const dx = playerPosition[0] - worldX;
-    const dz = playerPosition[2] - worldZ;
-    const open = mode === "street" && Date.now()>=businessEntryLockUntil && Math.abs(dx) < 1.25 && dz >= 0 && dz < 2.8;
-    hinge.current.rotation.y = MathUtils.damp(hinge.current.rotation.y, open ? Math.PI * 0.48 : 0, 10, delta);
+    const { mode, businessEntryLockUntil } = useGameStore.getState();
+    camera.getWorldDirection(look);
+    const open=mode==="street"&&Date.now()>=businessEntryLockUntil&&barberDoorIntent(camera.position.x,camera.position.z,look.x,look.z);
+    hinge.current.rotation.y = MathUtils.damp(hinge.current.rotation.y, open ? -Math.PI/2 : 0, 18, delta);
+    if(message.current)message.current.visible=open&&hinge.current.rotation.y<-1.46;
   });
   return (
     <group>
-      <mesh position={[0, 1.15, z - 0.012]}>
-        <boxGeometry args={[1.1, 2.3, 0.025]} />
+      <mesh position={[0, 1.15, z + 1.20]} rotation={[0,Math.PI,0]}>
+        <planeGeometry args={[1.1, 2.3]} />
         <meshBasicMaterial color="#080e1b" toneMapped={false} />
       </mesh>
-      <DoorwayMessage buildingId="LB-BARBER-001" kind="entrance" position={[0, 1.47, z - 0.03]} rotation={[0, Math.PI, 0]} width={0.98} />
+      <group ref={message} visible={false}>
+        <mesh position={[0,1.15,z+.015]} rotation={[0,Math.PI,0]} raycast={()=>null}>
+          <planeGeometry args={[1.04,2.3]}/><meshBasicMaterial color="#080e1b" toneMapped={false}/>
+        </mesh>
+        <DoorwayMessage buildingId="LB-BARBER-001" kind="entrance" position={[0, 1.47, z-.005]} rotation={[0, Math.PI, 0]} width={.98} />
+      </group>
       <group ref={hinge} position={[-0.55, 1.15, z - 0.09]}>
         <FacadeBox position={[0.55, 0, 0]} size={[1.1, 2.3, 0.12]} color="#171717" />
         <mesh position={[0.91, 0, -0.075]}><sphereGeometry args={[0.045, 10, 10]} /><meshStandardMaterial color="#d6b36a" /></mesh>
@@ -568,15 +575,21 @@ export default function MainStreetBuilding({ building, onPointerDown, onPointerU
   const automaticDoor = automaticDoors.find(door => door.id === building.id);
   return (
     <group position={[x, 0, z]} rotation={[0, Math.PI, 0]} onPointerDown={onPointerDown} onPointerUp={onPointerUp}>
-      <mesh position={[0, height / 2, 0]}>
+      {building.id==="LB-BARBER-001"?<>
+        {/* A real 1.25-unit visual recess lets the leaf swing inward, instead
+            of clipping into the original solid facade. Gameplay bounds stay. */}
+        {[-1,1].map(n=><FacadeBox key={n} position={[n*(width+1.1)/4,height/2,0]} size={[(width-1.1)/2,height,depth]} color={bodyColor}/>)}
+        <FacadeBox position={[0,height/2,.625]} size={[1.1,height,depth-1.25]} color={bodyColor}/>
+        <FacadeBox position={[0,(height+2.3)/2,-depth/2+.625]} size={[1.1,height-2.3,1.25]} color={bodyColor}/>
+      </>:<mesh position={[0, height / 2, 0]}>
         <boxGeometry args={[width, height, depth]} />
         <meshStandardMaterial color={bodyColor} />
-      </mesh>
+      </mesh>}
 
       <WallFinish building={building} />
 
       <FacadeBox position={[0, height + 0.2, 0]} size={[width + 0.8, 0.4, depth + 0.8]} color={roofColor} />
-      {building.id === "LB-BARBER-001" ? <BarberDoor z={frontDoorZ} worldX={x} worldZ={z + depth / 2} /> : automaticDoor ? <AutomaticDoor door={automaticDoor} position={[0, 0, frontDoorZ - 0.09]} rotation={Math.PI} /> : <FacadeBox position={[0, 1.15, frontDoorZ]} size={[1.1, 2.3, 0.12]} color="#171717" />}
+      {building.id === "LB-BARBER-001" ? <BarberDoor z={frontDoorZ} /> : automaticDoor ? <AutomaticDoor door={automaticDoor} position={[0, 0, frontDoorZ - 0.09]} rotation={Math.PI} /> : <FacadeBox position={[0, 1.15, frontDoorZ]} size={[1.1, 2.3, 0.12]} color="#171717" />}
       {!isTavern ? (
         <WarmWindow position={[leftWindowX, 2.05, frontZ]} size={[1.45, 1.25, 0.12]} color={leftLightColor} intensity={leftIntensity} />
       ) : null}
