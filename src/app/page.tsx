@@ -66,7 +66,8 @@ export default function HomePage() {
     const interiorTest=process.env.NEXT_PUBLIC_VERCEL_ENV!=="production"?query.get("interiorTest"):null;
     const caveTest=query.get("goldCaveTest");
     const houseTest=query.get("houseTest");
-    const spawn=query.get("inventoryTest")==="1"||query.has("dumpsterTest")||!!interiorTest||caveTest!==null||houseTest!==null;
+    const fuelShopTest=query.get("fuelShopTest")==="1";
+    const spawn=query.get("inventoryTest")==="1"||query.has("dumpsterTest")||!!interiorTest||caveTest!==null||houseTest!==null||fuelShopTest;
     const play=query.get("play")==="1"&&!spawn;
     setInventorySpawn(spawn);
     setDashboardEntry(play);
@@ -90,6 +91,15 @@ export default function HomePage() {
           return;
         }
         if(!spawn)return;
+        if(fuelShopTest){
+          // Authenticated pilot QA only, while registrations remain closed.
+          if(data.caveTestEnabled!==true){setInventorySpawn(false);return;}
+          const h=await import("@/lib/westHighway");
+          const s=h.westFuelStations[0];if(!active||!s){setInventorySpawn(false);return;}
+          const q=h.westFuelPoint(s,0,21.5);
+          useGameStore.setState({mode:"street",walkingView:"third",streetEntry:[q.x,townData.streetSpawn[1],q.z],streetEntryYaw:Math.atan2(-s.nx,-s.nz),selectedId:null});
+          setTownAwake(true);return;
+        }
         if(houseTest!==null){
           if(data.residentialTestEnabled!==true){setInventorySpawn(false);return;}
           const {residentialDoor}=await import("@/lib/residentialDoors");
@@ -130,7 +140,7 @@ export default function HomePage() {
 
   useEffect(() => {
     const query=new URLSearchParams(window.location.search);
-    if(query.get("play")==="1"||query.get("inventoryTest")==="1"||query.has("dumpsterTest")||query.has("interiorTest")||query.has("goldCaveTest")||query.has("houseTest"))return;
+    if(query.get("play")==="1"||query.get("inventoryTest")==="1"||query.has("dumpsterTest")||query.has("interiorTest")||query.has("goldCaveTest")||query.has("houseTest")||query.has("fuelShopTest"))return;
     if(process.env.NEXT_PUBLIC_VERCEL_ENV==="production")return;
     if(query.get("fuelStationTest")==="door"||query.get("fuelStationTest")==="shop"){
       void Promise.all([import("@/lib/westHighway"),import("@/lib/fuelStationDoors"),import("@/lib/carRentals"),import("@/lib/rentalFuel")]).then(([h,d,c,f])=>{
