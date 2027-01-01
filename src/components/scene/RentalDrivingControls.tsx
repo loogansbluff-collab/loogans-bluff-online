@@ -20,7 +20,8 @@ import {wildlifeVehicleContact} from "@/lib/wildlifeContact";
 import {chooseWildlifeRecovery,wildlifeRecoveryMessage} from "@/lib/wildlifeRecovery";
 import {chooseFuelRecovery,FUEL_TOW_MESSAGE} from "@/lib/fuelRecovery";
 import {getRentalFuel,setRentalFuel,resetRentalFuel,consumeRentalFuel,refillRentalFuel,RENTAL_HIGHWAY_RANGE_KM} from "@/lib/rentalFuel";
-import {nearbyTraffic,trafficImpact,TRAFFIC_HOSPITAL,TRAFFIC_CRASH_MESSAGE,TRAFFIC_SPEED} from "@/lib/westTraffic";
+import {nearbyTraffic,trafficImpact,TRAFFIC_HOSPITAL,TRAFFIC_CRASH_MESSAGE,TRAFFIC_SPEED,advanceTrafficPreview,trafficScrapeClearance} from "@/lib/westTraffic";
+import {advanceSteeringSession,steeringCorrection,type SteeringSession} from "@/lib/rentalSteeringAssist";
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
 
 const clamp=MathUtils.clamp;
@@ -186,12 +187,13 @@ export default function RentalDrivingControls(){
   const id=useGameStore(s=>s.rentalCarId),car=rentalCars.find(c=>c.id===id);
   const panel=useMemo(makeDashboard,[]);
   const cockpit=useRef<Group>(null),wheel=useRef<Group>(null),keys=useRef(new Set<string>()),pose=useRef<CarPose>({x:0,z:0,yaw:0}),speed=useRef(0),fuel=useRef(1),clock=useRef(0),initialized=useRef(false),message=useRef("READY"),exitRequested=useRef(false);
-  const recoveryHold=useRef(0);
-  const mouseDelta=useRef(0),manualSteerSeconds=useRef(0),wheelAngle=useRef(0),touch=useRef<{id:number;x:number}|null>(null);
+  const recoveryHold=useRef(0),trafficShake=useRef(0),scrapeNotice=useRef(0),scrapeContacts=useRef(new Map<string,number>());
+  const steeringSession=useRef<SteeringSession>({manual:false,held:false,blend:0});
+  const mouseDelta=useRef(0),wheelAngle=useRef(0),touch=useRef<{id:number;x:number}|null>(null);
   useEffect(()=>()=>panel.texture.dispose(),[panel]);
   useEffect(()=>{
     if(!car){useGameStore.setState({mode:"street",rentalCarId:null});return;}
-    pose.current={...getCarPose(car)};recoveryHold.current=0;speed.current=0;fuel.current=getRentalFuel(car.id);message.current=fuel.current<=0?"FUEL EMPTY • STOP & EXIT":"READY";clock.current=0;exitRequested.current=false;mouseDelta.current=0;manualSteerSeconds.current=0;wheelAngle.current=0;touch.current=null;initialized.current=true;
+    pose.current={...getCarPose(car)};recoveryHold.current=0;trafficShake.current=0;scrapeNotice.current=0;scrapeContacts.current.clear();steeringSession.current={manual:false,held:false,blend:0};speed.current=0;fuel.current=getRentalFuel(car.id);message.current=fuel.current<=0?"FUEL EMPTY • STOP & EXIT":"READY";clock.current=0;exitRequested.current=false;mouseDelta.current=0;wheelAngle.current=0;touch.current=null;initialized.current=true;
     camera.rotation.order="YXZ";
     if(camera instanceof PerspectiveCamera){camera.fov=76;camera.near=.075;camera.far=OUTDOOR_VIEW_DISTANCE;camera.updateProjectionMatrix();}
     paintDashboard(panel.ctx,car,{speed:0,fuel:fuel.current,steering:0,message:message.current});panel.texture.needsUpdate=true;
@@ -244,11 +246,14 @@ export default function RentalDrivingControls(){
     const steer=(k.has("KeyA")?1:0)-(k.has("KeyD")?1:0);
     const movingBefore=speed.current;
     const mouseTurn=clamp(-mouseDelta.current*.0026,-.60,.60);mouseDelta.current=0;
-    manualSteerSeconds.current=Math.max(0,manualSteerSeconds.current-dt);
-    if(mouseTurn!==0){p.yaw+=mouseTurn;manualSteerSeconds.current=.75;}
-    if(steer)manualSteerSeconds.current=.75;
+    if(mouseTurn!==0)p.yaw+=mouseTurn;
     wheelAngle.current=MathUtils.damp(wheelAngle.current,clamp(steer*.8+mouseTurn*8,-.9,.9),10,dt);
     const accelerate=k.has("KeyW")&&!k.has("KeyS")&&fuel.current>0;
+    advanceTrafficPreview(dt,accelerate);
+    const assist=advanceSteeringSession(steeringSession.current,accelerate,!!steer||mouseTurn!==0,dt);
+    trafficShake.current=Math.max(0,trafficShake.current-dt);
+    scrapeNotice.current=Math.max(0,scrapeNotice.current-dt);
+    for(const [id,until] of scrapeContacts.current)if(until<=sceneClock.elapsedTime)scrapeContacts.current.delete(id);
     const brake=k.has("KeyS")&&!k.has("KeyW");
     const hardBrake=k.has("Space")||fuel.current<=0;
     const target=hardBrake?0:accelerate?car.maxSpeed:brake?(speed.current>.35?0:-4.8):0;
@@ -259,9 +264,9 @@ export default function RentalDrivingControls(){
     const v=speed.current*multiplier;
     if(Math.abs(v)>.08){
       if(steer)p.yaw+=steer*Math.sign(v)*Math.min(2.5,.65+Math.abs(v)*.23)/(1+Math.max(0,Math.abs(v)-25)*.015)*dt;
-      else if(v>1&&p.x<-115&&manualSteerSeconds.current<=0){
+      else if(v>1&&p.x<-115&&assist>0&&scrapeNotice.current<=0){
         const desired=rentalHighwayHeading(p.x,p.z,p.yaw,v);
-        if(desired!==null){const err=Math.atan2(Math.sin(desired-p.yaw),Math.cos(desired-p.yaw));p.yaw+=clamp(err,-2.75*dt,2.75*dt);}
+        if(desired!==null)p.yaw+=steeringCorrection(p.yaw,desired,assist,dt);
       }
     }
     const traffic=nearbyTraffic(p.x,p.z,sceneClock.elapsedTime,20+Math.abs(v)*dt);
@@ -271,12 +276,27 @@ export default function RentalDrivingControls(){
     let collision=false;
     for(let i=0;i<steps;i++){
       if((Math.abs(speed.current)<.015||fuel.current<=0)&&!traffic.length)break;
-      const next={x:p.x-Math.sin(p.yaw)*speed.current*multiplier*step,z:p.z-Math.cos(p.yaw)*speed.current*multiplier*step,yaw:p.yaw};
-      if(trafficImpact(next,car.width,car.length,traffic,dt-(i+1)*step)){
+      let next={x:p.x-Math.sin(p.yaw)*speed.current*multiplier*step,z:p.z-Math.cos(p.yaw)*speed.current*multiplier*step,yaw:p.yaw};
+      const impact=trafficImpact(next,car.width,car.length,traffic,dt-(i+1)*step);
+      if(impact?.kind==="crash"){
         setCarPose(car.id,{x:car.x,z:car.z,yaw:car.yaw});resetRentalFuel(car.id);
         speed.current=0;k.clear();mouseDelta.current=0;exitRequested.current=false;
         useGameStore.setState({mode:"street",walkingView:"third",rentalCarId:null,selectedId:null,streetEntry:[TRAFFIC_HOSPITAL.x,townData.streetSpawn[1],TRAFFIC_HOSPITAL.z],streetEntryYaw:TRAFFIC_HOSPITAL.yaw,rentalRecoveryNotice:{reason:"traffic",station:"Hospital",message:TRAFFIC_CRASH_MESSAGE,until:Date.now()+11000}});
         return;
+      }
+      if(impact?.kind==="scrape"){
+        const touched=scrapeContacts.current.has(impact.car.id);
+        if(!touched){
+          trafficShake.current=.48;scrapeNotice.current=1.8;speed.current*=.45;
+          steeringSession.current.manual=true;steeringSession.current.blend=0;
+        }
+        scrapeContacts.current.set(impact.car.id,sceneClock.elapsedTime+.8);
+        collision=true;message.current="SIDESWIPE • DRIVE CAREFULLY";
+        // Resolve penetration laterally, not by teleporting or repeatedly
+        // braking. Do not let the passing car shove the rental off the road.
+        const clear=trafficScrapeClearance(next,car.width,car.length,impact.pose);
+        if(canDrive(car,clear)){next=clear;if(Math.abs(speed.current)<.015||fuel.current<=0){Object.assign(p,next);setCarPose(car.id,p);continue;}}
+        else{speed.current=0;break;}
       }
       if(Math.abs(speed.current)<.015||fuel.current<=0)continue;
       const animal=next.x<=WEST_HIGHWAY_START_X?wildlifeVehicleContact(next,car.width,car.length,()=>carGroundHeight(next.x,next.z),car.height):null;
@@ -284,7 +304,7 @@ export default function RentalDrivingControls(){
         // Keep the same rental and all earned progress. The nearest station
         // is always the destination, regardless of other parked rentals.
         const recovery=chooseWildlifeRecovery(next,q=>canDrive(car,q)&&!wildlifeVehicleContact(q,car.width,car.length,()=>carGroundHeight(q.x,q.z),car.height));
-        speed.current=0;k.clear();mouseDelta.current=0;manualSteerSeconds.current=0;wheelAngle.current=0;touch.current=null;recoveryHold.current=.8;collision=true;
+        speed.current=0;k.clear();mouseDelta.current=0;wheelAngle.current=0;touch.current=null;recoveryHold.current=.8;collision=true;
         if(recovery){
           Object.assign(p,recovery.pose);setCarPose(car.id,p);message.current="WILDLIFE COLLISION • TOWED TO SERVICE";
           useGameStore.setState({rentalRecoveryNotice:{reason:"wildlife",animal:animal.kind,station:recovery.station.name,message:wildlifeRecoveryMessage(animal.kind),until:Date.now()+8500}});
@@ -307,14 +327,14 @@ export default function RentalDrivingControls(){
     if(fuel.current<=0){
       const recovery=chooseFuelRecovery(p,car,q=>canDrive(car,q)&&!wildlifeVehicleContact(q,car.width,car.length,()=>carGroundHeight(q.x,q.z),car.height));
       Object.assign(p,recovery.pose);setCarPose(car.id,p);
-      speed.current=0;k.clear();mouseDelta.current=0;manualSteerSeconds.current=0;wheelAngle.current=0;touch.current=null;recoveryHold.current=.8;collision=true;
+      speed.current=0;k.clear();mouseDelta.current=0;wheelAngle.current=0;touch.current=null;recoveryHold.current=.8;collision=true;
       fuel.current=1;setRentalFuel(car.id,1);
       message.current="FUEL EMPTY • TOWED & REFUELED";
       useGameStore.setState({rentalRecoveryNotice:{reason:"fuel",station:recovery.name,message:FUEL_TOW_MESSAGE,until:Date.now()+8500}});
     }
     // Permit a slight steering correction at a standstill after contacting a road edge.
     if(steer&&Math.abs(v)<=.08&&k.has("KeyW")&&fuel.current>0)p.yaw+=steer*1.25*dt;
-    if(!collision&&Math.abs(speed.current)>.5)message.current=nearWestAirport(p.x,p.z,.1)?"AIRPORT • PARK & PRESS E":(p.x>291&&p.x<355&&p.z>127&&p.z<174)?"MARINA • PARK & PRESS E":(p.x>170&&p.x<225&&p.z>-8&&p.z<31)?"CASINO • PARK & PRESS E":"DRIVING";
+    if(!collision&&scrapeNotice.current<=0&&Math.abs(speed.current)>.5)message.current=nearWestAirport(p.x,p.z,.1)?"AIRPORT • PARK & PRESS E":(p.x>291&&p.x<355&&p.z>127&&p.z<174)?"MARINA • PARK & PRESS E":(p.x>170&&p.x<225&&p.z>-8&&p.z<31)?"CASINO • PARK & PRESS E":"DRIVING";
     const atPump=!!westFuelPumpNearby(p.x,p.z),stopped=Math.abs(speed.current)<.15;
     if(atPump&&stopped&&!k.has("KeyW")&&!k.has("KeyS")){
       fuel.current=refillRentalFuel(fuel.current,dt,true,true,false);
@@ -324,7 +344,8 @@ export default function RentalDrivingControls(){
     if(Math.abs(movingBefore)>0||Math.abs(speed.current)>0||steer||mouseTurn)setCarPose(car.id,p);
     const ground=carGroundHeight(p.x,p.z),tilt=isOnWestBridgeDeck(p.x,p.z)?westBridgePitch(p.x,-Math.sin(p.yaw))*.7:p.x<=WEST_HIGHWAY_START_X?Math.atan2(westTerrainSurface(p.x-Math.sin(p.yaw)*2,p.z-Math.cos(p.yaw)*2)-ground,2):0;
     camera.position.set(p.x,ground+(car.id==="CAR-03"?1.74:1.37),p.z);
-    camera.rotation.set(tilt,p.yaw,0,"YXZ");camera.updateMatrixWorld();
+    const shake=trafficShake.current/.48;
+    camera.rotation.set(tilt+Math.sin(trafficShake.current*43)*shake*.018,p.yaw,Math.sin(trafficShake.current*59)*shake*.025,"YXZ");camera.updateMatrixWorld();
     if(cockpit.current){cockpit.current.position.copy(camera.position);cockpit.current.quaternion.copy(camera.quaternion);}
     if(wheel.current)wheel.current.rotation.z=wheelAngle.current;
     clock.current+=dt;

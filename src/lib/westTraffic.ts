@@ -38,24 +38,32 @@ export function trafficLanePose(arc:number,direction:Direction):CarPose{
  const p=westRoadPose(trafficDAt(arc)),cross=direction*TRAFFIC_LANE;
  return {x:p.x-p.tz*cross,z:p.z+p.tx*cross,yaw:Math.atan2(-p.tx*direction,-p.tz*direction)};
 }
-let clockOffset=0,previewStart:{arc:number;direction:Direction}|null=null;
-// Preview-only setup; the first actual scene tick starts the clock, not page load.
-export function prepareTrafficPreview(arc:number,direction:Direction){previewStart={arc,direction};}
-function offset(direction:Direction,time:number){
- if(previewStart){const p=previewStart;previewStart=null;clockOffset=(p.arc-start-(p.direction===1?0:TRAFFIC_GAP*.5))/p.direction-TRAFFIC_SPEED*time;}
- return mod(direction*(time*TRAFFIC_SPEED+clockOffset)+(direction===1?0:TRAFFIC_GAP*.5),TRAFFIC_GAP);
+// Preview traffic remains stopped until the player presses W. A short test
+// spacing allows repeat encounters without waiting for several game kilometres.
+export const TRAFFIC_PREVIEW_GAP=500,TRAFFIC_PREVIEW_LEAD=96;
+let preview:{arc:number;direction:Direction;time:number;started:boolean}|null=null;
+export function prepareTrafficPreview(arc:number,direction:Direction){preview={arc,direction,time:0,started:false};}
+export function advanceTrafficPreview(dt:number,accelerating:boolean){
+ if(!preview)return;
+ if(!preview.started&&accelerating)preview.started=true;
+ if(preview.started)preview.time+=Math.max(0,Math.min(dt,.09));
 }
 export function nearbyTraffic(x:number,z:number,time:number,radius=TRAFFIC_RADIUS):TrafficPose[]{
  if(x>WEST_HIGHWAY_START_X+radius||x<WEST_ROADBLOCK_X-radius||z<-230-radius||z>28+radius)return [];
  const arc=trafficArcAt(WEST_HIGHWAY_START_X-x),result:TrafficPose[]=[];
+ const count=preview?Math.max(1,Math.round(routeLength/TRAFFIC_PREVIEW_GAP)):slots;
+ const gap=routeLength/count;
+ const distance=(preview?preview.time:time)*TRAFFIC_SPEED;
+ if(preview)radius=Math.min(radius,450);
  for(const direction of [1,-1] as const){
-  const phase=offset(direction,time),nearest=Math.round((arc-start-phase)/TRAFFIC_GAP);
-  const range=Math.ceil(radius/TRAFFIC_GAP)+1;
+  const initial=preview?(direction===preview.direction?preview.arc:preview.arc+preview.direction*TRAFFIC_PREVIEW_LEAD-direction*gap*.5)-start:(direction===1?0:gap*.5);
+  const raw=direction*distance+initial,phase=mod(raw,gap),cycle=Math.floor(raw/gap);
+  const nearest=Math.round((arc-start-phase)/gap),range=Math.ceil(radius/gap)+1;
   for(let i=nearest-range;i<=nearest+range;i++){
-   if(i<0||i>=slots)continue;
-   const at=start+phase+i*TRAFFIC_GAP,p=trafficLanePose(at,direction);
+   if(i<0||i>=count)continue;
+   const at=start+phase+i*gap,p=trafficLanePose(at,direction);
    if(Math.hypot(p.x-x,p.z-z)>radius)continue;
-   result.push({...p,id:direction+":"+i,direction,arc:at});
+   result.push({...p,id:direction+":"+(i-cycle),direction,arc:at});
   }
  }
  return result;
@@ -72,19 +80,46 @@ export function trafficOverlaps(a:CarPose,width:number,length:number,b:CarPose){
  }
  return true;
 }
+// Serious impact requires opposing fronts and at least half-width bumper
+// overlap. Side/rear/quarter-width contacts are scrapes, not hospital trips.
+export function trafficContactKind(p:CarPose,width:number,length:number,b:CarPose):"crash"|"scrape"{
+ const bx=Math.cos(b.yaw),bz=-Math.sin(b.yaw),ax=Math.cos(p.yaw),az=-Math.sin(p.yaw);
+ const facing=Math.cos(p.yaw-b.yaw);
+ const fx=p.x-Math.sin(p.yaw)*length/2-b.x,fz=p.z-Math.cos(p.yaw)*length/2-b.z;
+ const lateral=fx*bx+fz*bz,longitudinal=fx*Math.sin(b.yaw)+fz*Math.cos(b.yaw);
+ const half=width*.5*Math.abs(ax*bx+az*bz);
+ const overlap=Math.max(0,Math.min(POLICE_WIDTH/2,lateral+half)-Math.max(-POLICE_WIDTH/2,lateral-half));
+ return facing<=-.75&&Math.abs(longitudinal+POLICE_LENGTH/2)<=.95&&overlap>=POLICE_WIDTH*.5?"crash":"scrape";
+}
+// Minimum lateral separation in the passing vehicle's frame; steer stays
+// entirely under player control. The caller validates the road and obstacles.
+export function trafficScrapeClearance(p:CarPose,width:number,length:number,b:CarPose):CarPose{
+ const bx=Math.cos(b.yaw),bz=-Math.sin(b.yaw),ax=Math.cos(p.yaw),az=-Math.sin(p.yaw);
+ const lateral=(p.x-b.x)*bx+(p.z-b.z)*bz;
+ const reach=POLICE_WIDTH/2+Math.abs(ax*bx+az*bz)*width/2+Math.abs(-ax*bz+az*bx)*length/2+.04;
+ const shift=Math.sign(lateral||1)*Math.max(0,reach-Math.abs(lateral));
+ return {...p,x:p.x+bx*shift,z:p.z+bz*shift};
+}
 export function trafficImpact(p:CarPose,width:number,length:number,traffic:readonly TrafficPose[],secondsBefore=0){
+ // Frozen preview cars cannot advance backwards while waiting for W.
+ if(preview&&!preview.started)secondsBefore=0;
+ let scrape:null|{car:TrafficPose;pose:CarPose;kind:"crash"|"scrape"}=null;
  for(const car of traffic){
   if(Math.hypot(p.x-car.x,p.z-car.z)>length+POLICE_LENGTH+TRAFFIC_SPEED*secondsBefore+2)continue;
   const arc=car.arc-car.direction*TRAFFIC_SPEED*secondsBefore;
   if(arc<start||arc>end)continue;
   const b=secondsBefore===0?car:trafficLanePose(arc,car.direction);
-  if(trafficOverlaps(p,width,length,b))return car;
+  if(!trafficOverlaps(p,width,length,b))continue;
+  const kind=trafficContactKind(p,width,length,b),impact={car,pose:b,kind};
+  if(kind==="crash")return impact;
+  scrape=impact;
  }
- return null;
+ return scrape;
 }
-export function trafficPreview(direction:Direction,crash:boolean,bend=false){
- const arc=trafficArcAt(bend?290:650),p=trafficLanePose(arc,direction);
+export function trafficPreview(direction:Direction,crash:boolean,bend=false,scrape=false){
+ const arc=trafficArcAt(bend?290:4195),p=trafficLanePose(arc,direction);
  const t=trafficLanePose(arc,direction===1?-1:1);
- const pose=crash?{...t,yaw:p.yaw}:p;
- return {pose,trafficArc:arc+direction*54,trafficDirection:-direction as Direction};
+ // Shift the test car toward the line just enough for a quarter-width overlap.
+ const pose=crash?{...t,yaw:p.yaw}:scrape?{x:p.x+(t.x-p.x)*.42,z:p.z+(t.z-p.z)*.42,yaw:p.yaw}:p;
+ return {pose,trafficArc:arc+direction*TRAFFIC_PREVIEW_LEAD,trafficDirection:-direction as Direction};
 }

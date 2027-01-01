@@ -146,7 +146,7 @@ export default function HomePage() {
     if(process.env.NEXT_PUBLIC_VERCEL_ENV==="production")return;
     if(query.get("trafficTest")==="1"){
       void Promise.all([import("@/lib/westTraffic"),import("@/lib/carRentals"),import("@/lib/rentalFuel")]).then(([t,c,f])=>{
-        const test=t.trafficPreview(query.get("direction")==="east"?-1:1,query.get("crash")==="1",query.get("bend")==="1");
+        const test=t.trafficPreview(query.get("direction")==="east"?-1:1,query.get("crash")==="1",query.get("bend")==="1",query.get("scrape")==="1");
         t.prepareTrafficPreview(test.trafficArc,test.trafficDirection);
         c.setCarPose("CAR-01",test.pose);f.setRentalFuel("CAR-01",1);
         useGameStore.setState({mode:"drive",rentalCarId:"CAR-01",streetEntry:null,streetEntryYaw:null,selectedId:null});setTownAwake(true);
