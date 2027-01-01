@@ -34,3 +34,18 @@ export function nextFuelDoorJoke(kind:keyof typeof jokes):readonly string[]{
  const lines=jokes[kind];nextIndex[kind]=nextIndex[kind]<0?Math.floor(Math.random()*lines.length):(nextIndex[kind]+1)%lines.length;
  return lines[nextIndex[kind]];
 }
+
+// Deliberate look into the doorway, not merely passing within opening range.
+// Use a render-only eye view; keep the player's selected V mode unchanged.
+export function fuelStationDoorEye(x:number,z:number,forwardX:number,forwardZ:number){
+ for(const s of westFuelStations){
+  if(Math.hypot(x-s.x,z-s.z)>35)continue;
+  const p=westFuelLocal(s,x,z),distance=FUEL_SHOP_DOOR.b-p.b;
+  if(distance<.4||distance>2.65||Math.abs(p.a)>.9)continue;
+  const length=Math.hypot(p.a,distance),lookLength=Math.hypot(forwardX,forwardZ);
+  if(lookLength<.01)continue;
+  const inward=(-p.a*(forwardX*s.tx+forwardZ*s.tz)+distance*(forwardX*s.nx+forwardZ*s.nz))/(length*lookLength);
+  if(inward>.88)return true;
+ }
+ return false;
+}
