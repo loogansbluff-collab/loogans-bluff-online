@@ -18,7 +18,7 @@ import { marinaHeight } from "@/lib/marina";
 import { boardingBoat } from "@/lib/boatNavigation";
 import { StreetJump, binAt } from "@/lib/streetJump";
 import { enterInterior } from "@/lib/enterInterior";
-import { fuelStationEntryAt,fuelShopId } from "@/lib/fuelStationDoors";
+import { fuelStationEntryAt,fuelShopId,fuelStationDoorEye } from "@/lib/fuelStationDoors";
 import { residentialEntryAt } from "@/lib/residentialDoors";
 import { tryAutomaticEntry } from "@/lib/automaticDoors";
 import { tryBoardGyro } from "@/lib/gyroBoarding";
@@ -102,6 +102,12 @@ export default function StreetControls() {
   const bridgeTilt = useRef(0);
   const caveResetUntil=useRef(0);
   const caveEye=useRef(false);
+  const doorLook=useRef(new Vector3());
+  const lookingIntoFuelDoor=()=>{
+    if(jump.airborne||hospitalRooftop.current||Date.now()<useGameStore.getState().businessEntryLockUntil)return false;
+    camera.getWorldDirection(doorLook.current);
+    return fuelStationDoorEye(camera.position.x,camera.position.z,doorLook.current.x,doorLook.current.z);
+  };
   const syncCaveView=()=>{
     const was=caveEye.current;
     caveEye.current=goldCaveEyeView(camera.position.x,camera.position.z,was);
@@ -764,7 +770,7 @@ export default function StreetControls() {
     <>
       <GameMouseLook />
       <DumpsterSearch jump={jump} />
-      {walkingView === "third" && <ThirdPersonView forceEye={() => caveEye.current || jump.locked || !!standing.current || medicalExcursion.current} airborne={() => jump.airborne} />}
+      {walkingView === "third" && <ThirdPersonView forceEye={() => caveEye.current || jump.locked || !!standing.current || medicalExcursion.current || lookingIntoFuelDoor()} airborne={() => jump.airborne} />}
     </>
   );
 }
