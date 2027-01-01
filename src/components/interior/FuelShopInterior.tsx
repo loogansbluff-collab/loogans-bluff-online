@@ -1,6 +1,12 @@
 "use client";
-import {useEffect,useMemo,useState} from "react";
-import {CanvasTexture,RepeatWrapping,SRGBColorSpace} from "three";
+import {useEffect,useMemo,useRef,useState} from "react";
+import {Box3,Group,Ray,Vector3,CanvasTexture,RepeatWrapping,SRGBColorSpace} from "three";
+import {useFrame,useThree} from "@react-three/fiber";
+import {useGameStore} from "@/state/gameStore";
+import {fuelShopCollectibles,fuelShopSource} from "@/data/fuelShopCollectibles";
+import {fuelShopId} from "@/lib/fuelStationDoors";
+import {COLLECTIBLE_SHAKE_MS,collectibleShakeOffset} from "@/lib/collectibleShake";
+import FuelShopItemModel from "./FuelShopItemModel";
 import type {WestFuelStation} from "@/lib/westHighway";
 import {FUEL_SHOP_ROOM,nextFuelDoorJoke} from "@/lib/fuelStationDoors";
 import DoorwayMessage from "@/components/scene/DoorwayMessage";
@@ -66,20 +72,43 @@ function DisplayWindow({x}:{x:number}){
   <Box p={[0,-.91,-.08]} s={[5.3,.12,.20]} c="#bdb6a7"/>
  </group>;
 }
-function SmallGoods({p,kind}:{p:Vec;kind:"coffee"|"cigar"|"pop"}){
- return <group position={p}>
- {kind==="cigar"?<>
-  <Box p={[0,.085,0]} s={[.44,.17,.30]} c="#97613a"/>
-  <Box p={[0,.177,0]} s={[.46,.03,.32]} c="#d1a462"/>
-  <Label text="CIGARS" p={[0,.10,.16]} size={[.38,.12]} color="#e4cc91"/>
- </>:kind==="coffee"?<>
-  <mesh position={[0,.12,0]}><cylinderGeometry args={[.095,.067,.24,14]}/><meshStandardMaterial color="#f1e3c7"/></mesh>
-  <mesh position={[0,.25,0]}><cylinderGeometry args={[.10,.10,.035,14]}/><meshStandardMaterial color="#35322e"/></mesh>
- </>:<>
-  <mesh position={[0,.12,0]}><cylinderGeometry args={[.076,.076,.24,16]}/><meshStandardMaterial color="#c84240"/></mesh>
-  <mesh position={[0,.246,0]}><cylinderGeometry args={[.071,.071,.015,16]}/><meshStandardMaterial color="#cad4d8"/></mesh>
- </>}
- </group>;
+function CollectibleGoods({station}:{station:WestFuelStation}){
+ const {camera}=useThree();
+ const targets=useMemo(()=>fuelShopCollectibles.filter(t=>t.stationId===station.id),[station.id]);
+ const bounds=useMemo(()=>targets.map(t=>{
+   const [x,y,z]=t.position,[w,h,d]=t.size;
+   // A modest aiming tolerance for small props; never include the counter below.
+   return new Box3(new Vector3(x-w/2-.045,y+.008,z-d/2-.045),new Vector3(x+w/2+.045,y+h+.045,z+d/2+.045));
+ }),[targets]);
+ const blockers=useMemo(()=>fuelShopFixtures.map(f=>{
+  const [x,y,z]=f.p,[w,h,d]=f.s;
+  return new Box3(new Vector3(x-w/2,y-h/2,z-d/2),new Vector3(x+w/2,y+h/2,z+d/2));
+ }),[]);
+ const groups=useRef<(Group|null)[]>([]),shake=useRef(new Map<number,number>()),aimed=useRef(-1);
+ const ray=useMemo(()=>new Ray(),[]),hit=useMemo(()=>new Vector3(),[]);
+ useFrame(()=>{
+  const now=performance.now();
+  for(const [i,start] of shake.current){const elapsed=now-start;groups.current[i]?.position.set(...collectibleShakeOffset(elapsed));if(elapsed>=COLLECTIBLE_SHAKE_MS)shake.current.delete(i);}
+  ray.origin.copy(camera.position);camera.getWorldDirection(ray.direction);
+  let closest=3.65,index=-1;
+  for(const b of blockers)if(ray.intersectBox(b,hit))closest=Math.min(closest,hit.distanceTo(ray.origin));
+  bounds.forEach((b,i)=>{if(ray.intersectBox(b,hit)){const d=hit.distanceTo(ray.origin);if(d<closest){closest=d;index=i;}}});
+  aimed.current=index;
+ });
+ useEffect(()=>{
+  const impact=(event:Event)=>{
+   const state=useGameStore.getState();
+   if(!(event instanceof CustomEvent)||state.mode!=="interior"||state.interiorId!==fuelShopId(station))return;
+   const i=aimed.current,t=targets[i];if(!t)return;
+   const {character,side}=event.detail??{};
+   if(character!==state.testCharacter||(side!==-1&&side!==1))return;
+   shake.current.set(i,performance.now());
+   state.requestCollection(fuelShopSource(station.id,t.character),{character,side});
+  };
+  window.addEventListener("loogans-interior-impact",impact);
+  return ()=>window.removeEventListener("loogans-interior-impact",impact);
+ },[station,targets]);
+ return <>{targets.map((t,i)=><group key={t.character} position={t.position}><group ref={g=>{groups.current[i]=g}}><FuelShopItemModel kind={t.model}/></group></group>)}</>;
 }
 export default function FuelShopInterior({station}:{station:WestFuelStation}){
  const [exitLines]=useState(()=>nextFuelDoorJoke("exit"));
@@ -126,22 +155,18 @@ export default function FuelShopInterior({station}:{station:WestFuelStation}){
      </>}
     </group>;
   })}
-  {/* Distinct props are decoration only until collectible persistence is approved. */}
+  {/* Shared collectible models and non-collectible shop dressing. */}
+  <CollectibleGoods station={station}/>
   <group position={[-7.25,1.41,1.08]}>
     <Box p={[0,.13,0]} s={[.52,.26,.4]} c="#303b3e"/>
     <Box p={[0,.30,-.1]} s={[.42,.25,.12]} c="#263337"/>
     <Box p={[0,.31,-.025]} s={[.34,.16,.025]} c="#91b6a6"/>
   </group>
-  <SmallGoods p={[-5.65,1.40,1.1]} kind="cigar"/>
   <group position={[6.65,1.22,1.1]}>
     <Box p={[0,.35,0]} s={[.75,.70,.54]} c="#30373c"/>
     <Box p={[0,.18,.29]} s={[.5,.08,.11]} c="#9ba3a2"/>
     <Box p={[0,.53,.286]} s={[.38,.18,.045]} c="#788a80"/>
   </group>
-  <SmallGoods p={[5.5,1.22,1.2]} kind="coffee"/>
-  <SmallGoods p={[6.2,1.22,1.4]} kind="coffee"/>
-  <SmallGoods p={[3.05,1.45,-.45]} kind="pop"/>
-  <SmallGoods p={[3.27,1.45,-.45]} kind="pop"/>
   <Label text={station.name} p={[0,2.95,-3.25]} size={[5.4,.34]} color={station.color}/>
  </>;
 }
