@@ -2,7 +2,7 @@
 import {useEffect,useMemo,useRef,useState} from "react";
 import {useFrame} from "@react-three/fiber";
 import {useGameStore} from "@/state/gameStore";
-import {FUEL_SHOP_DOOR,nextFuelDoorJoke} from "@/lib/fuelStationDoors";
+import {FUEL_SHOP_DOOR,nextFuelDoorJoke,fuelStationDoorOpen} from "@/lib/fuelStationDoors";
 import DoorwayMessage from "./DoorwayMessage";
 import {BufferGeometry,CanvasTexture,Float32BufferAttribute,SRGBColorSpace,MathUtils,type Group} from "three";
 import {appendWestSurfacePolygon,type SurfacePoint} from "@/lib/westSurfacePatch";
@@ -106,15 +106,20 @@ function FuelShopEntrance({station,y}:{station:Station;y:number}){
  const d=FUEL_SHOP_DOOR;
  useFrame((_,dt)=>{
    const state=useGameStore.getState(),p=westFuelLocal(station,state.playerPosition[0],state.playerPosition[2]);
-   const open=state.mode==="street"&&Date.now()>=state.businessEntryLockUntil&&Math.abs(p.a)<1.7&&p.b>d.b-3.6&&p.b<d.b;
+   const open=state.mode==="street"&&Date.now()>=state.businessEntryLockUntil&&fuelStationDoorOpen(p.a,p.b);
    if(open&&!wasOpen.current)setJoke(nextFuelDoorJoke("entrance"));
    wasOpen.current=open;
-   if(hinge.current)hinge.current.rotation.y=MathUtils.damp(hinge.current.rotation.y,open?-Math.PI*.48:0,12,dt);
-   if(message.current)message.current.visible=open&&!!hinge.current&&hinge.current.rotation.y<-.95;
+   if(hinge.current)hinge.current.rotation.y=MathUtils.damp(hinge.current.rotation.y,open?-Math.PI/2:0,18,dt);
+   if(message.current)message.current.visible=open&&!!hinge.current&&hinge.current.rotation.y<-1.46;
  });
  return <group position={[0,y,d.b]}>
    <mesh position={[0,d.height/2,1.72]} rotation={[0,Math.PI,0]}><planeGeometry args={[d.width,d.height]}/><meshBasicMaterial color="#10191d" toneMapped={false}/></mesh>
-   <group ref={message} visible={false}>{joke.length>0&&<DoorwayMessage kind="entrance" customLines={joke} position={[0,1.40,.12]} rotation={[0,Math.PI,0]} width={1.64}/>}</group>
+   <group ref={message} visible={false}>
+     {/* Front-facing black portal, with text safely inset from both jambs.
+         It is visual only; walking through still triggers the existing entry. */}
+     <mesh position={[0,d.height/2,.12]} rotation={[0,Math.PI,0]} raycast={()=>null}><planeGeometry args={[d.width-.12,d.height]}/><meshBasicMaterial color="#080e1b" toneMapped={false}/></mesh>
+     {joke.length>0&&<DoorwayMessage kind="entrance" customLines={joke} position={[0,1.40,.10]} rotation={[0,Math.PI,0]} width={1.45}/>}
+   </group>
    <group ref={hinge} position={[-d.width/2,0,-.04]}>
      <Box p={[d.width/2,d.height/2,0]} size={[d.width,d.height,.1]} color="#344b56"/>
      <Box p={[d.width/2,1.32,-.061]} size={[1.55,1.60,.022]} color="#69838b"/>
