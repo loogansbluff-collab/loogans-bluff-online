@@ -1,5 +1,5 @@
 import { bluffTunes, tunesDoorWidth, tunesFront } from "@/data/town";
-import { automaticDoors, openBusinessDoorAt } from "./businessDoorSpecs";
+import { automaticDoors, openBusinessDoorAt,barberDoorFocus } from "./businessDoorSpecs";
 export { automaticDoors, type AutomaticDoorSpec } from "./businessDoorSpecs";
 export { rowFacesNorth, MOTEL_DEPTH, MOTEL_UNIT_XS, standardDoorX } from "@/lib/buildingFacing";
 import { useGameStore } from "@/state/gameStore";
@@ -9,7 +9,7 @@ export function tryOpenBusinessDoorEntry(x:number,z:number){
   const state=useGameStore.getState();
   if(state.mode!=="street"||Date.now()<state.businessEntryLockUntil)return false;
   const door=openBusinessDoorAt(x,z);
-  return !!door&&enterInterior(door.id,door.unit);
+  return !!door&&(door.id!=="LB-BARBER-001"||barberDoorFocus.active)&&enterInterior(door.id,door.unit);
 }
 export function tryAutomaticEntry(x: number, z: number, dx: number, dz: number, lastWalkX=0,lastWalkZ=0) {
   // The lakeside venue faces west, unlike the north/south storefronts.
