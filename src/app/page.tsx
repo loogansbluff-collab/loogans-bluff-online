@@ -143,6 +143,23 @@ export default function HomePage() {
     const query=new URLSearchParams(window.location.search);
     if(query.get("play")==="1"||query.get("inventoryTest")==="1"||query.has("dumpsterTest")||query.has("interiorTest")||query.has("goldCaveTest")||query.has("houseTest")||query.has("fuelShopTest"))return;
     if(process.env.NEXT_PUBLIC_VERCEL_ENV==="production")return;
+    // Preview-only: inspect the open garage on foot, drive in, or test the future recovery parking pose.
+    const garageTest=query.get("garageTest");
+    if(garageTest==="walk"||garageTest==="drive"||garageTest==="parked"){
+      void Promise.all([import("@/lib/westHighway"),import("@/lib/carRentals"),import("@/lib/rentalFuel")]).then(([h,c,f])=>{
+        const station=h.westFuelStations[0];if(!station||!h.westFuelGarageEnabled(station))return;
+        const l=h.FUEL_GARAGE_LAYOUT,a=l.bayCenter,b=l.approachDepth;
+        if(garageTest==="walk"){
+          const q=h.westFuelPoint(station,a,b);
+          useGameStore.setState({mode:"street",walkingView:"third",streetEntry:[q.x,townData.streetSpawn[1],q.z],streetEntryYaw:Math.atan2(-station.nx,-station.nz),selectedId:null});
+        }else{
+          const pose=garageTest==="parked"?h.westFuelGaragePose(station):{...h.westFuelPoint(station,a,b),yaw:Math.atan2(-station.nx,-station.nz)};
+          c.setCarPose("CAR-05",pose);f.setRentalFuel("CAR-05",.35);
+          useGameStore.setState({mode:"drive",rentalCarId:"CAR-05",streetEntry:null,streetEntryYaw:null,selectedId:null});
+        }
+        setTownAwake(true);
+      });return;
+    }
     if(query.get("fuelStationTest")==="door"||query.get("fuelStationTest")==="shop"){
       void Promise.all([import("@/lib/westHighway"),import("@/lib/fuelStationDoors"),import("@/lib/carRentals"),import("@/lib/rentalFuel")]).then(([h,d,c,f])=>{
         const s=h.westFuelStations[Number(query.get("station")??"1")-1];if(!s)return;
