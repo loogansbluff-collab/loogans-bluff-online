@@ -1,3 +1,4 @@
+import {westPropertyNames} from "@/data/westPropertyNames";
 import "server-only";
 import townChallenges from "@/data/townChallenges.json";
 import caveChallenge from "@/data/goldCaveChallenge.json";
@@ -313,7 +314,8 @@ export async function getPlayerInventory(id:string):Promise<InventoryEntry[]>{
     const building=townData.buildings.find(b=>b.id===item.buildingId);
     return [{
       key:item.key,name:item.name,category:item.category,rarity:item.rarity,
-      location:item.kind==="cave"?"Gold Rush Trail — cave "+item.caveNumber
+      location:item.kind==="residential"?"West Highway — "+westPropertyNames[item.lot-1]+" (Property "+String(item.lot).padStart(3,"0")+")"
+        :item.kind==="cave"?"Gold Rush Trail — cave "+item.caveNumber
         :item.kind==="interior"
         ?(building?.name??item.buildingId)+(item.roomId.includes("/")?(item.roomId.endsWith("/6")?" — office":" — room "+item.roomId.split("/")[1]):" — interior")
         :item.kind==="exterior"?(building?.name??item.buildingId)+" — exterior"

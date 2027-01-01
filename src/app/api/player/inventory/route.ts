@@ -1,6 +1,7 @@
 import {currentActivatedPlayerId} from "@/lib/playerAuth";
 import {getPlayerInventory,collectInventoryItem,getNewChallengeBadges} from "@/lib/playerDatabase";
 import {inventoryAttempt,inventoryToolMatches,INVENTORY_RATE_WINDOW_SECONDS} from "@/lib/playerInventory";
+import {residentialPilotEnabled} from "@/data/residentialPreview";
 import {playerSignupsOpen} from "@/lib/playerSignupPolicy";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -10,7 +11,7 @@ export async function GET(){
   try{
     const id=await currentActivatedPlayerId();
     if(!id)return reply({error:"Sign in to collect items."},401);
-    return reply({items:await getPlayerInventory(id),caveTestEnabled:!playerSignupsOpen()});
+    return reply({items:await getPlayerInventory(id),caveTestEnabled:!playerSignupsOpen(),residentialTestEnabled:residentialPilotEnabled()&&!playerSignupsOpen()});
   }catch{console.error("Player inventory read failed.");return reply({error:"Inventory temporarily unavailable."},503);}
 }
 export async function POST(request:Request){
@@ -24,6 +25,7 @@ export async function POST(request:Request){
     const attempt=inventoryAttempt(body);
     if(!attempt)return reply({error:"Item unavailable or invalid tool attempt."},400);
     const {item,character,side}=attempt;
+    if(item.kind==="residential"&&(!residentialPilotEnabled()||playerSignupsOpen()))return reply({error:"Residential pilot unavailable."},403);
     // Even with an incorrect tool, report an existing discovery on this account.
     // This branch is read-only, so an incorrect combination can never award an item.
     if(!inventoryToolMatches(item,character,side)){

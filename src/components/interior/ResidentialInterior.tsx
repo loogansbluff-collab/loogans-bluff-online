@@ -2,8 +2,8 @@
 import { useEffect,useMemo,useRef,useState } from "react";
 import { useFrame,useThree } from "@react-three/fiber";
 import { Box3,Group,Ray,Vector3,CanvasTexture,SRGBColorSpace,RepeatWrapping } from "three";
-import { useGameStore,GUEST_COLLECTION_NOTICE_MS } from "@/state/gameStore";
-import { residentialSource,type ResidentialPilot } from "@/data/residentialPreview";
+import { useGameStore } from "@/state/gameStore";
+import { residentialId,residentialSource,type ResidentialPilot } from "@/data/residentialPreview";
 import { COLLECTIBLE_SHAKE_MS,collectibleShakeOffset } from "@/lib/collectibleShake";
 import { nextResidentialJoke } from "@/data/residentialHumour";
 import DoorwayMessage from "@/components/scene/DoorwayMessage";
@@ -15,7 +15,6 @@ import { NewInteriorControls } from "./NewShopInterior";
 
 type Vec=[number,number,number];
 type Piece={p:Vec;s:Vec;c:string;solid?:boolean};
-const foundThisPreview=new Set<string>();
 function pieces(p:ResidentialPilot):Piece[]{
   const w=p.wood,f=p.fabric;
   return [
@@ -94,15 +93,13 @@ export default function ResidentialInterior({pilot}:{pilot:ResidentialPilot}){
   });
   useEffect(()=>{
     const impact=(event:Event)=>{
-      if(!(event instanceof CustomEvent)||useGameStore.getState().mode!=="interior")return;
+      const state=useGameStore.getState();
+      if(!(event instanceof CustomEvent)||state.mode!=="interior"||state.interiorId!==residentialId(pilot.lot))return;
       const i=target.current,t=pilot.targets[i];if(!t)return;
       const {character,side}=event.detail??{};
-      if(character!==useGameStore.getState().testCharacter||(side!==1&&side!==-1))return;
+      if(character!==state.testCharacter||(side!==1&&side!==-1))return;
       shake.current.set(i,performance.now());
-      if(character!==t.character||side!==t.toolSide)return;
-      const id=residentialSource(pilot.lot,t.character),already=foundThisPreview.has(id);
-      foundThisPreview.add(id);
-      useGameStore.setState({collectionNotice:(already?"Already found in this preview: ":"Preview discovery: ")+t.name+" — no points saved.",guestCollectionNoticeUntil:Date.now()+GUEST_COLLECTION_NOTICE_MS});
+      state.requestCollection(residentialSource(pilot.lot,t.character),{character,side});
     };
     window.addEventListener("loogans-interior-impact",impact);return()=>window.removeEventListener("loogans-interior-impact",impact);
   },[pilot]);

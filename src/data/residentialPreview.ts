@@ -1,5 +1,5 @@
 // Stable IDs and tool assignments for the first three West Highway homes.
-// This pilot is intentionally never a live inventory category or locked challenge.
+// Pilot inventory uses permanent source IDs; no residential challenge is published yet.
 export type ResidentialCharacter="larry"|"barry"|"garry";
 export type ResidentialTarget={
   character:ResidentialCharacter;toolSide:-1|1;name:string;model:string;

@@ -4,7 +4,7 @@ import {useMemo} from "react";
 import MainStreetProp from "@/components/interior/MainStreetProp";
 import {item} from "@/components/interior/mainStreetItems";
 import type {InventoryDefinition} from "@/lib/playerInventory";
-type Definition=Extract<InventoryDefinition,{kind:"interior"}>;
+type Definition=Extract<InventoryDefinition,{kind:"interior"|"residential"}>;
 export default function InteriorItemThumbnail({definition,name}:{definition:Definition;name:string}){
  const [w,h,d]=definition.size;
  const scale=0.65/Math.max(w,h,d);

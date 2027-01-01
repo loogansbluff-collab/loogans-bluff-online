@@ -3,6 +3,7 @@ import {disposal} from "../data/disposal";
 import {PROPS} from "../data/exteriorProps";
 import {exteriorItemNames} from "../data/exteriorItemNames";
 import {interiorCollectibles} from "../data/interiorCollectibles";
+import {residentialPilots,residentialId,residentialSource,residentialPilotEnabled} from "../data/residentialPreview";
 
 // Non-monetary discoveries only. Stable source IDs prevent duplicate claims.
 export const INVENTORY_RATE_LIMIT=8;
@@ -35,7 +36,14 @@ export const CAVE_CATALOG=caveItems.map(item=>({
   character:item.character as "larry"|"barry"|"garry",toolSide:item.toolSide as -1|1,
   category:"Cave",rarity:"Common",enabled:true
 }));
-export const INVENTORY_CATALOG=[...DUMPSTER_CATALOG,...INTERIOR_CATALOG,...EXTERIOR_CATALOG,...CAVE_CATALOG];
+// Only the three approved test layouts, with independent stable IDs. Never add
+// them to the frozen town or cave challenge membership snapshots.
+export const RESIDENTIAL_CATALOG=residentialPilots.flatMap(home=>home.targets.map(target=>({
+  ...target,kind:"residential" as const,lot:home.lot,buildingId:residentialId(home.lot),
+  key:residentialSource(home.lot,target.character),source:residentialSource(home.lot,target.character),
+  category:"Residential",rarity:"Common",enabled:residentialPilotEnabled()
+})));
+export const INVENTORY_CATALOG=[...DUMPSTER_CATALOG,...INTERIOR_CATALOG,...EXTERIOR_CATALOG,...CAVE_CATALOG,...RESIDENTIAL_CATALOG];
 export type InventoryDefinition=typeof INVENTORY_CATALOG[number];
 export const INVENTORY_TEST_ITEM=DUMPSTER_CATALOG.find(item=>item.buildingId==="LB-MEDICAL-001")!;
 export const POINTS_BY_RARITY={Common:10,Uncommon:25,Rare:50,Epic:100,Legendary:250} as const;

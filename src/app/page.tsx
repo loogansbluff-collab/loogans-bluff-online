@@ -65,7 +65,8 @@ export default function HomePage() {
     const query=new URLSearchParams(window.location.search);
     const interiorTest=process.env.NEXT_PUBLIC_VERCEL_ENV!=="production"?query.get("interiorTest"):null;
     const caveTest=query.get("goldCaveTest");
-    const spawn=query.get("inventoryTest")==="1"||query.has("dumpsterTest")||!!interiorTest||caveTest!==null;
+    const houseTest=process.env.NEXT_PUBLIC_VERCEL_ENV!=="production"?query.get("houseTest"):null;
+    const spawn=query.get("inventoryTest")==="1"||query.has("dumpsterTest")||!!interiorTest||caveTest!==null||houseTest!==null;
     const play=query.get("play")==="1"&&!spawn;
     setInventorySpawn(spawn);
     setDashboardEntry(play);
@@ -89,6 +90,13 @@ export default function HomePage() {
           return;
         }
         if(!spawn)return;
+        if(houseTest!==null){
+          if(data.residentialTestEnabled!==true){setInventorySpawn(false);return;}
+          const {residentialDoor}=await import("@/lib/residentialDoors");
+          const d=residentialDoor(Number(houseTest));if(!active||!d)return;
+          useGameStore.setState({mode:"street",walkingView:"third",testCharacter:"larry",streetEntry:[d.outside.x,townData.streetSpawn[1],d.outside.z],streetEntryYaw:d.spawnYaw,selectedId:null});
+          setTownAwake(true);return;
+        }
         if(caveTest!==null){
           // Temporary authenticated QA entry; goes away when signups reopen.
           if(data.caveTestEnabled!==true){setInventorySpawn(false);return;}
@@ -122,7 +130,7 @@ export default function HomePage() {
 
   useEffect(() => {
     const query=new URLSearchParams(window.location.search);
-    if(query.get("play")==="1"||query.get("inventoryTest")==="1"||query.has("dumpsterTest")||query.has("interiorTest")||query.has("goldCaveTest"))return;
+    if(query.get("play")==="1"||query.get("inventoryTest")==="1"||query.has("dumpsterTest")||query.has("interiorTest")||query.has("goldCaveTest")||query.has("houseTest"))return;
     if(process.env.NEXT_PUBLIC_VERCEL_ENV==="production")return;
     // Preview-only direct walking test. Keep the public postcard flow unchanged.
     if(query.get("cameraTest")==="1"){
@@ -191,14 +199,6 @@ export default function HomePage() {
       void import("@/lib/westGoldTrail").then(({goldTestPoint})=>{
         const p=goldTestPoint(km);
         useGameStore.setState({mode:"street",streetEntry:[p.x,townData.streetSpawn[1],p.z],streetEntryYaw:Math.PI/2,selectedId:null});
-        setTownAwake(true);
-      });return;
-    }
-    const home=query.get("houseTest");
-    if(home!==null){
-      void import("@/lib/residentialDoors").then(({residentialDoor})=>{
-        const d=residentialDoor(Number(home));if(!d)return;
-        useGameStore.setState({mode:"street",walkingView:"third",testCharacter:"larry",streetEntry:[d.outside.x,townData.streetSpawn[1],d.outside.z],streetEntryYaw:d.spawnYaw,selectedId:null});
         setTownAwake(true);
       });return;
     }

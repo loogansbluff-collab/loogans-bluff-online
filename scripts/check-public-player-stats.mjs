@@ -61,6 +61,7 @@ const mocks={
   "@/lib/playerUsername":"export const usernameError=()=>null;",
   "@/lib/playerInventory":"export const inventoryDiscovery=(key,source)=>key===source?{key,kind:'cave',caveNumber:Number(key.split(':')[1]),name:key,category:'Cave',rarity:'Common',buildingId:key}:undefined,inventoryItemByKey=()=>null,pointsForRarity=()=>10,INVENTORY_RATE_LIMIT=10,INVENTORY_RATE_WINDOW_SECONDS=60;",
   "@/data/town":"export const townData={buildings:[]};",
+  "@/data/westPropertyNames":"export const westPropertyNames={};",
   "@/lib/policyVersions":"export const TERMS_VERSION='test',PRIVACY_VERSION='test';"
 };
 const hooks=registerHooks({resolve(s,c,n){
