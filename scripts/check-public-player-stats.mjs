@@ -31,9 +31,19 @@ assert.equal(challengeProgress(75,75).percent,100);
 // Exercise the real server function with a mocked SQL transport. The mock checks
 // that the privacy constraints and player-scoped aggregates are part of the one query.
 let fixture=null,queryCount=0;
+const testPlayer="12345678-1234-4234-8234-123456789abc";
+const discoveries=Array.from({length:8},(_,i)=>({
+  item_key:"gold-cave:"+String(i+1).padStart(3,"0"),source_key:"gold-cave:"+String(i+1).padStart(3,"0"),
+  collectedAt:"2026-12-31 18:"+String(i).padStart(2,"0")+":00+00",pointsAwarded:10
+}));
 globalThis.profileStatsMockSql=async(strings,...params)=>{
   queryCount++;
   const sql=strings.join("?");
+  if(sql.includes("FROM game.inventory_discoveries d JOIN game.points_ledger l")){
+    assert.match(sql,/WHERE d\.player_id=\?::uuid ORDER BY d\.collected_at DESC,d\.source_key ASC/);
+    assert.equal(params[0],testPlayer);
+    return discoveries.slice().reverse();
+  }
   assert.match(sql,/WHERE lower\(p.username\)=lower\(\?\)/);
   assert.match(sql,/p.profile_visibility='public' AND p.profile_shared_at IS NOT NULL AND NOT p.profile_hidden/);
   assert.match(sql,/p.terms_version=\? AND p.privacy_version=\? AND p.policies_accepted_at IS NOT NULL/);
@@ -49,7 +59,7 @@ const mocks={
   "@/data/goldCaveChallenge.json":"export default "+readFileSync("src/data/goldCaveChallenge.json","utf8"),
   "@/lib/playerSignupPolicy":"export const playerSignupsOpen=()=>false;",
   "@/lib/playerUsername":"export const usernameError=()=>null;",
-  "@/lib/playerInventory":"export const inventoryDiscovery=()=>null,inventoryItemByKey=()=>null,pointsForRarity=()=>10,INVENTORY_RATE_LIMIT=10,INVENTORY_RATE_WINDOW_SECONDS=60;",
+  "@/lib/playerInventory":"export const inventoryDiscovery=(key,source)=>key===source?{key,kind:'cave',caveNumber:Number(key.split(':')[1]),name:key,category:'Cave',rarity:'Common',buildingId:key}:undefined,inventoryItemByKey=()=>null,pointsForRarity=()=>10,INVENTORY_RATE_LIMIT=10,INVENTORY_RATE_WINDOW_SECONDS=60;",
   "@/data/town":"export const townData={buildings:[]};",
   "@/lib/policyVersions":"export const TERMS_VERSION='test',PRIVACY_VERSION='test';"
 };
@@ -61,7 +71,7 @@ const hooks=registerHooks({resolve(s,c,n){
 const previousURL=process.env.PLAYER_DATABASE_URL;
 process.env.PLAYER_DATABASE_URL="postgresql://loogans_game_app:test@localhost/neondb?sslmode=require";
 try{
-  const {getPublicProfile}=await import("../src/lib/playerDatabase.ts");
+  const {getPublicProfile,getPlayerInventory}=await import("../src/lib/playerDatabase.ts");
   assert.equal(await getPublicProfile("bad/name"),null);
   assert.equal(queryCount,0);
   fixture={username:"Test_Player",visibility:"public",shared:true,hidden:false,accepted:true};
@@ -75,6 +85,15 @@ try{
     fixture=saved;
   }
   assert.equal(await getPublicProfile("Different"),null);
+  const inventory=await getPlayerInventory(testPlayer);
+  assert.deepEqual(inventory.map(x=>x.key),discoveries.slice().reverse().map(x=>x.item_key));
+  assert.equal(inventory[0].key,"gold-cave:008");
+  assert.equal(inventory.at(-1).key,"gold-cave:001");
+  assert.equal(inventory.slice(0,6).at(-1).key,"gold-cave:003");
+  assert.equal(inventory.slice(6).at(0).key,"gold-cave:002");
+  assert.ok(inventory.every(x=>x.pointsAwarded===10));
+  assert.match(readFileSync("src/components/ui/PlayerInventoryList.tsx","utf8"),/pageItems=\(inventory\?\?\[\]\)\.slice\(current\*PAGE_SIZE,\(current\+1\)\*PAGE_SIZE\)/);
+  console.log("PASS: inventory query orders newest first before pagination, with a stable tie-breaker and unchanged points (mock SQL).");
 }finally{
   hooks.deregister();delete globalThis.profileStatsMockSql;
   if(previousURL===undefined)delete process.env.PLAYER_DATABASE_URL;else process.env.PLAYER_DATABASE_URL=previousURL;

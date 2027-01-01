@@ -306,7 +306,7 @@ export async function getPlayerInventory(id:string):Promise<InventoryEntry[]>{
   const rows=await sql`SELECT d.item_key,d.source_key,d.collected_at::text AS "collectedAt",l.points AS "pointsAwarded"
     FROM game.inventory_discoveries d JOIN game.points_ledger l
       ON l.player_id=d.player_id AND l.event_type='discovery' AND l.event_key=d.source_key
-    WHERE d.player_id=${id}::uuid ORDER BY d.collected_at,d.source_key`;
+    WHERE d.player_id=${id}::uuid ORDER BY d.collected_at DESC,d.source_key ASC`;
   return rows.flatMap(row=>{
     const item=inventoryDiscovery(row.item_key,row.source_key);
     if(!item)return [];
