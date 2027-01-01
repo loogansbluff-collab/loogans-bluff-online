@@ -3,12 +3,28 @@
 import { useFrame } from "@react-three/fiber";
 import { memo, useEffect, useMemo, useRef } from "react";
 import { CanvasTexture, FrontSide, Group, MathUtils, SRGBColorSpace } from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { carGroundHeight, carLocal, getCarPose, rentalCars, rentalLot, setRentalDoor, type RentalCar } from "@/lib/carRentals";
 import { useGameStore } from "@/state/gameStore";
 
 type Vec=[number,number,number];
 function Block({size,position,color,rotation,metalness=.06,roughness=.65}:{size:Vec;position:Vec;color:string;rotation?:Vec;metalness?:number;roughness?:number}){
   return <mesh position={position} rotation={rotation}><boxGeometry args={size}/><meshStandardMaterial color={color} metalness={metalness} roughness={roughness}/></mesh>;
+}
+function ParkedHood({car,width,length,height,top,z}:{car:RentalCar;width:number;length:number;height:number;top:number;z:number}){
+  const geometry=useMemo(()=>new RoundedBoxGeometry(width,height,length,2,Math.min(.09,height*.38)),[width,height,length]);
+  useEffect(()=>()=>geometry.dispose(),[geometry]);
+  const id=car.id;
+  return <group>
+    <mesh geometry={geometry} position={[0,top-height/2,z]}><meshStandardMaterial color={car.color} metalness={.5} roughness={.32}/></mesh>
+    {/* Match the cockpit's decorative motifs while preserving the original exterior dimensions. */}
+    {id==="CAR-05"&&[-1,1].map(side=><Block key={side} size={[width*.10,.006,length*.86]} position={[side*width*.13,top+.004,z]} color="#f5f1e6" roughness={.4}/>)}
+    {id==="CAR-02"&&<Block size={[width*.018,.006,length*.80]} position={[0,top+.004,z]} color="#a8b0b4" metalness={.45}/>}
+    {id==="CAR-01"&&[-1,1].map(side=><Block key={side} size={[width*.008,.004,length*.64]} position={[side*width*.29,top+.003,z]} color="#51452a"/>)}
+    {(id==="CAR-03"||id==="CAR-04"||id==="CAR-05")&&[-1,1].map(side=><group key={side}>
+      {Array.from({length:id==="CAR-03"?2:4},(_,i)=><Block key={i} size={[width*.10,.007,length*.035]} position={[side*width*.32,top+.005,z+length*(.06-i*.065)]} color="#20272b" roughness={.65}/>)}
+    </group>)}
+  </group>;
 }
 function Board({lines,position,width,height,rotation=[0,0,0],light=false}:{lines:string[];position:Vec;width:number;height:number;rotation?:Vec;light?:boolean}){
   const map=useMemo(()=>{
@@ -49,7 +65,7 @@ function RentalVehicle({car}:{car:RentalCar}){
   });
   return <group ref={root} position={[car.x,.065,car.z]} rotation={[0,car.yaw,0]}>
     <Block size={[w*.97,.27,l*.98]} position={[0,base+.11,0]} color={car.color} metalness={.42} roughness={.32}/>
-    <Block size={[w*.94,hoodH-base-.15,l*.32]} position={[0,(hoodH+base+.15)/2,frontZ]} color={car.color} metalness={.5} roughness={.3}/>
+    <ParkedHood car={car} width={w*.94} height={hoodH-base-.15} length={l*.32} top={hoodH} z={frontZ}/>
     <Block size={[w*.94,hoodH-base-.15,l*.31]} position={[0,(hoodH+base+.15)/2,rearZ]} color={car.color} metalness={.5} roughness={.3}/>
     <Block size={[w*.86,.12,l*.44]} position={[0,base+.19,0]} color="#22292d"/>
     <Block size={[w*.08,doorH*.8,l*.32]} position={[w*.46,(hoodH+base)/2,0]} color={car.color} metalness={.4}/>
