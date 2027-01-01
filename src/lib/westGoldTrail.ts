@@ -248,9 +248,11 @@ export function goldOnBridge(x:number){const f=goldFeature(goldSection(x));retur
 export function goldWalkHeight(x:number,z:number){
   if(!inGoldTerrain(x,z)||x===GOLD_START_X)return 0;
   const f=goldFeature(goldSection(x));
-  if(goldOnBridge(x)){
+  const path=goldPath(x);
+  if(goldOnBridge(x)&&Math.abs(z-path.z)<=path.width+.25){
     const a=f.x+GOLD_BRIDGE_HALF,b=f.x-GOLD_BRIDGE_HALF,t=(a-x)/(2*GOLD_BRIDGE_HALF);
-    return mix(goldSurface(a,goldPath(a).z),goldSurface(b,goldPath(b).z),t);
+    // A shallow crown keeps the plank deck above uneven abutments and the creek banks.
+    return mix(goldSurface(a,goldPath(a).z),goldSurface(b,goldPath(b).z),t)+.85*Math.sin(Math.PI*t);
   }
   return goldSurface(x,z);
 }
@@ -293,4 +295,5 @@ export function goldTestPoint(km:number){
   const x=Math.max(GOLD_END_X+2,GOLD_START_X-2-Math.max(0,km)*WEST_UNITS_PER_KM);
   return {x,z:goldPath(x).z};
 }
+
 

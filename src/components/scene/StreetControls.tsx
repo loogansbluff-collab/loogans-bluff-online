@@ -1,7 +1,7 @@
 "use client";
 
 import { WILDLIFE_COMBAT_ENABLED } from "@/lib/wildlife";
-import { cameraShudder,chooseWildlifeShove,clearWildlifeContact,finishWildlifeImpact,shoveProgress,takeWildlifeImpact,wildlifeBraced,SHAKE_DURATION } from "@/lib/wildlifeContact";
+import { cameraShudder,chooseWildlifeShove,clearWildlifeContact,finishWildlifeImpact,shoveProgress,takeWildlifeImpact,wildlifeBraced,wildlifeBodyContact,caveGuardianReset,SHAKE_DURATION } from "@/lib/wildlifeContact";
 import { OUTDOOR_VIEW_DISTANCE } from "@/lib/outdoorView";
 import { goldWalkHeight } from "@/lib/westGoldTrail";
 import { westGroundHeight } from "@/lib/westHighway";
@@ -98,6 +98,7 @@ export default function StreetControls() {
     return()=>{if(witchNoticeTimer.current!==undefined)window.clearTimeout(witchNoticeTimer.current);el.remove();witchNotice.current=null;};
   },[gl]);
   const bridgeTilt = useRef(0);
+  const caveResetUntil=useRef(0);
   const wildlifeShove=useRef<{elapsed:number;x:number;z:number;progress:number;strength:number}|null>(null);
   const savedView=useRef<{view:PerspectiveCamera["view"];aspect:number}|null>(null);
   const restoreView=()=>{
@@ -420,6 +421,7 @@ export default function StreetControls() {
     const clearShove=(x:number,z:number)=>{
       if(x<WEST_WALK_MIN_X||x>EAST_WALK_MAX_X||z<trailLimit||z>ADVENTURE_END_Z)return false;
       const here=camera.position,site=useGameStore.getState().medicalParked;
+      if(wildlifeBodyContact(here,{x,z},here.y-townData.streetSpawn[1]))return false;
       if(medicalExcursion.current)return !remoteMedicalBlocked(site,x,z,groundAtStart)&&!westAirportAircraftBlocked(x,z)&&remoteFootClear(x,z,groundAtStart);
       return !jump.blocks(x,z)&&!isBlocked(x,z)&&!remoteMedicalBlocked(site,x,z,groundAtStart)&&
         !perimeterTransitionBlocked(here.x,here.z,x,z)&&!pedestrianTransitionBlocked(here.x,here.z,x,z)&&Math.abs(walkGround(x,z)-groundAtStart)<.65;
@@ -485,7 +487,7 @@ export default function StreetControls() {
           // A remote helicopter arrival must not bypass normal gyro boarding.
           if(Math.abs(groundY)<1.8&&tryBoardGyro(p.x,p.z,mx,mz))return;
         }
-        const clear=(x:number,z:number)=>!remoteMedicalBlocked(site,x,z,groundY)&&!westAirportAircraftBlocked(x,z)&&remoteFootClear(x,z,groundY);
+        const clear=(x:number,z:number)=>!wildlifeBodyContact(p,{x,z},p.y-townData.streetSpawn[1])&&!remoteMedicalBlocked(site,x,z,groundY)&&!westAirportAircraftBlocked(x,z)&&remoteFootClear(x,z,groundY);
         if(mx&&clear(p.x+mx,p.z))p.x+=mx;if(mz&&clear(p.x,p.z+mz))p.z+=mz;
         jump.advance(p.x,p.z,step);
       }
@@ -602,6 +604,29 @@ export default function StreetControls() {
         )
           return;
         const prevX=camera.position.x,prevZ=camera.position.z;
+        let caveReset=false;
+        const wildlifeClear=(x:number,z:number)=>{
+          const body=wildlifeBodyContact(camera.position,{x,z},camera.position.y-townData.streetSpawn[1]);
+          if(!body)return true;
+          const entry=caveGuardianReset(body,movement.current.z);
+          if(entry&&performance.now()>=caveResetUntil.current){
+            caveResetUntil.current=performance.now()+1200;
+            pressedKeys.current.clear();wildlifeShove.current=null;clearWildlifeContact();restoreView();
+            jump.height=0;jump.velocity=0;jump.support=null;jump.active=null;
+            camera.position.set(entry.x,townData.streetSpawn[1]+walkGround(entry.x,entry.z),entry.z);
+            camera.rotation.set(0,0,0);lastWalkX.current=0;lastWalkZ.current=0;
+            setPlayerPosition([camera.position.x,camera.position.y,camera.position.z]);
+            const el=witchNotice.current;
+            if(el){
+              el.textContent="The "+body.kind+" sent you back to the cave entrance.";
+              el.style.display="block";
+              if(witchNoticeTimer.current!==undefined)window.clearTimeout(witchNoticeTimer.current);
+              witchNoticeTimer.current=window.setTimeout(()=>{el.style.display="none";},4200);
+            }
+            caveReset=true;
+          }
+          return false;
+        };
         const proposedX = clamp(
           camera.position.x + movement.current.x,
           WEST_WALK_MIN_X,
@@ -615,10 +640,12 @@ export default function StreetControls() {
           !isBlocked(proposedX, camera.position.z) &&
           !remoteMedicalBlocked(remoteSite,proposedX,camera.position.z,groundY) &&
           !perimeterTransitionBlocked(camera.position.x,camera.position.z,proposedX,camera.position.z) &&
-          !pedestrianTransitionBlocked(camera.position.x,camera.position.z,proposedX,camera.position.z)
+          !pedestrianTransitionBlocked(camera.position.x,camera.position.z,proposedX,camera.position.z) &&
+          wildlifeClear(proposedX,camera.position.z)
         )
           camera.position.x = proposedX;
 
+        if(caveReset)return;
         const proposedZ = clamp(
           camera.position.z + movement.current.z,
           trailLimit,
@@ -632,7 +659,8 @@ export default function StreetControls() {
           !isBlocked(camera.position.x, proposedZ) &&
           !remoteMedicalBlocked(remoteSite,camera.position.x,proposedZ,groundY) &&
           !perimeterTransitionBlocked(camera.position.x,camera.position.z,camera.position.x,proposedZ) &&
-          !pedestrianTransitionBlocked(camera.position.x,camera.position.z,camera.position.x,proposedZ)
+          !pedestrianTransitionBlocked(camera.position.x,camera.position.z,camera.position.x,proposedZ) &&
+          wildlifeClear(camera.position.x,proposedZ)
         ) {
           camera.position.z = proposedZ;
           if (movement.current.z>0 && atCasinoDoor(camera.position.x,proposedZ)) {
@@ -643,6 +671,7 @@ export default function StreetControls() {
             break;
           }
         }
+        if(caveReset)return;
         if(!jump.airborne&&!jump.locked&&hospitalGroundLiftTrigger(camera.position.x,camera.position.z)){
           hospitalRooftop.current=true;
           const a=HOSPITAL_ROOF_ARRIVAL;
@@ -713,6 +742,7 @@ export default function StreetControls() {
     </>
   );
 }
+
 
 
 

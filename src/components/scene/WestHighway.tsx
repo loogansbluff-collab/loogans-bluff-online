@@ -103,7 +103,7 @@ function LotMarker({lot}:{lot:WestLot}){
   // Place the board beside the driveway, never in the driving line.
   const x=lot.markerX-lot.tx*2.5,z=lot.markerZ-lot.tz*2.5,y=westTerrainSurface(x,z);
   return <>
-    <mesh geometry={drive} raycast={()=>null}><meshStandardMaterial color="#a69372" roughness={1} side={2}/></mesh>
+    <mesh geometry={drive} raycast={()=>null}><meshStandardMaterial color="#a69372" roughness={1} side={2} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1.5}/></mesh>
     <FlightObstacleGroup><group position={[x,y,z]} rotation={[0,Math.atan2(lot.tx,lot.tz),0]}>
       <mesh position={[0,sign.postHeight/2,0]}><boxGeometry args={[sign.postWidth,sign.postHeight,sign.postDepth]}/><meshStandardMaterial color="#876b46"/></mesh>
       <mesh position={[0,sign.centerY,0]}><boxGeometry args={[sign.width,sign.height,sign.depth]}/><meshStandardMaterial color="#243e2b"/></mesh>
@@ -177,7 +177,7 @@ function Segment({chunk,detail}:{chunk:number;detail:boolean}){
   return <group>
     {land&&<mesh geometry={land} raycast={()=>null}><meshStandardMaterial vertexColors roughness={1}/></mesh>}
     {flank&&<mesh geometry={flank} raycast={()=>null}><meshStandardMaterial vertexColors roughness={1}/></mesh>}
-    {roads.map((g,i)=><mesh key={i} geometry={g} raycast={()=>null}><meshStandardMaterial color={paints[i]} roughness={.96} polygonOffset={i>0} polygonOffsetFactor={-i}/></mesh>)}
+    {roads.map((g,i)=><mesh key={i} geometry={g} raycast={()=>null}><meshStandardMaterial color={paints[i]} roughness={.96} polygonOffset polygonOffsetFactor={-1-i} polygonOffsetUnits={-1-i}/></mesh>)}
     <Lake chunk={chunk}/>
     <RuralHomes chunk={chunk} detail={detail}/>
     {detail&&<TreeScenery trees={trees} tileSize={160}/>}
@@ -296,3 +296,4 @@ export default function WestHighway(){
   for(let i=Math.max(-1,center-5);i<=Math.min(WEST_LAST_CHUNK,center+5);i++)segments.push(i);
   return <group>{segments.map(chunk=><Segment key={chunk} chunk={chunk} detail={Math.abs(chunk-center)<=2}/>)}<FirstRuralFarmhouse/></group>;
 }
+

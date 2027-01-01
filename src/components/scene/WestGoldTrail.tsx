@@ -7,8 +7,8 @@ import { useFrame } from "@react-three/fiber";
 import { BufferGeometry,Color,Float32BufferAttribute,InstancedMesh,Object3D,ShaderMaterial,DoubleSide } from "three";
 import TreeScenery,{type TreePlacement} from "./TreeScenery";
 import { useGameStore } from "@/state/gameStore";
-import { GOLD_START_X,GOLD_NORTH,GOLD_SOUTH,GOLD_CHUNK,GOLD_COUNT,GOLD_STEP,GOLD_BRIDGE_HALF,goldSpan,goldDen,nearGoldDen,goldPath,goldRiver,goldFeature,goldRandom,goldRawHeight,goldSurface,goldWalkHeight,goldOnBridge,goldRunoffSides,goldRunoffPoint,goldRunoffVisualPoint,goldRunoffMouth,GOLD_SNOW_OUTLET_T,goldSnowCoverage } from "@/lib/westGoldTrail";
-import { GOLD_GRAVEL_COLOR,GOLD_GRAVEL_LIFT,goldGravelShade,goldJunctionMesh } from "@/lib/goldTrailGeometry";
+import { GOLD_START_X,GOLD_NORTH,GOLD_SOUTH,GOLD_CHUNK,GOLD_COUNT,GOLD_STEP,GOLD_BRIDGE_HALF,goldSpan,goldDen,nearGoldDen,goldPath,goldRiver,goldFeature,goldRandom,goldRawHeight,goldSurface,goldWalkHeight,goldRunoffSides,goldRunoffPoint,goldRunoffVisualPoint,goldRunoffMouth,GOLD_SNOW_OUTLET_T,goldSnowCoverage } from "@/lib/westGoldTrail";
+import { GOLD_GRAVEL_COLOR,goldMainTrailMesh,goldJunctionMesh } from "@/lib/goldTrailGeometry";
 type V=[number,number,number];
 type Item={p:V,s:V,yaw?:number};
 function geom(p:number[],i:number[],c?:number[],uv?:number[]){
@@ -39,26 +39,11 @@ function land(chunk:number,distant=false){
 }
 function strips(chunk:number){
   const {east,west}=goldSpan(chunk),path:number[]=[],pi:number[]=[],pc:number[]=[],water:number[]=[],wi:number[]=[],uv:number[]=[],stream:number[]=[],si:number[]=[],su:number[]=[],st:number[]=[];
-  const n=Math.ceil((east-west)/1.6),dirt=new Color(GOLD_GRAVEL_COLOR),wood=new Color("#82613e"),col=new Color();
+  const dirt=new Color(GOLD_GRAVEL_COLOR),wood=new Color("#82613e"),col=new Color();
   const den=goldDen(chunk),junction=den?goldJunctionMesh(den):null;
-  const xs=Array.from({length:n+1},(_,k)=>east-(east-west)*k/n);
-  if(junction)xs.push(junction.east,junction.west);
-  const feature=goldFeature(chunk);
-  if(feature.bridge&&feature.x-GOLD_BRIDGE_HALF>west)xs.push(feature.x-GOLD_BRIDGE_HALF,feature.x+GOLD_BRIDGE_HALF);
-  xs.sort((a,b)=>b-a);
-  const rows=xs.filter((x,i)=>i===0||Math.abs(x-xs[i-1])>1e-7);
-  for(let k=0;k<rows.length;k++){
-    const x=rows[k],p=goldPath(x),bridge=goldOnBridge(x);
-    for(const side of [-1,1]){
-      const z=p.z+p.width*side,y=bridge?goldWalkHeight(x,p.z):goldSurface(x,z);
-      path.push(x,y+GOLD_GRAVEL_LIFT,z);col.copy(bridge?wood:dirt).multiplyScalar(bridge?(Math.floor(x*2)%2===0?.87:1.12):goldGravelShade(x));pc.push(col.r,col.g,col.b);
-    }
-    // The unified junction occupies this entire interval; skip the old
-    // main strip here rather than letting it overlap the fork.
-    if(k&&(!junction||rows[k-1]<=junction.west+1e-7||x>=junction.east-1e-7)){
-      const a=(k-1)*2;pi.push(a,a+2,a+1,a+1,a+2,a+3);
-    }
-  }
+  const main=goldMainTrailMesh(chunk,junction);
+  for(const v of main.vertices){path.push(v.x,v.y,v.z);col.copy(v.bridge?wood:dirt).multiplyScalar(v.shade);pc.push(col.r,col.g,col.b);}
+  pi.push(...main.indices);
   if(junction){
     const base=path.length/3;
     for(const v of junction.vertices){path.push(v.x,v.y,v.z);col.copy(dirt).multiplyScalar(v.shade);pc.push(col.r,col.g,col.b);}
@@ -213,8 +198,8 @@ function detail(chunk:number){
       rocks.push({p:[x,r.y-.35,z],s:[scale*1.4,scale*.75,scale],yaw:rand()*6.28});
     }
     if(rand()>.38){const z=r.z-r.width-3-rand()*13,y=goldSurface(x,z),s=2+rand()*4;
-      rocks.push({p:[x,y+s*.3,z],s:[s*1.3,s*.75,s],yaw:rand()*6.28});}
-    if(Math.abs(x-f.x)<22&&f.lookout){const z=p.z+p.width,y=goldSurface(x,z);rails.push({p:[x,y+.5,z],s:[.16,1,.16]});}
+      const extent=s*1.65;
+      if(Math.abs(z-p.z)>p.width+extent+1&&!nearGoldDen(x,z,extent+1))rocks.push({p:[x,y+s*.3,z],s:[s*1.3,s*.75,s],yaw:rand()*6.28});}
   }
   if(f.x>west+18&&f.bridge){
     for(let x=f.x-GOLD_BRIDGE_HALF+.2;x<=f.x+GOLD_BRIDGE_HALF-.2;x+=.42){const p=goldPath(x),y=goldWalkHeight(x,p.z);
@@ -257,7 +242,7 @@ function Segment({chunk,near}:{chunk:number;near:boolean}){
   useEffect(()=>()=>{terrain.dispose();g.forEach(v=>v.dispose());ripples.dispose();outlets.forEach(v=>v.dispose());},[terrain,g,ripples,outlets]);
   const f=goldFeature(chunk);
   return <group><mesh geometry={terrain} raycast={()=>null}><meshStandardMaterial vertexColors roughness={1}/></mesh>
-    <mesh geometry={g[0]} raycast={()=>null}><meshStandardMaterial vertexColors side={DoubleSide} roughness={1} polygonOffset polygonOffsetFactor={-1}/></mesh>
+    <mesh geometry={g[0]} raycast={()=>null}><meshStandardMaterial vertexColors side={DoubleSide} roughness={1} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2}/></mesh>
     <Water geometry={g[1]} rapids={f.rapids?.90:.17}/><Water geometry={g[2]} rapids={1} runoff/>
     <Confluences geometry={ripples}/>
     <mesh geometry={outlets[0]} raycast={()=>null}><meshStandardMaterial vertexColors side={DoubleSide} roughness={.91}/></mesh>
@@ -292,4 +277,5 @@ export default function WestGoldTrail(){
   for(let i=Math.max(0,center-9);i<=Math.min(GOLD_COUNT-1,Math.max(center+9,center<farLimit+6?farLimit-1:0));i++)if(!chunks.includes(i))far.push(i);
   return <group>{chunks.map(i=><Segment key={i} chunk={i} near={Math.abs(i-center)<=2}/>)}{far.map(i=><DistantSegment key={"far-"+i} chunk={i}/>)}</group>;
 }
+
 

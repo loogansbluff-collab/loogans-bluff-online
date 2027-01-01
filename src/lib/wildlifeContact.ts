@@ -60,3 +60,40 @@ export function clearWildlifeContact(){contact=null;pending=null;recovering=fals
 // Hysteresis: pups run into the den when approached, and only emerge once the visitor leaves.
 export function pupShouldHide(distance:number,walking:boolean){return walking&&distance<3.8;}
 export function pupCanEmerge(distance:number,walking:boolean){return !walking||distance>8;}
+
+
+// A body footprint independent of eye direction and the recoil cooldown.
+// Models face local -Z. The ellipses include the trunk, neck and head.
+export type WildlifeBody=Point2&{y:number;yaw:number;kind:WildlifeKind;pup?:boolean;guardian?:Point2};
+const bodySizes:Record<WildlifeKind,[number,number,number]>={bear:[.74,1.29,1.55],wolf:[.33,.88,1.05],deer:[.44,1.04,1.8],elk:[.57,1.38,2.3],moose:[.68,1.62,2.8],goat:[.31,.74,1.35],fox:[.24,.60,.73],coyote:[.30,.74,.89],rabbit:[.17,.32,.45]};
+const bodies=new Map<symbol,WildlifeBody>();
+export function setWildlifeBody(owner:symbol,body:WildlifeBody){bodies.set(owner,body);}
+export function removeWildlifeBody(owner:symbol){bodies.delete(owner);}
+function bodyDistance(body:WildlifeBody,p:Point2){
+ const [width,length]=bodySizes[body.kind],scale=body.pup?.46:1,dx=p.x-body.x,dz=p.z-body.z;
+ const c=Math.cos(body.yaw),s=Math.sin(body.yaw);
+ return Math.hypot((dx*c-dz*s)/(width*scale+.25),(dx*s+dz*c+.12*scale)/(length*scale+.25));
+}
+export function wildlifeBodyBlocks(body:WildlifeBody,from:Point2,to:Point2,footY:number){
+ const height=bodySizes[body.kind][2]*(body.pup?.46:1);
+ if(footY>body.y+height||footY+1.65<body.y)return false;
+ const before=bodyDistance(body,from),after=bodyDistance(body,to);
+ // Allow escaping any overlap, including when a streamed animal first appears.
+ return after<1&&after<before-1e-6;
+}
+export function wildlifeBodyTouches(body:WildlifeBody,point:Point2,footY:number){
+ const height=bodySizes[body.kind][2]*(body.pup?.46:1);
+ return footY<=body.y+height&&footY+1.65>=body.y&&bodyDistance(body,point)<1;
+}
+export function wildlifeBodyContact(from:Point2,to:Point2,footY:number){
+ for(const body of bodies.values()){
+  if(Math.abs(to.x-body.x)>3.5||Math.abs(to.z-body.z)>3.5)continue;
+  if(wildlifeBodyBlocks(body,from,to,footY))return body;
+ }
+ return null;
+}
+// The last cave approach runs north (negative Z). Exit movement never resets,
+// regardless of camera view or which way the animal is facing.
+export function caveGuardianReset(body:WildlifeBody,moveZ:number){
+ return body.guardian&&moveZ<-.001?body.guardian:null;
+}
