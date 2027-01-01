@@ -1,4 +1,5 @@
 "use client";
+import {formatFuelPercent} from "@/lib/fuelDisplay";
 
 import { OUTDOOR_VIEW_DISTANCE } from "@/lib/outdoorView";
 
@@ -48,7 +49,7 @@ function paintDashboard(ctx:CanvasRenderingContext2D,car:RentalCar,t:Telemetry){
   ctx.fillStyle="#b0efc2";ctx.font="bold 70px monospace";
   ctx.fillText(String(Math.round(Math.abs(t.speed)*3.6)),151,129,174);
   ctx.font="bold 27px Arial";ctx.fillText("km/h",275,125);
-  ctx.font="bold 64px monospace";ctx.fillText(`${Math.ceil(t.fuel*100)}%`,895,129);
+  ctx.font="bold 64px monospace";ctx.fillText(formatFuelPercent(t.fuel),895,129,198);
   const fuel=clamp(t.fuel,0,1);
   ctx.fillStyle="#334147";ctx.fillRect(43,168,284,15);ctx.fillRect(753,168,284,15);
   ctx.fillStyle="#77cf9b";ctx.fillRect(43,168,284*clamp(Math.abs(t.speed)/car.maxSpeed,0,1),15);
