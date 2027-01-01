@@ -17,3 +17,29 @@ for(let z=-2.8;z<=2.9;z+=.1)assert(!fuelShopBlocked(0,z),"clear central aisle an
 for(const x of [-7,-4,-2,2,4,7])assert(!fuelShopBlocked(x,2.7),"clear front walking aisle");
 for(const kind of ["entrance","exit"] as const){const seen=new Set();for(let i=0;i<3;i++)seen.add(nextFuelDoorJoke(kind).join(" "));assert.equal(seen.size,3);}
 console.log("Sammy's entry, return, locked future station doors, fixture collision and door jokes passed.");
+
+// Gauge displays depletion as soon as there is real consumption; tank math remains untouched.
+import {formatFuelPercent} from "../src/lib/fuelDisplay";
+assert.equal(formatFuelPercent(1),"100%");
+assert.equal(formatFuelPercent(.99999),"99.9%");
+assert.equal(formatFuelPercent(.998),"99.8%");
+assert.equal(formatFuelPercent(.00001),"0.1%");
+assert.equal(formatFuelPercent(0),"0.0%");
+import {fuelShopCollectibles,fuelShopSource} from "../src/data/fuelShopCollectibles";
+import {inventoryItemBySource,pointsForRarity,INVENTORY_CATALOG} from "../src/lib/playerInventory";
+import {Box3,Vector3,Ray} from "three";
+assert.equal(INVENTORY_CATALOG.length,573);
+for(const t of fuelShopCollectibles){
+ const [x,y,z]=t.position,[w,h,d]=t.size;
+ const eye=new Vector3(x,1.7,z+1.4),center=new Vector3(x,y+h*.5,z);
+ assert(!fuelShopBlocked(eye.x,eye.z),t.name+" reachable from customer aisle");
+ const ray=new Ray(eye,center.clone().sub(eye).normalize()),hit=new Vector3();
+ const b=new Box3(new Vector3(x-w/2-.045,y+.008,z-d/2-.045),new Vector3(x+w/2+.045,y+h+.045,z+d/2+.045));
+ assert(ray.intersectBox(b,hit));
+ const distance=hit.distanceTo(eye);
+ assert(distance<3.65);
+ for(const f of fuelShopFixtures){const box=new Box3().setFromCenterAndSize(new Vector3(...f.p),new Vector3(...f.s));const p=ray.intersectBox(box,new Vector3());assert(!p||p.distanceTo(eye)>distance,t.name+" unobstructed");}
+ const item=inventoryItemBySource(fuelShopSource(t.stationId,t.character))!;
+ assert(item&&pointsForRarity(item.rarity)===10);
+}
+console.log("Fuel gauge precision and all three customer-side collectible aiming paths passed.");
