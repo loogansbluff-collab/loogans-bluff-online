@@ -13,7 +13,7 @@ import { wildlifeTraits,roadsideKinds,toolCanHit,WILDLIFE_COMBAT_ENABLED,wildlif
 
 import MooseModel from "./MooseModel";
 import GoldCaveCollectible from "./GoldCaveCollectible";
-import { beginWildlifeContact,impactWildlifeContact,endWildlifeContact,facesWildlife,contactPose,CONTACT_IMPACT,CONTACT_END,wildlifeContactProfile,pupShouldHide,pupCanEmerge,setWildlifeBody,removeWildlifeBody,wildlifeBodyTouches,type Point2 } from "@/lib/wildlifeContact";
+import { beginWildlifeContact,impactWildlifeContact,endWildlifeContact,facesWildlife,contactPose,CONTACT_IMPACT,CONTACT_END,wildlifeContactProfile,pupShouldHide,pupCanEmerge,setWildlifeBody,removeWildlifeBody,wildlifeBodyTouches,wildlifeBodyAllowsPose,type Point2 } from "@/lib/wildlifeContact";
 
 type Motion={speed:number;time:number;alert:boolean;bumpLower?:number;bumpLunge?:number};
 function Animal(props:{kind:WildlifeKind;motion:React.RefObject<Motion>;pup?:boolean}){
@@ -224,10 +224,20 @@ function RoamingAnimal({kind,route,ground,seed=0,pup=false,radius=110,denHide,gu
    if(useGameStore.getState().mode!=="street"){endWildlifeContact(owner.current);encounter.current=null;motion.current.bumpLower=0;motion.current.bumpLunge=0;}
    else {
     const previous=e.t;e.t+=dt;const pose=contactPose(e.t);
-    motion.current.speed=0;motion.current.time+=dt;motion.current.bumpLower=pose.lower;motion.current.bumpLunge=pose.lunge;
+    motion.current.speed=0;motion.current.time+=dt;motion.current.bumpLower=pose.lower;
     g.position.set(e.x,ground(e.x,e.z),e.z);
-    if(e.t<CONTACT_IMPACT)g.rotation.y=e.yaw;
-    else {const facing=Math.atan2(e.x-camera.position.x,e.z-camera.position.z);g.rotation.y+=Math.atan2(Math.sin(facing-g.rotation.y),Math.cos(facing-g.rotation.y))*Math.min(1,dt*8);}
+    const previousBody={x:e.x,z:e.z,y:g.position.y,yaw:g.rotation.y,kind};
+    const facing=Math.atan2(e.x-camera.position.x,e.z-camera.position.z);
+    const nextYaw=e.t<CONTACT_IMPACT?e.yaw:g.rotation.y+Math.atan2(Math.sin(facing-g.rotation.y),Math.cos(facing-g.rotation.y))*Math.min(1,dt*8);
+    if(wildlifeBodyAllowsPose(previousBody,{...previousBody,yaw:nextYaw},camera.position,camera.position.y-1.7))g.rotation.y=nextYaw;
+    // Reduce animation extension if the model would penetrate the player.
+    let lunge=pose.lunge;
+    while(lunge>.001){
+     const shift=.38*wildlifeTraits[kind].size*lunge;
+     if(!wildlifeBodyTouches({...previousBody,yaw:g.rotation.y,x:e.x-Math.sin(g.rotation.y)*shift,z:e.z-Math.cos(g.rotation.y)*shift},camera.position,camera.position.y-1.7))break;
+     lunge*=.5;
+    }
+    motion.current.bumpLunge=lunge>.001?lunge:0;
     if(previous<CONTACT_IMPACT&&e.t>=CONTACT_IMPACT)impactWildlifeContact(owner.current);
     publish();if(e.t<CONTACT_END)return;
     endWildlifeContact(owner.current);encounter.current=null;cooldown.current=3.2;motion.current.bumpLower=0;motion.current.bumpLunge=0;
@@ -265,7 +275,9 @@ function RoamingAnimal({kind,route,ground,seed=0,pup=false,radius=110,denHide,gu
   if(!guardian&&!pup&&ready.current&&cooldown.current===0&&near&&Math.abs(camera.position.y-ground(p.x,p.z)-1.65)<.9){
    camera.getWorldDirection(view);
    if(facesWildlife(p,g.rotation.y,camera.position,view,profile.reach)&&beginWildlifeContact(owner.current,p,profile.strength)){
-    const yaw=Math.atan2(-dx,-dz);encounter.current={t:0,x:p.x,z:p.z,yaw};
+    const targetYaw=Math.atan2(-dx,-dz),previous={x:g.position.x,z:g.position.z,y:g.position.y,yaw:g.rotation.y,kind};
+    const yaw=wildlifeBodyAllowsPose(previous,{...previous,yaw:targetYaw},camera.position,camera.position.y-1.7)?targetYaw:g.rotation.y;
+    encounter.current={t:0,x:p.x,z:p.z,yaw};
     motion.current.speed=0;g.rotation.y=yaw;publish();return;
    }
   }
@@ -275,14 +287,24 @@ function RoamingAnimal({kind,route,ground,seed=0,pup=false,radius=110,denHide,gu
   p=wildlifePatrol(route,clock.current,pace,3+seed%3);
   let y=ground(p.x,p.z);
   if(!Number.isFinite(y)){g.visible=false;publish();return;}
-  // Do not let a patrol walk its solid body through a stationary visitor.
-  if(walking&&ready.current&&!pup&&near&&wildlifeBodyTouches({x:p.x,z:p.z,y,yaw:g.rotation.y,kind},camera.position,camera.position.y-1.7)){
-   clock.current=oldClock;p=wildlifePatrol(route,clock.current,pace,3+seed%3);y=ground(p.x,p.z);
+  // Validate the exact next position AND rotation against the avatar capsule.
+  // A guardian stays on its surveyed path; contact stops motion, never detours.
+  const turn=(q:typeof p)=>{
+   const yaw=!guardian&&near&&q.speed===0?Math.atan2(q.x-camera.position.x,q.z-camera.position.z):Math.atan2(-q.dx,-q.dz);
+   return ready.current?g.rotation.y+Math.atan2(Math.sin(yaw-g.rotation.y),Math.cos(yaw-g.rotation.y))*Math.min(1,dt*7):yaw;
+  };
+  let yaw=turn(p);
+  if(walking&&ready.current&&!pup&&near){
+   const previous={x:g.position.x,z:g.position.z,y:g.position.y,yaw:g.rotation.y,kind};
+   const footY=camera.position.y-1.7;
+   if(!wildlifeBodyAllowsPose(previous,{x:p.x,z:p.z,y,yaw,kind},camera.position,footY)){
+    clock.current=oldClock;p=wildlifePatrol(route,clock.current,pace,3+seed%3);y=ground(p.x,p.z);
+    yaw=turn(p);
+    if(!wildlifeBodyAllowsPose(previous,{x:p.x,z:p.z,y,yaw,kind},camera.position,footY))yaw=g.rotation.y;
+   }
   }
   g.position.set(p.x,y,p.z);
-  const yaw=near&&p.speed===0?Math.atan2(-dx,-dz):Math.atan2(-p.dx,-p.dz);
-  if(!ready.current){g.rotation.y=yaw;ready.current=true;}
-  else g.rotation.y+=Math.atan2(Math.sin(yaw-g.rotation.y),Math.cos(yaw-g.rotation.y))*Math.min(1,dt*7);
+  g.rotation.y=yaw;ready.current=true;
   motion.current.time+=dt*factor;motion.current.speed=clock.current===oldClock?0:p.speed*factor;motion.current.alert=false;publish();
  });
  return <group ref={root} visible={false}><Animal kind={kind} motion={motion} pup={pup}/></group>;

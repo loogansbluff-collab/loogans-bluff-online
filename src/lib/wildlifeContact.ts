@@ -62,32 +62,48 @@ export function pupShouldHide(distance:number,walking:boolean){return walking&&d
 export function pupCanEmerge(distance:number,walking:boolean){return !walking||distance>8;}
 
 
-// A body footprint independent of eye direction and the recoil cooldown.
-// Models face local -Z. The ellipses include the trunk, neck and head.
+// Capsule around the rendered trunk, legs and muzzle. The old ellipse was
+// narrower at the nose and only padded for a point-sized player; the visible
+// avatar could intersect it before contact registered.
 export type WildlifeBody=Point2&{y:number;yaw:number;kind:WildlifeKind;pup?:boolean;guardian?:Point2};
-const bodySizes:Record<WildlifeKind,[number,number,number]>={bear:[.74,1.29,1.55],wolf:[.33,.88,1.05],deer:[.44,1.04,1.8],elk:[.57,1.38,2.3],moose:[.68,1.62,2.8],goat:[.31,.74,1.35],fox:[.24,.60,.73],coyote:[.30,.74,.89],rabbit:[.17,.32,.45]};
+// World-space model measurements: half-width, forward extent, rear extent, height.
+const bodySizes:Record<WildlifeKind,[number,number,number,number]>={
+ bear:[.75,1.82,1.28,1.82],wolf:[.35,1.14,.94,1.16],
+ deer:[.44,1.40,1.12,2.05],elk:[.57,1.81,1.46,2.65],
+ moose:[.68,2.05,1.65,2.95],goat:[.31,1.0,.75,1.5],
+ fox:[.24,.80,.78,.85],coyote:[.30,.96,.89,1.02],rabbit:[.18,.49,.38,.55]
+};
+export const WILDLIFE_PLAYER_RADIUS=.43;
+const PLAYER_HEIGHT=1.98;
 const bodies=new Map<symbol,WildlifeBody>();
 export function setWildlifeBody(owner:symbol,body:WildlifeBody){bodies.set(owner,body);}
 export function removeWildlifeBody(owner:symbol){bodies.delete(owner);}
-function bodyDistance(body:WildlifeBody,p:Point2){
- const [width,length]=bodySizes[body.kind],scale=body.pup?.46:1,dx=p.x-body.x,dz=p.z-body.z;
- const c=Math.cos(body.yaw),s=Math.sin(body.yaw);
- return Math.hypot((dx*c-dz*s)/(width*scale+.25),(dx*s+dz*c+.12*scale)/(length*scale+.25));
+function bodyClearance(body:WildlifeBody,p:Point2,footY:number){
+ const [width,front,back,height]=bodySizes[body.kind],scale=body.pup?.46:1;
+ if(footY>body.y+height*scale||footY+PLAYER_HEIGHT<body.y)return Infinity;
+ const dx=p.x-body.x,dz=p.z-body.z,c=Math.cos(body.yaw),s=Math.sin(body.yaw);
+ const localX=dx*c-dz*s,localZ=dx*s+dz*c;
+ const radius=width*scale;
+ const closestZ=Math.max((-front+width)*scale,Math.min((back-width)*scale,localZ));
+ return Math.hypot(localX,localZ-closestZ)-radius-WILDLIFE_PLAYER_RADIUS;
 }
 export function wildlifeBodyBlocks(body:WildlifeBody,from:Point2,to:Point2,footY:number){
- const height=bodySizes[body.kind][2]*(body.pup?.46:1);
- if(footY>body.y+height||footY+1.65<body.y)return false;
- const before=bodyDistance(body,from),after=bodyDistance(body,to);
- // Allow escaping any overlap, including when a streamed animal first appears.
- return after<1&&after<before-1e-6;
+ const before=bodyClearance(body,from,footY),after=bodyClearance(body,to,footY);
+ // Existing overlap can only be escaped, never made worse.
+ return after<0&&after<before-1e-6;
 }
 export function wildlifeBodyTouches(body:WildlifeBody,point:Point2,footY:number){
- const height=bodySizes[body.kind][2]*(body.pup?.46:1);
- return footY<=body.y+height&&footY+1.65>=body.y&&bodyDistance(body,point)<1;
+ return bodyClearance(body,point,footY)<0;
+}
+// A moving/turning model must also respect the same boundary. Allow an
+// existing overlap to separate, but never move or rotate farther into it.
+export function wildlifeBodyAllowsPose(previous:WildlifeBody,next:WildlifeBody,point:Point2,footY:number){
+ const after=bodyClearance(next,point,footY);
+ return after>=0||after>bodyClearance(previous,point,footY)+1e-6;
 }
 export function wildlifeBodyContact(from:Point2,to:Point2,footY:number){
  for(const body of bodies.values()){
-  if(Math.abs(to.x-body.x)>3.5||Math.abs(to.z-body.z)>3.5)continue;
+  if(Math.abs(to.x-body.x)>4||Math.abs(to.z-body.z)>4)continue;
   if(wildlifeBodyBlocks(body,from,to,footY))return body;
  }
  return null;
