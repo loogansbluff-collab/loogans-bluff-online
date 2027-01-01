@@ -104,19 +104,27 @@ export function sweptFlightObstacle(from:Point,to:Point,heading:number,kind:Flig
   }
   return false;
 }
-export function approachingFlightObstacle(p:Point,velocity:Point,heading:number,kind:FlightObstacleKind="helicopter"){
+// The exact same projected samples, but the warning-only scan can be spread
+// across several rendered frames. Actual swept crash detection remains above.
+export type FlightWarningScan={p:Point;velocity:Point;heading:number;kind:FlightObstacleKind;steps:number;next:number};
+export function beginFlightWarningScan(p:Point,velocity:Point,heading:number,kind:FlightObstacleKind="helicopter"):FlightWarningScan{
   const speed=Math.hypot(velocity.x,velocity.y,velocity.z);
-  // Nearby clearance and two seconds of projected travel; samples overlap
-  // to avoid skipping thin bridge decks when flying at maximum speed.
-  if(flightObstacleAt(p,heading,3,kind))return true;
-  if(speed<.1)return false;
-  const steps=Math.max(1,Math.ceil(speed*2/5));
-  for(let i=1;i<=steps;i++){
+  return {p:{x:p.x,y:p.y,z:p.z},velocity:{...velocity},heading,kind,steps:speed<.1?0:Math.max(1,Math.ceil(speed*2/5)),next:0};
+}
+export function advanceFlightWarningScan(scan:FlightWarningScan,budget=12):boolean|null{
+  const {p,velocity,heading,kind,steps}=scan;
+  for(let count=0;count<budget&&scan.next<=steps;count++){
+    const i=scan.next++;
+    if(i===0){if(flightObstacleAt(p,heading,3,kind))return true;continue;}
     const t=2*i/steps,x=p.x+velocity.x*t,z=p.z+velocity.z*t;
     const y=Math.max(p.y+velocity.y*t,protectedFlightFloor(x,z));
     if(flightObstacleAt({x,y,z},heading,3,kind))return true;
   }
-  return false;
+  return scan.next>steps?false:null;
+}
+export function approachingFlightObstacle(p:Point,velocity:Point,heading:number,kind:FlightObstacleKind="helicopter"){
+  const scan=beginFlightWarningScan(p,velocity,heading,kind);
+  return advanceFlightWarningScan(scan,scan.steps+1)===true;
 }
 
 export function dryFlightGround(x:number,z:number){
@@ -178,4 +186,5 @@ export function remoteFootClear(x:number,z:number,fromY:number){
   const y=flightGroundHeight(x,z);
   return Math.abs(y-fromY)<.55&&!flightAreaBlocked(x,z,.37,y+.12,y+1.9);
 }
+
 

@@ -248,13 +248,57 @@ export function goldRawHeight(x:number,z:number){
   }
   return y;
 }
+// Cache the exact surveyed grid vertices, shared by scenery construction and
+// collision interpolation. Keep only a bounded working set; no terrain or
+// collectible coordinates are changed by this cache.
+type GoldGrid={east:number;west:number;nx:number;values:Float64Array;warm:number};
+const goldGrids=new Map<number,GoldGrid>();
+const GOLD_GRID_LIMIT=24;
+const GOLD_GRID_NZ=(GOLD_SOUTH-GOLD_NORTH)/GOLD_STEP;
+let lastGoldGrid=-1;
+function goldGrid(chunk:number):GoldGrid{
+  let grid=goldGrids.get(chunk);
+  if(!grid){
+    const {east,west}=goldSpan(chunk),nx=Math.ceil((east-west)/GOLD_STEP);
+    grid={east,west,nx,values:new Float64Array((nx+1)*(GOLD_GRID_NZ+1)).fill(NaN),warm:0};
+  }
+  if(lastGoldGrid!==chunk){
+    goldGrids.delete(chunk);goldGrids.set(chunk,grid);lastGoldGrid=chunk;
+    if(goldGrids.size>GOLD_GRID_LIMIT)goldGrids.delete(goldGrids.keys().next().value!);
+  }
+  return grid;
+}
+function goldGridValue(grid:GoldGrid,k:number,j:number){
+  const index=j*(grid.nx+1)+k;
+  let y=grid.values[index];
+  if(Number.isNaN(y)){
+    const x=grid.east-k*((grid.east-grid.west)/grid.nx),z=GOLD_NORTH+j*GOLD_STEP;
+    y=goldRawHeight(x,z);grid.values[index]=y;
+  }
+  return y;
+}
+export function goldGridHeight(chunk:number,k:number,j:number){
+  return goldGridValue(goldGrid(chunk),k,j);
+}
+// Warm a future section in small bounded slices while flying. A non-warmed
+// vertex is always calculated synchronously on demand for exact collisions.
+export function warmGoldTerrain(chunk:number,budgetMs=1,maxVertices=256){
+  if(chunk<0||chunk>=GOLD_COUNT)return true;
+  const grid=goldGrid(chunk),end=performance.now()+budgetMs;
+  let count=0;
+  while(grid.warm<grid.values.length&&count<maxVertices&&performance.now()<end){
+    const index=grid.warm++;
+    goldGridValue(grid,index%(grid.nx+1),Math.floor(index/(grid.nx+1)));count++;
+  }
+  return grid.warm>=grid.values.length;
+}
 export function goldSurface(x:number,z:number){
   if(!inGoldTerrain(x,z))return 0;
   const i=goldSection(x),{east,west}=goldSpan(i),n=Math.ceil((east-west)/GOLD_STEP);
   const step=(east-west)/n,k=Math.min(n-1,Math.max(0,Math.floor((east-x)/step)));
   const x0=east-k*step,x1=x0-step, j=Math.min((GOLD_SOUTH-GOLD_NORTH)/GOLD_STEP-1,Math.max(0,Math.floor((z-GOLD_NORTH)/GOLD_STEP)));
   const z0=GOLD_NORTH+j*GOLD_STEP,z1=z0+GOLD_STEP,u=clamp((x0-x)/step),v=clamp((z-z0)/GOLD_STEP);
-  const a=goldRawHeight(x0,z0),b=goldRawHeight(x1,z0),c=goldRawHeight(x0,z1),d=goldRawHeight(x1,z1);
+  const grid=goldGrid(i),a=goldGridValue(grid,k,j),b=goldGridValue(grid,k+1,j),c=goldGridValue(grid,k,j+1),d=goldGridValue(grid,k+1,j+1);
   return u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v);
 }
 export function goldOnBridge(x:number){const f=goldFeature(goldSection(x));return f.bridge&&Math.abs(x-f.x)<=GOLD_BRIDGE_HALF;}
@@ -319,3 +363,4 @@ export function goldCaveTestEntry(number:number){
   if(!onGoldTrail(point.x,point.z)||goldCaveEyeView(point.x,point.z))return;
   return {...point,yaw:Math.atan2(point.x-den.x,point.z-den.z)};
 }
+

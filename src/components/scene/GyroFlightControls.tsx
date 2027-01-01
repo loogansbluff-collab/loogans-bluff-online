@@ -21,7 +21,7 @@ import { townData } from "@/data/town";
 import { flightTravelMultiplier,flightStepDuration } from "@/lib/vehicleTravel";
 import { westLightningVisual } from "@/lib/westStormLightning";
 import MedicalCockpit,{drawMedicalPanel} from "./MedicalCockpit";
-import { approachingFlightObstacle,flightGroundHeight,protectedFlightFloor,sweptFlightObstacle,clearMedicalLanding } from "@/lib/flightObstacles";
+import { beginFlightWarningScan,advanceFlightWarningScan,type FlightWarningScan,flightGroundHeight,protectedFlightFloor,sweptFlightObstacle,clearMedicalLanding } from "@/lib/flightObstacles";
 
 // Aircraft can explore the entire rendered world, including future expansions.
 // The shared scenery extent is the only horizontal aviation boundary.
@@ -143,7 +143,7 @@ export default function GyroFlightControls(){
   useEffect(()=>()=>panel.texture.dispose(),[panel]);
   const keys=useRef(new Set<string>()),heading=useRef(0),pitch=useRef(0),roll=useRef(0),speed=useRef(0),stage=useRef<Stage>("parked"),initialized=useRef(false),panelTimer=useRef(0);
   const position=useRef(new Vector3()),target=useRef(new Vector3());
-  const obstacleWarning=useRef(false),warningTimer=useRef(0);
+  const obstacleWarning=useRef(false),warningTimer=useRef(0),warningScan=useRef<FlightWarningScan|null>(null);
   const debugFlight=useRef(false),motion=useRef({elapsed:0,distance:0,rate:0});
   const landing=useRef<LandingSite|null>(null),parkedPose=useRef<LandingSite|null>(null);
   const landCheck=useRef<LandingSite|null>(null),landTimer=useRef(0);
@@ -155,7 +155,7 @@ export default function GyroFlightControls(){
     const pad=medical?undefined:gyroPadAt(craft.x,craft.z);
     parkedPose.current={x:craft.x,z:craft.z,yaw:craft.yaw,label:medical?(initialMedical?.remote?"CLEAR GROUND":"HOSPITAL ROOF"):pad?.short??"AIRPORT",remote:medical?!!initialMedical?.remote:!!pad,y:medical?(initialMedical?.remote?initialMedical.y:HOSPITAL_ROOF_Y):undefined};landing.current=null;landCheck.current=null;landTimer.current=0;
     position.current.set(craft.x,medical?(parkedPose.current.y??HOSPITAL_ROOF_Y)+parkedY:parkedAltitude+(pad ? .048 : 0),craft.z);
-    heading.current=craft.yaw+Math.PI;pitch.current=0;roll.current=0;speed.current=0;stage.current="parked";panelTimer.current=0;fuelSeconds.current=flightFuelSeconds;fuelOut.current=false;obstacleWarning.current=false;warningTimer.current=0;
+    heading.current=craft.yaw+Math.PI;pitch.current=0;roll.current=0;speed.current=0;stage.current="parked";panelTimer.current=0;fuelSeconds.current=flightFuelSeconds;fuelOut.current=false;obstacleWarning.current=false;warningTimer.current=0;warningScan.current=null;
     // Preview only: a direct west-lot flight starts already hovering above the
     // highway, never parked inside a completed house or its busy yard.
     const previewLotFlight=medical&&!!initialMedical?.remote&&process.env.NEXT_PUBLIC_VERCEL_ENV!=="production"&&new URLSearchParams(window.location.search).get("flight")==="1"&&new URLSearchParams(window.location.search).has("westLot");
@@ -283,9 +283,13 @@ export default function GyroFlightControls(){
         landTimer.current+=dt;
         if(landTimer.current>=.4){landTimer.current=0;landCheck.current=speed.current*travelMultiplier<=6?landingSite(p.x,p.z,home,p.y,heading.current):null;}
       }
-      if(warningTimer.current>=(medical?.24:.1)){
+      if(!warningScan.current&&warningTimer.current>=(medical?.24:.1)){
         warningTimer.current=0;
-        obstacleWarning.current=approachingFlightObstacle(p,{x:vx*velocity,y:vy,z:vz*velocity},heading.current,kind);
+        warningScan.current=beginFlightWarningScan(p,{x:vx*velocity,y:vy,z:vz*velocity},heading.current,kind);
+      }
+      if(warningScan.current){
+        const result=advanceFlightWarningScan(warningScan.current);
+        if(result!==null){obstacleWarning.current=result;warningScan.current=null;}
       }
     }else if(stage.current==="recovery"){
       // Arcade recovery, not simulated engine power: rise above the world and
@@ -333,6 +337,7 @@ export default function GyroFlightControls(){
         if(fuelOut.current){exitAircraft();return;}
       }
     }
+    if(stage.current!=="airborne"){warningScan.current=null;warningTimer.current=0;obstacleWarning.current=false;}
     if(debugFlight.current){
       const m=motion.current;
       if(active==="airborne"&&stage.current==="airborne"){
@@ -359,7 +364,7 @@ export default function GyroFlightControls(){
     // Keep the cyclic below the compass, even at maximum pitch and bank.
     if(stick.current){stick.current.rotation.x=-pitch.current*.10;stick.current.rotation.z=roll.current;}
     panelTimer.current+=dt;
-    if(panelTimer.current>.095||clock.elapsedTime<.2){
+    if(panelTimer.current>.13||clock.elapsedTime<.2){
       panelTimer.current=0;const headingDegrees=normalizeHeading(-heading.current*180/Math.PI);
       const pad=medical?undefined:gyroPadAt(p.x,p.z);
       drawPanel(panel.ctx,{measuredKmPerMinute:debugFlight.current?motion.current.rate:undefined,altitude:medical?Math.max(0,p.y-flightGroundHeight(p.x,p.z)):0,speed:speed.current,heading:headingDegrees,pitch:pitch.current,stage:stage.current,padLabel:medical?(landCheck.current?.label??""):overWestAirportApron(p.x,p.z)?"AIRPORT":pad?.short??"",padOccupied:!!pad&&occupiedPad(pad,craft.id),padRestricted:medical?(stage.current==="airborne"&&command.has("KeyS")&&!landCheck.current):overHospitalRoofPad(p.x,p.z),fuelSeconds:fuelSeconds.current,obstacleWarning:obstacleWarning.current,padRequired:!medical&&stage.current==="airborne"&&command.has("KeyS")&&!overWestAirportApron(p.x,p.z)&&!pad},clock.elapsedTime,medical);panel.texture.needsUpdate=true;
@@ -390,4 +395,5 @@ export default function GyroFlightControls(){
     </>}
   </group>;
 }
+
 

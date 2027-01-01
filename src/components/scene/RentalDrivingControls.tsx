@@ -182,7 +182,8 @@ export default function RentalDrivingControls(){
   return <group ref={cockpit}>
     <mesh position={[0,-.62,-1.25]}><boxGeometry args={[1.9,.30,.25]}/><meshStandardMaterial color="#20262c" roughness={.8}/></mesh>
     <mesh position={[0,-.61,-1.115]}><planeGeometry args={[1.84,.30]}/><meshBasicMaterial map={panel.texture} toneMapped={false}/></mesh>
-    <mesh position={[0,-.84,-1.92]}><boxGeometry args={[1.77,.13,1.31]}/><meshStandardMaterial color={car.color} metalness={.38} roughness={.32}/></mesh>
+    {/* Cockpit-only hood: leave the dashboard, physical car and road lanes unchanged. */}
+    <mesh position={[0,-.84,-1.92]}><boxGeometry args={[1.22,.13,1.31]}/><meshStandardMaterial color={car.color} metalness={.38} roughness={.32}/></mesh>
     <mesh position={[0,.66,-1.14]}><boxGeometry args={[1.84,.055,.10]}/><meshStandardMaterial color="#272e32"/></mesh>
     {[-1,1].map(s=><group key={s}>
       <mesh position={[s*.87,.04,-1.12]} rotation={[0,0,s*.14]}><boxGeometry args={[.064,1.22,.085]}/><meshStandardMaterial color="#282e32"/></mesh>
@@ -197,5 +198,6 @@ export default function RentalDrivingControls(){
     </group>
   </group>;
 }
+
 
 
