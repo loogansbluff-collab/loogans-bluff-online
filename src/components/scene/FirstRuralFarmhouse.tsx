@@ -3,6 +3,8 @@ import { useEffect,useMemo,useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { BufferGeometry,CanvasTexture,DoubleSide,Float32BufferAttribute,Group,SRGBColorSpace,Shape,ExtrudeGeometry,RepeatWrapping,ShapeUtils,Vector2 } from "three";
 import { westLotById,westTerrainSurface,firstFarmhouseYaw,type WestLot } from "@/lib/westHighway";
+import ResidentialEntranceDoor from "./ResidentialEntranceDoor";
+import {residentialPilotEnabled} from "@/data/residentialPreview";
 import FlightObstacleGroup from "./FlightObstacleGroup";
 import { appendWestSurfacePolygon } from "@/lib/westSurfacePatch";
 
@@ -93,6 +95,7 @@ export default function FirstRuralFarmhouse(){
   const apron=useMemo(()=>conformingLotPatch(lot,base,[[-2.3,6.7],[2.3,6.7],[7.6,4.8],[7.6,2.23],[2.55,2.23],[2.55,4.2],[-2.3,5.5]]),[base]);
   const walk=useMemo(()=>conformingLotPatch(lot,base,[[-2.2,6.7],[-.9,6.7],[-.9,3.8],[-2.2,3.8]],.075),[base]);
   const details=useRef<Group>(null);
+  const activeDoor=residentialPilotEnabled();
   useEffect(()=>()=>{Object.values(maps).forEach(x=>x.dispose());apron.dispose();walk.dispose();},[maps,apron,walk]);
   useFrame(({camera})=>{
     if(!details.current)return;
@@ -100,7 +103,7 @@ export default function FirstRuralFarmhouse(){
     if(dist<110)details.current.visible=true;else if(dist>135)details.current.visible=false;
   });
   // Front faces the road. Ground layout is shared with the street collision
-  // helper; no new doors, teleports, or interiors are enabled in this preview.
+  // helper; residential pilot doors render only on preview.
   return <group position={[lot.x,base,lot.z]} rotation={[0,yaw,0]}>
     <mesh geometry={apron} raycast={()=>null}><meshStandardMaterial map={maps.gravel} side={DoubleSide} roughness={1}/></mesh>
     <mesh geometry={walk} raycast={()=>null}><meshStandardMaterial color="#b4aa92" side={DoubleSide} roughness={1}/></mesh>
@@ -124,8 +127,10 @@ export default function FirstRuralFarmhouse(){
     <Window x={-3.65} y={1.62} z={-5.07} yaw={Math.PI}/>
     <Window x={.6} y={1.62} z={-5.07} yaw={Math.PI}/>
     <Box p={[-1.55,1.11,2.02]} s={[1.12,2.22,.13]} color="#dfd7c6"/>
+    {activeDoor?<ResidentialEntranceDoor lot={1} color="#9b9c89" width={.88}/>:<>
     <Box p={[-1.55,1.12,2.1]} s={[.88,2.05,.10]} color="#9b9c89"/>
     <Box p={[-1.55,1.64,2.16]} s={[.55,.53,.035]} color="#657d81"/>
+    </>}
     <Box p={[4.85,1.10,2.19]} s={[3.6,2.17,.13]} color="#e6deca"/>
     <Box p={[4.85,1.09,2.27]} s={[3.28,2.0,.06]} color="#c1c1b8"/>
     <Box p={[-1.55,.09,3.92]} s={[1.34,.18,.45]} map={maps.wood}/>
@@ -137,9 +142,9 @@ export default function FirstRuralFarmhouse(){
       <Box p={[.60,.98,3.55]} s={[1.55,.11,.12]} color="#a5885f"/>
       {[.33,.80,1.27,1.74].map(y=><Box key={y} p={[4.85,y,2.31]} s={[3.28,.027,.022]} color="#9b9b91"/>)}
       {[3.6,4.45,5.3,6.15].map(x=><Box key={x} p={[x,1.83,2.34]} s={[.56,.25,.035]} color="#65747a"/>)}
-      <Box p={[-1.17,1.04,2.23]} s={[.055,.12,.055]} color="#c7aa6a" metal={.6}/>
+      {!activeDoor&&<><Box p={[-1.17,1.04,2.23]} s={[.055,.12,.055]} color="#c7aa6a" metal={.6}/>
       {[-1.72,-1.39].map(x=><Box key={x} p={[x,1.64,2.2]} s={[.035,.53,.025]} color="#d9d1bd"/>)}
-      <Box p={[-1.55,1.64,2.20]} s={[.55,.035,.025]} color="#d9d1bd"/>
+      <Box p={[-1.55,1.64,2.20]} s={[.55,.035,.025]} color="#d9d1bd"/></>}
       <Box p={[-1.55,2.62,2.18]} s={[.18,.24,.17]} color="#393b37"/>
       <Box p={[4.85,2.5,2.24]} s={[.30,.15,.19]} color="#3f413d"/>
       {[-4.5,-3.8,-3.1,-2.4,-1.7,-1,.0,.7,1.4].map(x=><Box key={x} p={[x,.15,2.84]} s={[.025,.025,1.68]} color="#685543"/>)}

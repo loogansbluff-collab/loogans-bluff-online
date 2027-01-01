@@ -4,6 +4,8 @@ import { useFrame } from "@react-three/fiber";
 import { DoubleSide,Group,type CanvasTexture } from "three";
 import { westLotById,westTerrainSurface,firstFarmhouseYaw } from "@/lib/westHighway";
 import { ruralHomes,ruralRoofColor,type RuralHomeSpec } from "@/lib/westRuralHomes";
+import ResidentialEntranceDoor from "./ResidentialEntranceDoor";
+import {residentialPilotEnabled} from "@/data/residentialPreview";
 import FlightObstacleGroup from "./FlightObstacleGroup";
 import ConstructionCrew,{MixerDrum} from "./ConstructionCrew";
 import { Box,Roof,Window,texture,conformingLotPatch } from "./FirstRuralFarmhouse";
@@ -38,6 +40,7 @@ function RuralHome({spec}:{spec:RuralHomeSpec}){
  const walkway=useMemo(()=>conformingLotPatch(lot,base,[[cx-.62,porchFront],[cx+.62,porchFront],[.62,5.4],[-.62,5.4]],.07),[spec.id,base]);
  useEffect(()=>()=>{apron.dispose();walkway.dispose();},[apron,walkway]);
  const fine=useRef<Group>(null);
+ const activeDoor=residentialPilotEnabled()&&(spec.id===2||spec.id===3);
  useFrame(({camera})=>{if(!fine.current)return;const dist=Math.hypot(camera.position.x-lot.x,camera.position.y-base,camera.position.z-lot.z);if(dist<110)fine.current.visible=true;else if(dist>135)fine.current.visible=false;});
  const postXs=[cx-pw/2+.12,cx-1,cx+1,cx+pw/2-.12];
  const windowXs=[cx-w*.30,cx+w*.30],porchY=Math.min(2.6,h-.2),doorColor=spec.id===2?"#746552":spec.id===3?"#314e64":spec.id===4?"#60452f":"#788170";
@@ -65,8 +68,10 @@ function RuralHome({spec}:{spec:RuralHomeSpec}){
    {upper&&[-1,1].map(side=><Window key={side} x={cx+side*(w/2+.04)} y={3.85} z={cz-1.4} yaw={side*Math.PI/2} w={1.12}/>)}
    {spec.rise>2.2&&!upper&&<Window x={cx} y={h+.86} z={front+.045} w={.85} h={.85}/>}
    <Box p={[cx,1.12,front+.04]} s={[1.13,2.24,.14]} color={trim}/>
+   {activeDoor?<ResidentialEntranceDoor lot={spec.id} color={doorColor}/>:<>
    <Box p={[cx,1.08,front+.125]} s={[.95,2.05,.08]} color={doorColor}/>
    <Box p={[cx,1.65,front+.176]} s={[.53,.48,.029]} color="#61777c"/>
+   </>}
    <Box p={[cx,.06,porchFront+.22]} s={[1.45,.18,.46]} map={maps.wood}/>
    {garage&&<><Box p={[garage.x,1.11,cz+garage.d/2+.07]} s={[garage.w-.54,2.22,.13]} color={trim}/><Box p={[garage.x,1.10,cz+garage.d/2+.15]} s={[garage.w-.83,2.05,.05]} color="#c5c9c6"/></>}
    {[-1,1].map(side=><group key={side}>
@@ -79,7 +84,7 @@ function RuralHome({spec}:{spec:RuralHomeSpec}){
        return <Box key={side+":"+i} p={[x,.64,porchFront-.11]} s={[.06,.58,.065]} color={trim}/>;
      }))}
      {spec.shutters&&windowXs.flatMap(x=>[-1,1].map(side=><Box key={x+":"+side} p={[x+side*.85,1.63,front+.07]} s={[.32,1.25,.09]} color={doorColor}/>))}
-     <Box p={[cx+.35,1.02,front+.23]} s={[.07,.08,.08]} color="#c7a66d" metal={.6}/>
+     {!activeDoor&&<Box p={[cx+.35,1.02,front+.23]} s={[.07,.08,.08]} color="#c7a66d" metal={.6}/>}
      <Box p={[cx,2.36,front+.21]} s={[.20,.18,.16]} color="#45433b"/>
      {[-1,1].map(side=><Box key={side} p={[cx+side*(w/2-.03),h/2,front+.06]} s={[.12,h,.12]} color={trim}/>)}
      {garage&&[.35,.84,1.33,1.82].map(y=><Box key={y} p={[garage.x,y,cz+garage.d/2+.19]} s={[garage.w-.83,.028,.022]} color="#8c9695"/>)}

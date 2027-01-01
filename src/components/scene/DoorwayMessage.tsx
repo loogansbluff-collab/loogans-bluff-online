@@ -13,20 +13,21 @@ const MESSAGES = {
 } as const;
 
 // Visual-only, reusable doorway text. No input or collision handlers.
-export default function DoorwayMessage({ kind, buildingId, position, rotation, width }: {
+export default function DoorwayMessage({ kind, buildingId, position, rotation, width, customLines }: {
   buildingId?: string | null;
   kind: keyof typeof MESSAGES;
   position: [number, number, number];
   rotation: [number, number, number];
   width: number;
+  customLines?: readonly string[];
 }) {
   const texture = useMemo(() => {
     const canvas = document.createElement("canvas");
     canvas.width = 512;
     canvas.height = 512;
     const ctx = canvas.getContext("2d");
-    const lines = buildingId && (kind === "entrance" || kind === "exit")
-      ? doorwayJokes[buildingId]?.[kind] : undefined;
+    const lines = customLines ?? (buildingId && (kind === "entrance" || kind === "exit")
+      ? doorwayJokes[buildingId]?.[kind] : undefined);
     if (ctx && (lines || kind === "barEntrance" || kind === "barExit")) {
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -58,7 +59,7 @@ export default function DoorwayMessage({ kind, buildingId, position, rotation, w
     const result = new CanvasTexture(canvas);
     result.colorSpace = SRGBColorSpace;
     return result;
-  }, [kind, buildingId]);
+  }, [kind, buildingId, customLines]);
   useEffect(() => () => texture.dispose(), [texture]);
   return (
     <mesh position={position} rotation={rotation} raycast={() => null}>
