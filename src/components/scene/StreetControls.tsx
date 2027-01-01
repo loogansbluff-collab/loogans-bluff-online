@@ -3,7 +3,7 @@
 import { WILDLIFE_COMBAT_ENABLED } from "@/lib/wildlife";
 import { cameraShudder,chooseWildlifeShove,clearWildlifeContact,finishWildlifeImpact,shoveProgress,takeWildlifeImpact,wildlifeBraced,wildlifeBodyContact,caveGuardianReset,SHAKE_DURATION } from "@/lib/wildlifeContact";
 import { OUTDOOR_VIEW_DISTANCE } from "@/lib/outdoorView";
-import { goldWalkHeight } from "@/lib/westGoldTrail";
+import { goldWalkHeight,goldCaveEyeView } from "@/lib/westGoldTrail";
 import { westGroundHeight } from "@/lib/westHighway";
 
 import { benches, outsidePermittedTrail, trailLimit } from "@/lib/riverTrail";
@@ -99,6 +99,16 @@ export default function StreetControls() {
   },[gl]);
   const bridgeTilt = useRef(0);
   const caveResetUntil=useRef(0);
+  const caveEye=useRef(false);
+  const syncCaveView=()=>{
+    const was=caveEye.current;
+    caveEye.current=goldCaveEyeView(camera.position.x,camera.position.z,was);
+    const view=useGameStore.getState().walkingView;
+    if(caveEye.current&&view!=="first")
+      useGameStore.setState({walkingView:"first"});
+    else if(was&&!caveEye.current&&view!=="third")
+      useGameStore.setState({walkingView:"third"});
+  };
   const wildlifeShove=useRef<{elapsed:number;x:number;z:number;progress:number;strength:number}|null>(null);
   const savedView=useRef<{view:PerspectiveCamera["view"];aspect:number}|null>(null);
   const restoreView=()=>{
@@ -238,6 +248,7 @@ export default function StreetControls() {
         if (event.target instanceof HTMLElement && (event.target.isContentEditable || event.target.closest("input,textarea,select,[role=dialog]"))) return;
         if (useGameStore.getState().mode !== "street") return;
         event.preventDefault();
+        if(caveEye.current)return;
         useGameStore.getState().toggleWalkingView();
         return;
       }
@@ -413,6 +424,7 @@ export default function StreetControls() {
   },[camera,jump]);
 
   useFrame((_, delta) => {
+    syncCaveView();
     if(document.getElementById("casino-lobby")?.hasAttribute("open")||standing.current){restoreView();wildlifeShove.current=null;clearWildlifeContact();return;}
     const impact=takeWildlifeImpact();
     const canShove=!hospitalRooftop.current&&!jump.locked&&!jump.airborne;
@@ -615,6 +627,7 @@ export default function StreetControls() {
             jump.height=0;jump.velocity=0;jump.support=null;jump.active=null;
             camera.position.set(entry.x,townData.streetSpawn[1]+walkGround(entry.x,entry.z),entry.z);
             camera.rotation.set(0,0,0);lastWalkX.current=0;lastWalkZ.current=0;
+            syncCaveView();
             setPlayerPosition([camera.position.x,camera.position.y,camera.position.z]);
             const el=witchNotice.current;
             if(el){
@@ -727,6 +740,7 @@ export default function StreetControls() {
       hospitalRampHeight(x,z) + hospitalGroundHeight(x,z) +
       getEastBridgeDeckHeight(camera.position.x, camera.position.z);
 
+    syncCaveView();
     setPlayerPosition([
       camera.position.x,
       camera.position.y,
@@ -738,7 +752,7 @@ export default function StreetControls() {
     <>
       <GameMouseLook />
       <DumpsterSearch jump={jump} />
-      {walkingView === "third" && <ThirdPersonView forceEye={() => jump.locked || !!standing.current || medicalExcursion.current} airborne={() => jump.airborne} />}
+      {walkingView === "third" && <ThirdPersonView forceEye={() => caveEye.current || jump.locked || !!standing.current || medicalExcursion.current} airborne={() => jump.airborne} />}
     </>
   );
 }

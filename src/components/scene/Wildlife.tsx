@@ -4,7 +4,7 @@ import { useFrame,useThree } from "@react-three/fiber";
 import { Group,SpotLight,Vector3 } from "three";
 import { Text } from "@react-three/drei";
 import { useGameStore } from "@/state/gameStore";
-import { goldDen,goldSection,goldSurface,goldWalkHeight,goldDenTrailField,goldPath,goldSpan,goldFootDry,inGoldTerrain,GOLD_START_X,GOLD_END_X,GOLD_COUNT,type GoldDen } from "@/lib/westGoldTrail";
+import { goldDen,goldSection,goldSurface,goldWalkHeight,goldCavePatrol,goldDenTrailField,goldPath,goldSpan,goldFootDry,inGoldTerrain,GOLD_START_X,GOLD_END_X,GOLD_COUNT,type GoldDen } from "@/lib/westGoldTrail";
 import { WEST_HIGHWAY_START_X,WEST_ROADBLOCK_X,WEST_ROADBLOCK_D,westRoadPose,westGroundHeight,westHighwayWater } from "@/lib/westHighway";
 import { trail } from "@/lib/riverTrail";
 import { gorgeHeight } from "@/lib/northGorge";
@@ -41,10 +41,11 @@ function GenericAnimal({kind,motion,pup=false}:{kind:WildlifeKind;motion:React.R
     <mesh position={[-.035,.016,-.599]} scale={[bear?.045:.027,.016,.012]}><sphereGeometry args={[1,8,6]}/><meshBasicMaterial color="#b2b4b3"/></mesh>
     {[-1,1].map(side=><group key={side} position={[side*.19,.04,-.14]}>
       <mesh position={[0,.20,.19]} rotation={[0,0,-side*.19]} scale={[bear?.115:.09,rabbit?.38:bear?.12:.20,.085]}><sphereGeometry args={[1,7,5]}/>{material(t.shade)}</mesh>
-      <group position={[side*(bear?.077:.033),.015,bear?-.125:-.115]} rotation={[0,-side*.52,0]}>
-       <mesh scale={[1.05,.84,.57]}><sphereGeometry args={[bear?.077:.057,12,8]}/><meshStandardMaterial color={bear?"#9d6b36":"#b5a06c"} roughness={.48} emissive="#382812" emissiveIntensity={.18}/></mesh>
-       <mesh position={[0,0,-.032]}><sphereGeometry args={[bear?.039:.028,10,7]}/><meshStandardMaterial color="#151416" roughness={.17}/></mesh>
-       <mesh position={[-.013,.017,-.056]}><sphereGeometry args={[bear?.016:.011,8,5]}/><meshBasicMaterial color="#ded8c3"/></mesh>
+      {/* Place the eye socket partly inside the faceted head ellipsoid, not in mid-air. */}
+      <group position={[side*(bear?.021:-.06),.015,bear?-.092:-.10]} rotation={[0,-side*.62,0]}>
+       <mesh scale={[1,.82,.68]}><sphereGeometry args={[bear?.067:.050,12,8]}/><meshStandardMaterial color={bear?"#a47740":"#b5a06c"} roughness={.24}/></mesh>
+       <mesh position={[0,0,bear?-.025:-.019]} scale={[1,1,.65]}><sphereGeometry args={[bear?.040:.029,12,8]}/><meshStandardMaterial color="#151416" roughness={.12}/></mesh>
+       <mesh position={[-.012,.014,bear?-.048:-.035]}><sphereGeometry args={[bear?.011:.008,8,5]}/><meshBasicMaterial color="#ded8c3"/></mesh>
       </group>
       {hoof&&kind!=="goat"&&<group position={[side*.05,.28,.13]} rotation={[0,0,-side*.35]}>
         <mesh position={[0,.26,0]}><cylinderGeometry args={[.022,.048,.58,5]}/>{material("#e2cbb1")}</mesh>
@@ -268,7 +269,7 @@ function RoamingAnimal({kind,route,ground,seed=0,pup=false,radius=110,denHide,gu
    }
   }
   const away=dx*p.dx+dz*p.dz<0;
-  const factor=near&&shy&&away?1.85:near&&!shy&&d<2.2?.25:1;
+  const factor=guardian?1:near&&shy&&away?1.85:near&&!shy&&d<2.2?.25:1;
   const oldClock=clock.current;clock.current+=dt*factor;
   p=wildlifePatrol(route,clock.current,pace,3+seed%3);
   let y=ground(p.x,p.z);
@@ -289,9 +290,8 @@ function PeacefulDen({site}:{site:Danger}){
  const ground=site.den?goldGround:site.original?northGround:stormGround;
  const route=useMemo(()=>{
   if(site.den){
-   // Stay on the surveyed cave approach, never cut through the hill.
-   const samples=site.den.samples;
-   return wildlifeRoute(samples.filter(p=>p.z>=site.den!.z+1.4&&p.z<=site.den!.z+10));
+   // The guard leaves the mouth and walks onto a dry verge, opening a fair route.
+   return wildlifeRoute(goldCavePatrol(site.den));
   }
   // Wander across the walking trail, rather than running at its visitor.
   const dx=site.x-site.routeX,dz=site.z-site.routeZ,l=Math.hypot(dx,dz)||1;

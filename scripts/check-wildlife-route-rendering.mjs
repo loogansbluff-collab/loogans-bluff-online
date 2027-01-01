@@ -33,12 +33,18 @@ function checkMesh(mesh,junction=false){
 for(let i=0;i<g.GOLD_COUNT;i++){
  const den=g.goldDen(i),bounds=den?geo.goldJunctionBounds(den):null;
  if(den){
-  const route=wildlifeRoute(den.samples.filter(p=>p.z>=den.z+1.4&&p.z<=den.z+10));
+  const route=wildlifeRoute(g.goldCavePatrol(den));
   const entrance=den.points[0];
-  assert.ok(route.length>4&&entrance&&g.onGoldTrail(entrance.x,entrance.z));
+  assert.ok(route.length>19&&entrance&&g.onGoldTrail(entrance.x,entrance.z));
+  const far=route.points[0];assert.ok(far.z-den.z>21&&g.denDistance(den,far.x,far.z)>2.5);
+  assert.ok(g.goldCaveEyeView(den.x,den.z));
+  assert.ok(g.goldCaveEyeView(den.x,den.z+4.5,true));
+  assert.ok(!g.goldCaveEyeView(den.x,den.z+4.5,false));
+  assert.ok(!g.goldCaveEyeView(den.x,den.z+6,true));
+  assert.ok(!g.goldCaveEyeView(entrance.x,entrance.z,true));
   assert.equal(entrance.z,g.goldPath(entrance.x).z);
   assert.ok(g.goldFootDry(entrance.x,entrance.z)&&Math.hypot(den.x-entrance.x,den.z-entrance.z)>70);
-  for(let t=0;t<35;t+=.25){const p=wildlifePatrol(route,t,peacefulSpeed[den.kind]);assert.ok(Number.isFinite(p.x)&&g.onGoldTrail(p.x,p.z),den.id+' guard route');}
+  for(let t=0;t<35;t+=.25){const p=wildlifePatrol(route,t,peacefulSpeed[den.kind]);assert.ok(Number.isFinite(p.x)&&g.inGoldTerrain(p.x,p.z)&&g.goldFootDry(p.x,p.z),den.id+' guard route');}
   const j=geo.goldJunctionMesh(den);checkMesh(j,true);dens++;
  }
  checkMesh(geo.goldMainTrailMesh(i,bounds));
