@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useMemo,useRef,useState} from "react";
-import {Box3,Group,Ray,Vector3,CanvasTexture,RepeatWrapping,SRGBColorSpace} from "three";
+import {Group,Ray,Vector3,CanvasTexture,RepeatWrapping,SRGBColorSpace} from "three";
 import {useFrame,useThree} from "@react-three/fiber";
 import {useGameStore} from "@/state/gameStore";
 import {fuelShopCollectibles,fuelShopSource} from "@/data/fuelShopCollectibles";
@@ -11,6 +11,7 @@ import type {WestFuelStation} from "@/lib/westHighway";
 import {FUEL_SHOP_ROOM,nextFuelDoorJoke} from "@/lib/fuelStationDoors";
 import DoorwayMessage from "@/components/scene/DoorwayMessage";
 import {fuelShopFixtures,fuelShopBlocked} from "@/lib/fuelShopLayout";
+import {fuelShopTargetBounds,fuelShopAimBlockers,aimedFuelShopTarget} from "@/lib/fuelShopAim";
 import {NewInteriorControls} from "./NewShopInterior";
 
 type Vec=[number,number,number];
@@ -75,31 +76,22 @@ function DisplayWindow({x}:{x:number}){
 function CollectibleGoods({station}:{station:WestFuelStation}){
  const {camera}=useThree();
  const targets=useMemo(()=>fuelShopCollectibles.filter(t=>t.stationId===station.id),[station.id]);
- const bounds=useMemo(()=>targets.map(t=>{
-   const [x,y,z]=t.position,[w,h,d]=t.size;
-   // A modest aiming tolerance for small props; never include the counter below.
-   return new Box3(new Vector3(x-w/2-.045,y+.008,z-d/2-.045),new Vector3(x+w/2+.045,y+h+.045,z+d/2+.045));
- }),[targets]);
- const blockers=useMemo(()=>fuelShopFixtures.map(f=>{
-  const [x,y,z]=f.p,[w,h,d]=f.s;
-  return new Box3(new Vector3(x-w/2,y-h/2,z-d/2),new Vector3(x+w/2,y+h/2,z+d/2));
- }),[]);
- const groups=useRef<(Group|null)[]>([]),shake=useRef(new Map<number,number>()),aimed=useRef(-1);
+ const bounds=useMemo(()=>targets.map(fuelShopTargetBounds),[targets]);
+ const blockers=useMemo(fuelShopAimBlockers,[]);
+ const groups=useRef<(Group|null)[]>([]),shake=useRef(new Map<number,number>());
  const ray=useMemo(()=>new Ray(),[]),hit=useMemo(()=>new Vector3(),[]);
  useFrame(()=>{
   const now=performance.now();
   for(const [i,start] of shake.current){const elapsed=now-start;groups.current[i]?.position.set(...collectibleShakeOffset(elapsed));if(elapsed>=COLLECTIBLE_SHAKE_MS)shake.current.delete(i);}
-  ray.origin.copy(camera.position);camera.getWorldDirection(ray.direction);
-  let closest=3.65,index=-1;
-  for(const b of blockers)if(ray.intersectBox(b,hit))closest=Math.min(closest,hit.distanceTo(ray.origin));
-  bounds.forEach((b,i)=>{if(ray.intersectBox(b,hit)){const d=hit.distanceTo(ray.origin);if(d<closest){closest=d;index=i;}}});
-  aimed.current=index;
+
  });
  useEffect(()=>{
   const impact=(event:Event)=>{
    const state=useGameStore.getState();
    if(!(event instanceof CustomEvent)||state.mode!=="interior"||state.interiorId!==fuelShopId(station))return;
-   const i=aimed.current,t=targets[i];if(!t)return;
+   // Resolve aim at the actual tool impact, not a previously rendered frame.
+   ray.origin.copy(camera.position);camera.getWorldDirection(ray.direction);
+   const i=aimedFuelShopTarget(ray,bounds,blockers,hit),t=targets[i];if(!t)return;
    const {character,side}=event.detail??{};
    if(character!==state.testCharacter||(side!==-1&&side!==1))return;
    shake.current.set(i,performance.now());
@@ -107,7 +99,7 @@ function CollectibleGoods({station}:{station:WestFuelStation}){
   };
   window.addEventListener("loogans-interior-impact",impact);
   return ()=>window.removeEventListener("loogans-interior-impact",impact);
- },[station,targets]);
+ },[station,targets,camera,ray,bounds,blockers,hit]);
  return <>{targets.map((t,i)=><group key={t.character} position={t.position}><group ref={g=>{groups.current[i]=g}}><FuelShopItemModel kind={t.model}/></group></group>)}</>;
 }
 export default function FuelShopInterior({station}:{station:WestFuelStation}){
