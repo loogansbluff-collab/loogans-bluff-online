@@ -306,25 +306,23 @@ function arcKmAt(d:number){
  for(let v=from;v<d;){const n=Math.min(d,v+4);arc+=Math.hypot(n-v,westRoadCenter(n)-westRoadCenter(v));v=n;}
  return arc/WEST_UNITS_PER_KM;
 }
-function surveyFirstStation():WestFuelStation{
- const closest=westLots.find(l=>l.km>=110)!;
- const prev=westLots[closest.id-2],target=prev.d+(closest.d-prev.d)*(110-prev.km)/(closest.km-prev.km);
- let best:WestFuelStation|undefined,score=Infinity;
- for(let delta=-320;delta<=320;delta+=5)for(const side of [-1,1]){
-  const d=target+delta,p=westRoadPose(d),nx=-p.tz*side,nz=p.tx*side;
-  const s:WestFuelStation={id:"FUEL-01",name:"SAMMY'S GAS & GO",color:"#f0c631",accent:"#262c2f",km:arcKmAt(d),d,x:p.x,z:p.z,tx:p.tx*side,tz:p.tz*side,nx,nz,side,chunk:Math.floor((WEST_TERRAIN_START_X-p.x)/WEST_CHUNK_LENGTH)};
-  if(westLots.some(l=>Math.abs(l.d-d)<48))continue;
-  const points=[...[-23,0,23].flatMap(a=>[1.5,10,20,33].map(b=>westFuelPoint(s,a,b))),westFuelPoint(s,0,-8)];
-  if(points.some(q=>!inWestTerrain(q.x,q.z)||westHighwayWater(q.x,q.z)))continue;
-  const heights=points.map(q=>westTerrainSurface(q.x,q.z)),range=Math.max(...heights)-Math.min(...heights);
-  if(range>2.1)continue;
-  const rank=Math.abs(delta)*.005+range*2+(side===-1?0:.15);
-  if(rank<score){score=rank;best=s;}
- }
- if(!best)throw new Error("No dry clear surveyed fuel-station plot");
- return best;
-}
-export const westFuelStations:readonly WestFuelStation[]=[surveyFirstStation()];
+// Surveyed against the actual curved centreline, dry terrain and existing lots.
+ // Only FUEL-01 is active; planned locations do not create rendering or collision work.
+const surveyedFuelSites=[
+ ["FUEL-01","SAMMY'S GAS & GO","#f0c631","#262c2f",24949.572034651992,-1],
+ ["FUEL-02","LINDA'S FUEL & WASH","#36a46d","#e8eee6",53002.31881928698,-1],
+ ["FUEL-03","JOHNNY'S FAST FUEL","#d74732","#eee2c4",81008.01880533883,-1],
+ ["FUEL-04","MABEL'S MOTOR MART","#4c88c8","#e5e7e8",109041.36530535384,-1],
+ ["FUEL-05","EDDIE'S PIT STOP","#e28a39","#313238",137071.5501874939,-1],
+ ["FUEL-06","NORTH STAR FUEL","#9760a4","#e8e3ea",165110.49452209857,-1],
+] as const;
+export const westPlannedFuelStations:readonly WestFuelStation[]=surveyedFuelSites.map(([id,name,color,accent,d,side])=>{
+ const p=westRoadPose(d);
+ return {id,name,color,accent,km:arcKmAt(d),d,x:p.x,z:p.z,tx:p.tx*side,tz:p.tz*side,nx:-p.tz*side,nz:p.tx*side,side,chunk:Math.floor((WEST_TERRAIN_START_X-p.x)/WEST_CHUNK_LENGTH)};
+});
+export const westFuelStations:readonly WestFuelStation[]=westPlannedFuelStations.slice(0,1);
+export const WEST_FUEL_OPEN_END_KM=arcKmAt(WEST_ROADBLOCK_D);
+export const WEST_FUEL_FINAL_END_KM=arcKmAt(WEST_HIGHWAY_LENGTH);
 export function westFuelStationsInChunk(chunk:number){return westFuelStations.filter(s=>s.chunk===chunk);}
 function fuelStationNear(x:number,z:number){return westFuelStations.find(s=>Math.abs(x-s.x)<50&&Math.abs(z-s.z)<50);}
 function fuelRect(a:number,b:number,r:readonly [number,number,number,number],pad=0){return a>=r[0]-pad&&a<=r[1]+pad&&b>=r[2]-pad&&b<=r[3]+pad;}
@@ -348,8 +346,10 @@ export function westFuelClearTrees(x:number,z:number){
  return fuelRect(a,b,[-24,24,-11,38]);
 }
 export function westFuelSignLines(s:WestFuelStation,headingWest:boolean){
- const ordered=westFuelStations.filter(q=>headingWest?q.km>s.km:q.km<s.km).sort((a,b)=>headingWest?a.km-b.km:b.km-a.km);
- if(ordered.length)return ["CHECK YOUR FUEL","NEXT FUEL STATION",Math.round(Math.abs(ordered[0].km-s.km))+" KM"];
- // Don't advertise an unbuilt fuel stop.
- return headingWest?["CHECK YOUR FUEL","LAST OPEN FUEL STOP","FURTHER STATIONS COMING"]:["CHECK YOUR FUEL","TOWN RENTAL RETURN",Math.round(s.km+2.5)+" KM"];
+ const ordered=westPlannedFuelStations.filter(q=>headingWest?q.km>s.km:q.km<s.km).sort((a,b)=>headingWest?a.km-b.km:b.km-a.km);
+ if(ordered.length){
+  const next=ordered[0],open=westFuelStations.some(q=>q.id===next.id);
+  return ["CHECK YOUR FUEL",open?"NEXT FUEL STATION":"NEXT STATION (PLANNED)",Math.round(Math.abs(next.km-s.km))+" KM"];
+ }
+ return headingWest?["CHECK YOUR FUEL","LAST FUEL STATION","TURN BACK WITH RESERVE"]:["CHECK YOUR FUEL","HIGHWAY START / TOWN",Math.round(s.km)+" KM"];
 }
