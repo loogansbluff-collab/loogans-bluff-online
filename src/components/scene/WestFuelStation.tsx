@@ -101,7 +101,7 @@ function ShopWindow({a,y,kind,brand}:{a:number;y:number;kind:number;brand:string
  </group>;
 }
 function FuelShopEntrance({station,y}:{station:Station;y:number}){
- const hinge=useRef<Group>(null),wasOpen=useRef(false);
+ const hinge=useRef<Group>(null),message=useRef<Group>(null),wasOpen=useRef(false);
  const [joke,setJoke]=useState<readonly string[]>([]);
  const d=FUEL_SHOP_DOOR;
  useFrame((_,dt)=>{
@@ -110,10 +110,11 @@ function FuelShopEntrance({station,y}:{station:Station;y:number}){
    if(open&&!wasOpen.current)setJoke(nextFuelDoorJoke("entrance"));
    wasOpen.current=open;
    if(hinge.current)hinge.current.rotation.y=MathUtils.damp(hinge.current.rotation.y,open?-Math.PI*.48:0,12,dt);
+   if(message.current)message.current.visible=open&&!!hinge.current&&hinge.current.rotation.y<-.95;
  });
  return <group position={[0,y,d.b]}>
    <mesh position={[0,d.height/2,1.72]} rotation={[0,Math.PI,0]}><planeGeometry args={[d.width,d.height]}/><meshBasicMaterial color="#10191d" toneMapped={false}/></mesh>
-   {joke.length>0&&<DoorwayMessage kind="entrance" customLines={joke} position={[0,1.40,1.69]} rotation={[0,Math.PI,0]} width={1.76}/>}
+   <group ref={message} visible={false}>{joke.length>0&&<DoorwayMessage kind="entrance" customLines={joke} position={[0,1.40,.12]} rotation={[0,Math.PI,0]} width={1.64}/>}</group>
    <group ref={hinge} position={[-d.width/2,0,-.04]}>
      <Box p={[d.width/2,d.height/2,0]} size={[d.width,d.height,.1]} color="#344b56"/>
      <Box p={[d.width/2,1.32,-.061]} size={[1.55,1.60,.022]} color="#69838b"/>
