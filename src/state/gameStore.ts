@@ -38,7 +38,7 @@ type GameState = {
   boatId: string | null;
   golfCartId: string | null;
   fuelOutNotice: boolean;
-  rentalWildlifeNotice: {animal:string;station:string;message:string;until:number}|null;
+  rentalRecoveryNotice: {reason:"wildlife"|"fuel";animal?:string;station:string;message:string;until:number}|null;
   boatFuelOutNotice: boolean;
   boatCrashNotice: boolean;
   flightCrashNotice: boolean;
@@ -123,7 +123,7 @@ export const useGameStore = create<GameState>((set,get) => ({
   boatId: null,
   golfCartId: null,
   fuelOutNotice: false,
-  rentalWildlifeNotice:null,
+  rentalRecoveryNotice:null,
   boatFuelOutNotice: false,
   boatCrashNotice: false,
   flightCrashNotice: false,

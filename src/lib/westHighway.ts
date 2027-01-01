@@ -344,9 +344,12 @@ export const westFuelStations:readonly WestFuelStation[]=westPlannedFuelStations
 export const WEST_FUEL_OPEN_END_KM=arcKmAt(WEST_ROADBLOCK_D);
 export const WEST_FUEL_FINAL_END_KM=arcKmAt(WEST_HIGHWAY_LENGTH);
 // Recovery follows travelled highway distance, not the straight-line shortcut.
-export function westRecoveryStations(x:number,z:number){
+export function westHighwayKilometre(x:number,z:number){
  const d=westRoadHit(x,z)?.d??clamp(WEST_HIGHWAY_START_X-x,0,WEST_ROADBLOCK_D);
- const km=arcKmAt(d);
+ return arcKmAt(d);
+}
+export function westRecoveryStations(x:number,z:number){
+ const km=westHighwayKilometre(x,z);
  return westFuelStations.filter(westFuelGarageEnabled).sort((a,b)=>Math.abs(a.km-km)-Math.abs(b.km-km)||a.km-b.km);
 }
 export function westFuelStationsInChunk(chunk:number){return westFuelStations.filter(s=>s.chunk===chunk);}

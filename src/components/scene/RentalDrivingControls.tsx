@@ -18,6 +18,7 @@ import { WEST_HIGHWAY_START_X,WEST_UNITS_PER_KM,westTerrainSurface,westFuelSolid
 import { roadTravelMultiplier,travelSubsteps } from "@/lib/vehicleTravel";
 import {wildlifeVehicleContact} from "@/lib/wildlifeContact";
 import {chooseWildlifeRecovery,wildlifeRecoveryMessage} from "@/lib/wildlifeRecovery";
+import {chooseFuelRecovery,FUEL_TOW_MESSAGE} from "@/lib/fuelRecovery";
 import {getRentalFuel,setRentalFuel,resetRentalFuel,consumeRentalFuel,refillRentalFuel,RENTAL_HIGHWAY_RANGE_KM} from "@/lib/rentalFuel";
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
 
@@ -275,10 +276,10 @@ export default function RentalDrivingControls(){
         speed.current=0;k.clear();mouseDelta.current=0;manualSteerSeconds.current=0;wheelAngle.current=0;touch.current=null;recoveryHold.current=.8;collision=true;
         if(recovery){
           Object.assign(p,recovery.pose);setCarPose(car.id,p);message.current="WILDLIFE COLLISION • TOWED TO SERVICE";
-          useGameStore.setState({rentalWildlifeNotice:{animal:animal.kind,station:recovery.station.name,message:wildlifeRecoveryMessage(animal.kind),until:Date.now()+8500}});
+          useGameStore.setState({rentalRecoveryNotice:{reason:"wildlife",animal:animal.kind,station:recovery.station.name,message:wildlifeRecoveryMessage(animal.kind),until:Date.now()+8500}});
         }else{
           message.current="WILDLIFE COLLISION • STOPPED";
-          useGameStore.setState({rentalWildlifeNotice:{animal:animal.kind,station:"Recovery unavailable",message:"No service station is configured. Reverse carefully and watch for wildlife.",until:Date.now()+8500}});
+          useGameStore.setState({rentalRecoveryNotice:{reason:"wildlife",animal:animal.kind,station:"Recovery unavailable",message:"No service station is configured. Reverse carefully and watch for wildlife.",until:Date.now()+8500}});
         }
         break;
       }
@@ -288,6 +289,17 @@ export default function RentalDrivingControls(){
       // The complete tested fuel network is now active in every environment.
       const budget=RENTAL_HIGHWAY_RANGE_KM[car.id]*WEST_UNITS_PER_KM;
       fuel.current=consumeRentalFuel(fuel.current,travel,budget);
+    }
+    // The tank reached zero through ordinary movement (or an empty rental
+    // was boarded). A single free tow restores the tank and keeps the player
+    // in the same car. No points or inventory operations occur.
+    if(fuel.current<=0){
+      const recovery=chooseFuelRecovery(p,car,q=>canDrive(car,q)&&!wildlifeVehicleContact(q,car.width,car.length,()=>carGroundHeight(q.x,q.z),car.height));
+      Object.assign(p,recovery.pose);setCarPose(car.id,p);
+      speed.current=0;k.clear();mouseDelta.current=0;manualSteerSeconds.current=0;wheelAngle.current=0;touch.current=null;recoveryHold.current=.8;collision=true;
+      fuel.current=1;setRentalFuel(car.id,1);
+      message.current="FUEL EMPTY • TOWED & REFUELED";
+      useGameStore.setState({rentalRecoveryNotice:{reason:"fuel",station:recovery.name,message:FUEL_TOW_MESSAGE,until:Date.now()+8500}});
     }
     // Permit a slight steering correction at a standstill after contacting a road edge.
     if(steer&&Math.abs(v)<=.08&&k.has("KeyW")&&fuel.current>0)p.yaw+=steer*1.25*dt;

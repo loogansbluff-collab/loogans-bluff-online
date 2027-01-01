@@ -2,11 +2,11 @@
 import {useEffect} from "react";
 import {useGameStore} from "@/state/gameStore";
 
-export default function RentalWildlifeNotice(){
- const notice=useGameStore(s=>s.rentalWildlifeNotice),mode=useGameStore(s=>s.mode);
+export default function RentalRecoveryNotice(){
+ const notice=useGameStore(s=>s.rentalRecoveryNotice),mode=useGameStore(s=>s.mode);
  useEffect(()=>{
   if(!notice)return;
-  const clear=()=>{if(useGameStore.getState().rentalWildlifeNotice===notice)useGameStore.setState({rentalWildlifeNotice:null});};
+  const clear=()=>{if(useGameStore.getState().rentalRecoveryNotice===notice)useGameStore.setState({rentalRecoveryNotice:null});};
   if(mode!=="drive"){clear();return;}
   const timer=window.setTimeout(clear,Math.max(0,notice.until-Date.now()));
   return ()=>window.clearTimeout(timer);
