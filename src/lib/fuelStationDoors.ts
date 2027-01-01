@@ -1,7 +1,13 @@
 import {westFuelStations,westFuelPoint,westFuelLocal,westGroundHeight,westHighwayWalk,westHighwaySignBlocked,type WestFuelStation} from "./westHighway";
 
 // Station facade and the interior portal share these dimensions.
-export const FUEL_SHOP_DOOR={a:0,b:25,width:1.8,height:2.3} as const;
+export const FUEL_SHOP_DOOR={a:0,b:25,width:1.8,height:2.3,openRange:3.6,readRange:3.35} as const;
+// A full 5.4-unit chase camera must fit between the player and facade.
+// Keep all exit candidates on the clear centre forecourt, away from pumps.
+export const FUEL_SHOP_EXIT_OFFSETS=[[0,18],[1.6,18],[-1.6,18],[0,17],[1.6,17],[-1.6,17]] as const;
+export function fuelStationDoorOpen(a:number,b:number){
+ return Math.abs(a)<1.7&&b>FUEL_SHOP_DOOR.b-FUEL_SHOP_DOOR.openRange&&b<FUEL_SHOP_DOOR.b;
+}
 export const FUEL_SHOP_ROOM={halfWidth:8.8,halfDepth:3.35,spawnZ:2.25} as const;
 export const fuelShopId=(s:WestFuelStation)=>s.id+"-SHOP";
 export function fuelShopStation(id:string|null|undefined){return westFuelStations.find(s=>fuelShopId(s)===id);}
@@ -13,7 +19,7 @@ export function fuelStationEntryAt(x:number,z:number,dx:number,dz:number){
  }
 }
 export function fuelStationExitPose(station:WestFuelStation,blocked?:(x:number,z:number)=>boolean){
- const p=[[0,22.25],[1.6,22.25],[-1.6,22.25],[0,21],[3,22.25],[-3,22.25]].map(([a,b])=>westFuelPoint(station,a,b)).find(q=>westHighwayWalk(q.x,q.z)&&!westHighwaySignBlocked(q.x,q.z)&&!blocked?.(q.x,q.z));
+ const p=FUEL_SHOP_EXIT_OFFSETS.map(([a,b])=>westFuelPoint(station,a,b)).find(q=>westHighwayWalk(q.x,q.z)&&!westHighwaySignBlocked(q.x,q.z)&&!blocked?.(q.x,q.z));
  if(!p)return;
  return {...p,y:westGroundHeight(p.x,p.z),yaw:Math.atan2(station.nx,station.nz)};
 }
@@ -41,7 +47,7 @@ export function fuelStationDoorEye(x:number,z:number,forwardX:number,forwardZ:nu
  for(const s of westFuelStations){
   if(Math.hypot(x-s.x,z-s.z)>35)continue;
   const p=westFuelLocal(s,x,z),distance=FUEL_SHOP_DOOR.b-p.b;
-  if(distance<.4||distance>2.65||Math.abs(p.a)>.9)continue;
+  if(distance<.4||distance>FUEL_SHOP_DOOR.readRange||Math.abs(p.a)>.9)continue;
   const length=Math.hypot(p.a,distance),lookLength=Math.hypot(forwardX,forwardZ);
   if(lookLength<.01)continue;
   const inward=(-p.a*(forwardX*s.tx+forwardZ*s.tz)+distance*(forwardX*s.nx+forwardZ*s.nz))/(length*lookLength);
