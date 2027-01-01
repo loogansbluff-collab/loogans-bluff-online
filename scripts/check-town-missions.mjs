@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {registerHooks} from "node:module";
 import {readFileSync} from "node:fs";
-registerHooks({resolve(s,c,n){return n(c.parentURL?.endsWith("/playerInventory.ts")&&["../data/disposal","../data/interiorCollectibles","../data/exteriorProps","../data/exteriorItemNames","../data/residentialPreview"].includes(s)?s+".ts":s,c)}});
+registerHooks({resolve(s,c,n){return n(c.parentURL?.endsWith("/playerInventory.ts")&&["../data/disposal","../data/interiorCollectibles","../data/exteriorProps","../data/exteriorItemNames","../data/residentialPreview","../data/fuelShopCollectibles"].includes(s)?s+".ts":s,c)}});
 const {INVENTORY_CATALOG,inventoryDiscovery}=await import("../src/lib/playerInventory.ts");
 const {challengeProgress}=await import("../src/lib/challengeProgress.ts");
 const config=JSON.parse(readFileSync("src/data/townChallenges.json","utf8"));
