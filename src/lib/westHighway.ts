@@ -147,8 +147,9 @@ export function westHighwayHeading(x:number,z:number,yaw:number,speed:number){
   const hit=westRoadHit(x,z);if(!hit||hit.distance>3||hit.d>WEST_ROADBLOCK_D-4)return null;
   const dot=-Math.sin(yaw)*hit.tx-Math.cos(yaw)*hit.tz;
   if(Math.abs(dot)<.45)return null;
-  const p=westRoadPose(clamp(hit.d+Math.sign(dot)*clamp(speed*.22,2.5,24),0,WEST_HIGHWAY_LENGTH));
-  return Math.atan2(-(p.x-x),-(p.z-z));
+  const direction=Math.sign(dot),p=westRoadPose(clamp(hit.d+direction*clamp(speed*.12,2.5,6),0,WEST_HIGHWAY_LENGTH));
+  const lane=direction*1.05;
+  return Math.atan2(-(p.x-p.tz*lane-x),-(p.z+p.tx*lane-z));
 }
 export function westHighwayLaneAssist(x:number,z:number,dx:number,dz:number,dt:number){
   const hit=westRoadHit(x,z);if(!hit||hit.distance>2.65)return null;

@@ -20,6 +20,7 @@ import {wildlifeVehicleContact} from "@/lib/wildlifeContact";
 import {chooseWildlifeRecovery,wildlifeRecoveryMessage} from "@/lib/wildlifeRecovery";
 import {chooseFuelRecovery,FUEL_TOW_MESSAGE} from "@/lib/fuelRecovery";
 import {getRentalFuel,setRentalFuel,resetRentalFuel,consumeRentalFuel,refillRentalFuel,RENTAL_HIGHWAY_RANGE_KM} from "@/lib/rentalFuel";
+import {nearbyTraffic,trafficImpact,TRAFFIC_HOSPITAL,TRAFFIC_CRASH_MESSAGE,TRAFFIC_SPEED} from "@/lib/westTraffic";
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
 
 const clamp=MathUtils.clamp;
@@ -214,7 +215,7 @@ export default function RentalDrivingControls(){
     document.addEventListener("pointerlockchange",lock);gl.domElement.addEventListener("click",click);gl.domElement.addEventListener("touchstart",touchStart,{passive:true});gl.domElement.addEventListener("touchmove",touchMove,{passive:false});gl.domElement.addEventListener("touchend",touchEnd);gl.domElement.addEventListener("touchcancel",touchEnd);
     return ()=>{initialized.current=false;keys.current.clear();window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);window.removeEventListener("blur",reset);window.removeEventListener("mousemove",steerByMouse);document.removeEventListener("pointerlockchange",lock);gl.domElement.removeEventListener("click",click);gl.domElement.removeEventListener("touchstart",touchStart);gl.domElement.removeEventListener("touchmove",touchMove);gl.domElement.removeEventListener("touchend",touchEnd);gl.domElement.removeEventListener("touchcancel",touchEnd);};
   },[car,camera,gl,panel]);
-  useFrame((_,delta)=>{
+  useFrame(({clock:sceneClock},delta)=>{
     if(!car||!initialized.current)return;
     const dt=Math.min(delta,.09),p=pose.current,k=keys.current;
     if(recoveryHold.current>0){
@@ -263,11 +264,21 @@ export default function RentalDrivingControls(){
         if(desired!==null){const err=Math.atan2(Math.sin(desired-p.yaw),Math.cos(desired-p.yaw));p.yaw+=clamp(err,-2.75*dt,2.75*dt);}
       }
     }
-    const steps=travelSubsteps(v,dt,.18),step=dt/steps;
+    const traffic=nearbyTraffic(p.x,p.z,sceneClock.elapsedTime,20+Math.abs(v)*dt);
+    // Also sample a moving cruiser against a stopped rental. Relative-motion
+    // substeps prevent a high-speed head-on impact tunnelling through either car.
+    const steps=traffic.length?travelSubsteps(Math.abs(v)+TRAFFIC_SPEED,dt,.18):travelSubsteps(v,dt,.18),step=dt/steps;
     let collision=false;
     for(let i=0;i<steps;i++){
-      if(Math.abs(speed.current)<.015||fuel.current<=0)break;
+      if((Math.abs(speed.current)<.015||fuel.current<=0)&&!traffic.length)break;
       const next={x:p.x-Math.sin(p.yaw)*speed.current*multiplier*step,z:p.z-Math.cos(p.yaw)*speed.current*multiplier*step,yaw:p.yaw};
+      if(trafficImpact(next,car.width,car.length,traffic,dt-(i+1)*step)){
+        setCarPose(car.id,{x:car.x,z:car.z,yaw:car.yaw});resetRentalFuel(car.id);
+        speed.current=0;k.clear();mouseDelta.current=0;exitRequested.current=false;
+        useGameStore.setState({mode:"street",walkingView:"third",rentalCarId:null,selectedId:null,streetEntry:[TRAFFIC_HOSPITAL.x,townData.streetSpawn[1],TRAFFIC_HOSPITAL.z],streetEntryYaw:TRAFFIC_HOSPITAL.yaw,rentalRecoveryNotice:{reason:"traffic",station:"Hospital",message:TRAFFIC_CRASH_MESSAGE,until:Date.now()+11000}});
+        return;
+      }
+      if(Math.abs(speed.current)<.015||fuel.current<=0)continue;
       const animal=next.x<=WEST_HIGHWAY_START_X?wildlifeVehicleContact(next,car.width,car.length,()=>carGroundHeight(next.x,next.z),car.height):null;
       if(animal){
         // Keep the same rental and all earned progress. The nearest station

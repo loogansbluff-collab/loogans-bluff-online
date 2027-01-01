@@ -17,6 +17,7 @@ import WestWorld from "@/components/scene/WestWorld";
 import Wildlife from "./Wildlife";
 import WestGoldTrail from "./WestGoldTrail";
 import WestHighway from "./WestHighway";
+import WestTraffic from "./WestTraffic";
 import EastLake from "@/components/scene/EastLake";
 import GolfCourse from "./GolfCourse";
 import BluffMarina from "./BluffMarina";
@@ -72,6 +73,7 @@ const StaticTown = memo(function StaticTown() {
       <Ground size={townData.groundSize} />
       <WestWorld />
       <WestHighway />
+      <WestTraffic />
       <WestGoldTrail />
       <Wildlife />
       <RiverTrail />
@@ -165,6 +167,7 @@ const TownCanvas = memo(function TownCanvas(props: TownCanvasProps) {
 });
 
 export default TownCanvas;
+
 
 
 
