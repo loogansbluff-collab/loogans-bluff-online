@@ -618,7 +618,7 @@ export default function StreetControls() {
             setPlayerPosition([camera.position.x,camera.position.y,camera.position.z]);
             const el=witchNotice.current;
             if(el){
-              el.textContent="The "+body.kind+" sent you back to the cave entrance.";
+              el.textContent="The "+body.kind+" sent you back to the Gold Rush Trail.";
               el.style.display="block";
               if(witchNoticeTimer.current!==undefined)window.clearTimeout(witchNoticeTimer.current);
               witchNoticeTimer.current=window.setTimeout(()=>{el.style.display="none";},4200);

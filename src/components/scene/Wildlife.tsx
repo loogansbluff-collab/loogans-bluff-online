@@ -20,7 +20,7 @@ function Animal(props:{kind:WildlifeKind;motion:React.RefObject<Motion>;pup?:boo
 }
 function GenericAnimal({kind,motion,pup=false}:{kind:WildlifeKind;motion:React.RefObject<Motion>;pup?:boolean}){
  const t=wildlifeTraits[kind],legs=useRef<(Group|null)[]>([]),body=useRef<Group>(null),tail=useRef<Group>(null),head=useRef<Group>(null);
- const bear=kind==="bear",rabbit=kind==="rabbit",hoof=kind==="deer"||kind==="elk"||kind==="goat";
+ const bear=kind==="bear",wolf=kind==="wolf",rabbit=kind==="rabbit",hoof=kind==="deer"||kind==="elk"||kind==="goat";
  const h=hoof?.87:bear?.55:rabbit?.27:.52, length=hoof?1.25:bear?1.35:rabbit?.8:1.18;
  const material=(color:string)=><meshStandardMaterial color={color} flatShading roughness={1}/>;
  useFrame(()=>{
@@ -55,7 +55,8 @@ function GenericAnimal({kind,motion,pup=false}:{kind:WildlifeKind;motion:React.R
    </group>
    {[-1,1].flatMap((side,i)=>[-1,1].map((end,j)=><group key={i*2+j} ref={g=>{legs.current[i*2+j]=g;}} position={[side*(bear?.32:.23),h,end*length*.34]}>
     <mesh position={[0,-h*.43,0]}><cylinderGeometry args={[bear?.15:.09,bear?.12:.06,h,6]}/>{material(t.shade)}</mesh>
-    <mesh position={[0,-h+.035,-.035]} scale={[bear?.145:.095,.075,.15]}><sphereGeometry args={[1,7,5]}/>{material(t.shade)}</mesh>
+    <mesh position={[0,-h+((bear||wolf)?.085:.035),bear||wolf?-.08:-.035]} scale={[bear?.20:wolf?.135:.095,bear?.105:wolf?.085:.075,bear?.235:wolf?.20:.15]}><sphereGeometry args={[1,10,6]}/>{material(bear?"#4e392d":wolf?"#646966":t.shade)}</mesh>
+    {(bear||wolf)&&[-1,0,1].map(toe=><mesh key={toe} position={[toe*(bear?.087:.052),-h+.045,bear?-.278:-.24]} scale={[bear?.032:.021,.026,bear?.06:.045]}><sphereGeometry args={[1,6,5]}/>{material(bear?"#c0a88b":"#413e39")}</mesh>)}
    </group>))}
    <group ref={tail} position={[0,h+.26,length*.51]} rotation={[bear||rabbit?0:-.9,0,0]}>
     <mesh position={[0,0,bear||rabbit?.10:.30]} scale={[rabbit?.15:.10,.10,bear||rabbit?.12:.39]}><sphereGeometry args={[1,7,5]}/>{material(rabbit?"#dfd9ce":t.shade)}</mesh>
@@ -296,7 +297,7 @@ function PeacefulDen({site}:{site:Danger}){
   const dx=site.x-site.routeX,dz=site.z-site.routeZ,l=Math.hypot(dx,dz)||1;
   return wildlifeRoute(Array.from({length:13},(_,i)=>({x:site.routeX+dx/l*(i-6)*.75,z:site.routeZ+dz/l*(i-6)*.75})));
  },[site]);
- return <RoamingAnimal kind={site.kind} route={route} ground={ground} seed={route.length/Math.max(.1,peacefulSpeed[site.kind])*.55} guardian={site.den?.samples.slice().reverse().find(p=>p.z>=site.den!.z+15)}/>;
+ return <RoamingAnimal kind={site.kind} route={route} ground={ground} seed={route.length/Math.max(.1,peacefulSpeed[site.kind])*.55} guardian={site.den?.points[0]}/>;
 }
 function PeacefulPups({site}:{site:Danger}){
  const ground=site.den?goldGround:site.original?northGround:stormGround;
