@@ -80,7 +80,9 @@ export default function WallFinish({ building }: WallFinishProps) {
     const bands = Array.from({ length: Math.max(4, Math.floor(height / 0.55)) }, (_, i) => 0.45 + i * 0.55).filter((y) => y < height - 0.2);
     return (
       <group>
-        <SouthSkin width={width} height={height} depth={depth} color="#ddd2b9" />
+        {[-1,1].map(n=><SkinBox key={n} position={[n*(width+1.1)/4,height/2,-depth/2-SKIN_OFFSET]} size={[(width-1.1)/2,height,SKIN_DEPTH]} color="#ddd2b9"/>)}
+        <SkinBox position={[0,(height+2.3)/2,-depth/2-SKIN_OFFSET]} size={[1.1,height-2.3,SKIN_DEPTH]} color="#ddd2b9"/>
+        <SkinBox position={[0,height/2,depth/2+SKIN_OFFSET]} size={[width,height,SKIN_DEPTH]} color="#ddd2b9"/>
         <SideSkins width={width} height={height} depth={depth} color="#ddd2b9" />
         {/* The barber's animated door is owned by MainStreetBuilding.
             Keep its original trim, but remove the duplicate static leaf and knob. */}
@@ -89,7 +91,7 @@ export default function WallFinish({ building }: WallFinishProps) {
         <SkinBox position={[0, 2.35, -depth / 2 - 0.14]} size={[1.24, 0.08, 0.055]} color="#b9ae96" />
         {bands.map((y) => (
           <group key={y}>
-            <SkinBox position={[0, y, frontZ]} size={[width, 0.045, 0.025]} color="#b9ae96" />
+            {y<2.3?[-1,1].map(n=><SkinBox key={n} position={[n*(width+1.1)/4,y,frontZ]} size={[(width-1.1)/2,.045,.025]} color="#b9ae96"/>):<SkinBox position={[0,y,frontZ]} size={[width,.045,.025]} color="#b9ae96"/>}
             <SkinBox position={[leftX, y, 0]} size={[0.025, 0.045, depth]} color="#b9ae96" />
             <SkinBox position={[rightX, y, 0]} size={[0.025, 0.045, depth]} color="#b9ae96" />
           </group>
