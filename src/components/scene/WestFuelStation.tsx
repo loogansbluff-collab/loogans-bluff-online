@@ -1,8 +1,12 @@
 "use client";
-import {useEffect,useMemo} from "react";
-import {BufferGeometry,CanvasTexture,Float32BufferAttribute,SRGBColorSpace} from "three";
+import {useEffect,useMemo,useRef,useState} from "react";
+import {useFrame} from "@react-three/fiber";
+import {useGameStore} from "@/state/gameStore";
+import {FUEL_SHOP_DOOR,nextFuelDoorJoke} from "@/lib/fuelStationDoors";
+import DoorwayMessage from "./DoorwayMessage";
+import {BufferGeometry,CanvasTexture,Float32BufferAttribute,SRGBColorSpace,MathUtils,type Group} from "three";
 import {appendWestSurfacePolygon,type SurfacePoint} from "@/lib/westSurfacePatch";
-import {FUEL_STATION_LAYOUT,westFuelPoint,westFuelSignLines,westTerrainSurface,type WestFuelStation as Station} from "@/lib/westHighway";
+import {FUEL_STATION_LAYOUT,westFuelPoint,westFuelLocal,westFuelSignLines,westTerrainSurface,type WestFuelStation as Station} from "@/lib/westHighway";
 import FlightObstacleGroup from "./FlightObstacleGroup";
 
 type V=[number,number,number];
@@ -96,6 +100,28 @@ function ShopWindow({a,y,kind,brand}:{a:number;y:number;kind:number;brand:string
   <Box p={[a,y-.88,24.83]} size={[5.25,.12,.30]} color="#b6b1a5"/>
  </group>;
 }
+function FuelShopEntrance({station,y}:{station:Station;y:number}){
+ const hinge=useRef<Group>(null),wasOpen=useRef(false);
+ const [joke,setJoke]=useState<readonly string[]>([]);
+ const d=FUEL_SHOP_DOOR;
+ useFrame((_,dt)=>{
+   const state=useGameStore.getState(),p=westFuelLocal(station,state.playerPosition[0],state.playerPosition[2]);
+   const open=state.mode==="street"&&Date.now()>=state.businessEntryLockUntil&&Math.abs(p.a)<1.7&&p.b>d.b-3.6&&p.b<d.b;
+   if(open&&!wasOpen.current)setJoke(nextFuelDoorJoke("entrance"));
+   wasOpen.current=open;
+   if(hinge.current)hinge.current.rotation.y=MathUtils.damp(hinge.current.rotation.y,open?-Math.PI*.48:0,12,dt);
+ });
+ return <group position={[0,y,d.b]}>
+   <mesh position={[0,d.height/2,1.72]} rotation={[0,Math.PI,0]}><planeGeometry args={[d.width,d.height]}/><meshBasicMaterial color="#10191d" toneMapped={false}/></mesh>
+   {joke.length>0&&<DoorwayMessage kind="entrance" customLines={joke} position={[0,1.40,1.69]} rotation={[0,Math.PI,0]} width={1.76}/>}
+   <group ref={hinge} position={[-d.width/2,0,-.04]}>
+     <Box p={[d.width/2,d.height/2,0]} size={[d.width,d.height,.1]} color="#344b56"/>
+     <Box p={[d.width/2,1.32,-.061]} size={[1.55,1.60,.022]} color="#69838b"/>
+     <Box p={[d.width-.22,.98,-.10]} size={[.08,.33,.08]} color="#cfd2cc"/>
+     <Board lines={["FUEL • SNACKS"]} p={[d.width/2,2.04,-.085]} size={[1.48,.23]} brand={station.color} rotation={Math.PI}/>
+   </group>
+ </group>;
+}
 function forecourt(s:Station){
  const p:number[]=[],idx:number[]=[];
  const rect=(r:readonly [number,number,number,number],lift:number)=>{
@@ -137,15 +163,15 @@ export default function WestFuelStation({station:s}:{station:Station}){
      <Box p={[.46,.95,0]} size={[.08,.74,.11]} color="#26292a"/>
     </group>;})}
    <Box p={[0,(shopY+shopBase)/2-.1,28.5]} size={[18,shopY-shopBase+.3,7]} color="#a7a399"/>
-   <Box p={[0,shopY+1.7,28.5]} size={[18,3.6,7]} color="#e9dfbf"/>
+   {/* Same exterior footprint and roof, with a recessed doorway instead of a solid painted door. */}
+   {[-1,1].map(n=><Box key={n} p={[n*4.95,shopY+1.7,28.5]} size={[8.1,3.6,7]} color="#e9dfbf"/>)}
+   <Box p={[0,shopY+1.7,29.4]} size={[1.8,3.6,5.2]} color="#e9dfbf"/>
+   <Box p={[0,shopY+2.9,25.9]} size={[1.8,1.2,1.8]} color="#e9dfbf"/>
    <Box p={[0,shopY+3.62,28.5]} size={[18.5,.38,7.4]} color={s.color}/>
    <Box p={[0,shopY+2.85,24.98]} size={[18,.65,.11]} color={s.accent}/>
    <Board lines={[s.name]} p={[0,shopY+2.85,24.91]} size={[9.5,.59]} brand={s.color} rotation={Math.PI}/>
-   <Box p={[0,shopY+1.12,24.94]} size={[1.8,2.24,.12]} color="#344b56"/>
+   <FuelShopEntrance station={s} y={shopY}/>
    {[-5,5].map((a,i)=><ShopWindow key={a} a={a} y={shopY+1.65} kind={i} brand={s.color}/>)}
-   <Box p={[0,shopY+1.2,24.86]} size={[1.54,1.65,.05]} color="#69838b"/>
-   <Box p={[.65,shopY+.98,24.80]} size={[.08,.33,.08]} color="#cfd2cc"/>
-   <Board lines={["FUEL • SNACKS"]} p={[0,shopY+2.04,24.82]} size={[1.48,.23]} brand={s.color} rotation={Math.PI}/>
    <Board lines={["Our fuel is faster","than our service."]} p={[1.76,shopY+1.28,24.965]} size={[1.22,.64]} brand={s.color} rotation={Math.PI}/>
    {/* The sign lives directly opposite the forecourt. Each face uses its own direction. */}
    <Box p={[0,signY+.975,FUEL_STATION_LAYOUT.signOffset]} size={[.30,1.95,.30]} color="#888d8d"/>
