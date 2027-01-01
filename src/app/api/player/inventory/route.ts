@@ -1,6 +1,7 @@
 import {currentActivatedPlayerId} from "@/lib/playerAuth";
 import {getPlayerInventory,collectInventoryItem,getNewChallengeBadges} from "@/lib/playerDatabase";
 import {inventoryAttempt,inventoryToolMatches,INVENTORY_RATE_WINDOW_SECONDS} from "@/lib/playerInventory";
+import {playerSignupsOpen} from "@/lib/playerSignupPolicy";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const headers={"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"};
@@ -9,7 +10,7 @@ export async function GET(){
   try{
     const id=await currentActivatedPlayerId();
     if(!id)return reply({error:"Sign in to collect items."},401);
-    return reply({items:await getPlayerInventory(id)});
+    return reply({items:await getPlayerInventory(id),caveTestEnabled:!playerSignupsOpen()});
   }catch{console.error("Player inventory read failed.");return reply({error:"Inventory temporarily unavailable."},503);}
 }
 export async function POST(request:Request){

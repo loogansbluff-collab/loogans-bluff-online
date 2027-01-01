@@ -5,6 +5,7 @@ import {resolve} from "node:path";
 import {readFileSync} from "node:fs";
 
 const hooks=registerHooks({resolve(specifier,context,next){
+  if(specifier==="@/lib/playerSignupPolicy")return next(pathToFileURL(resolve("src/lib/playerSignupPolicy.ts")).href,context);
   if(specifier==="@/lib/playerInventory")return next(pathToFileURL(resolve("src/lib/playerInventory.ts")).href,context);
   if(specifier==="@/lib/playerAuth")return {url:"data:text/javascript,export const currentActivatedPlayerId=async()=>globalThis.pointsTestPlayer",shortCircuit:true};
   if(specifier==="@/lib/playerDatabase")return {url:"data:text/javascript,export const getPlayerInventory=(id)=>globalThis.pointsTestRead(id);export const collectInventoryItem=(id,key)=>globalThis.pointsTestCollect(id,key);export const getNewChallengeBadges=async()=>[{name:'Dumpster Diving'}]",shortCircuit:true};
@@ -40,6 +41,13 @@ try{
  assert.equal((await post(correct)).status,401);
  assert.equal(writeAttempts,0);
  globalThis.pointsTestPlayer="player-A";
+ const oldSignup=process.env.PLAYER_SIGNUPS_OPEN;
+ try{
+   process.env.PLAYER_SIGNUPS_OPEN="false";
+   assert.equal((await (await GET()).json()).caveTestEnabled,true);
+   process.env.PLAYER_SIGNUPS_OPEN="true";
+   assert.equal((await (await GET()).json()).caveTestEnabled,false);
+ }finally{if(oldSignup===undefined)delete process.env.PLAYER_SIGNUPS_OPEN;else process.env.PLAYER_SIGNUPS_OPEN=oldSignup;}
  assert.equal((await post({itemKey:item.key})).status,400);
  assert.equal((await post({...correct,pointsAwarded:999999})).status,400);
  assert.equal((await post({...correct,side:-item.toolSide})).code,"WRONG_TOOL");

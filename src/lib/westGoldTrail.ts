@@ -310,3 +310,12 @@ export function goldTestPoint(km:number){
 }
 
 
+
+// Temporary authenticated QA spawn, near the mouth on the surveyed approach.
+// It never enters the reward chamber or bypasses the guardian patrol.
+export function goldCaveTestEntry(number:number){
+  const den=goldDenByNumber(number);if(!den)return;
+  const point=den.samples.reduce((best,p)=>Math.abs(p.z-den.z-8)<Math.abs(best.z-den.z-8)?p:best);
+  if(!onGoldTrail(point.x,point.z)||goldCaveEyeView(point.x,point.z))return;
+  return {...point,yaw:Math.atan2(point.x-den.x,point.z-den.z)};
+}

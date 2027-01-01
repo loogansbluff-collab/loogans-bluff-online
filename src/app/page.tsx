@@ -64,7 +64,8 @@ export default function HomePage() {
   useEffect(()=>{
     const query=new URLSearchParams(window.location.search);
     const interiorTest=process.env.NEXT_PUBLIC_VERCEL_ENV!=="production"?query.get("interiorTest"):null;
-    const spawn=query.get("inventoryTest")==="1"||query.has("dumpsterTest")||!!interiorTest;
+    const caveTest=query.get("goldCaveTest");
+    const spawn=query.get("inventoryTest")==="1"||query.has("dumpsterTest")||!!interiorTest||caveTest!==null;
     const play=query.get("play")==="1"&&!spawn;
     setInventorySpawn(spawn);
     setDashboardEntry(play);
@@ -88,6 +89,16 @@ export default function HomePage() {
           return;
         }
         if(!spawn)return;
+        if(caveTest!==null){
+          // Temporary authenticated QA entry; goes away when signups reopen.
+          if(data.caveTestEnabled!==true){setInventorySpawn(false);return;}
+          const {goldCaveTestEntry}=await import("@/lib/westGoldTrail");
+          const entry=goldCaveTestEntry(Number(caveTest));
+          if(!active||!entry)return;
+          useGameStore.setState({mode:"street",walkingView:"third",streetEntry:[entry.x,townData.streetSpawn[1],entry.z],streetEntryYaw:entry.yaw,selectedId:null});
+          setTownAwake(true);
+          return;
+        }
         if(interiorTest){
           // Preview-only entry at the existing room entrance. Require a real account.
           if(!INTERIOR_CATALOG.some(item=>item.roomId===interiorTest))return;
@@ -111,7 +122,7 @@ export default function HomePage() {
 
   useEffect(() => {
     const query=new URLSearchParams(window.location.search);
-    if(query.get("play")==="1"||query.get("inventoryTest")==="1"||query.has("dumpsterTest")||query.has("interiorTest"))return;
+    if(query.get("play")==="1"||query.get("inventoryTest")==="1"||query.has("dumpsterTest")||query.has("interiorTest")||query.has("goldCaveTest"))return;
     if(process.env.NEXT_PUBLIC_VERCEL_ENV==="production")return;
     // Preview-only direct walking test. Keep the public postcard flow unchanged.
     if(query.get("cameraTest")==="1"){
