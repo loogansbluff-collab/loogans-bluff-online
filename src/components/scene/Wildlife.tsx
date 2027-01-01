@@ -13,7 +13,7 @@ import { wildlifeTraits,roadsideKinds,toolCanHit,WILDLIFE_COMBAT_ENABLED,wildlif
 
 import MooseModel from "./MooseModel";
 import GoldCaveCollectible from "./GoldCaveCollectible";
-import { beginWildlifeContact,impactWildlifeContact,endWildlifeContact,facesWildlife,contactPose,CONTACT_IMPACT,CONTACT_END,wildlifeContactProfile,pupShouldHide,pupCanEmerge,setWildlifeBody,removeWildlifeBody,wildlifeBodyTouches,wildlifeBodyAllowsPose,type Point2 } from "@/lib/wildlifeContact";
+import { beginWildlifeContact,impactWildlifeContact,endWildlifeContact,wildlifeCanBump,queueWildlifeBodyImpact,contactPose,CONTACT_IMPACT,CONTACT_END,wildlifeContactProfile,pupShouldHide,pupCanEmerge,setWildlifeBody,removeWildlifeBody,wildlifeBodyTouches,wildlifeBodyAllowsPose,type Point2 } from "@/lib/wildlifeContact";
 
 type Motion={speed:number;time:number;alert:boolean;bumpLower?:number;bumpLunge?:number};
 function Animal(props:{kind:WildlifeKind;motion:React.RefObject<Motion>;pup?:boolean}){
@@ -274,7 +274,7 @@ function RoamingAnimal({kind,route,ground,seed=0,pup=false,radius=110,denHide,gu
   // when already moving away. All travel is restricted to their own route.
   if(!guardian&&!pup&&ready.current&&cooldown.current===0&&near&&Math.abs(camera.position.y-ground(p.x,p.z)-1.65)<.9){
    camera.getWorldDirection(view);
-   if(facesWildlife(p,g.rotation.y,camera.position,view,profile.reach)&&beginWildlifeContact(owner.current,p,profile.strength)){
+   if(wildlifeCanBump({x:g.position.x,z:g.position.z,y:g.position.y,yaw:g.rotation.y,kind},camera.position,view,camera.position.y-1.7)&&beginWildlifeContact(owner.current,p,profile.strength)){
     const targetYaw=Math.atan2(-dx,-dz),previous={x:g.position.x,z:g.position.z,y:g.position.y,yaw:g.rotation.y,kind};
     const yaw=wildlifeBodyAllowsPose(previous,{...previous,yaw:targetYaw},camera.position,camera.position.y-1.7)?targetYaw:g.rotation.y;
     encounter.current={t:0,x:p.x,z:p.z,yaw};
@@ -298,6 +298,7 @@ function RoamingAnimal({kind,route,ground,seed=0,pup=false,radius=110,denHide,gu
    const previous={x:g.position.x,z:g.position.z,y:g.position.y,yaw:g.rotation.y,kind};
    const footY=camera.position.y-1.7;
    if(!wildlifeBodyAllowsPose(previous,{x:p.x,z:p.z,y,yaw,kind},camera.position,footY)){
+    if(!guardian)queueWildlifeBodyImpact(owner.current,previous);
     clock.current=oldClock;p=wildlifePatrol(route,clock.current,pace,3+seed%3);y=ground(p.x,p.z);
     yaw=turn(p);
     if(!wildlifeBodyAllowsPose(previous,{x:p.x,z:p.z,y,yaw,kind},camera.position,footY))yaw=g.rotation.y;

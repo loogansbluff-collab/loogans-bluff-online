@@ -1,11 +1,11 @@
 // Shared, non-damaging, directional wildlife contact for adult wildlife.
 import type { WildlifeKind } from "./wildlife";
-export const wildlifeContactProfile:Record<WildlifeKind,{reach:number;strength:number}>={
- moose:{reach:3.4,strength:1},bear:{reach:2.35,strength:1},elk:{reach:2.45,strength:.94},deer:{reach:1.9,strength:.76},goat:{reach:1.42,strength:.55},wolf:{reach:1.55,strength:.69},coyote:{reach:1.4,strength:.52},fox:{reach:1.19,strength:.40},rabbit:{reach:.85,strength:.30}
+export const wildlifeContactProfile:Record<WildlifeKind,{strength:number}>={
+ moose:{strength:1},bear:{strength:1},elk:{strength:.94},deer:{strength:.76},goat:{strength:.55},wolf:{strength:.69},coyote:{strength:.52},fox:{strength:.40},rabbit:{strength:.30}
 };
 export type Point2={x:number;z:number};
 export const CONTACT_IMPACT=.29,CONTACT_END=.57,SHOVE_DURATION=.28,SHAKE_DURATION=.48;
-export function facesWildlife(animal:Point2,yaw:number,player:Point2,view:Point2,reach=3.4){
+export function facesWildlife(animal:Point2,yaw:number,player:Point2,view:Point2,reach=Infinity){
  const dx=player.x-animal.x,dz=player.z-animal.z,d=Math.hypot(dx,dz),v=Math.hypot(view.x,view.z);
  return d>.35&&d<=reach&&v>.1&&(-Math.sin(yaw)*dx-Math.cos(yaw)*dz)/d>.68&&(-view.x*dx-view.z*dz)/(d*v)>.70;
 }
@@ -44,13 +44,16 @@ type Contact={owner:symbol;animal:WildlifeImpact;impact:boolean};
 let contact:Contact|null=null;
 let pending:WildlifeImpact|null=null;
 let recovering=false;
-export function beginWildlifeContact(owner:symbol,animal:Point2,strength=1){
- if(contact||pending||recovering)return false;
+const cooldowns=new Map<symbol,number>();
+export const WILDLIFE_BUMP_COOLDOWN_MS=3200;
+const available=(owner:symbol,now:number)=>!contact&&!pending&&!recovering&&now>=(cooldowns.get(owner)??0);
+export function beginWildlifeContact(owner:symbol,animal:Point2,strength=1,now=performance.now()){
+ if(!available(owner,now))return false;
  contact={owner,animal:{...animal,strength},impact:false};return true;
 }
-export function impactWildlifeContact(owner:symbol){
+export function impactWildlifeContact(owner:symbol,now=performance.now()){
  if(contact?.owner!==owner||contact.impact)return;
- contact.impact=true;pending=contact.animal;
+ contact.impact=true;pending=contact.animal;cooldowns.set(owner,now+WILDLIFE_BUMP_COOLDOWN_MS);
 }
 export function endWildlifeContact(owner:symbol){if(contact?.owner===owner)contact=null;}
 export function wildlifeBraced(){return contact!==null;}
@@ -77,7 +80,7 @@ export const WILDLIFE_PLAYER_RADIUS=.43;
 const PLAYER_HEIGHT=1.98;
 const bodies=new Map<symbol,WildlifeBody>();
 export function setWildlifeBody(owner:symbol,body:WildlifeBody){bodies.set(owner,body);}
-export function removeWildlifeBody(owner:symbol){bodies.delete(owner);}
+export function removeWildlifeBody(owner:symbol){bodies.delete(owner);cooldowns.delete(owner);}
 function bodyClearance(body:WildlifeBody,p:Point2,footY:number){
  const [width,front,back,height]=bodySizes[body.kind],scale=body.pup?.46:1;
  if(footY>body.y+height*scale||footY+PLAYER_HEIGHT<body.y)return Infinity;
@@ -86,6 +89,21 @@ function bodyClearance(body:WildlifeBody,p:Point2,footY:number){
  const radius=width*scale;
  const closestZ=Math.max((-front+width)*scale,Math.min((back-width)*scale,localZ));
  return Math.hypot(localX,localZ-closestZ)-radius-WILDLIFE_PLAYER_RADIUS;
+}
+// Front-facing animation begins just outside the same capsule that stops walking.
+export function wildlifeCanBump(body:WildlifeBody,player:Point2,view:Point2,footY:number){
+ return !body.guardian&&!body.pup&&bodyClearance(body,player,footY)<=.20&&facesWildlife(body,body.yaw,player,view);
+}
+// Body contact from any angle queues a minor shove, not a full attack.
+export function queueWildlifeBodyImpact(owner:symbol,body:WildlifeBody,now=performance.now()){
+ if(body.guardian||body.pup||!available(owner,now))return false;
+ pending={x:body.x,z:body.z,strength:wildlifeContactProfile[body.kind].strength};
+ cooldowns.set(owner,now+WILDLIFE_BUMP_COOLDOWN_MS);
+ return true;
+}
+export function bumpWildlifeBody(body:WildlifeBody,now=performance.now()){
+ for(const [owner,current] of bodies)if(current===body)return queueWildlifeBodyImpact(owner,body,now);
+ return false;
 }
 export function wildlifeBodyBlocks(body:WildlifeBody,from:Point2,to:Point2,footY:number){
  const before=bodyClearance(body,from,footY),after=bodyClearance(body,to,footY);
@@ -105,6 +123,33 @@ export function wildlifeBodyContact(from:Point2,to:Point2,footY:number){
  for(const body of bodies.values()){
   if(Math.abs(to.x-body.x)>4||Math.abs(to.z-body.z)>4)continue;
   if(wildlifeBodyBlocks(body,from,to,footY))return body;
+ }
+ return null;
+}
+// Vehicle contact uses the same animal capsule, with the vehicle's physical
+// rectangle rather than the smaller walking avatar radius.
+export function wildlifeBodyTouchesVehicle(body:WildlifeBody,vehicle:Point2&{yaw:number},width:number,length:number,groundY:number,height:number){
+ const [radius,front,back,bodyHeight]=bodySizes[body.kind],scale=body.pup?.46:1;
+ if(groundY>body.y+bodyHeight*scale||groundY+height<body.y)return false;
+ const sx=Math.sin(body.yaw),sz=Math.cos(body.yaw);
+ const a={x:body.x-sx*(front-radius)*scale,z:body.z-sz*(front-radius)*scale};
+ const b={x:body.x+sx*(back-radius)*scale,z:body.z+sz*(back-radius)*scale};
+ const c=Math.cos(vehicle.yaw),s=Math.sin(vehicle.yaw);
+ const distance=(t:number)=>{
+  const dx=a.x+(b.x-a.x)*t-vehicle.x,dz=a.z+(b.z-a.z)*t-vehicle.z;
+  const x=Math.max(0,Math.abs(dx*c-dz*s)-width/2),z=Math.max(0,Math.abs(dx*s+dz*c)-length/2);
+  return x*x+z*z;
+ };
+ let lo=0,hi=1;
+ for(let i=0;i<24;i++){const l=(2*lo+hi)/3,r=(lo+2*hi)/3;if(distance(l)<distance(r))hi=r;else lo=l;}
+ return Math.min(distance(0),distance(1),distance((lo+hi)/2))<=(radius*scale)**2;
+}
+export function wildlifeVehicleContact(vehicle:Point2&{yaw:number},width:number,length:number,ground:()=>number,height:number){
+ let y:number|undefined;
+ for(const body of bodies.values()){
+  if(body.guardian||Math.hypot(vehicle.x-body.x,vehicle.z-body.z)>Math.hypot(width,length)/2+3.2)continue;
+  y??=ground();
+  if(wildlifeBodyTouchesVehicle(body,vehicle,width,length,y,height))return body;
  }
  return null;
 }

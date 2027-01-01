@@ -12,8 +12,9 @@ import { isStreetBlocked } from "@/lib/streetCollision";
 import { marinaLaunch,marinaLot } from "@/lib/marina";
 import { resortParkingObstacle,golfRoadEndVehicleObstacle } from "@/lib/resortHighway";
 import { rentalHighwayHeading, nearWestAirport, westBridgePitch, isOnWestBridgeDeck, westAirportAircraftBlocked } from "@/lib/westWorld";
-import { WEST_HIGHWAY_START_X,westHighwayDrive,westTerrainSurface } from "@/lib/westHighway";
+import { WEST_HIGHWAY_START_X,westHighwayDrive,westTerrainSurface,westRoadPose } from "@/lib/westHighway";
 import { roadTravelMultiplier,travelSubsteps } from "@/lib/vehicleTravel";
+import {wildlifeVehicleContact} from "@/lib/wildlifeContact";
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
 
 const clamp=MathUtils.clamp;
@@ -146,6 +147,16 @@ export default function RentalDrivingControls(){
     for(let i=0;i<steps;i++){
       if(Math.abs(speed.current)<.015)break;
       const next={x:p.x-Math.sin(p.yaw)*speed.current*multiplier*step,z:p.z-Math.cos(p.yaw)*speed.current*multiplier*step,yaw:p.yaw};
+      if(next.x<=WEST_HIGHWAY_START_X&&wildlifeVehicleContact(next,car.width,car.length,()=>carGroundHeight(next.x,next.z),car.height)){
+        // Preserve the rental, points, discoveries and fuel. Move the car back
+        // to a clear westbound lane before the first roadside wildlife crossing.
+        const restart=[20,12,30,8].map(d=>{const r=westRoadPose(d);return {x:r.x-r.tz*.97,z:r.z+r.tx*.97,yaw:Math.atan2(-r.tx,-r.tz)};})
+          .find(q=>canDrive(car,q)&&!wildlifeVehicleContact(q,car.width,car.length,()=>carGroundHeight(q.x,q.z),car.height));
+        speed.current=0;k.clear();mouseDelta.current=0;manualSteerSeconds.current=0;collision=true;
+        if(restart){Object.assign(p,restart);setCarPose(car.id,p);message.current="WILDLIFE COLLISION • HIGHWAY START";}
+        else message.current="WILDLIFE COLLISION • STOPPED";
+        break;
+      }
       if(!canDrive(car,next)){speed.current=0;collision=true;message.current="BRAKE / REVERSE & STEER";break;}
       const travel=Math.hypot(next.x-p.x,next.z-p.z);
       p.x=next.x;p.z=next.z;
@@ -186,4 +197,5 @@ export default function RentalDrivingControls(){
     </group>
   </group>;
 }
+
 

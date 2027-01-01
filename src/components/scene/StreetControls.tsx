@@ -1,7 +1,7 @@
 "use client";
 
 import { WILDLIFE_COMBAT_ENABLED } from "@/lib/wildlife";
-import { cameraShudder,chooseWildlifeShove,clearWildlifeContact,finishWildlifeImpact,shoveProgress,takeWildlifeImpact,wildlifeBraced,wildlifeBodyContact,caveGuardianReset,SHAKE_DURATION } from "@/lib/wildlifeContact";
+import { cameraShudder,chooseWildlifeShove,clearWildlifeContact,finishWildlifeImpact,shoveProgress,takeWildlifeImpact,wildlifeBraced,wildlifeBodyContact,bumpWildlifeBody,caveGuardianReset,SHAKE_DURATION } from "@/lib/wildlifeContact";
 import { OUTDOOR_VIEW_DISTANCE } from "@/lib/outdoorView";
 import { goldWalkHeight,goldCaveEyeView } from "@/lib/westGoldTrail";
 import { westGroundHeight } from "@/lib/westHighway";
@@ -642,6 +642,8 @@ export default function StreetControls() {
               witchNoticeTimer.current=window.setTimeout(()=>{el.style.display="none";},4200);
             }
             caveReset=true;
+          }else if(!body.guardian&&canShove){
+            bumpWildlifeBody(body);
           }
           return false;
         };
