@@ -16,8 +16,11 @@ for(const [i,s] of westFuelStations.entries()){
   assert(Math.abs(a-g.bayCenter)<1e-6&&Math.abs(b-g.spawnDepth)<1e-6);
   assert(-Math.sin(recovered.pose.yaw)*s.nx-Math.cos(recovered.pose.yaw)*s.nz<-.999);
   const fallback=chooseWildlifeRecovery(road,p=>Math.hypot(p.x-recovered.pose.x,p.z-recovered.pose.z)>10&&clear(p));
-  assert(fallback&&fallback.station.id!==s.id);
-  assert.equal(chooseWildlifeRecovery(road,()=>false),null);
+  assert(fallback&&fallback.station.id===s.id);
+  assert(Math.hypot(fallback.pose.x-recovered.pose.x,fallback.pose.z-recovered.pose.z)<40);
+  assert.equal(chooseWildlifeRecovery(road,()=>false)?.station.id,s.id);
+  const sideBay=chooseWildlifeRecovery(road,p=>Math.hypot(p.x-recovered.pose.x,p.z-recovered.pose.z)>1.9&&clear(p));
+  assert(sideBay&&sideBay.station.id===s.id);
  }
  const test=wildlifeRecoveryTestPose(s);assert(test,s.name);
  assert.equal(westRecoveryStations(test.pose.x,test.pose.z)[0].id,s.id);
@@ -30,6 +33,13 @@ for(const [i,s] of westFuelStations.entries()){
 }
 assert.equal(westRecoveryStations(...([westRoadPose(0).x,westRoadPose(0).z] as const))[0].id,westFuelStations[0].id);
 const end=westRoadPose(WEST_ROADBLOCK_D);assert.equal(westRecoveryStations(end.x,end.z)[0].id,westFuelStations[5].id);
+const beyondPurple=westRoadPose(westFuelStations[5].d+1000);
+assert.equal(chooseWildlifeRecovery(beyondPurple,()=>false)?.station.id,"FUEL-06");
+assert.equal(chooseWildlifeRecovery(beyondPurple,()=>true)?.station.id,"FUEL-06");
+const purple=westFuelStations[5],moose=wildlifeRecoveryTestPose(purple,"moose",true);
+assert(moose&&moose.kind==="moose"&&moose.pose.x<purple.x);
+assert.equal(chooseWildlifeRecovery(moose.pose,()=>false)?.station.id,"FUEL-06");
+console.log("Confirmed real moose patrol beyond Purple Moose",moose.crossingId);
 for(const kind of Object.keys(wildlifeContactProfile) as WildlifeBody["kind"][]){
  const owner=Symbol(kind),body:WildlifeBody={x:0,z:0,y:0,yaw:0,kind};
  setWildlifeBody(owner,body);
@@ -40,4 +50,4 @@ for(const kind of Object.keys(wildlifeContactProfile) as WildlifeBody["kind"][])
  removeWildlifeBody(owner);
 }
 assert.equal(new Set(Object.keys(wildlifeContactProfile).map(kind=>wildlifeRecoveryMessage(kind as WildlifeBody["kind"]))).size,9);
-console.log("Nearest bay in both directions, blocked bay fallback, all five cars and nine species passed.");
+console.log("Nearest station in both directions, same-station-only fallback, all five cars and nine species passed.");

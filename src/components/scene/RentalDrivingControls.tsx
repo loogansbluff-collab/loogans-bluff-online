@@ -270,8 +270,8 @@ export default function RentalDrivingControls(){
       const next={x:p.x-Math.sin(p.yaw)*speed.current*multiplier*step,z:p.z-Math.cos(p.yaw)*speed.current*multiplier*step,yaw:p.yaw};
       const animal=next.x<=WEST_HIGHWAY_START_X?wildlifeVehicleContact(next,car.width,car.length,()=>carGroundHeight(next.x,next.z),car.height):null;
       if(animal){
-        // Keep the same rental and all earned progress. Only move to a free,
-        // outward-facing recovery bay; never overlap another parked vehicle.
+        // Keep the same rental and all earned progress. The nearest station
+        // is always the destination, regardless of other parked rentals.
         const recovery=chooseWildlifeRecovery(next,q=>canDrive(car,q)&&!wildlifeVehicleContact(q,car.width,car.length,()=>carGroundHeight(q.x,q.z),car.height));
         speed.current=0;k.clear();mouseDelta.current=0;manualSteerSeconds.current=0;wheelAngle.current=0;touch.current=null;recoveryHold.current=.8;collision=true;
         if(recovery){
@@ -279,7 +279,7 @@ export default function RentalDrivingControls(){
           useGameStore.setState({rentalWildlifeNotice:{animal:animal.kind,station:recovery.station.name,message:wildlifeRecoveryMessage(animal.kind),until:Date.now()+8500}});
         }else{
           message.current="WILDLIFE COLLISION • STOPPED";
-          useGameStore.setState({rentalWildlifeNotice:{animal:animal.kind,station:"Recovery unavailable",message:"All recovery bays are blocked. Reverse carefully and watch for wildlife.",until:Date.now()+8500}});
+          useGameStore.setState({rentalWildlifeNotice:{animal:animal.kind,station:"Recovery unavailable",message:"No service station is configured. Reverse carefully and watch for wildlife.",until:Date.now()+8500}});
         }
         break;
       }

@@ -147,7 +147,7 @@ export default function HomePage() {
     if(query.get("wildlifeRecoveryTest")==="1"){
       void Promise.all([import("@/lib/wildlifeRecovery"),import("@/lib/carRentals"),import("@/lib/rentalFuel")]).then(([r,c,f])=>{
         const station=r.wildlifeRecoveryTestStation(Number(query.get("station")??"1"));if(!station)return;
-        const test=r.wildlifeRecoveryTestPose(station);if(!test)return;
+        const test=r.wildlifeRecoveryTestPose(station,query.get("animal")??undefined,query.get("after")==="1");if(!test)return;
         c.setCarPose("CAR-05",test.pose);f.setRentalFuel("CAR-05",.35);
         useGameStore.setState({mode:"drive",rentalCarId:"CAR-05",streetEntry:null,streetEntryYaw:null,selectedId:null});setTownAwake(true);
       });return;
