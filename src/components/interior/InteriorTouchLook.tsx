@@ -11,7 +11,7 @@ const ROOM_BACK_Z = -6;
 const LOOK_SENSITIVITY = 0.0045;
 const MAX_PITCH = MathUtils.degToRad(75);
 
-export default function InteriorTouchLook() {
+export default function InteriorTouchLook({spawnZ=ENTRY_Z,backZ=ROOM_BACK_Z}:{spawnZ?:number;backZ?:number}={}) {
   const { camera, gl } = useThree();
   const activePointer = useRef<number | null>(null);
   const lastX = useRef(0);
@@ -26,8 +26,8 @@ export default function InteriorTouchLook() {
 
     const frame = window.requestAnimationFrame(() => {
       const isAquatics = useGameStore.getState().interiorId === "LB-COMMUNITY-001";
-      camera.position.set(0, EYE_HEIGHT, isAquatics ? 14.5 : ENTRY_Z);
-      camera.lookAt(0, EYE_HEIGHT, ROOM_BACK_Z);
+      camera.position.set(0, EYE_HEIGHT, isAquatics ? 14.5 : spawnZ);
+      camera.lookAt(0, EYE_HEIGHT, backZ);
       euler.current.setFromQuaternion(camera.quaternion, "YXZ");
       pitch.current = euler.current.x;
       yaw.current = euler.current.y;
@@ -73,7 +73,7 @@ export default function InteriorTouchLook() {
       element.removeEventListener("pointerup", endPointer);
       element.removeEventListener("pointercancel", endPointer);
     };
-  }, [camera, gl]);
+  }, [camera, gl,spawnZ,backZ]);
 
   return null;
 }
