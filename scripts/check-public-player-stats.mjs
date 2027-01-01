@@ -32,7 +32,7 @@ assert.equal(challengeProgress(75,75).percent,100);
 // that the privacy constraints and player-scoped aggregates are part of the one query.
 let fixture=null,queryCount=0;
 const testPlayer="12345678-1234-4234-8234-123456789abc";
-const discoveries=Array.from({length:8},(_,i)=>({
+let discoveries=Array.from({length:8},(_,i)=>({
   item_key:"gold-cave:"+String(i+1).padStart(3,"0"),source_key:"gold-cave:"+String(i+1).padStart(3,"0"),
   collectedAt:"2026-12-31 18:"+String(i).padStart(2,"0")+":00+00",pointsAwarded:10
 }));
@@ -59,14 +59,16 @@ const mocks={
   "@/data/goldCaveChallenge.json":"export default "+readFileSync("src/data/goldCaveChallenge.json","utf8"),
   "@/lib/playerSignupPolicy":"export const playerSignupsOpen=()=>false;",
   "@/lib/playerUsername":"export const usernameError=()=>null;",
-  "@/lib/playerInventory":"export const inventoryDiscovery=(key,source)=>key===source?{key,kind:'cave',caveNumber:Number(key.split(':')[1]),name:key,category:'Cave',rarity:'Common',buildingId:key}:undefined,inventoryItemByKey=()=>null,pointsForRarity=()=>10,INVENTORY_RATE_LIMIT=10,INVENTORY_RATE_WINDOW_SECONDS=60;",
-  "@/data/town":"export const townData={buildings:[]};",
   "@/lib/policyVersions":"export const TERMS_VERSION='test',PRIVACY_VERSION='test';"
 };
 const hooks=registerHooks({resolve(s,c,n){
   if(Object.hasOwn(mocks,s))return {url:"data:text/javascript,"+encodeURIComponent(mocks[s]),shortCircuit:true};
-  if(s==="@/lib/playerGameStats"||s==="@/lib/playerProfileSettings")return n(pathToFileURL(resolve("src/lib/"+s.split("/").at(-1)+".ts")).href,c);
+  if(s.startsWith("@/"))return n(pathToFileURL(resolve("src/"+s.slice(2)+".ts")).href,c);
+  if(c.parentURL?.endsWith("/playerInventory.ts")&&s.startsWith("../data/")&&!s.endsWith(".json"))return n(s+".ts",c);
   return n(s,c);
+},load(url,c,n){
+  if(url.endsWith("/data/town.json"))return {format:"module",source:"export default "+readFileSync(new URL(url),"utf8"),shortCircuit:true};
+  return n(url,c);
 }});
 const previousURL=process.env.PLAYER_DATABASE_URL;
 process.env.PLAYER_DATABASE_URL="postgresql://loogans_game_app:test@localhost/neondb?sslmode=require";
@@ -92,6 +94,28 @@ try{
   assert.equal(inventory.slice(0,6).at(-1).key,"gold-cave:003");
   assert.equal(inventory.slice(6).at(0).key,"gold-cave:002");
   assert.ok(inventory.every(x=>x.pointsAwarded===10));
+  assert.equal(inventory[0].location,"Gold Rush Trail — Cave 008");
+  const {INVENTORY_CATALOG}=await import("../src/lib/playerInventory.ts");
+  const {townData}=await import("../src/data/town.ts");
+  discoveries=INVENTORY_CATALOG.map((item,i)=>({item_key:item.key,source_key:item.source,collectedAt:"2026-12-31 18:00:00+00",pointsAwarded:10}));
+  const all=await getPlayerInventory(testPlayer);
+  assert.equal(all.length,INVENTORY_CATALOG.length);
+  const byKey=new Map(all.map(item=>[item.key,item]));
+  for(const item of INVENTORY_CATALOG){
+    const saved=byKey.get(item.key);
+    assert.equal(saved.pointsAwarded,10);
+    assert.equal(saved.quantity,1);
+    if(item.kind==="cave")assert.equal(saved.location,"Gold Rush Trail — Cave "+String(item.caveNumber).padStart(3,"0"));
+    else if(item.kind==="residential")assert.match(saved.location,/^West Highway — Property 00[123] — .+ — Interior$/);
+    else {
+      const building=townData.buildings.find(b=>b.id===item.buildingId);
+      assert.ok(building,"Missing building for "+item.key);
+      const area=item.kind==="dumpster"?"Dumpster":item.kind==="exterior"?"Exterior":"Interior";
+      const unit=item.kind==="interior"&&item.roomId.includes("/")?(item.roomId.endsWith("/6")?" — Office":" — Room "+item.roomId.split("/")[1]):"";
+      assert.equal(saved.location,"Town — "+building.name+" — "+area+unit);
+    }
+  }
+  console.log("PASS: all "+all.length+" catalogue discoveries have region, exact location and unchanged points.");
   assert.match(readFileSync("src/components/ui/PlayerInventoryList.tsx","utf8"),/pageItems=\(inventory\?\?\[\]\)\.slice\(current\*PAGE_SIZE,\(current\+1\)\*PAGE_SIZE\)/);
   console.log("PASS: inventory query orders newest first before pagination, with a stable tie-breaker and unchanged points (mock SQL).");
 }finally{

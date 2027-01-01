@@ -313,11 +313,11 @@ export async function getPlayerInventory(id:string):Promise<InventoryEntry[]>{
     const building=townData.buildings.find(b=>b.id===item.buildingId);
     return [{
       key:item.key,name:item.name,category:item.category,rarity:item.rarity,
-      location:item.kind==="cave"?"Gold Rush Trail — cave "+item.caveNumber
+      location:item.kind==="cave"?"Gold Rush Trail — Cave "+String(item.caveNumber).padStart(3,"0")
         :item.kind==="interior"
-        ?(building?.name??item.buildingId)+(item.roomId.includes("/")?(item.roomId.endsWith("/6")?" — office":" — room "+item.roomId.split("/")[1]):" — interior")
-        :item.kind==="exterior"?(building?.name??item.buildingId)+" — exterior"
-        :item.key==="first-aid-kit"?"Medical clinic dumpster":(building?.name??item.buildingId)+" dumpster",
+        ?"Town — "+(building?.name??item.buildingId)+" — Interior"+(item.roomId.includes("/")?(item.roomId.endsWith("/6")?" — Office":" — Room "+item.roomId.split("/")[1]):"")
+        :item.kind==="exterior"?"Town — "+(building?.name??item.buildingId)+" — Exterior"
+        :"Town — "+(building?.name??item.buildingId)+" — Dumpster",
       quantity:1,collectedAt:String(row.collectedAt),pointsAwarded:Number(row.pointsAwarded)
     }];
   });
