@@ -20,6 +20,7 @@ import { StreetJump, binAt } from "@/lib/streetJump";
 import { enterInterior } from "@/lib/enterInterior";
 import { fuelStationEntryAt,fuelShopId,fuelStationDoorEye } from "@/lib/fuelStationDoors";
 import { residentialEntryAt } from "@/lib/residentialDoors";
+import {barberDoorIntent,barberDoorFocus,barberWalkEntry,barberDoor} from "@/lib/businessDoorSpecs";
 import { tryAutomaticEntry } from "@/lib/automaticDoors";
 import { tryBoardGyro } from "@/lib/gyroBoarding";
 import { tryBoardRental } from "@/lib/carRentals";
@@ -52,9 +53,6 @@ import {
 } from "@/lib/westWorld";
 import { useGameStore, type MedicalParkedPose } from "@/state/gameStore";
 
-const BARBER = townData.buildings.find(
-  (building) => building.id === "LB-BARBER-001",
-);
 const SPEED = 8;
 const TOUCH_LOOK_SPEED = 0.004;
 const MAX_LOOK_UP = MathUtils.degToRad(80);
@@ -103,10 +101,10 @@ export default function StreetControls() {
   const caveResetUntil=useRef(0);
   const caveEye=useRef(false);
   const doorLook=useRef(new Vector3());
-  const lookingIntoFuelDoor=()=>{
+  const lookingIntoBuildingDoor=()=>{
     if(jump.airborne||hospitalRooftop.current||Date.now()<useGameStore.getState().businessEntryLockUntil)return false;
     camera.getWorldDirection(doorLook.current);
-    return fuelStationDoorEye(camera.position.x,camera.position.z,doorLook.current.x,doorLook.current.z);
+    return fuelStationDoorEye(camera.position.x,camera.position.z,doorLook.current.x,doorLook.current.z)||barberDoorIntent(camera.position.x,camera.position.z,doorLook.current.x,doorLook.current.z);
   };
   const syncCaveView=()=>{
     const was=caveEye.current;
@@ -127,7 +125,7 @@ export default function StreetControls() {
       camera.aspect=old.aspect;camera.updateProjectionMatrix();savedView.current=null;
     }
   };
-  useEffect(()=>()=>{clearWildlifeContact();restoreView();},[camera]);
+  useEffect(()=>()=>{clearWildlifeContact();restoreView();barberDoorFocus.active=false;},[camera]);
   const hospitalRooftop = useRef(false);
   const medicalExcursion = useRef(false);
   const standing = useRef<Vector3 | null>(null);
@@ -433,6 +431,8 @@ export default function StreetControls() {
 
   useFrame((_, delta) => {
     syncCaveView();
+    camera.getWorldDirection(doorLook.current);
+    barberDoorFocus.active=!jump.airborne&&!jump.locked&&!hospitalRooftop.current&&Date.now()>=useGameStore.getState().businessEntryLockUntil&&barberDoorIntent(camera.position.x,camera.position.z,doorLook.current.x,doorLook.current.z);
     if(document.getElementById("casino-lobby")?.hasAttribute("open")||standing.current){restoreView();wildlifeShove.current=null;clearWildlifeContact();return;}
     const impact=takeWildlifeImpact();
     const canShove=!hospitalRooftop.current&&!jump.locked&&!jump.airborne;
@@ -603,23 +603,9 @@ export default function StreetControls() {
           const home=residentialEntryAt(camera.position.x,camera.position.z,movement.current.x,movement.current.z);
           if(home&&enterInterior(home.id))return;
         }
-        // Trigger at the centered barber door before the solid wall.
-        if (
-          BARBER &&
-          useGameStore.getState().mode === "street" &&
-          movement.current.z < 0
-        ) {
-          const [bx, , bz] = BARBER.position;
-          const threshold = bz + BARBER.size[2] / 2 + 0.75;
-          const nextZ = camera.position.z + movement.current.z;
-          const nextX = camera.position.x + movement.current.x;
-          if (
-            camera.position.z >= bz + BARBER.size[2] / 2 + 0.39 &&
-            nextZ <= threshold &&
-            Math.abs(nextX - bx) <= 0.55
-          ) {
-            if (enterInterior(BARBER.id,undefined,lastWalkX.current===0?null:lastWalkX.current>0?-Math.PI/2:Math.PI/2)) return;
-          }
+        // Only intentional, inward walking enters the barber pilot.
+        if(!jump.airborne&&!jump.locked&&barberWalkEntry(camera.position.x,camera.position.z,movement.current.x,movement.current.z,forward.current.x,forward.current.z)){
+          if(enterInterior(barberDoor.id,undefined,lastWalkX.current===0?null:lastWalkX.current>0?-Math.PI/2:Math.PI/2))return;
         }
         if (
           tryAutomaticEntry(
@@ -770,7 +756,7 @@ export default function StreetControls() {
     <>
       <GameMouseLook />
       <DumpsterSearch jump={jump} />
-      {walkingView === "third" && <ThirdPersonView forceEye={() => caveEye.current || jump.locked || !!standing.current || medicalExcursion.current || lookingIntoFuelDoor()} airborne={() => jump.airborne} />}
+      {walkingView === "third" && <ThirdPersonView forceEye={() => caveEye.current || jump.locked || !!standing.current || medicalExcursion.current || lookingIntoBuildingDoor()} airborne={() => jump.airborne} />}
     </>
   );
 }
