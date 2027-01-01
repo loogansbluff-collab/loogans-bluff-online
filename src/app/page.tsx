@@ -10,6 +10,7 @@ import { useGameStore } from "@/state/gameStore";
 import TopHud from "@/components/ui/TopHud";
 import {INVENTORY_TEST_ITEM,INTERIOR_CATALOG} from "@/lib/playerInventory";
 import GuestCollectionNotice from "@/components/ui/GuestCollectionNotice";
+import RentalWildlifeNotice from "@/components/ui/RentalWildlifeNotice";
 import ModeFade from "@/components/ui/ModeFade";
 import TitleChrome from "@/components/ui/TitleChrome";
 import ControlsLegend from "@/components/ui/ControlsLegend";
@@ -143,6 +144,14 @@ export default function HomePage() {
     const query=new URLSearchParams(window.location.search);
     if(query.get("play")==="1"||query.get("inventoryTest")==="1"||query.has("dumpsterTest")||query.has("interiorTest")||query.has("goldCaveTest")||query.has("houseTest")||query.has("fuelShopTest"))return;
     if(process.env.NEXT_PUBLIC_VERCEL_ENV==="production")return;
+    if(query.get("wildlifeRecoveryTest")==="1"){
+      void Promise.all([import("@/lib/wildlifeRecovery"),import("@/lib/carRentals"),import("@/lib/rentalFuel")]).then(([r,c,f])=>{
+        const station=r.wildlifeRecoveryTestStation(Number(query.get("station")??"1"));if(!station)return;
+        const test=r.wildlifeRecoveryTestPose(station);if(!test)return;
+        c.setCarPose("CAR-05",test.pose);f.setRentalFuel("CAR-05",.35);
+        useGameStore.setState({mode:"drive",rentalCarId:"CAR-05",streetEntry:null,streetEntryYaw:null,selectedId:null});setTownAwake(true);
+      });return;
+    }
     // Preview-only: inspect the open garage on foot, drive in, or test the future recovery parking pose.
     const garageTest=query.get("garageTest");
     if(garageTest==="walk"||garageTest==="drive"||garageTest==="parked"){
@@ -377,6 +386,7 @@ export default function HomePage() {
       {dashboardEntry&&inventoryStatus==="guest"&&<div role="status" className="fixed left-1/2 top-20 z-[90] w-max max-w-[92vw] -translate-x-1/2 rounded-lg border border-emerald-400 bg-slate-950 p-4 text-sm text-white">Sign in to enter as a player. <a href="/player-account" className="font-bold text-emerald-300 underline">Player account</a></div>}
       {dashboardEntry&&inventoryStatus==="error"&&<div role="alert" className="fixed left-1/2 top-20 z-[90] w-max max-w-[92vw] -translate-x-1/2 rounded-lg border border-amber-400 bg-slate-950 p-4 text-sm text-white">Player account unavailable. Refresh to retry.</div>}
       <GuestCollectionNotice />
+      <RentalWildlifeNotice />
       {inventorySpawn&&inventoryStatus==="guest"&&<div role="status" className="fixed left-1/2 top-20 z-[90] w-max max-w-[92vw] -translate-x-1/2 rounded-lg border border-emerald-400 bg-slate-950 p-4 text-center text-sm text-white">Sign in first to test inventory. <a href="/player-account" className="font-bold text-emerald-300 underline">Player account</a></div>}
       {inventorySpawn&&inventoryStatus==="error"&&<div role="alert" className="fixed left-1/2 top-20 z-[90] w-max max-w-[92vw] -translate-x-1/2 rounded-lg border border-amber-400 bg-slate-950 p-4 text-sm text-white">Inventory test unavailable. Refresh to retry.</div>}
       {mode === "aerial" ? <TownDirectory /> : null}
