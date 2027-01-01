@@ -290,7 +290,7 @@ function PeacefulDen({site}:{site:Danger}){
  const ground=site.den?goldGround:site.original?northGround:stormGround;
  const route=useMemo(()=>{
   if(site.den){
-   // The guard leaves the mouth and walks onto a dry verge, opening a fair route.
+   // The guard stays on the cave path, including its longer outward patrol.
    return wildlifeRoute(goldCavePatrol(site.den));
   }
   // Wander across the walking trail, rather than running at its visitor.

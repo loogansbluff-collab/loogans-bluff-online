@@ -120,29 +120,11 @@ export function goldCaveEyeView(x:number,z:number,inside=false){
   const den=goldDen(goldSection(x));if(!den)return false;
   return Math.abs(x-den.x)<=(inside?3.15:2.7)&&z>=den.z-5.5&&z<=den.z+(inside?5.5:3.9);
 }
-// Walk out onto the dry grassy verge, away from the narrow player pathway.
-// The first few units near the cave mouth remain on its surveyed centreline.
+// Guardians patrol exclusively along the surveyed cave-path centreline.
+// Keep the longer patrol without detouring onto grass or avoiding the player.
 export function goldCavePatrol(den:GoldDen):GoldTrailPoint[]{
-  const far=den.kind==="bear"?28:24,preferred=den.kind==="bear"?1:-1;
-  function path(side:number){
-    return den.samples.flatMap((p,i)=>{
-      const depth=p.z-den.z;if(depth<1.4||depth>far)return [];
-      const a=den.samples[Math.max(0,i-1)],b=den.samples[Math.min(den.samples.length-1,i+1)],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;
-      const offset=side*3.0*ease((depth-5.5)/5.5);
-      return [{x:p.x-dz/l*offset,z:p.z+dx/l*offset}];
-    });
-  }
-  function slope(points:GoldTrailPoint[]){
-    let worst=0;
-    for(let i=1;i<points.length;i++){
-      const a=points[i-1],b=points[i];
-      if(!goldFootDry(b.x,b.z))return Infinity;
-      worst=Math.max(worst,Math.abs(goldSurface(a.x,a.z)-goldSurface(b.x,b.z))/Math.max(.1,Math.hypot(a.x-b.x,a.z-b.z)));
-    }
-    return worst;
-  }
-  const a=path(preferred),b=path(-preferred);
-  return slope(a)<=slope(b)?a:b;
+  const far=den.kind==="bear"?28:24;
+  return den.samples.filter(p=>p.z>=den.z+1.4&&p.z<=den.z+far);
 }
 // Smooth union of the south-bank footpath and the branch. No stacked gravel
 // and no square mitres at the fork. The same field supplies collision.
