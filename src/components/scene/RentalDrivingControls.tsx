@@ -5,6 +5,7 @@ import { OUTDOOR_VIEW_DISTANCE } from "@/lib/outdoorView";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { BufferGeometry, CanvasTexture, Float32BufferAttribute, Group, MathUtils, PerspectiveCamera, Quaternion, SRGBColorSpace, Vector3 } from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { townData } from "@/data/town";
 import { useGameStore } from "@/state/gameStore";
 import { carGroundHeight, carWorld, exitCandidates, getCarPose, onDriveSurface, onRentalLot, rentalCars, rentalSolidsBlocked, setCarPose, type CarPose, type RentalCar } from "@/lib/carRentals";
@@ -59,21 +60,106 @@ function paintDashboard(ctx:CanvasRenderingContext2D,car:RentalCar,t:Telemetry){
   ctx.font="bold 25px Arial";ctx.fillStyle="#dbe3e8";
   lines.slice(0,2).forEach((line,i)=>ctx.fillText(line,540,lines.length>1?160+i*30:177,286));
 }
-function makeHood(){
-  const g=new BufferGeometry();
-  // Taper the visible hood to 0.62 at the nose and 0.72 at the cowl.
-  const p=[-.36,-.77,-1.39,.36,-.77,-1.39,-.31,-.86,-2.55,.31,-.86,-2.55,
-    -.36,-.88,-1.39,.36,-.88,-1.39,-.31,-.97,-2.55,.31,-.97,-2.55];
-  g.setAttribute("position",new Float32BufferAttribute(p,3));
-  g.setIndex([0,1,2,1,3,2,0,4,1,1,4,5,0,2,4,2,6,4,1,5,3,3,5,7,2,3,6,3,7,6,4,6,5,5,6,7]);
-  g.computeVertexNormals();return g;
+// A distinct camera-local hood for each rental, wide enough to help judge the lane
+// while accounting for the SUV's higher eye position. Real vehicle bounds are untouched.
+const hoodStyles={
+  "CAR-01":{rear:-.79,front:-.91,length:2.50,round:.11,crown:.055,nose:.87,shoulder:.018,crease:.55},
+  "CAR-02":{rear:-.80,front:-.88,length:2.83,round:.07,crown:.038,nose:.94,shoulder:.012,crease:.64},
+  "CAR-03":{rear:-.78,front:-.90,length:2.58,round:.055,crown:.075,nose:.96,shoulder:.025,crease:.62},
+  "CAR-04":{rear:-.79,front:-.96,length:2.47,round:.16,crown:.043,nose:.82,shoulder:.058,crease:.66},
+  "CAR-05":{rear:-.80,front:-.98,length:2.62,round:.19,crown:.025,nose:.86,shoulder:.045,crease:.71},
+} as const;
+function hoodPoint(id:RentalCar["id"],u:number,t:number,lift=0){
+  const k=hoodStyles[id],eye=id==="CAR-03"?1.74:1.37;
+  const edgeY=MathUtils.lerp(k.rear,k.front,t)-.035*Math.pow(t,10);
+  const plan=MathUtils.lerp(.92,1,Math.sin(Math.PI*t*.85));
+  const width=.91*(-edgeY)/eye*MathUtils.lerp(plan,k.nose,Math.pow(t,5));
+  const center=1-u*u,shoulder=Math.exp(-Math.pow((Math.abs(u)-k.crease)/.18,2))*center;
+  const taper=1-.38*Math.pow(t,5);
+  const crown=(k.crown*center+k.shoulder*shoulder)*taper;
+  const z=MathUtils.lerp(-1.39,-k.length,t)+k.round*Math.pow(Math.abs(u),3)*Math.pow(t,4);
+  return new Vector3(width*u,edgeY+crown+lift,z);
+}
+type HoodPatch={u0:number;u1:number;t0:number;t1:number;rows?:number;cols?:number};
+function hoodSurface(id:RentalCar["id"],patches:HoodPatch[],lift=0,skirt=false){
+  const positions:number[]=[],indices:number[]=[];
+  const vertex=(p:Vector3)=>{const i=positions.length/3;positions.push(p.x,p.y,p.z);return i;};
+  for(const patch of patches){
+    const rows=patch.rows??18,cols=patch.cols??14,offset=positions.length/3;
+    for(let row=0;row<=rows;row++)for(let col=0;col<=cols;col++){
+      vertex(hoodPoint(id,MathUtils.lerp(patch.u0,patch.u1,col/cols),MathUtils.lerp(patch.t0,patch.t1,row/rows),lift));
+    }
+    for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+      const a=offset+row*(cols+1)+col,b=a+1,c=a+cols+1,d=c+1;
+      indices.push(a,b,c,b,d,c);
+    }
+  }
+  if(skirt){
+    // Rounded nose rolls down into the painted front fascia instead of ending at a flat slab.
+    const boundary:Vector3[]=[];
+    for(let i=0;i<=18;i++)boundary.push(hoodPoint(id,-1,i/18));
+    for(let i=1;i<=14;i++)boundary.push(hoodPoint(id,-1+2*i/14,1));
+    for(let i=17;i>=0;i--)boundary.push(hoodPoint(id,1,i/18));
+    for(let i=13;i>0;i--)boundary.push(hoodPoint(id,-1+2*i/14,0));
+    for(let i=0;i<boundary.length;i++){
+      const a=boundary[i],b=boundary[(i+1)%boundary.length],bottom=(p:Vector3)=>new Vector3(p.x*.97,p.y-.085,p.z+.015);
+      const j=vertex(a);vertex(b);vertex(bottom(a));vertex(bottom(b));
+      indices.push(j,j+1,j+2,j+1,j+3,j+2);
+    }
+  }
+  const g=new BufferGeometry();g.setAttribute("position",new Float32BufferAttribute(positions,3));g.setIndex(indices);g.computeVertexNormals();return g;
+}
+function RentalHood({car}:{car:RentalCar}){
+  const {id}=car;
+  const parts=useMemo(()=>{
+    const full={u0:-1,u1:1,t0:0,t1:1,rows:24,cols:28};
+    const pair=(u:number,w:number,t0:number,t1:number):HoodPatch[]=>[
+      {u0:u-w/2,u1:u+w/2,t0,t1},{u0:-u-w/2,u1:-u+w/2,t0,t1},
+    ];
+    const seams=[...pair(.84,.012,.07,.87),{u0:-.77,u1:.77,t0:.89,t1:.897,rows:1,cols:28}];
+    const details:HoodPatch[]=[],highlights:HoodPatch[]=[];
+    if(id==="CAR-01")seams.push(...pair(.53,.009,.18,.76));
+    if(id==="CAR-02"){seams.push(...pair(.68,.012,.06,.91));highlights.push({u0:-.018,u1:.018,t0:.14,t1:.91});}
+    if(id==="CAR-03"){seams.push(...pair(.60,.018,.14,.72));details.push(...pair(.63,.15,.55,.76));for(let i=0;i<3;i++)highlights.push(...pair(.63,.13,.57+i*.055,.579+i*.055));}
+    if(id==="CAR-04"){for(let i=0;i<4;i++)details.push(...pair(.56,.23,.54+i*.065,.573+i*.065));}
+    if(id==="CAR-05"){
+      // Twin ivory racing stripes taper naturally with the body; dark vents sit outside them.
+      highlights.push(...pair(.25,.20,.07,.97));
+      for(let i=0;i<4;i++)details.push(...pair(.65,.18,.57+i*.057,.599+i*.057));
+    }
+    return {body:hoodSurface(id,[full],0,true),seam:hoodSurface(id,seams,.003),detail:hoodSurface(id,details,.004),highlight:hoodSurface(id,highlights,.006)};
+  },[id]);
+  useEffect(()=>()=>Object.values(parts).forEach(g=>g.dispose()),[parts]);
+  return <group>
+    <mesh geometry={parts.body}><meshStandardMaterial color={car.color} metalness={.28} roughness={.35}/></mesh>
+    <mesh geometry={parts.seam}><meshStandardMaterial color="#252b2e" metalness={.10} roughness={.88}/></mesh>
+    <mesh geometry={parts.detail}><meshStandardMaterial color="#20272b" roughness={.65}/></mesh>
+    <mesh geometry={parts.highlight}><meshStandardMaterial color={id==="CAR-05"?"#f5f1e6":"#a8b0b4"} metalness={id==="CAR-05"?.10:.45} roughness={.42}/></mesh>
+  </group>;
+}
+type CabinVec=[number,number,number];
+function RoundedCabinPart({size,position,color,radius=.05,curve=0,rotation,quaternion}:{size:CabinVec;position:CabinVec|Vector3;color:string;radius?:number;curve?:number;rotation?:CabinVec;quaternion?:Quaternion}){
+  const [w,h,d]=size;
+  const geometry=useMemo(()=>{
+    const g=new RoundedBoxGeometry(w,h,d,3,radius);
+    if(curve){
+      const p=g.attributes.position;
+      for(let i=0;i<p.count;i++){
+        const x=p.getX(i),edge=Math.pow(Math.abs(x)/(w/2),2);
+        p.setXYZ(i,x,p.getY(i)-edge*.035,p.getZ(i)+edge*curve);
+      }
+      p.needsUpdate=true;g.computeVertexNormals();
+    }
+    return g;
+  },[w,h,d,radius,curve]);
+  useEffect(()=>()=>geometry.dispose(),[geometry]);
+  return <mesh geometry={geometry} position={position} rotation={rotation} quaternion={quaternion}><meshStandardMaterial color={color} roughness={.87}/></mesh>;
 }
 function CabinPillar({side}:{side:number}){
-  // Top runs rearward over the side of the seated driver/passenger.
   const bottom=new Vector3(side*1.10,-.65,-1.20),top=new Vector3(side*.97,.68,-.59);
   const axis=top.clone().sub(bottom),mid=bottom.clone().add(top).multiplyScalar(.5);
   const rotation=new Quaternion().setFromUnitVectors(new Vector3(0,1,0),axis.clone().normalize());
-  return <mesh position={mid} quaternion={rotation}><boxGeometry args={[.095,axis.length(),.105]}/><meshStandardMaterial color="#42474c" roughness={.9}/></mesh>;
+  return <RoundedCabinPart position={mid} quaternion={rotation} size={[.115,axis.length(),.13]} color="#42474c" radius={.045}/>;
 }
 function canDrive(car:RentalCar,pose:CarPose){
   if(!onDriveSurface(pose.x,pose.z)||isStreetBlocked(pose.x,pose.z,car.id))return false;
@@ -94,11 +180,10 @@ function canDrive(car:RentalCar,pose:CarPose){
 export default function RentalDrivingControls(){
   const {camera,gl}=useThree();
   const id=useGameStore(s=>s.rentalCarId),car=rentalCars.find(c=>c.id===id);
-  const panel=useMemo(makeDashboard,[]),hood=useMemo(makeHood,[]);
+  const panel=useMemo(makeDashboard,[]);
   const cockpit=useRef<Group>(null),wheel=useRef<Group>(null),keys=useRef(new Set<string>()),pose=useRef<CarPose>({x:0,z:0,yaw:0}),speed=useRef(0),fuel=useRef(1),clock=useRef(0),initialized=useRef(false),message=useRef("READY"),exitRequested=useRef(false);
   const mouseDelta=useRef(0),manualSteerSeconds=useRef(0),wheelAngle=useRef(0),touch=useRef<{id:number;x:number}|null>(null);
   useEffect(()=>()=>panel.texture.dispose(),[panel]);
-  useEffect(()=>()=>hood.dispose(),[hood]);
   useEffect(()=>{
     if(!car){useGameStore.setState({mode:"street",rentalCarId:null});return;}
     pose.current={...getCarPose(car)};speed.current=0;fuel.current=1;message.current="READY";clock.current=0;exitRequested.current=false;mouseDelta.current=0;manualSteerSeconds.current=0;wheelAngle.current=0;touch.current=null;initialized.current=true;
@@ -207,22 +292,24 @@ export default function RentalDrivingControls(){
   },-1);
   if(!car)return null;
   return <group ref={cockpit}>
-    <mesh geometry={hood}><meshStandardMaterial color={car.color} metalness={.32} roughness={.36}/></mesh>
+    <RentalHood key={car.id} car={car}/>
     {/* Roof canopy continues behind the viewpoint rather than floating ahead of it. */}
-    <mesh position={[0,.70,-.38]}><boxGeometry args={[2.20,.13,.98]}/><meshStandardMaterial color="#30363c" roughness={.93}/></mesh>
-    <mesh position={[0,-.79,-1.39]}><boxGeometry args={[2.28,.26,.37]}/><meshStandardMaterial color="#252b31" roughness={.87}/></mesh>
-    <mesh position={[0,-.64,-1.24]}><boxGeometry args={[2.20,.055,.15]}/><meshStandardMaterial color="#3a4047" roughness={.86}/></mesh>
+    <RoundedCabinPart position={[0,.70,-.38]} size={[2.20,.13,.98]} color="#30363c" radius={.06}/>
+    <RoundedCabinPart position={[0,-.85,-1.42]} size={[2.28,.28,.34]} color="#252b31" radius={.115} curve={.06}/>
+    <RoundedCabinPart position={[0,-.718,-1.40]} size={[2.20,.09,.23]} color="#424950" radius={.043} curve={.06}/>
+    {/* The instrument pod sits on a sculpted support continuous with the dash. */}
+    <RoundedCabinPart position={[0,-.76,-1.30]} size={[1.15,.22,.25]} color="#252b31" radius={.09}/>
     {/* Low centre instrument cluster, approximately half of the old width. */}
-    <mesh position={[0,-.681,-1.17]}><boxGeometry args={[1.07,.235,.09]}/><meshStandardMaterial color="#181e24" roughness={.9}/></mesh>
+    <RoundedCabinPart position={[0,-.681,-1.17]} size={[1.07,.235,.09]} color="#181e24" radius={.037}/>
     <mesh position={[0,-.681,-1.118]}><planeGeometry args={[1.00,.211]}/><meshBasicMaterial map={panel.texture} transparent toneMapped={false}/></mesh>
     {[-1,1].map(s=><group key={s}>
       <CabinPillar side={s}/>
       {/* Side door trim attaches the pillar to the cabin, extending toward the viewer. */}
-      <mesh position={[s*1.04,-.75,-.53]} rotation={[0,s*.08,0]}><boxGeometry args={[.17,.25,1.31]}/><meshStandardMaterial color="#30363c" roughness={.9}/></mesh>
+      <RoundedCabinPart position={[s*1.04,-.75,-.53]} rotation={[0,s*.08,0]} size={[.22,.29,1.31]} color="#30363c" radius={.09}/>
       <mesh position={[s*1.18,-.43,-1.14]}><boxGeometry args={[.36,.07,.12]}/><meshStandardMaterial color="#2a3035"/></mesh>
       <group position={[s*1.34,-.36,-1.26]} rotation={[0,s*.13,0]}>
-        <mesh><boxGeometry args={[.33,.17,.17]}/><meshStandardMaterial color={car.color} roughness={.5}/></mesh>
-        <mesh position={[0,0,.09]}><boxGeometry args={[.29,.133,.016]}/><meshStandardMaterial color="#263039" roughness={.9}/></mesh>
+        <RoundedCabinPart position={[0,0,0]} size={[.33,.17,.17]} color={car.color} radius={.064}/>
+        <RoundedCabinPart position={[0,0,.082]} size={[.29,.133,.025]} color="#263039" radius={.012}/>
         {/* Neutral rear-facing glass, not a misleading forward scene or costly second render pass. */}
         <mesh position={[0,0,.10]}><planeGeometry args={[.265,.112]}/><meshBasicMaterial color="#52626e" toneMapped={false}/></mesh>
       </group>
