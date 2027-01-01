@@ -142,6 +142,12 @@ export default function HomePage() {
     const query=new URLSearchParams(window.location.search);
     if(query.get("play")==="1"||query.get("inventoryTest")==="1"||query.has("dumpsterTest")||query.has("interiorTest")||query.has("goldCaveTest")||query.has("houseTest")||query.has("fuelShopTest"))return;
     if(process.env.NEXT_PUBLIC_VERCEL_ENV==="production")return;
+    if(query.get("barberDoorTest")==="1"){
+      void import("@/lib/businessDoorSpecs").then(({barberDoor:d})=>{
+        useGameStore.setState({mode:"street",walkingView:"third",testCharacter:"larry",streetEntry:[d.x-3.2,townData.streetSpawn[1],d.z+1.85],streetEntryYaw:-Math.PI/2,selectedId:null});
+        setTownAwake(true);
+      });return;
+    }
     if(query.get("fuelStationTest")==="door"||query.get("fuelStationTest")==="shop"){
       void Promise.all([import("@/lib/westHighway"),import("@/lib/fuelStationDoors"),import("@/lib/carRentals"),import("@/lib/rentalFuel")]).then(([h,d,c,f])=>{
         const s=h.westFuelStations[0];if(!s)return;
