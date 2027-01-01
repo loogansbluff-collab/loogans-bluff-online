@@ -6,7 +6,7 @@ import {FUEL_SHOP_DOOR,nextFuelDoorJoke,fuelStationDoorOpen,fuelStationSignJoke}
 import DoorwayMessage from "./DoorwayMessage";
 import {BufferGeometry,CanvasTexture,Float32BufferAttribute,SRGBColorSpace,MathUtils,type Group} from "three";
 import {appendWestSurfacePolygon,type SurfacePoint} from "@/lib/westSurfacePatch";
-import {FUEL_STATION_LAYOUT,FUEL_GARAGE_LAYOUT,westFuelGarageEnabled,westFuelPoint,westFuelLocal,westFuelSignLines,westTerrainSurface,type WestFuelStation as Station} from "@/lib/westHighway";
+import {FUEL_STATION_LAYOUT,FUEL_GARAGE_LAYOUT,westFuelGarageEnabled,westFuelGarageSign,westFuelPoint,westFuelLocal,westFuelSignLines,westTerrainSurface,type WestFuelStation as Station} from "@/lib/westHighway";
 import FlightObstacleGroup from "./FlightObstacleGroup";
 
 type V=[number,number,number];
@@ -140,6 +140,7 @@ function forecourt(s:Station){
 }
 function RecoveryGarage({station:s}:{station:Station}){
  const layout=FUEL_GARAGE_LAYOUT,[left,right,front,back]=layout.floor;
+ const [title,joke]=westFuelGarageSign(s);
  const ground=(a:number,b:number)=>{const p=westFuelPoint(s,a,b);return westTerrainSurface(p.x,p.z)+.085;};
  const floorY=Math.max(...[left,right].flatMap(a=>[front,back].map(b=>ground(a,b))));
  const baseY=Math.min(...[left,right].flatMap(a=>[front,back].map(b=>ground(a,b))))-.08;
@@ -161,8 +162,8 @@ function RecoveryGarage({station:s}:{station:Station}){
    {layout.walls.map(([a,b,c,d],i)=><Box key={i} p={[(a+b)/2,(baseY+roofY)/2,(c+d)/2]} size={[b-a,roofY-baseY,d-c]} color="#e1dbc8"/>)}
    <Box p={[center,roofY+.12,depth]} size={[right-left+.30,.28,back-front+.30]} color={s.color}/>
    <Box p={[center,floorY+3.47,front-.06]} size={[right-left,.70,.26]} color={s.accent}/>
-   <Board lines={["SAMMY'S COLLISION & RECOVERY"]} p={[center,floorY+3.60,front-.20]} size={[8.2,.34]} brand={s.color} rotation={Math.PI}/>
-   <Board lines={["HIT A DEER? WE'LL SEE YOU HERE!"]} p={[center,floorY+3.27,front-.20]} size={[8.2,.25]} brand={s.color} rotation={Math.PI}/>
+   <Board lines={[title]} p={[center,floorY+3.60,front-.20]} size={[8.2,.34]} brand={s.color} rotation={Math.PI}/>
+   <Board lines={[joke]} p={[center,floorY+3.27,front-.20]} size={[8.2,.25]} brand={s.color} rotation={Math.PI}/>
    {[-1,1].map(n=><Box key={n} p={[center+n*(right-left-.36)/2,floorY+1.5,front-.015]} size={[.27,3.0,.20]} color={s.color}/>)}
    <Board lines={["WILDLIFE COLLISION RECOVERY","PLEASE DRIVE CAREFULLY"]} p={[center,floorY+2.25,back-.36]} size={[5.5,.85]} brand={s.color} rotation={Math.PI}/>
    {/* All equipment lies in the shared side-wall collision footprint. */}

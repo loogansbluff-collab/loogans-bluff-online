@@ -40,12 +40,18 @@ assert.equal(fuel.refillRentalFuel(.25,1,false,true,false),.25);assert.equal(fue
 fuel.setRentalFuel("CAR-05",.2);assert.equal(fuel.getRentalFuel("CAR-05"),.2);fuel.resetRentalFuel("CAR-05");assert.equal(fuel.getRentalFuel("CAR-05"),1);
 console.log("Fuel station driveways, forecourt, pump zones, obstacles, signs and fuel accounting verified at km",s.km.toFixed(2));
 
-// Sammy's garage is a normal outdoor drive/walk surface, no door or portal.
+// Every garage is a normal outdoor drive/walk surface, no door or portal.
 // All five rental footprints fit the approach and can reverse out on the same path.
 import {rentalCars,carWorld,exitCandidates} from "../src/lib/carRentals";
 import {isStreetBlocked} from "../src/lib/streetCollision";
-assert.equal(h.westFuelStations.filter(h.westFuelGarageEnabled).length,1);
-const g=h.FUEL_GARAGE_LAYOUT,garagePose=h.westFuelGaragePose(s);
+assert.equal(h.westFuelStations.filter(h.westFuelGarageEnabled).length,6);
+assert.equal(new Set(h.westFuelStations.map(s=>h.westFuelGarageSign(s)[1])).size,6);
+const g=h.FUEL_GARAGE_LAYOUT;
+for(const s of h.westFuelStations){
+const garagePose=h.westFuelGaragePose(s);
+const heights=[g.floor[0],g.bayCenter,g.floor[1]].flatMap(a=>[g.floor[2],g.spawnDepth,g.floor[3]].map(b=>{const q=h.westFuelPoint(s,a,b);return h.westTerrainSurface(q.x,q.z);}));
+console.log(s.name,"garage terrain relief", (Math.max(...heights)-Math.min(...heights)).toFixed(3));
+assert(Math.max(...heights)-Math.min(...heights)<.6,s.name+" garage floor relief");
 assert(Math.abs(h.westFuelLocal(s,garagePose.x,garagePose.z).a-g.bayCenter)<.001);
 assert(-Math.sin(garagePose.yaw)*s.nx-Math.cos(garagePose.yaw)*s.nz<-.999);
 for(const car of rentalCars){
@@ -65,4 +71,5 @@ for(const car of rentalCars){
 for(let b=20;b<32;b+=.15){const p=h.westFuelPoint(s,g.bayCenter,b);assert(h.westHighwayWalk(p.x,p.z)&&!h.westHighwaySignBlocked(p.x,p.z));}
 for(const rect of [...g.walls,...g.equipment]){const p=h.westFuelPoint(s,(rect[0]+rect[1])/2,(rect[2]+rect[3])/2);assert(h.westHighwaySignBlocked(p.x,p.z));}
 assert(!h.westFuelPumpNearby(garagePose.x,garagePose.z),"garage is not a refuelling zone");
-console.log("Sammy's open recovery bay: all five car footprints, both directions, pedestrian approach, solid walls/props, facing out and no automatic fuel.");
+}
+console.log("All six open recovery bays: all five car footprints, both directions, pedestrian approach, solid walls/props, facing out and no automatic fuel.");

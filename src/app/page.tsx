@@ -147,7 +147,7 @@ export default function HomePage() {
     const garageTest=query.get("garageTest");
     if(garageTest==="walk"||garageTest==="drive"||garageTest==="parked"){
       void Promise.all([import("@/lib/westHighway"),import("@/lib/carRentals"),import("@/lib/rentalFuel")]).then(([h,c,f])=>{
-        const station=h.westFuelStations[0];if(!station||!h.westFuelGarageEnabled(station))return;
+        const station=h.westFuelStations[Number(query.get("station")??"1")-1];if(!station||!h.westFuelGarageEnabled(station))return;
         const l=h.FUEL_GARAGE_LAYOUT,a=l.bayCenter,b=l.approachDepth;
         if(garageTest==="walk"){
           const q=h.westFuelPoint(station,a,b);

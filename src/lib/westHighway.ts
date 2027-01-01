@@ -299,14 +299,23 @@ export function westWeather(x:number){
 // completed; numbered residential lots and highway width are never moved.
 export type WestFuelStation={id:string;name:string;color:string;accent:string;km:number;d:number;x:number;z:number;tx:number;tz:number;nx:number;nz:number;side:number;chunk:number};
 export const FUEL_STATION_LAYOUT={pad:[-19,19,7,33] as const,driveways:[[-18,-10,1.45,11],[10,18,1.45,11]] as const,pumps:[-4,4] as const,pumpOffset:16.5,building:[-9,9,25,32] as const,signOffset:-7.8};
-// Pilot only: inside Sammy's existing forecourt. No change to road or shop.
+// Approved recovery bay, entirely inside each existing forecourt.
 export const FUEL_GARAGE_LAYOUT={
  floor:[9.7,18.5,25,32.7] as const,
  walls:[[9.7,10.05,25,32.7],[18.15,18.5,25,32.7],[10.05,18.15,32.35,32.7]] as const,
  equipment:[[10.18,11.12,26.2,28.35],[10.18,11.12,28.7,30.4],[10.18,11.12,30.7,32.1]] as const,
  bayCenter:14.1,spawnDepth:28.55,approachDepth:20.8
 };
-export const westFuelGarageEnabled=(s:WestFuelStation)=>s.id==="FUEL-01";
+const fuelGarageSigns:Readonly<Record<string,readonly [string,string]>>={
+ "FUEL-01":["SAMMY'S COLLISION & RECOVERY","HIT A DEER? WE'LL SEE YOU HERE!"],
+ "FUEL-02":["LINDA'S COLLISION & RECOVERY","WE WASH CARS, NOT YOUR DRIVING RECORD."],
+ "FUEL-03":["JOHNNY'S COLLISION & RECOVERY","FAST FUEL. SLOW DOWN FOR THE WILDLIFE."],
+ "FUEL-04":["MABEL'S COLLISION & RECOVERY","THE MOOSE HAS RIGHT OF WAY. TRUST US."],
+ "FUEL-05":["EDDIE'S COLLISION & RECOVERY","A PIT STOP, NOT A PITFALL. WATCH FOR WILDLIFE!"],
+ "FUEL-06":["PURPLE MOOSE COLLISION & RECOVERY","OUR MOOSE IS PURPLE. YOUR BUMPER SHOULDN'T BE."]
+};
+export const westFuelGarageEnabled=(s:WestFuelStation)=>Object.prototype.hasOwnProperty.call(fuelGarageSigns,s.id);
+export function westFuelGarageSign(s:WestFuelStation){return fuelGarageSigns[s.id];}
 export function westFuelGaragePose(s:WestFuelStation){
  return {...westFuelPoint(s,FUEL_GARAGE_LAYOUT.bayCenter,FUEL_GARAGE_LAYOUT.spawnDepth),yaw:Math.atan2(s.nx,s.nz)};
 }
