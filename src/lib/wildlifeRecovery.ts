@@ -1,5 +1,6 @@
-import {westRecoveryStations,westFuelGaragePose,westFuelPoint,westRoadPose,westHighwayWater,westHighwayDrive,westFuelSolid,WEST_ROADBLOCK_D,WEST_UNITS_PER_KM,westFuelStations,type WestFuelStation} from "./westHighway";
+import {westRecoveryStations,westFuelGaragePose,westFuelPoint,westRoadPose,westHighwayDrive,westFuelSolid,WEST_ROADBLOCK_D,WEST_UNITS_PER_KM,westFuelStations,type WestFuelStation} from "./westHighway";
 import {roadsideKinds,type WildlifeKind} from "./wildlife";
+import {roadsideWildlifeRoute} from "./roadsideWildlife";
 import type {CarPose} from "./carRentals";
 
 const jokes:Record<WildlifeKind,string>={
@@ -39,8 +40,8 @@ export function wildlifeRecoveryTestPose(station:WestFuelStation,kind?:string,af
   .filter(id=>id*WEST_UNITS_PER_KM+85<WEST_ROADBLOCK_D&&(!after||id*WEST_UNITS_PER_KM+85-12>station.d)&&(!kind||roadsideKinds[id%roadsideKinds.length]===kind))
   .sort((a,b)=>Math.abs(a*WEST_UNITS_PER_KM+85-station.d)-Math.abs(b*WEST_UNITS_PER_KM+85-station.d));
  for(const id of crossingIds){
-  const d=id*WEST_UNITS_PER_KM+85,base=westRoadPose(d),side=id%2===0?1:-1,nx=-base.tz,nz=base.tx;
-  if(Array.from({length:17},(_,i)=>{const u=i/16,offset=side*(19-38*u),along=Math.sin(u*Math.PI)*3;return {x:base.x+nx*offset+base.tx*along,z:base.z+nz*offset+base.tz*along};}).some(q=>westHighwayWater(q.x,q.z)))continue;
+  const d=id*WEST_UNITS_PER_KM+85;
+  if(!roadsideWildlifeRoute(id))continue;
   const r=westRoadPose(d-12),pose={x:r.x-r.tz*.97,z:r.z+r.tx*.97,yaw:Math.atan2(-r.tx,-r.tz)};
   if(westHighwayDrive(pose.x,pose.z)&&!westFuelSolid(pose.x,pose.z,1)&&westRecoveryStations(pose.x,pose.z)[0]?.id===station.id)return {pose,kind:roadsideKinds[id%roadsideKinds.length],crossingId:id};
  }

@@ -14,7 +14,7 @@ import { isStreetBlocked } from "@/lib/streetCollision";
 import { marinaLaunch,marinaLot } from "@/lib/marina";
 import { resortParkingObstacle,golfRoadEndVehicleObstacle } from "@/lib/resortHighway";
 import { rentalHighwayHeading, nearWestAirport, westBridgePitch, isOnWestBridgeDeck, westAirportAircraftBlocked } from "@/lib/westWorld";
-import { WEST_HIGHWAY_START_X,WEST_UNITS_PER_KM,westHighwayDrive,westTerrainSurface,westFuelSolid,westFuelPumpNearby } from "@/lib/westHighway";
+import { WEST_HIGHWAY_START_X,WEST_UNITS_PER_KM,westTerrainSurface,westFuelSolid,westFuelPumpNearby } from "@/lib/westHighway";
 import { roadTravelMultiplier,travelSubsteps } from "@/lib/vehicleTravel";
 import {wildlifeVehicleContact} from "@/lib/wildlifeContact";
 import {chooseWildlifeRecovery,wildlifeRecoveryMessage} from "@/lib/wildlifeRecovery";
@@ -23,7 +23,6 @@ import { requestGameMouseLock } from "@/lib/gameMouseLock";
 
 const clamp=MathUtils.clamp;
 const commands=new Set(["KeyW","KeyA","KeyS","KeyD","Space","KeyE"]);
-const tankDistance=2400; // demo distance budget, not a charge or real-world unit
 type Telemetry={speed:number;fuel:number;steering:number;message:string};
 // The cockpit is a camera-local visual shell; real car dimensions and steering stay unchanged.
 function makeDashboard(){
@@ -286,10 +285,8 @@ export default function RentalDrivingControls(){
       if(!canDrive(car,next)){speed.current=0;collision=true;message.current="BRAKE / REVERSE & STEER";break;}
       const travel=Math.hypot(next.x-p.x,next.z-p.z);
       p.x=next.x;p.z=next.z;
-      // Extended-range highway travel in the public exploration beta.
-      const highway=p.x<=WEST_HIGHWAY_START_X&&westHighwayDrive(p.x,p.z);
-      // The complete network must exist before shorter ranges become production policy.
-      const budget=process.env.NEXT_PUBLIC_VERCEL_ENV!=="production"?RENTAL_HIGHWAY_RANGE_KM[car.id]*WEST_UNITS_PER_KM:(highway?260000:tankDistance);
+      // The complete tested fuel network is now active in every environment.
+      const budget=RENTAL_HIGHWAY_RANGE_KM[car.id]*WEST_UNITS_PER_KM;
       fuel.current=consumeRentalFuel(fuel.current,travel,budget);
     }
     // Permit a slight steering correction at a standstill after contacting a road edge.

@@ -51,3 +51,20 @@ for(const kind of Object.keys(wildlifeContactProfile) as WildlifeBody["kind"][])
 }
 assert.equal(new Set(Object.keys(wildlifeContactProfile).map(kind=>wildlifeRecoveryMessage(kind as WildlifeBody["kind"]))).size,9);
 console.log("Nearest station in both directions, same-station-only fallback, all five cars and nine species passed.");
+
+import {roadsideWildlifeRoute,FUEL_WILDLIFE_BUFFER} from "../src/lib/roadsideWildlife";
+import {WEST_UNITS_PER_KM,westHighwayWater} from "../src/lib/westHighway";
+let live=0,removed=0;
+for(let id=0;id*WEST_UNITS_PER_KM+85<WEST_ROADBLOCK_D;id++){
+ const d=id*WEST_UNITS_PER_KM+85,base=westRoadPose(d);
+ const side=id%2===0?1:-1,nx=-base.tz,nz=base.tx;
+ const oldPoints=Array.from({length:17},(_,i)=>{const u=i/16,offset=side*(19-38*u),along=Math.sin(u*Math.PI)*3;return {x:base.x+nx*offset+base.tx*along,z:base.z+nz*offset+base.tz*along};});
+ const dry=!oldPoints.some(p=>westHighwayWater(p.x,p.z));
+ const near=oldPoints.some(p=>westFuelStations.some(s=>Math.hypot(p.x-s.x,p.z-s.z)<FUEL_WILDLIFE_BUFFER+4));
+ const route=roadsideWildlifeRoute(id);
+ assert.equal(!!route,dry&&!near,"patrol "+id);
+ if(route){live++;assert.deepEqual(route.points,oldPoints);}
+ else if(dry&&near)removed++;
+}
+assert(removed>0&&live>500);
+console.log("Roadside patrols retained:",live,"station-adjacent patrols removed:",removed);
