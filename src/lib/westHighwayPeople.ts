@@ -12,7 +12,7 @@ export const HIGHWAY_PERSON_SPECS={
  cyclist:{speed:3.2,width:.50,length:1.75,offset:3.30,shirt:"#298be0"},
  jogger:{speed:2.8,width:.47,length:.46,offset:4.10,shirt:"#f39c25"},
  walker:{speed:1.35,width:.46,length:.40,offset:4.20,shirt:"#2d9474"},
- hitchhiker:{speed:1.1,width:.68,length:.43,offset:4.78,shirt:"#8854b0"},
+ hitchhiker:{speed:1.1,width:.68,length:.43,offset:2.65,shirt:"#8854b0"},
 } as const;
 const start=trafficArcAt(22),end=trafficArcAt(WEST_ROADBLOCK_D-22);
 const count=Math.max(1,Math.round((end-start)/TRAFFIC_GAP));
@@ -22,6 +22,7 @@ export const HIGHWAY_PERSON_RADIUS=240;
 export const HIGHWAY_PERSON_MAX_SPEED=3.2;
 const mod=(a:number,m:number)=>((a%m)+m)%m;
 const palette=["#ef7929","#2d9ad5","#ae4b78","#49a572","#b59d36","#7652c5","#bd4943","#258a86"];
+const hitchhikerShirts=["#8854b0","#e44335","#297bdb","#339d52","#f0cf39","#eb822a","#dc76b5","#16a9ac","#eeeeee","#785033"] as const;
 // The route stays inside a surveyed cell to prevent different-speed users
 // catching one another or teleporting across the map. Both shoulders are used.
 type Track={id:string;kind:HighwayPersonKind;side:Side;st:number;en:number;phase:number;shirt:string};
@@ -33,7 +34,7 @@ function trackAt(index:number,side:Side):Track{
  const cell=start+(index+(side===1?.26:.74))*HIGHWAY_PERSON_GAP;
  // Hitchhikers keep moving with traffic on the right shoulder. Their
  // continuous one-way route wraps only at the highway endpoints.
- if(kind==="hitchhiker")return {id:side+":"+index,kind,side,st:start,en:end,phase:cell-start,shirt:palette[mod(index*3+(side===1?1:4),palette.length)]};
+ if(kind==="hitchhiker")return {id:side+":"+index,kind,side,st:start,en:end,phase:cell-start,shirt:hitchhikerShirts[mod(Math.floor(index/4)+(side===1?0:5),hitchhikerShirts.length)]};
  const span=HIGHWAY_PERSON_GAP*.22;
  const st=Math.max(start,cell-span),en=Math.min(end,cell+span);
  return {id:side+":"+index,kind,side,st,en,phase:(en-st)*(side===1?.65:1.35),shirt:palette[mod(index*3+(side===1?1:4),palette.length)]};
@@ -120,7 +121,7 @@ export function prepareHighwayPeoplePreview(kind:HighwayPersonKind,collision:boo
   tracks.push({id:"preview-"+i,kind:type,side,st,en,phase:type==="hitchhiker"?span:direction===1?3*span:span,shirt:HIGHWAY_PERSON_SPECS[type].shirt});
  }
  preview={tracks,time:0,started:false};
- const cross=direction*(collision?(kind==="hitchhiker"?4.10:HIGHWAY_PERSON_SPECS[kind].offset):1.05);
+ const cross=direction*(collision?HIGHWAY_PERSON_SPECS[kind].offset:1.05);
  return {x:p.x-p.tz*cross,z:p.z+p.tx*cross,yaw:Math.atan2(-p.tx*direction,-p.tz*direction)};
 }
 export function advanceHighwayPeoplePreview(dt:number,accelerating:boolean){

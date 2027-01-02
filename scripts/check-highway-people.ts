@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {HIGHWAY_PERSON_COUNT,HIGHWAY_PERSON_GAP,HIGHWAY_PERSON_KINDS,HIGHWAY_PERSON_SPECS,HIGHWAY_ARREST_ROOM,nearbyHighwayPeople,highwayPersonOnShoulder,highwayPersonImpact,highwayPersonTransitionBlocked,highwayArrestMessage,prepareHighwayPeoplePreview,advanceHighwayPeoplePreview} from "../src/lib/westHighwayPeople";
-import {westRoadPose,westHighwayDrive,westHighwayVehicleFootprint,WEST_ROADBLOCK_D,WEST_UNITS_PER_KM} from "../src/lib/westHighway";
+import {westRoadPose,westRoadHit,westHighwayDrive,westHighwayVehicleFootprint,WEST_ROADBLOCK_D,WEST_UNITS_PER_KM} from "../src/lib/westHighway";
 import {trafficArcAt,trafficDAt,trafficLanePose,TRAFFIC_GAP} from "../src/lib/westTraffic";
 import {rentalCars} from "../src/lib/carRentals";
 import {isInteriorShopId} from "../src/lib/enterInterior";
@@ -8,6 +8,7 @@ assert.ok(Math.abs(HIGHWAY_PERSON_GAP-TRAFFIC_GAP)<2);
 assert.ok(HIGHWAY_PERSON_COUNT>140);
 assert.ok(isInteriorShopId(HIGHWAY_ARREST_ROOM));
 const seen=new Set<string>(),kinds=new Set<string>(),sides=new Set<number>();
+const hitchShirts={1:new Set<string>(), "-1":new Set<string>()};
 const arcEnd=trafficArcAt(WEST_ROADBLOCK_D);
 for(const clock of [0,300,1500]){
  for(let arc=20;arc<arcEnd;arc+=1000){
@@ -21,6 +22,10 @@ for(const clock of [0,300,1500]){
    const forward=nearbyHighwayPeople(p.x,p.z,clock+.1,5).find(q=>q.id===p.id);
    assert.ok(forward&&Math.hypot(forward.x-p.x,forward.z-p.z)>.02,"road user moving "+p.id);
    if(p.kind==="hitchhiker"){
+    hitchShirts[p.side].add(p.shirt);
+    const hit=westRoadHit(p.x,p.z);
+    assert.ok(hit&&Math.abs(Math.abs(hit.cross)-2.65)<.05,"hitchhiker near inside shoulder edge");
+    assert.ok(Math.abs(hit!.cross)<HIGHWAY_PERSON_SPECS.cyclist.offset,"hitchhiker closer to highway than cyclist");
     const road=westRoadPose(trafficDAt(p.arc));
     assert.equal(p.direction,p.side,"hitchhiker travels with the lane");
     assert.ok((Math.sin(p.yaw)*road.tx+Math.cos(p.yaw)*road.tz)*p.side<-.99,"hitchhiker faces approaching traffic");
@@ -36,6 +41,7 @@ for(const clock of [0,300,1500]){
  }
 }
 assert.equal(seen.size,HIGHWAY_PERSON_COUNT);
+assert.equal(hitchShirts[1].size,10);assert.equal(hitchShirts[-1].size,10);
 assert.equal(kinds.size,4);assert.equal(sides.size,2);
 assert.equal(nearbyHighwayPeople(0,0,300,20).length,0);
 for(const kind of HIGHWAY_PERSON_KINDS)for(const direction of [1,-1] as const)for(const collision of [false,true]){
