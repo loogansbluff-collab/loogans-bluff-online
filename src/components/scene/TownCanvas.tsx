@@ -18,6 +18,7 @@ import Wildlife from "./Wildlife";
 import WestGoldTrail from "./WestGoldTrail";
 import WestHighway from "./WestHighway";
 import WestTraffic from "./WestTraffic";
+import WestHighwayPeople from "./WestHighwayPeople";
 import EastLake from "@/components/scene/EastLake";
 import GolfCourse from "./GolfCourse";
 import BluffMarina from "./BluffMarina";
@@ -74,6 +75,7 @@ const StaticTown = memo(function StaticTown() {
       <WestWorld />
       <WestHighway />
       <WestTraffic />
+      <WestHighwayPeople />
       <WestGoldTrail />
       <Wildlife />
       <RiverTrail />

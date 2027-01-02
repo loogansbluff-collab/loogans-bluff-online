@@ -21,6 +21,7 @@ import {chooseWildlifeRecovery,wildlifeRecoveryMessage} from "@/lib/wildlifeReco
 import {chooseFuelRecovery,FUEL_TOW_MESSAGE} from "@/lib/fuelRecovery";
 import {getRentalFuel,setRentalFuel,resetRentalFuel,consumeRentalFuel,refillRentalFuel,RENTAL_HIGHWAY_RANGE_KM} from "@/lib/rentalFuel";
 import {nearbyTraffic,trafficImpact,TRAFFIC_HOSPITAL,TRAFFIC_CRASH_MESSAGE,TRAFFIC_SPEED,advanceTrafficPreview,trafficScrapeClearance} from "@/lib/westTraffic";
+import {nearbyHighwayPeople,highwayPersonImpact,advanceHighwayPeoplePreview,HIGHWAY_PERSON_MAX_SPEED,HIGHWAY_ARREST_ROOM,highwayArrestMessage} from "@/lib/westHighwayPeople";
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
 
 const clamp=MathUtils.clamp;
@@ -248,6 +249,7 @@ export default function RentalDrivingControls(){
     wheelAngle.current=MathUtils.damp(wheelAngle.current,clamp(steer*.8+mouseTurn*8,-.9,.9),10,dt);
     const accelerate=k.has("KeyW")&&!k.has("KeyS")&&fuel.current>0;
     advanceTrafficPreview(dt,accelerate);
+    advanceHighwayPeoplePreview(dt,accelerate);
     trafficShake.current=Math.max(0,trafficShake.current-dt);
     scrapeNotice.current=Math.max(0,scrapeNotice.current-dt);
     for(const [id,until] of scrapeContacts.current)if(until<=sceneClock.elapsedTime)scrapeContacts.current.delete(id);
@@ -263,9 +265,10 @@ export default function RentalDrivingControls(){
       if(steer)p.yaw+=steer*Math.sign(v)*Math.min(2.5,.65+Math.abs(v)*.23)/(1+Math.max(0,Math.abs(v)-25)*.015)*dt;
     }
     const traffic=nearbyTraffic(p.x,p.z,sceneClock.elapsedTime,20+Math.abs(v)*dt);
+    const people=nearbyHighwayPeople(p.x,p.z,sceneClock.elapsedTime,20+Math.abs(v)*dt);
     // Also sample a moving cruiser against a stopped rental. Relative-motion
     // substeps prevent a high-speed head-on impact tunnelling through either car.
-    const steps=traffic.length?travelSubsteps(Math.abs(v)+TRAFFIC_SPEED,dt,.18):travelSubsteps(v,dt,.18),step=dt/steps;
+    const steps=traffic.length?travelSubsteps(Math.abs(v)+TRAFFIC_SPEED,dt,.18):travelSubsteps(Math.abs(v)+(people.length?HIGHWAY_PERSON_MAX_SPEED:0),dt,.18),step=dt/steps;
     let collision=false;
     for(let i=0;i<steps;i++){
       if((Math.abs(speed.current)<.015||fuel.current<=0)&&!traffic.length)break;
@@ -291,6 +294,16 @@ export default function RentalDrivingControls(){
         else{speed.current=0;break;}
       }
       if(Math.abs(speed.current)<.015||fuel.current<=0)continue;
+      // Only a moving vehicle with actual contact arrests the driver.
+      // No damage, gore, points loss or changes to the collected inventory.
+      const person=highwayPersonImpact(next,car.width,car.length,people,sceneClock.elapsedTime,dt-(i+1)*step);
+      if(person){
+        setCarPose(car.id,{x:car.x,z:car.z,yaw:car.yaw});resetRentalFuel(car.id);
+        speed.current=0;k.clear();mouseDelta.current=0;exitRequested.current=false;touch.current=null;
+        if(document.pointerLockElement&&document.pointerLockElement.id!=="loogans-game-root")document.exitPointerLock();
+        useGameStore.setState({mode:"interior",interiorId:HIGHWAY_ARREST_ROOM,interiorUnit:undefined,interiorExitYaw:null,walkingView:"third",rentalCarId:null,selectedId:null,streetEntry:null,streetEntryYaw:null,rentalRecoveryNotice:{reason:"arrest",station:"Police custody • booking",message:highwayArrestMessage(person.kind),until:Date.now()+11000}});
+        return;
+      }
       const animal=next.x<=WEST_HIGHWAY_START_X?wildlifeVehicleContact(next,car.width,car.length,()=>carGroundHeight(next.x,next.z),car.height):null;
       if(animal){
         // Keep the same rental and all earned progress. The nearest station

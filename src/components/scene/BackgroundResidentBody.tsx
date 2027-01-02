@@ -6,7 +6,7 @@ import { BoxGeometry, SphereGeometry, TorusGeometry, CylinderGeometry, MeshStand
 import { pedestrianResidents, type BackgroundId } from "@/lib/townPedestrians";
 
 type Vec=[number,number,number];
-type Limbs={id:BackgroundId;leftLeg:RefObject<Group|null>;rightLeg:RefObject<Group|null>;leftArm:RefObject<Group|null>;rightArm:RefObject<Group|null>};
+type Limbs={id:BackgroundId;leftLeg:RefObject<Group|null>;rightLeg:RefObject<Group|null>;leftArm:RefObject<Group|null>;rightArm:RefObject<Group|null>;highway?:{shirt:string;speed:RefObject<number>;plain?:boolean;hitchhiker?:boolean}};
 // One set of low-poly shapes and a shared palette, reused by all seven residents.
 const sphere=new SphereGeometry(1,10,7),cube=new BoxGeometry(1,1,1);
 const wheel=new TorusGeometry(.31,.044,6,20),tube=new CylinderGeometry(1,1,1,6);
@@ -36,11 +36,12 @@ const looks:Record<BackgroundId,{skin:string;hair:string;shirt:string;pants:stri
   pensioner:{skin:"#d3a98e",hair:"#d0cdbe",shirt:"#b39b6c",pants:"#665b52",shoes:"#44352d",width:.18,head:1.48,hip:.69},
   shopper:{skin:"#d59c81",hair:"#8a4b35",shirt:"#a55c88",pants:"#366a70",shoes:"#41404b",width:.19,head:1.56,hip:.74},
 };
-function Bike(){
+function Bike({roadSpeed}:{roadSpeed?:RefObject<number>}){
   const fw=useRef<Group>(null),bw=useRef<Group>(null);
   useFrame((_,dt)=>{
-    if(!pedestrianResidents.cyclist.moving)return;
-    const spin=3.2*Math.min(dt,.08)/.31;
+    const speed=roadSpeed?roadSpeed.current:(pedestrianResidents.cyclist.moving?3.2:0);
+    if(!speed)return;
+    const spin=speed*Math.min(dt,.08)/.31;
     if(fw.current)fw.current.rotation.x+=spin;
     if(bw.current)bw.current.rotation.x+=spin;
   });
@@ -79,11 +80,12 @@ function Dog(){
     <Ball p={[0,.337,.218]} s={[.111,.035,.08]} c="#bc4141"/>
   </group>;
 }
-export default function BackgroundResidentBody({id,leftLeg,rightLeg,leftArm,rightArm}:Limbs){
-  const l=looks[id],bike=id==="cyclist",runner=id==="jogger",dog=id==="dogWalker",old=id==="pensioner",drunk=id==="drunk",business=id==="businessman",shop=id==="shopper";
+export default function BackgroundResidentBody({id,leftLeg,rightLeg,leftArm,rightArm,highway}:Limbs){
+  const l=highway?{...looks[id],shirt:highway.shirt}:looks[id],bike=id==="cyclist",runner=id==="jogger",dog=id==="dogWalker",old=id==="pensioner",drunk=id==="drunk",business=id==="businessman",shop=id==="shopper"&&!highway?.plain;
   const h=l.head,shoulder=h-.31,hip=l.hip,torso=(h-.31+hip)/2,legLength=bike ? .49:hip-.10;
   return <group dispose={null}>
-    {bike&&<Bike/>}
+    {bike&&<Bike roadSpeed={highway?.speed}/>}
+    {highway?.hitchhiker&&<><Block p={[0,torso,-.17]} s={[.30,.35,.22]} c="#455c52"/><Block p={[0,torso+.13,-.285]} s={[.25,.10,.045]} c="#c2a57a"/></>}
     {[-1,1].map((side,i)=><group key={side} ref={i?rightLeg:leftLeg} position={[side*.088,hip,bike ? -.06:0]}>
       <Ball p={[0,-legLength*.26,0]} s={[.064,legLength*.31,.067]} c={l.pants}/>
       <Ball p={[0,-legLength*.70,0]} s={[.051,legLength*.29,.054]} c={runner?l.skin:l.pants}/>

@@ -27,6 +27,7 @@ import { tryBoardGolfCart } from "@/lib/golfCartBoarding";
 import { isStreetBlocked as isBlocked } from "@/lib/streetCollision";
 import { perimeterTransitionBlocked } from "@/lib/streetLayout";
 import { forestBumpAttempt } from "@/lib/forestEncounters";
+import { highwayPersonTransitionBlocked } from "@/lib/westHighwayPeople";
 import { pedestrianTransitionBlocked } from "@/lib/townPedestrians";
 import { bridgeWalkLift } from "@/lib/bridgePedestrian";
 import { onAirportFootpath } from "@/lib/airportFootpath";
@@ -431,7 +432,7 @@ export default function StreetControls() {
     return()=>window.removeEventListener("loogans-wildlife-respawn",recover);
   },[camera,jump]);
 
-  useFrame((_, delta) => {
+  useFrame(({clock:sceneClock}, delta) => {
     syncCaveView();
     if(document.getElementById("casino-lobby")?.hasAttribute("open")||standing.current){restoreView();wildlifeShove.current=null;clearWildlifeContact();return;}
     const impact=takeWildlifeImpact();
@@ -444,7 +445,7 @@ export default function StreetControls() {
       if(wildlifeBodyContact(here,{x,z},here.y-townData.streetSpawn[1]))return false;
       if(medicalExcursion.current)return !remoteMedicalBlocked(site,x,z,groundAtStart)&&!westAirportAircraftBlocked(x,z)&&remoteFootClear(x,z,groundAtStart);
       return !jump.blocks(x,z)&&!isBlocked(x,z)&&!remoteMedicalBlocked(site,x,z,groundAtStart)&&
-        !perimeterTransitionBlocked(here.x,here.z,x,z)&&!pedestrianTransitionBlocked(here.x,here.z,x,z)&&Math.abs(walkGround(x,z)-groundAtStart)<.65;
+        !perimeterTransitionBlocked(here.x,here.z,x,z)&&!pedestrianTransitionBlocked(here.x,here.z,x,z)&&!highwayPersonTransitionBlocked(here.x,here.z,x,z,sceneClock.elapsedTime)&&Math.abs(walkGround(x,z)-groundAtStart)<.65;
     };
     if(impact&&canShove){
       const chosen=chooseWildlifeShove(camera.position,impact,clearShove,Math.random()<.5?-1:1,impact.strength);
@@ -672,6 +673,7 @@ export default function StreetControls() {
           !remoteMedicalBlocked(remoteSite,proposedX,camera.position.z,groundY) &&
           !perimeterTransitionBlocked(camera.position.x,camera.position.z,proposedX,camera.position.z) &&
           !pedestrianTransitionBlocked(camera.position.x,camera.position.z,proposedX,camera.position.z) &&
+          !highwayPersonTransitionBlocked(camera.position.x,camera.position.z,proposedX,camera.position.z,sceneClock.elapsedTime) &&
           wildlifeClear(proposedX,camera.position.z)
         )
           camera.position.x = proposedX;
@@ -691,6 +693,7 @@ export default function StreetControls() {
           !remoteMedicalBlocked(remoteSite,camera.position.x,proposedZ,groundY) &&
           !perimeterTransitionBlocked(camera.position.x,camera.position.z,camera.position.x,proposedZ) &&
           !pedestrianTransitionBlocked(camera.position.x,camera.position.z,camera.position.x,proposedZ) &&
+          !highwayPersonTransitionBlocked(camera.position.x,camera.position.z,camera.position.x,proposedZ,sceneClock.elapsedTime) &&
           wildlifeClear(camera.position.x,proposedZ)
         ) {
           camera.position.z = proposedZ;
