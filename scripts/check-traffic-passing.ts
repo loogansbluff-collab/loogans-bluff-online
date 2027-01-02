@@ -17,7 +17,7 @@ for(const d of [80,290,650,4195,10000,70000,WEST_ROADBLOCK_D-30]){
    assert.ok(!westHighwayVehicleFootprint(edge,car.width,car.length));
    assert.ok(exitCandidates(car,shoulder).some(q=>westHighwayWalk(q.x,q.z)));
    for(const kind of TRAFFIC_KINDS){
-    const direction=side===1?-1:1;
+    const direction:1|-1=side===1?-1:1;
     const npc={...trafficLanePose(trafficArcAt(d),direction),id:"test",arc:trafficArcAt(d),direction,kind,color:""};
     assert.ok(safelySeparatedLanes(at(1.05),car.width,car.length,npc));
     assert.ok(!safelySeparatedLanes(at(.15),car.width,car.length,npc));
