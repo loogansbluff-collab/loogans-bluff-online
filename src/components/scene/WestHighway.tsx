@@ -7,6 +7,8 @@ import FlightObstacleGroup from "./FlightObstacleGroup";
 import FirstRuralFarmhouse from "./FirstRuralFarmhouse";
 import RuralHomes from "./RuralHomes";
 import WestFuelStation from "./WestFuelStation";
+import MedicalRefuelStation from "./MedicalRefuelStation";
+import {westMedicalRefuelSite} from "@/lib/westHighway";
 import {appendWestSurfacePolygon,type SurfacePoint} from "@/lib/westSurfacePatch";
 import { WEST_PROPERTY_SIGN as sign, propertySignLayout } from "@/lib/westPropertySign";
 import { STREET_WIDTH } from "@/lib/streetDimensions";
@@ -183,6 +185,7 @@ function Segment({chunk,detail}:{chunk:number;detail:boolean}){
     <RuralHomes chunk={chunk} detail={detail}/>
     {/* Keep landmarks visible throughout the loaded highway, like rural homes. */}
     {westFuelStationsInChunk(chunk).map(station=><WestFuelStation key={station.id} station={station} detail={detail}/>)}
+    {chunk===westMedicalRefuelSite.chunk&&<MedicalRefuelStation/>}
     {detail&&<TreeScenery trees={trees} tileSize={160}/>}
     {detail&&westLotsInChunk(chunk).filter(lot=>lot.id<=WEST_OPEN_LOTS).map(lot=><LotMarker key={lot.id} lot={lot}/>)}
     {chunk===WEST_ROADBLOCK_CHUNK&&<EndMarker/>}

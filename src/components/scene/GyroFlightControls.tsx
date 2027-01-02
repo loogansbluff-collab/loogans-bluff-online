@@ -17,7 +17,7 @@ import { createGyroEngineAudio,type GyroEngineAudio } from "@/lib/gyroEngineAudi
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
 import { WORLD_SCENERY_EDGE } from "@/lib/ocean";
 import { GOLD_NORTH } from "@/lib/goldTrailBounds";
-import { WEST_HIGHWAY_END_X,WEST_TERRAIN_NORTH,WEST_TERRAIN_SOUTH,WEST_UNITS_PER_KM } from "@/lib/westHighway";
+import { WEST_HIGHWAY_END_X,WEST_TERRAIN_NORTH,WEST_TERRAIN_SOUTH,WEST_UNITS_PER_KM,westMedicalRefuelPadAt } from "@/lib/westHighway";
 import { townData } from "@/data/town";
 import { flightTravelMultiplier,flightStepDuration } from "@/lib/vehicleTravel";
 import { westLightningVisual } from "@/lib/westStormLightning";
@@ -43,6 +43,8 @@ function occupiedPad(pad:GyroPad,id:string){
 function landingSite(x:number,z:number,home:FlightHome,altitude=0,heading=0):LandingSite|null {
   if(home.kind==="helicopter"){
     if((overHospitalRoofPad(x,z)||Math.hypot(x-home.x,z-home.z)<4.6)&&altitude>=HOSPITAL_ROOF_Y+3)return {x:home.x,z:home.z,yaw:home.yaw,label:"HOSPITAL ROOF",remote:false,y:HOSPITAL_ROOF_Y};
+    const refuel=westMedicalRefuelPadAt(x,z);
+    if(refuel&&altitude>=refuel.y+3)return {x:refuel.x,z:refuel.z,y:refuel.y,yaw:refuel.yaw,label:"AIR AMBULANCE REFUEL",remote:true};
     const y=clearMedicalLanding(x,z,altitude,heading);
     return y===null?null:{x,z,yaw:heading-Math.PI,label:"CLEAR GROUND",remote:true,y};
   }
@@ -154,13 +156,15 @@ export default function GyroFlightControls(){
   useEffect(()=>{
     if(!craft){useGameStore.setState({mode:"street",flightId:null});return;}
     const pad=medical?undefined:gyroPadAt(craft.x,craft.z);
-    parkedPose.current={x:craft.x,z:craft.z,yaw:craft.yaw,label:medical?(initialMedical?.remote?"CLEAR GROUND":"HOSPITAL ROOF"):pad?.short??"AIRPORT",remote:medical?!!initialMedical?.remote:!!pad,y:medical?(initialMedical?.remote?initialMedical.y:HOSPITAL_ROOF_Y):undefined};landing.current=null;landCheck.current=null;landTimer.current=0;
+    parkedPose.current={x:craft.x,z:craft.z,yaw:craft.yaw,label:medical?(initialMedical?.remote?(westMedicalRefuelPadAt(craft.x,craft.z)?"AIR AMBULANCE REFUEL":"CLEAR GROUND"):"HOSPITAL ROOF"):pad?.short??"AIRPORT",remote:medical?!!initialMedical?.remote:!!pad,y:medical?(initialMedical?.remote?initialMedical.y:HOSPITAL_ROOF_Y):undefined};landing.current=null;landCheck.current=null;landTimer.current=0;
     position.current.set(craft.x,medical?(parkedPose.current.y??HOSPITAL_ROOF_Y)+parkedY:parkedAltitude+(pad ? .048 : 0),craft.z);
     heading.current=craft.yaw+Math.PI;pitch.current=0;roll.current=0;speed.current=0;stage.current="parked";panelTimer.current=0;fuelSeconds.current=flightFuelSeconds;fuelOut.current=false;obstacleWarning.current=false;warningTimer.current=0;warningScan.current=null;
     // Preview only: a direct west-lot flight starts already hovering above the
     // highway, never parked inside a completed house or its busy yard.
     const previewLotFlight=medical&&!!initialMedical?.remote&&process.env.NEXT_PUBLIC_VERCEL_ENV!=="production"&&new URLSearchParams(window.location.search).get("flight")==="1"&&new URLSearchParams(window.location.search).has("westLot");
     if(previewLotFlight){position.current.y=Math.min(bounds.ceiling-2,Math.max((parkedPose.current.y??0)+42,protectedFlightFloor(craft.x,craft.z)+15));stage.current="airborne";pitch.current=-.18;}
+    const previewRefuelAirborne=medical&&!!initialMedical?.remote&&process.env.NEXT_PUBLIC_VERCEL_ENV!=="production"&&new URLSearchParams(window.location.search).get("medicalRefuel")==="airborne"&&!!westMedicalRefuelPadAt(craft.x,craft.z);
+    if(previewRefuelAirborne){position.current.y=(parkedPose.current.y??0)+28;stage.current="airborne";pitch.current=-.35;fuelSeconds.current=flightFuelSeconds*.25;}
     camera.rotation.order="YXZ";camera.position.copy(position.current);camera.rotation.set(pitch.current,heading.current,0,"YXZ");
     if(camera instanceof PerspectiveCamera){camera.fov=medical?82:76;camera.near=.22;camera.far=OUTDOOR_VIEW_DISTANCE;camera.updateProjectionMatrix();}
     initialized.current=true;

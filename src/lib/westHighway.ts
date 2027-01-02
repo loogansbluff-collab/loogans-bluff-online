@@ -266,7 +266,7 @@ export function westTerrainSurface(x:number,z:number){
 }
 export function westGroundHeight(x:number,z:number){return inWestTerrain(x,z)?westTerrainSurface(x,z):0;}
 export function westHighwayTreeClear(x:number,z:number){
-  if(westFuelClearTrees(x,z))return false;
+  if(westFuelClearTrees(x,z)||westMedicalRefuelTreeClear(x,z))return false;
   const d=WEST_HIGHWAY_START_X-x;
   if(d<0||westFarmWeight(d)>.15)return false;
   if(Math.abs(z-westRoadCenter(d))<9)return false;
@@ -388,4 +388,46 @@ export function westFuelSignLines(s:WestFuelStation,headingWest:boolean){
   return ["CHECK YOUR FUEL",open?"NEXT FUEL STATION":"NEXT STATION (PLANNED)",Math.round(Math.abs(next.km-s.km))+" KM"];
  }
  return headingWest?["CHECK YOUR FUEL","LAST FUEL STATION","TURN BACK WITH RESERVE"]:["CHECK YOUR FUEL","HIGHWAY START / TOWN",Math.round(s.km)+" KM"];
+}
+
+// Dedicated medical aviation facility, separate from fuel shops and properties.
+// Survey the gaps between permanent lot markers near the midpoint, choosing
+// dry, gently sloping terrain without modifying the road or any lot.
+export const MEDICAL_REFUEL_APRON=[-11,25,-11,11] as const;
+export const MEDICAL_REFUEL_RADIUS=6.5;
+function surveyMedicalRefuel(){
+ const midpoint=WEST_ROADBLOCK_D/2;
+ const gaps=westLots.slice(0,WEST_OPEN_LOTS-1).map((lot,i)=>(lot.d+westLots[i+1].d)/2)
+   .sort((a,b)=>Math.abs(a-midpoint)-Math.abs(b-midpoint)).slice(0,12);
+ let best:{x:number;z:number;d:number;km:number;tx:number;tz:number;nx:number;nz:number;y:number;baseY:number;yaw:number;rotation:number;chunk:number;score:number}|undefined;
+ for(const d of gaps)for(const side of [1,-1]){
+  const p=westRoadPose(d),tx=p.tx*side,tz=p.tz*side,nx=-tz,nz=tx;
+  const x=p.x+nx*27,z=p.z+nz*27,points:{x:number;z:number}[]=[];
+  for(let a=-11;a<=25;a+=3)for(let b=-11;b<=11;b+=2)
+   points.push({x:x+tx*a+nx*b,z:z+tz*a+nz*b});
+  if(points.some(q=>!inWestTerrain(q.x,q.z)||westHighwayWater(q.x,q.z)||nearWestHighway(q.x,q.z,5)))continue;
+  const heights=points.map(q=>westTerrainSurface(q.x,q.z));
+  const top=Math.max(...heights),bottom=Math.min(...heights);
+  const score=(top-bottom)*1000+Math.abs(d-midpoint)*.05;
+  if(!best||score<best.score)best={x,z,d,km:arcKmAt(d),tx,tz,nx,nz,y:top+.16,baseY:bottom-.10,yaw:Math.atan2(tx,tz),rotation:Math.atan2(-tz,tx),chunk:Math.floor((WEST_TERRAIN_START_X-x)/WEST_CHUNK_LENGTH),score};
+ }
+ if(!best)throw new Error("No dry medical refuel site near the highway midpoint");
+ return best;
+}
+export const westMedicalRefuelSite=surveyMedicalRefuel();
+export function westMedicalRefuelLocal(x:number,z:number){
+ const s=westMedicalRefuelSite,dx=x-s.x,dz=z-s.z;
+ return {a:dx*s.tx+dz*s.tz,b:dx*s.nx+dz*s.nz};
+}
+export function westMedicalRefuelSurfaceHeight(x:number,z:number){
+ const {a,b}=westMedicalRefuelLocal(x,z);
+ return fuelRect(a,b,MEDICAL_REFUEL_APRON)?westMedicalRefuelSite.y:null;
+}
+export function westMedicalRefuelPadAt(x:number,z:number){
+ const s=westMedicalRefuelSite;
+ return Math.hypot(x-s.x,z-s.z)<=MEDICAL_REFUEL_RADIUS?s:null;
+}
+export function westMedicalRefuelTreeClear(x:number,z:number){
+ const {a,b}=westMedicalRefuelLocal(x,z);
+ return fuelRect(a,b,[-24,37,-21,21]);
 }

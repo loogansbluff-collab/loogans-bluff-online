@@ -1,7 +1,7 @@
 import { ranges,rangeHeight,forestMountainHeight } from "./forestTerrain";
 import { mainlandSurfaceHeight } from "./mainlandTerrain";
 import { goldFlightHeight,inGoldTerrain,goldFootDry,goldRiver } from "./westGoldTrail";
-import { inWestTerrain,westTerrainSurface,westHighwayWater } from "./westHighway";
+import { inWestTerrain,westTerrainSurface,westHighwayWater,westMedicalRefuelSurfaceHeight } from "./westHighway";
 import { gorgeHeight,gorgeCoordinates,gorgeWaterHeight,inGorgeBounds,nearGorgeChannel,GORGE_RIVER_END } from "./northGorge";
 import { southLandHeight,nearestSouthRoute,SKY_START_Z,SKY_END_Z } from "./southAdventure";
 import { WEST_BRIDGE_WEST_X,WEST_BRIDGE_EAST_X,WEST_BRIDGE_WIDTH,WEST_EXIT_Z,westBridgeRise } from "./westWorld";
@@ -41,7 +41,7 @@ export function protectedFlightFloor(x:number,z:number){
   return floor;
 }
 export function flightGroundHeight(x:number,z:number){
-  if(inWestTerrain(x,z))return westTerrainSurface(x,z);
+  if(inWestTerrain(x,z))return westMedicalRefuelSurfaceHeight(x,z)??westTerrainSurface(x,z);
   if(inGoldTerrain(x,z))return goldFlightHeight(x,z);
   if(inGorgeBounds(x,z)){
     // Do not fill the excavated gorge with sea-level or original mainland terrain.

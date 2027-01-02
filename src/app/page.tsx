@@ -144,6 +144,13 @@ export default function HomePage() {
     const query=new URLSearchParams(window.location.search);
     if(query.get("play")==="1"||query.get("inventoryTest")==="1"||query.has("dumpsterTest")||query.has("interiorTest")||query.has("goldCaveTest")||query.has("houseTest")||query.has("fuelShopTest"))return;
     if(process.env.NEXT_PUBLIC_VERCEL_ENV==="production")return;
+    if(query.get("medicalRefuel")==="1"||query.get("medicalRefuel")==="airborne"){
+      void Promise.all([import("@/lib/westHighway"),import("@/lib/northFacilities")]).then(([h,n])=>{
+        const {x,z,y,yaw}=h.westMedicalRefuelSite;
+        useGameStore.setState({mode:"flight",flightId:n.hospitalAirAmbulance.id,medicalParked:{x,z,y,yaw,remote:true},medicalExcursion:false,streetEntry:null,streetEntryYaw:null,selectedId:null});
+        setTownAwake(true);
+      });return;
+    }
     if(query.get("roadUsersTest")==="1"){
       void Promise.all([import("@/lib/westHighwayPeople"),import("@/lib/carRentals"),import("@/lib/rentalFuel")]).then(([h,c,f])=>{
         const pose=h.prepareHighwayPeoplePreview(h.highwayPersonKind(query.get("person")),query.get("collision")==="1",query.get("direction")==="east"?-1:1,query.get("pickup")==="1");
