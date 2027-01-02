@@ -1,6 +1,6 @@
 // Highway residents are deterministic, independent of town residents.
 // Only the cells around the player are sampled; there are no global NPC ticks.
-import {WEST_HIGHWAY_START_X,WEST_ROADBLOCK_X,WEST_ROADBLOCK_D,WEST_HIGHWAY_SURFACE_WIDTH,WEST_UNITS_PER_KM,westRoadPose,westRoadHit,westTerrainSurface,westLotSurface,westFuelSurface,westFuelStations} from "./westHighway";
+import {WEST_HIGHWAY_START_X,WEST_ROADBLOCK_X,WEST_ROADBLOCK_D,WEST_HIGHWAY_SURFACE_WIDTH,WEST_UNITS_PER_KM,westRoadPose,westRoadHit,westTerrainSurface,westLotSurface,westFuelSurface,westFuelStations,westLots,WEST_OPEN_LOTS} from "./westHighway";
 import {STREET_WIDTH} from "./streetDimensions";
 import {trafficArcAt,trafficDAt,TRAFFIC_GAP} from "./westTraffic";
 import type {CarPose} from "./carRentals";
@@ -128,34 +128,55 @@ export function stoppedBesideHitchhiker(car:CarPose,length:number,speed:number,p
 export type HitchWarningSign=CarPose&{id:string;arc:number;side:Side};
 // Stationary warning signs repeat on both approaches throughout the open
 // highway. Hitchhikers move independently; signs must never move with them.
-export const HITCH_SIGN_GAP=WEST_UNITS_PER_KM;
+export const HITCH_SIGN_GAP=15*WEST_UNITS_PER_KM;
 const HITCH_SIGN_OFFSET=7.15;
+// The airport apron ends at x=-607; the extended highway terrain begins at
+// x=-648. Start at d=125, beyond both, before the first surveyed residence.
+const FIRST_WARNING_ARC=trafficArcAt(125);
+const LOT_WARNING_CLEARANCE=.46*WEST_UNITS_PER_KM;
+const occupiedLotArcs=westLots.slice(0,WEST_OPEN_LOTS).map(lot=>trafficArcAt(lot.d));
+const gapMidpoints=occupiedLotArcs.slice(0,-1).map((a,i)=>(a+occupiedLotArcs[i+1])/2);
 function hitchWarningAt(arc:number,side:Side,id:string):HitchWarningSign{
  const p=westRoadPose(trafficDAt(arc)),cross=side*HITCH_SIGN_OFFSET;
  return {id,arc,side,x:p.x-p.tz*cross,z:p.z+p.tx*cross,yaw:Math.atan2(-p.tx*side,-p.tz*side)};
 }
-function safeWarning(arc:number,side:Side,id:string){
- // Keep supports and board clear of property entrances and fuel forecourts.
- for(const delta of [0,15,-15,30,-30,45,-45,60,-60]){
-  const a=arc+delta;if(a<8||a>end+8)continue;
-  const sign=hitchWarningAt(a,side,id);
-  const road=westRoadPose(trafficDAt(a));
-  if(westFuelStations.some(station=>Math.abs(station.d-road.d)<24))continue;
-  if([-5,0,5].every(delta=>!westLotSurface(sign.x+road.tx*delta,sign.z+road.tz*delta)&&!westFuelSurface(sign.x+road.tx*delta,sign.z+road.tz*delta)))return sign;
- }
- return null;
+function safeWarningAt(a:number,side:Side,id:string){
+ if(a<FIRST_WARNING_ARC-8||a>end-8||occupiedLotArcs.some(lot=>Math.abs(lot-a)<LOT_WARNING_CLEARANCE))return null;
+ const sign=hitchWarningAt(a,side,id),road=westRoadPose(trafficDAt(a));
+ // Keep either side of every driveway clear, including signs across the road.
+ // Gas stations are permitted nearby but signs cannot obstruct forecourts.
+ if(westFuelStations.some(station=>Math.abs(station.d-road.d)<24))return null;
+ return [-5,0,5].every(delta=>!westLotSurface(sign.x+road.tx*delta,sign.z+road.tz*delta)&&!westFuelSurface(sign.x+road.tx*delta,sign.z+road.tz*delta))?sign:null;
 }
-const warningCount=Math.max(1,Math.ceil((end-start)/HITCH_SIGN_GAP));
-export function nearbyHitchWarnings(x:number,radius=360):HitchWarningSign[]{
- if(preview)return preview.signs.filter(s=>Math.abs(s.x-x)<=radius);
- if(x>WEST_HIGHWAY_START_X+radius||x<WEST_ROADBLOCK_X-radius)return [];
- const arc=trafficArcAt(WEST_HIGHWAY_START_X-x),i=Math.floor((arc-start)/HITCH_SIGN_GAP),n=Math.ceil(radius/HITCH_SIGN_GAP)+2,out:HitchWarningSign[]=[];
- for(let j=Math.max(0,i-n);j<=Math.min(warningCount,i+n);j++)for(const side of [1,-1] as const){
-  const a=Math.min(end-8,Math.max(start, start+j*HITCH_SIGN_GAP+(side===1?0:HITCH_SIGN_GAP*.5)));
-  const sign=safeWarning(a,side,side+":"+j);
-  if(sign&&Math.abs(sign.x-x)<=radius&&!out.some(s=>s.side===side&&Math.abs(s.arc-sign.arc)<2))out.push(sign);
+// A deterministic survey: relocate nominal 15-km positions to the nearest
+// midpoint of a residential gap. This gives the greatest clearance from both
+// neighbouring lots, regardless of which shoulder the houses occupy.
+function surveyWarningSigns(){
+ const out:HitchWarningSign[]=[];
+ for(const side of [1,-1] as const){
+  const first=FIRST_WARNING_ARC+(side===1?0:HITCH_SIGN_GAP*.5);
+  for(let j=0;first+j*HITCH_SIGN_GAP<=end-8;j++){
+   const target=first+j*HITCH_SIGN_GAP;
+   const candidates=side===1&&j===0
+     ?[FIRST_WARNING_ARC,...gapMidpoints.filter(a=>Math.abs(a-target)<=WEST_UNITS_PER_KM)]
+     :gapMidpoints.filter(a=>Math.abs(a-target)<=WEST_UNITS_PER_KM).sort((a,b)=>Math.abs(a-target)-Math.abs(b-target));
+   for(const arc of candidates){
+    const sign=safeWarningAt(arc,side,side+":"+j);
+    if(sign){out.push(sign);break;}
+   }
+  }
  }
  return out;
+}
+export const hitchWarningSigns:readonly HitchWarningSign[]=surveyWarningSigns();
+export function nearbyHitchWarnings(x:number,radius=360):HitchWarningSign[]{
+ if(preview)return preview.signs.filter(s=>Math.abs(s.x-x)<=radius);
+ return hitchWarningSigns.filter(s=>Math.abs(s.x-x)<=radius);
+}
+export function hitchWarningPreviewPose(walk=false):CarPose{
+ const sign=hitchWarningSigns.find(s=>s.side===1);
+ const p=westRoadPose(trafficDAt((sign?.arc??FIRST_WARNING_ARC)-18)),cross=walk?3.9:1.05;
+ return {x:p.x-p.tz*cross,z:p.z+p.tx*cross,yaw:Math.atan2(-p.tx,-p.tz)};
 }
 
 // Compact QA only: freeze until W, with a predictable target and three

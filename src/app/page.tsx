@@ -151,6 +151,14 @@ export default function HomePage() {
         setTownAwake(true);
       });return;
     }
+    if(query.get("hitchSignTest")==="drive"||query.get("hitchSignTest")==="walk"){
+      void Promise.all([import("@/lib/westHighwayPeople"),import("@/lib/carRentals"),import("@/lib/rentalFuel")]).then(([h,c,f])=>{
+        const walk=query.get("hitchSignTest")==="walk",pose=h.hitchWarningPreviewPose(walk);
+        if(walk)useGameStore.setState({mode:"street",walkingView:"third",streetEntry:[pose.x,townData.streetSpawn[1],pose.z],streetEntryYaw:pose.yaw,selectedId:null});
+        else{c.setCarPose("CAR-01",pose);f.setRentalFuel("CAR-01",1);useGameStore.setState({mode:"drive",rentalCarId:"CAR-01",streetEntry:null,streetEntryYaw:null,selectedId:null});}
+        setTownAwake(true);
+      });return;
+    }
     if(query.get("roadUsersTest")==="1"){
       void Promise.all([import("@/lib/westHighwayPeople"),import("@/lib/carRentals"),import("@/lib/rentalFuel")]).then(([h,c,f])=>{
         const pose=h.prepareHighwayPeoplePreview(h.highwayPersonKind(query.get("person")),query.get("collision")==="1",query.get("direction")==="east"?-1:1,query.get("pickup")==="1");

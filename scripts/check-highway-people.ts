@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import {HIGHWAY_PERSON_COUNT,HIGHWAY_PERSON_GAP,HIGHWAY_PERSON_KINDS,HIGHWAY_PERSON_SPECS,HIGHWAY_ARREST_ROOM,nearbyHighwayPeople,highwayPersonOnShoulder,highwayPersonImpact,highwayPersonTransitionBlocked,highwayArrestMessage,stoppedBesideHitchhiker,nearbyHitchWarnings,HITCH_SIGN_GAP,prepareHighwayPeoplePreview,advanceHighwayPeoplePreview} from "../src/lib/westHighwayPeople";
-import {westRoadPose,westRoadHit,westLotSurface,westFuelSurface,westHighwayDrive,westHighwayVehicleFootprint,WEST_ROADBLOCK_D,WEST_UNITS_PER_KM} from "../src/lib/westHighway";
+import {HIGHWAY_PERSON_COUNT,HIGHWAY_PERSON_GAP,HIGHWAY_PERSON_KINDS,HIGHWAY_PERSON_SPECS,HIGHWAY_ARREST_ROOM,nearbyHighwayPeople,highwayPersonOnShoulder,highwayPersonImpact,highwayPersonTransitionBlocked,highwayArrestMessage,stoppedBesideHitchhiker,nearbyHitchWarnings,hitchWarningSigns,HITCH_SIGN_GAP,prepareHighwayPeoplePreview,advanceHighwayPeoplePreview} from "../src/lib/westHighwayPeople";
+import {westRoadPose,westRoadHit,westLotSurface,westFuelSurface,westHighwayDrive,westHighwayVehicleFootprint,WEST_ROADBLOCK_D,WEST_UNITS_PER_KM,westLots,WEST_OPEN_LOTS} from "../src/lib/westHighway";
 import {trafficArcAt,trafficDAt,trafficLanePose,TRAFFIC_GAP} from "../src/lib/westTraffic";
 import {rentalCars} from "../src/lib/carRentals";
 import {isInteriorShopId} from "../src/lib/enterInterior";
@@ -56,25 +56,28 @@ assert.equal(seen.size,HIGHWAY_PERSON_COUNT);
 assert.equal(hitchShirts[1].size,10);assert.equal(hitchShirts[-1].size,10);
 assert.equal(kinds.size,4);assert.equal(sides.size,2);
 assert.equal(nearbyHighwayPeople(0,0,300,20).length,0);
-const signSeen=new Map<string,ReturnType<typeof nearbyHitchWarnings>[number]>();
-for(let arc=0;arc<=arcEnd;arc+=HITCH_SIGN_GAP){
- const road=westRoadPose(trafficDAt(arc)),signs=nearbyHitchWarnings(road.x,520);
- assert.ok(signs.length<20,"only local signs loaded");
- for(const side of [1,-1])assert.ok(signs.some(s=>s.side===side),"warnings in both travel directions");
- for(const sign of signs){
-  const hit=westRoadHit(sign.x,sign.z)!;
-  assert.ok(hit.cross*sign.side>6.9,"sign off shoulder");
-  assert.ok(!westLotSurface(sign.x,sign.z)&&!westFuelSurface(sign.x,sign.z),"sign clear of driveways");
-  assert.ok((Math.sin(sign.yaw)*hit.tx+Math.cos(sign.yaw)*hit.tz)*sign.side<-.99,"warning faces driver");
-  if(signSeen.has(sign.id))assert.deepEqual(sign,signSeen.get(sign.id),"sign stationary");
-  signSeen.set(sign.id,sign);
- }
+const lotArcs=westLots.slice(0,WEST_OPEN_LOTS).map(l=>trafficArcAt(l.d));
+assert.ok(hitchWarningSigns.length>=100&&hitchWarningSigns.length<=106,"about one warning each 15 km in each direction");
+for(const sign of hitchWarningSigns){
+ const hit=westRoadHit(sign.x,sign.z)!;
+ assert.ok(hit.cross*sign.side>6.9,"sign off shoulder");
+ assert.ok(!westLotSurface(sign.x,sign.z)&&!westFuelSurface(sign.x,sign.z),"sign clear of driveways");
+ assert.ok(lotArcs.every(a=>Math.abs(a-sign.arc)>=.46*WEST_UNITS_PER_KM),"clear of residential entrances on both sides");
+ assert.ok((Math.sin(sign.yaw)*hit.tx+Math.cos(sign.yaw)*hit.tz)*sign.side<-.99,"warning faces driver");
+ const local=nearbyHitchWarnings(sign.x,520);
+ assert.ok(local.length<=3,"no repetitive dense signage");
+ assert.deepEqual(local.find(s=>s.id===sign.id),sign,"stationary sign loaded nearby");
 }
 for(const side of [1,-1]){
- const signs=[...signSeen.values()].filter(s=>s.side===side).sort((a,b)=>a.arc-b.arc);
- assert.ok(signs[0].arc< HITCH_SIGN_GAP&&arcEnd-signs.at(-1)!.arc<HITCH_SIGN_GAP);
- for(let i=1;i<signs.length;i++)assert.ok(signs[i].arc-signs[i-1].arc<HITCH_SIGN_GAP*1.6,"repeated warning coverage");
+ const signs=hitchWarningSigns.filter(s=>s.side===side).sort((a,b)=>a.arc-b.arc);
+ assert.ok(signs[0].arc<HITCH_SIGN_GAP&&arcEnd-signs.at(-1)!.arc<HITCH_SIGN_GAP,"end coverage");
+ for(let i=1;i<signs.length;i++){
+  const gap=(signs[i].arc-signs[i-1].arc)/WEST_UNITS_PER_KM;
+  assert.ok(gap>=13&&gap<=17,"about 15 km, adjusted to clear residences");
+ }
 }
+const firstWest=hitchWarningSigns.find(s=>s.side===1)!;
+assert.ok(firstWest.x<-648&&firstWest.arc<lotArcs[0],"first warning beyond airport but before first residence");
 for(const kind of HIGHWAY_PERSON_KINDS)for(const direction of [1,-1] as const)for(const collision of [false,true]){
  const pose=prepareHighwayPeoplePreview(kind,collision,direction),car=rentalCars[0],dt=1/60;
  const initial=nearbyHighwayPeople(pose.x,pose.z,0,90);
