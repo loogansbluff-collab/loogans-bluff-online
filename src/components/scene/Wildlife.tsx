@@ -6,8 +6,9 @@ import { Text } from "@react-three/drei";
 import { useGameStore } from "@/state/gameStore";
 import { goldTrailLiveWildlife } from "@/lib/goldTrailRenderPolicy";
 import { goldDen,goldSection,goldSurface,goldWalkHeight,goldCavePatrol,goldDenTrailField,goldPath,goldSpan,goldFootDry,inGoldTerrain,GOLD_START_X,GOLD_END_X,GOLD_NORTH,GOLD_COUNT,type GoldDen } from "@/lib/westGoldTrail";
-import { WEST_HIGHWAY_START_X,WEST_ROADBLOCK_X,WEST_ROADBLOCK_D,westRoadPose,westGroundHeight,westHighwayWater } from "@/lib/westHighway";
+import { WEST_HIGHWAY_START_X,WEST_ROADBLOCK_X,WEST_ROADBLOCK_D,WEST_UNITS_PER_KM,westGroundHeight } from "@/lib/westHighway";
 import { trail } from "@/lib/riverTrail";
+import { roadsideWildlifeRoute } from "@/lib/roadsideWildlife";
 import { gorgeHeight } from "@/lib/northGorge";
 import { routeAtZ,southLandHeight,southAdventureHeight } from "@/lib/southAdventure";
 import { wildlifeTraits,roadsideKinds,toolCanHit,WILDLIFE_COMBAT_ENABLED,wildlifeRoute,wildlifePatrol,peacefulSpeed,type WildlifeKind,type EncounterPhase,type WildlifeRoute } from "@/lib/wildlife";
@@ -333,14 +334,7 @@ function PeacefulPups({site}:{site:Danger}){
  return <>{routes.map((route,i)=><RoamingAnimal key={i} kind="wolf" route={route} ground={ground} seed={3+i*4} radius={85} pup denHide={{x:site.x+(i===0?-.42:.42),z:site.den?site.den.z-1.35:site.z+2.9}}/>)}</>;
 }
 function RoadAnimal({id,kind}:{id:number;kind:WildlifeKind}){
- const side=id%2===0?1:-1,d=id*232.294473+85;
- const route=useMemo(()=>{
-  const base=westRoadPose(d),nx=-base.tz,nz=base.tx;
-  const points=Array.from({length:17},(_,i)=>{const u=i/16,offset=side*(19-38*u),along=Math.sin(u*Math.PI)*3;
-   return {x:base.x+nx*offset+base.tx*along,z:base.z+nz*offset+base.tz*along};});
-  // If a lake covers the crossing, skip it instead of walking through water.
-  return points.some(p=>westHighwayWater(p.x,p.z))?null:wildlifeRoute(points);
- },[d,side]);
+ const route=useMemo(()=>roadsideWildlifeRoute(id),[id]);
  return route?<RoamingAnimal kind={kind} route={route} ground={westGroundHeight} seed={id%13+5} radius={165}/>:null;
 }
 function TrailAnimal({chunk}:{chunk:number}){
@@ -392,7 +386,7 @@ export default function Wildlife(){
   // hysteresis and never disables the ground-contact or rental-car systems.
   const liveGold=gold!==-999&&(mode!=="flight"||goldTrailLiveWildlife(camera.position.y-goldSurface(x,z),last.current.liveGold));
   const roadRegion=x<WEST_HIGHWAY_START_X&&x>WEST_ROADBLOCK_X&&z>-330&&z<150;
-  const road=roadRegion&&(mode!=="flight"||goldTrailLiveWildlife(camera.position.y-westGroundHeight(x,z),last.current.road!==-999))?Math.floor((WEST_HIGHWAY_START_X-x)/232.294473):-999;
+  const road=roadRegion&&(mode!=="flight"||goldTrailLiveWildlife(camera.position.y-westGroundHeight(x,z),last.current.road!==-999))?Math.floor((WEST_HIGHWAY_START_X-x)/WEST_UNITS_PER_KM):-999;
   const south=z>475&&z<700&&x>-220&&x<-45;
   const approach=x>-500&&x<-45&&z<-232&&z>-480;
   if(gold!==last.current.gold||road!==last.current.road||south!==last.current.south||approach!==last.current.approach||liveGold!==last.current.liveGold){last.current={gold,road,south,approach,liveGold};setRegion(last.current);}
@@ -410,7 +404,7 @@ export default function Wildlife(){
  }}
  if(region.south){for(const [z,kind] of [[524,"wolf"],[611,"bear"]] as const){let p=routeAtZ(z);items.push({id:"storm-"+z,kind,x:p.x+p.nx*2.6,z:p.z+p.nz*2.6,y:southLandHeight(p.x+p.nx*2.6,p.z+p.nz*2.6),routeX:p.x,routeZ:p.z});}}
  return items;},[dens,region.south,region.approach,region.liveGold]);
- const roadside=useMemo(()=>Array.from({length:3},(_,i)=>region.road+i-1).filter(id=>id>=0&&id*232.294473+85<WEST_ROADBLOCK_D),[region.road]);
+ const roadside=useMemo(()=>Array.from({length:3},(_,i)=>region.road+i-1).filter(id=>id>=0&&id*WEST_UNITS_PER_KM+85<WEST_ROADBLOCK_D),[region.road]);
  return <group><spotLight ref={lamp} visible={flash} intensity={105} distance={42} angle={.36} penumbra={.7} decay={1.5}/>
  {dens.map(den=><group key={den.id}><Cave den={den} cleared={cleared.has(den.id)}/>{region.liveGold&&<><DenSign den={den}/><GoldCaveCollectible den={den}/></>}</group>)}
  {sites.map(site=><group key={site.id}>{!site.den&&!site.original&&<StormDen site={site}/>}

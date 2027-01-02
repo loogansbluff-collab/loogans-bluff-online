@@ -14,15 +14,15 @@ import { isStreetBlocked } from "@/lib/streetCollision";
 import { marinaLaunch,marinaLot } from "@/lib/marina";
 import { resortParkingObstacle,golfRoadEndVehicleObstacle } from "@/lib/resortHighway";
 import { rentalHighwayHeading, nearWestAirport, westBridgePitch, isOnWestBridgeDeck, westAirportAircraftBlocked } from "@/lib/westWorld";
-import { WEST_HIGHWAY_START_X,WEST_UNITS_PER_KM,westHighwayDrive,westTerrainSurface,westRoadPose,westFuelSolid,westFuelPumpNearby } from "@/lib/westHighway";
+import { WEST_HIGHWAY_START_X,WEST_UNITS_PER_KM,westTerrainSurface,westFuelSolid,westFuelPumpNearby } from "@/lib/westHighway";
 import { roadTravelMultiplier,travelSubsteps } from "@/lib/vehicleTravel";
 import {wildlifeVehicleContact} from "@/lib/wildlifeContact";
+import {chooseWildlifeRecovery,wildlifeRecoveryMessage} from "@/lib/wildlifeRecovery";
 import {getRentalFuel,setRentalFuel,resetRentalFuel,consumeRentalFuel,refillRentalFuel,RENTAL_HIGHWAY_RANGE_KM} from "@/lib/rentalFuel";
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
 
 const clamp=MathUtils.clamp;
 const commands=new Set(["KeyW","KeyA","KeyS","KeyD","Space","KeyE"]);
-const tankDistance=2400; // demo distance budget, not a charge or real-world unit
 type Telemetry={speed:number;fuel:number;steering:number;message:string};
 // The cockpit is a camera-local visual shell; real car dimensions and steering stay unchanged.
 function makeDashboard(){
@@ -184,11 +184,12 @@ export default function RentalDrivingControls(){
   const id=useGameStore(s=>s.rentalCarId),car=rentalCars.find(c=>c.id===id);
   const panel=useMemo(makeDashboard,[]);
   const cockpit=useRef<Group>(null),wheel=useRef<Group>(null),keys=useRef(new Set<string>()),pose=useRef<CarPose>({x:0,z:0,yaw:0}),speed=useRef(0),fuel=useRef(1),clock=useRef(0),initialized=useRef(false),message=useRef("READY"),exitRequested=useRef(false);
+  const recoveryHold=useRef(0);
   const mouseDelta=useRef(0),manualSteerSeconds=useRef(0),wheelAngle=useRef(0),touch=useRef<{id:number;x:number}|null>(null);
   useEffect(()=>()=>panel.texture.dispose(),[panel]);
   useEffect(()=>{
     if(!car){useGameStore.setState({mode:"street",rentalCarId:null});return;}
-    pose.current={...getCarPose(car)};speed.current=0;fuel.current=getRentalFuel(car.id);message.current=fuel.current<=0?"FUEL EMPTY • STOP & EXIT":"READY";clock.current=0;exitRequested.current=false;mouseDelta.current=0;manualSteerSeconds.current=0;wheelAngle.current=0;touch.current=null;initialized.current=true;
+    pose.current={...getCarPose(car)};recoveryHold.current=0;speed.current=0;fuel.current=getRentalFuel(car.id);message.current=fuel.current<=0?"FUEL EMPTY • STOP & EXIT":"READY";clock.current=0;exitRequested.current=false;mouseDelta.current=0;manualSteerSeconds.current=0;wheelAngle.current=0;touch.current=null;initialized.current=true;
     camera.rotation.order="YXZ";
     if(camera instanceof PerspectiveCamera){camera.fov=76;camera.near=.075;camera.far=OUTDOOR_VIEW_DISTANCE;camera.updateProjectionMatrix();}
     paintDashboard(panel.ctx,car,{speed:0,fuel:fuel.current,steering:0,message:message.current});panel.texture.needsUpdate=true;
@@ -215,6 +216,10 @@ export default function RentalDrivingControls(){
   useFrame((_,delta)=>{
     if(!car||!initialized.current)return;
     const dt=Math.min(delta,.09),p=pose.current,k=keys.current;
+    if(recoveryHold.current>0){
+      recoveryHold.current=Math.max(0,recoveryHold.current-dt);
+      k.clear();mouseDelta.current=0;exitRequested.current=false;
+    }
     if(exitRequested.current){
       exitRequested.current=false;
       if(Math.abs(speed.current)>.6){message.current="STOP TO EXIT";}
@@ -262,23 +267,26 @@ export default function RentalDrivingControls(){
     for(let i=0;i<steps;i++){
       if(Math.abs(speed.current)<.015||fuel.current<=0)break;
       const next={x:p.x-Math.sin(p.yaw)*speed.current*multiplier*step,z:p.z-Math.cos(p.yaw)*speed.current*multiplier*step,yaw:p.yaw};
-      if(next.x<=WEST_HIGHWAY_START_X&&wildlifeVehicleContact(next,car.width,car.length,()=>carGroundHeight(next.x,next.z),car.height)){
-        // Preserve the rental, points, discoveries and fuel. Move the car back
-        // to a clear westbound lane before the first roadside wildlife crossing.
-        const restart=[20,12,30,8].map(d=>{const r=westRoadPose(d);return {x:r.x-r.tz*.97,z:r.z+r.tx*.97,yaw:Math.atan2(-r.tx,-r.tz)};})
-          .find(q=>canDrive(car,q)&&!wildlifeVehicleContact(q,car.width,car.length,()=>carGroundHeight(q.x,q.z),car.height));
-        speed.current=0;k.clear();mouseDelta.current=0;manualSteerSeconds.current=0;collision=true;
-        if(restart){Object.assign(p,restart);setCarPose(car.id,p);message.current="WILDLIFE COLLISION • HIGHWAY START";}
-        else message.current="WILDLIFE COLLISION • STOPPED";
+      const animal=next.x<=WEST_HIGHWAY_START_X?wildlifeVehicleContact(next,car.width,car.length,()=>carGroundHeight(next.x,next.z),car.height):null;
+      if(animal){
+        // Keep the same rental and all earned progress. The nearest station
+        // is always the destination, regardless of other parked rentals.
+        const recovery=chooseWildlifeRecovery(next,q=>canDrive(car,q)&&!wildlifeVehicleContact(q,car.width,car.length,()=>carGroundHeight(q.x,q.z),car.height));
+        speed.current=0;k.clear();mouseDelta.current=0;manualSteerSeconds.current=0;wheelAngle.current=0;touch.current=null;recoveryHold.current=.8;collision=true;
+        if(recovery){
+          Object.assign(p,recovery.pose);setCarPose(car.id,p);message.current="WILDLIFE COLLISION • TOWED TO SERVICE";
+          useGameStore.setState({rentalWildlifeNotice:{animal:animal.kind,station:recovery.station.name,message:wildlifeRecoveryMessage(animal.kind),until:Date.now()+8500}});
+        }else{
+          message.current="WILDLIFE COLLISION • STOPPED";
+          useGameStore.setState({rentalWildlifeNotice:{animal:animal.kind,station:"Recovery unavailable",message:"No service station is configured. Reverse carefully and watch for wildlife.",until:Date.now()+8500}});
+        }
         break;
       }
       if(!canDrive(car,next)){speed.current=0;collision=true;message.current="BRAKE / REVERSE & STEER";break;}
       const travel=Math.hypot(next.x-p.x,next.z-p.z);
       p.x=next.x;p.z=next.z;
-      // Extended-range highway travel in the public exploration beta.
-      const highway=p.x<=WEST_HIGHWAY_START_X&&westHighwayDrive(p.x,p.z);
-      // The complete network must exist before shorter ranges become production policy.
-      const budget=process.env.NEXT_PUBLIC_VERCEL_ENV!=="production"?RENTAL_HIGHWAY_RANGE_KM[car.id]*WEST_UNITS_PER_KM:(highway?260000:tankDistance);
+      // The complete tested fuel network is now active in every environment.
+      const budget=RENTAL_HIGHWAY_RANGE_KM[car.id]*WEST_UNITS_PER_KM;
       fuel.current=consumeRentalFuel(fuel.current,travel,budget);
     }
     // Permit a slight steering correction at a standstill after contacting a road edge.

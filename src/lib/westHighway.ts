@@ -299,6 +299,26 @@ export function westWeather(x:number){
 // completed; numbered residential lots and highway width are never moved.
 export type WestFuelStation={id:string;name:string;color:string;accent:string;km:number;d:number;x:number;z:number;tx:number;tz:number;nx:number;nz:number;side:number;chunk:number};
 export const FUEL_STATION_LAYOUT={pad:[-19,19,7,33] as const,driveways:[[-18,-10,1.45,11],[10,18,1.45,11]] as const,pumps:[-4,4] as const,pumpOffset:16.5,building:[-9,9,25,32] as const,signOffset:-7.8};
+// Approved recovery bay, entirely inside each existing forecourt.
+export const FUEL_GARAGE_LAYOUT={
+ floor:[9.7,18.5,25,32.7] as const,
+ walls:[[9.7,10.05,25,32.7],[18.15,18.5,25,32.7],[10.05,18.15,32.35,32.7]] as const,
+ equipment:[[10.18,11.12,26.2,28.35],[10.18,11.12,28.7,30.4],[10.18,11.12,30.7,32.1]] as const,
+ bayCenter:14.1,spawnDepth:28.55,approachDepth:20.8
+};
+const fuelGarageSigns:Readonly<Record<string,readonly [string,string]>>={
+ "FUEL-01":["SAMMY'S COLLISION & RECOVERY","HIT A DEER? WE'LL SEE YOU HERE!"],
+ "FUEL-02":["LINDA'S COLLISION & RECOVERY","WE WASH CARS, NOT YOUR DRIVING RECORD."],
+ "FUEL-03":["JOHNNY'S COLLISION & RECOVERY","FAST FUEL. SLOW DOWN FOR THE WILDLIFE."],
+ "FUEL-04":["MABEL'S COLLISION & RECOVERY","THE MOOSE HAS RIGHT OF WAY. TRUST US."],
+ "FUEL-05":["EDDIE'S COLLISION & RECOVERY","A PIT STOP, NOT A PITFALL. WATCH FOR WILDLIFE!"],
+ "FUEL-06":["PURPLE MOOSE COLLISION & RECOVERY","OUR MOOSE IS PURPLE. YOUR BUMPER SHOULDN'T BE."]
+};
+export const westFuelGarageEnabled=(s:WestFuelStation)=>Object.prototype.hasOwnProperty.call(fuelGarageSigns,s.id);
+export function westFuelGarageSign(s:WestFuelStation){return fuelGarageSigns[s.id];}
+export function westFuelGaragePose(s:WestFuelStation){
+ return {...westFuelPoint(s,FUEL_GARAGE_LAYOUT.bayCenter,FUEL_GARAGE_LAYOUT.spawnDepth),yaw:Math.atan2(s.nx,s.nz)};
+}
 export function westFuelPoint(s:WestFuelStation,a:number,b:number){return {x:s.x+s.tx*a+s.nx*b,z:s.z+s.tz*a+s.nz*b};}
 export function westFuelLocal(s:WestFuelStation,x:number,z:number){const dx=x-s.x,dz=z-s.z;return {a:dx*s.tx+dz*s.tz,b:dx*s.nx+dz*s.nz};}
 function arcKmAt(d:number){
@@ -323,6 +343,12 @@ export const westPlannedFuelStations:readonly WestFuelStation[]=surveyedFuelSite
 export const westFuelStations:readonly WestFuelStation[]=westPlannedFuelStations;
 export const WEST_FUEL_OPEN_END_KM=arcKmAt(WEST_ROADBLOCK_D);
 export const WEST_FUEL_FINAL_END_KM=arcKmAt(WEST_HIGHWAY_LENGTH);
+// Recovery follows travelled highway distance, not the straight-line shortcut.
+export function westRecoveryStations(x:number,z:number){
+ const d=westRoadHit(x,z)?.d??clamp(WEST_HIGHWAY_START_X-x,0,WEST_ROADBLOCK_D);
+ const km=arcKmAt(d);
+ return westFuelStations.filter(westFuelGarageEnabled).sort((a,b)=>Math.abs(a.km-km)-Math.abs(b.km-km)||a.km-b.km);
+}
 export function westFuelStationsInChunk(chunk:number){return westFuelStations.filter(s=>s.chunk===chunk);}
 function fuelStationNear(x:number,z:number){return westFuelStations.find(s=>Math.abs(x-s.x)<50&&Math.abs(z-s.z)<50);}
 function fuelRect(a:number,b:number,r:readonly [number,number,number,number],pad=0){return a>=r[0]-pad&&a<=r[1]+pad&&b>=r[2]-pad&&b<=r[3]+pad;}
@@ -332,7 +358,8 @@ export function westFuelSurface(x:number,z:number,vehicle=false){
 }
 export function westFuelSolid(x:number,z:number,margin=0){
  const s=fuelStationNear(x,z);if(!s)return false;const {a,b}=westFuelLocal(s,x,z);
- return fuelRect(a,b,FUEL_STATION_LAYOUT.building,.3+margin)||
+ return (westFuelGarageEnabled(s)&&[...FUEL_GARAGE_LAYOUT.walls,...FUEL_GARAGE_LAYOUT.equipment].some(r=>fuelRect(a,b,r,margin)))||
+ fuelRect(a,b,FUEL_STATION_LAYOUT.building,.3+margin)||
  FUEL_STATION_LAYOUT.pumps.some(p=>Math.abs(a-p)<.52+margin&&Math.abs(b-FUEL_STATION_LAYOUT.pumpOffset)<.44+margin)||
  [-10,10].some(p=>Math.abs(a-p)<.30+margin&&Math.abs(b-FUEL_STATION_LAYOUT.pumpOffset)<.30+margin)||
  Math.abs(a)<.30+margin&&Math.abs(b-FUEL_STATION_LAYOUT.signOffset)<.30+margin;

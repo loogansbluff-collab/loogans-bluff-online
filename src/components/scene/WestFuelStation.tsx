@@ -6,7 +6,7 @@ import {FUEL_SHOP_DOOR,nextFuelDoorJoke,fuelStationDoorOpen,fuelStationSignJoke}
 import DoorwayMessage from "./DoorwayMessage";
 import {BufferGeometry,CanvasTexture,Float32BufferAttribute,SRGBColorSpace,MathUtils,type Group} from "three";
 import {appendWestSurfacePolygon,type SurfacePoint} from "@/lib/westSurfacePatch";
-import {FUEL_STATION_LAYOUT,westFuelPoint,westFuelLocal,westFuelSignLines,westTerrainSurface,type WestFuelStation as Station} from "@/lib/westHighway";
+import {FUEL_STATION_LAYOUT,FUEL_GARAGE_LAYOUT,westFuelGarageEnabled,westFuelGarageSign,westFuelPoint,westFuelLocal,westFuelSignLines,westTerrainSurface,type WestFuelStation as Station} from "@/lib/westHighway";
 import FlightObstacleGroup from "./FlightObstacleGroup";
 
 type V=[number,number,number];
@@ -138,6 +138,60 @@ function forecourt(s:Station){
  FUEL_STATION_LAYOUT.driveways.forEach(r=>rect([r[0],r[1],r[2],7],.074));
  const g=new BufferGeometry();g.setAttribute("position",new Float32BufferAttribute(p,3));g.setIndex(idx);g.computeVertexNormals();return g;
 }
+function RecoveryGarage({station:s}:{station:Station}){
+ const layout=FUEL_GARAGE_LAYOUT,[left,right,front,back]=layout.floor;
+ const [title,joke]=westFuelGarageSign(s);
+ const ground=(a:number,b:number)=>{const p=westFuelPoint(s,a,b);return westTerrainSurface(p.x,p.z)+.085;};
+ const floorY=Math.max(...[left,right].flatMap(a=>[front,back].map(b=>ground(a,b))));
+ const baseY=Math.min(...[left,right].flatMap(a=>[front,back].map(b=>ground(a,b))))-.08;
+ const center=(left+right)/2,depth=(front+back)/2,roofY=floorY+3.8;
+ const surface=useMemo(()=>{
+  const p:number[]=[],idx:number[]=[];
+  const rect=(a:number,b:number,c:number,d:number,lift:number)=>{
+   const corners=[[a,c],[b,c],[b,d],[a,d]].map(([x,z])=>{const q=westFuelPoint(s,x,z);return [q.x,q.z] as SurfacePoint;});
+   appendWestSurfacePolygon(corners,lift,p,idx);
+  };
+  rect(left,right,front,back,.105);
+  const g=new BufferGeometry();g.setAttribute("position",new Float32BufferAttribute(p,3));g.setIndex(idx);g.computeVertexNormals();return g;
+ },[s,left,right,front,back]);
+ useEffect(()=>()=>surface.dispose(),[surface]);
+ // floor is world-space; all upright pieces use the surveyed station frame.
+ return <>
+  <mesh geometry={surface} raycast={()=>null}><meshStandardMaterial color="#a6a6a0" roughness={.95} polygonOffset polygonOffsetFactor={-3} polygonOffsetUnits={-3}/></mesh>
+  <FlightObstacleGroup><group position={[s.x,0,s.z]} rotation={[0,Math.atan2(-s.tz,s.tx),0]}>
+   {layout.walls.map(([a,b,c,d],i)=><Box key={i} p={[(a+b)/2,(baseY+roofY)/2,(c+d)/2]} size={[b-a,roofY-baseY,d-c]} color="#e1dbc8"/>)}
+   <Box p={[center,roofY+.12,depth]} size={[right-left+.30,.28,back-front+.30]} color={s.color}/>
+   <Box p={[center,floorY+3.47,front-.06]} size={[right-left,.70,.26]} color={s.accent}/>
+   <Board lines={[title]} p={[center,floorY+3.60,front-.20]} size={[8.2,.34]} brand={s.color} rotation={Math.PI}/>
+   <Board lines={[joke]} p={[center,floorY+3.27,front-.20]} size={[8.2,.25]} brand={s.color} rotation={Math.PI}/>
+   {[-1,1].map(n=><Box key={n} p={[center+n*(right-left-.36)/2,floorY+1.5,front-.015]} size={[.27,3.0,.20]} color={s.color}/>)}
+   <Board lines={["WILDLIFE COLLISION RECOVERY","PLEASE DRIVE CAREFULLY"]} p={[center,floorY+2.25,back-.36]} size={[5.5,.85]} brand={s.color} rotation={Math.PI}/>
+   {/* All equipment lies in the shared side-wall collision footprint. */}
+   <group position={[10.65,floorY,27.25]}>
+    <Box p={[0,.45,0]} size={[.87,.90,2.05]} color="#b72e30"/>
+    <Box p={[0,.94,0]} size={[.91,.08,2.13]} color="#363d41"/>
+    {[.20,.40,.60,.80].map(y=><group key={y}>
+      <Box p={[.444,y,0]} size={[.018,.014,1.92]} color="#431f23"/>
+      <Box p={[.47,y+.05,0]} size={[.035,.035,.66]} color="#d3d7d8"/>
+    </group>)}
+    <Box p={[0,1.18,-.6]} size={[.60,.40,.58]} color="#c83d36"/>
+    <Box p={[0,1.40,-.6]} size={[.23,.06,.08]} color="#272e31"/>
+   </group>
+   <group position={[10.65,floorY,29.55]}>
+    <mesh position={[0,.40,0]} rotation={[Math.PI/2,0,0]}><cylinderGeometry args={[.35,.35,1.38,18]}/><meshStandardMaterial color="#317da7" roughness={.65}/></mesh>
+    {[-.56,.56].map(z=><mesh key={z} position={[0,.40,z]}><sphereGeometry args={[.35,14,10]}/><meshStandardMaterial color="#317da7"/></mesh>)}
+    <Box p={[0,.80,0]} size={[.58,.30,.62]} color="#222a2e"/>
+    <Box p={[0,.13,0]} size={[.76,.18,1.45]} color="#343a3d"/>
+    <mesh position={[.34,.97,.12]} rotation={[0,0,-Math.PI/2]}><cylinderGeometry args={[.10,.10,.05,16]}/><meshStandardMaterial color="#dbe1de"/></mesh>
+   </group>
+   <group position={[10.65,floorY,31.4]}>
+    {[.18,.50,.82].map(y=><mesh key={y} position={[0,y,0]} rotation={[Math.PI/2,0,0]}><torusGeometry args={[.29,.115,10,20]}/><meshStandardMaterial color="#242729" roughness={.95}/></mesh>)}
+    <Box p={[0,.12,.48]} size={[.48,.18,.43]} color="#b73526"/>
+   </group>
+   {[-2,2].map(a=><mesh key={a} position={[center+a,roofY-.10,depth]}><boxGeometry args={[.23,.06,3.4]}/><meshBasicMaterial color="#fff3d4"/></mesh>)}
+  </group></FlightObstacleGroup>
+ </>;
+}
 export default function WestFuelStation({station:s}:{station:Station}){
  const surface=useMemo(()=>forecourt(s),[s]);useEffect(()=>()=>surface.dispose(),[surface]);
  const ground=(a:number,b:number)=>{const w=westFuelPoint(s,a,b);return westTerrainSurface(w.x,w.z)+.085;};
@@ -184,5 +238,6 @@ export default function WestFuelStation({station:s}:{station:Station}){
    <Box p={[0,signY+2.8,FUEL_STATION_LAYOUT.signOffset]} size={[.12,1.7,3.6]} color="#18543c"/>
    {[-1,1].map(v=><Board key={v} lines={westFuelSignLines(s,v===-s.side)} p={[v*.075,signY+2.8,FUEL_STATION_LAYOUT.signOffset]} size={[3.53,1.63]} rotation={v===1?Math.PI/2:-Math.PI/2} green/>)}
   </group></FlightObstacleGroup>
+  {westFuelGarageEnabled(s)&&<RecoveryGarage station={s}/>}
  </group>;
 }
