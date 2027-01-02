@@ -1,6 +1,6 @@
 // The traffic clock defines positions analytically; there are no hundreds of
 // independently ticking AI vehicles. Only the nearest few slots are sampled.
-import {WEST_HIGHWAY_START_X,WEST_ROADBLOCK_X,WEST_ROADBLOCK_D,WEST_UNITS_PER_KM,westRoadPose,westRoadCenter,westRoadHit} from "./westHighway";
+import {WEST_HIGHWAY_START_X,WEST_ROADBLOCK_X,WEST_ROADBLOCK_D,WEST_UNITS_PER_KM,westRoadPose,westRoadCenter,westRoadHit,westTerrainSurface} from "./westHighway";
 import {HOSPITAL_X,HOSPITAL_Z} from "./hospitalInterior";
 import type {CarPose} from "./carRentals";
 import {TRAFFIC_FLEET,TRAFFIC_KINDS,fleetKind,trafficColor,type TrafficKind} from "./trafficFleet";
@@ -145,4 +145,32 @@ export function trafficPreview(direction:Direction,crash:boolean,bend=false,scra
  const road=westRoadPose(trafficDAt(arc)),shoulderPose={...p,x:road.x-road.tz*direction*3.4,z:road.z+road.tx*direction*3.4};
  const pose=shoulder?shoulderPose:crash?{...t,yaw:p.yaw}:scrape?{x:p.x+(t.x-p.x)*overlapMove,z:p.z+(t.z-p.z)*overlapMove,yaw:p.yaw}:p;
  return {pose,trafficArc:arc+direction*TRAFFIC_PREVIEW_LEAD,trafficDirection:-direction as Direction};
+}
+
+// Pedestrian impacts share the actual fleet's oriented vehicle footprints.
+// Sample elapsed movement so a fast vehicle cannot pass through a stationary
+// avatar between frames. Reject elevated players and clear shoulder positions.
+export function trafficPedestrianContact(x:number,z:number,footY:number,pose:CarPose,kind:TrafficKind){
+ const d=TRAFFIC_FLEET[kind],dx=x-pose.x,dz=z-pose.z,c=Math.cos(pose.yaw),s=Math.sin(pose.yaw);
+ const side=dx*c-dz*s,along=dx*s+dz*c;
+ if(Math.abs(side)>d.width/2+.30||Math.abs(along)>d.length/2+.30)return false;
+ const roadY=westTerrainSurface(pose.x,pose.z)+.135;
+ return footY<=roadY+d.height&&footY+1.65>=roadY;
+}
+export function trafficPedestrianImpact(x:number,z:number,footY:number,time:number,delta:number){
+ if(x>WEST_HIGHWAY_START_X||x<WEST_ROADBLOCK_X||z<-235||z>33)return false;
+ const elapsed=Math.min(Math.max(delta,0),.5),count=Math.max(1,Math.ceil(elapsed*TRAFFIC_SPEED/.35));
+ for(const car of nearbyTraffic(x,z,time,25+elapsed*TRAFFIC_SPEED)){
+  for(let i=0;i<=count;i++){
+   const pose=i===0?car:trafficLanePose(car.arc-car.direction*TRAFFIC_SPEED*elapsed*i/count,car.direction);
+   if(trafficPedestrianContact(x,z,footY,pose,car.kind))return true;
+  }
+ }
+ return false;
+}
+export function preparePedestrianTrafficPreview(kind:TrafficKind){
+ const arc=trafficArcAt(4195),p=trafficLanePose(arc,1);
+ prepareTrafficPreview(arc-30,1,kind);
+ advanceTrafficPreview(0,true);
+ return {...p,yaw:p.yaw+Math.PI};
 }

@@ -4,6 +4,7 @@ import { WILDLIFE_COMBAT_ENABLED } from "@/lib/wildlife";
 import { cameraShudder,chooseWildlifeShove,clearWildlifeContact,finishWildlifeImpact,shoveProgress,takeWildlifeImpact,wildlifeBraced,wildlifeBodyContact,bumpWildlifeBody,caveGuardianReset,SHAKE_DURATION } from "@/lib/wildlifeContact";
 import { OUTDOOR_VIEW_DISTANCE } from "@/lib/outdoorView";
 import { goldWalkHeight,goldCaveEyeView } from "@/lib/westGoldTrail";
+import { trafficPedestrianImpact,advanceTrafficPreview } from "@/lib/westTraffic";
 import { westGroundHeight } from "@/lib/westHighway";
 
 import { benches, outsidePermittedTrail, trailLimit } from "@/lib/riverTrail";
@@ -435,6 +436,20 @@ export default function StreetControls() {
   useFrame(({clock:sceneClock}, delta) => {
     syncCaveView();
     if(document.getElementById("casino-lobby")?.hasAttribute("open")||standing.current){restoreView();wildlifeShove.current=null;clearWildlifeContact();return;}
+    // Test against the moving fleet even if the pedestrian is stationary.
+    advanceTrafficPreview(delta,false);
+    const footY=camera.position.y-townData.streetSpawn[1];
+    if(!hospitalRooftop.current&&trafficPedestrianImpact(camera.position.x,camera.position.z,footY,sceneClock.elapsedTime,delta)){
+      const a=HOSPITAL_GROUND_ARRIVAL;
+      hospitalRooftop.current=false;medicalExcursion.current=false;
+      pressedKeys.current.clear();standing.current=null;wildlifeShove.current=null;
+      clearWildlifeContact();restoreView();jump.height=0;jump.velocity=0;
+      bridgeTilt.current=0;lastWalkX.current=0;lastWalkZ.current=0;
+      camera.position.set(a.x,townData.streetSpawn[1]+hospitalGroundHeight(a.x,a.z),a.z);
+      camera.rotation.set(0,a.yaw,0);
+      useGameStore.setState({walkingView:"third",medicalExcursion:false,streetEntry:null,streetEntryYaw:null,selectedId:null,playerPosition:[camera.position.x,camera.position.y,camera.position.z],highwayMedicalNoticeUntil:Date.now()+16000});
+      return;
+    }
     const impact=takeWildlifeImpact();
     const canShove=!hospitalRooftop.current&&!jump.locked&&!jump.airborne;
     const walkGround=(x:number,z:number)=>goldWalkHeight(x,z)+westGroundHeight(x,z)+gorgeHeight(x,z)+southAdventureHeight(x,z);
@@ -773,7 +788,7 @@ export default function StreetControls() {
     <>
       <GameMouseLook />
       <DumpsterSearch jump={jump} />
-      {walkingView === "third" && <ThirdPersonView forceEye={() => caveEye.current || jump.locked || !!standing.current || medicalExcursion.current || lookingIntoFuelDoor()} airborne={() => jump.airborne} />}
+      {walkingView === "third" && <ThirdPersonView forceEye={() => caveEye.current || jump.locked || !!standing.current || lookingIntoFuelDoor()} airborne={() => jump.airborne} />}
     </>
   );
 }

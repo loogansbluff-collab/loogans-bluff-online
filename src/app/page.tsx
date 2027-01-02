@@ -158,6 +158,12 @@ export default function HomePage() {
         useGameStore.setState({mode:"drive",rentalCarId:"CAR-01",streetEntry:null,streetEntryYaw:null,selectedId:null});setTownAwake(true);
       });return;
     }
+    if(query.get("pedestrianTrafficTest")==="1"){
+      void Promise.all([import("@/lib/westTraffic"),import("@/lib/trafficFleet")]).then(([t,v])=>{
+        const p=t.preparePedestrianTrafficPreview(v.trafficKind(query.get("vehicle")));
+        useGameStore.setState({mode:"street",walkingView:"third",streetEntry:[p.x,townData.streetSpawn[1],p.z],streetEntryYaw:p.yaw,selectedId:null});setTownAwake(true);
+      });return;
+    }
     if(query.get("trafficTest")==="1"){
       void Promise.all([import("@/lib/westTraffic"),import("@/lib/carRentals"),import("@/lib/rentalFuel"),import("@/lib/trafficFleet")]).then(([t,c,f,v])=>{
         const kind=v.trafficKind(query.get("vehicle"));
@@ -315,6 +321,14 @@ export default function HomePage() {
     });
   },[]);
 
+  const highwayMedicalNoticeUntil=useGameStore(s=>s.highwayMedicalNoticeUntil);
+  useEffect(()=>{
+    if(!highwayMedicalNoticeUntil)return;
+    const clear=()=>useGameStore.setState({highwayMedicalNoticeUntil:0});
+    if(mode!=="street"){clear();return;}
+    const timer=window.setTimeout(clear,Math.max(0,highwayMedicalNoticeUntil-Date.now()));
+    return()=>window.clearTimeout(timer);
+  },[highwayMedicalNoticeUntil,mode]);
   const boatCrashNotice = useGameStore((state) => state.boatCrashNotice);
   useEffect(() => {
     if (!boatCrashNotice) return;
@@ -441,6 +455,15 @@ export default function HomePage() {
       <EconomyFooter />
       {mode === "aerial" ? <LegalLinks /> : null}
       <ModeFade />
+      {mode==="street" && highwayMedicalNoticeUntil>0 && (
+        <div role="alert" className="pointer-events-none fixed inset-x-0 top-16 z-[85] flex justify-center px-4">
+          <div className="w-full max-w-lg rounded-lg border-2 border-red-500 bg-slate-950/95 px-5 py-4 text-center text-white shadow-xl">
+            <p className="text-xl font-bold text-red-300">The highway has right of way.</p>
+            <p className="mt-1 text-base font-semibold">Your unexpected Air Ambulance ride resulted in an enormous $500 bill.</p>
+            <p className="mt-2 text-sm text-amber-200">In-game bill: $500 Loogan Bucks. No balance deducted during beta.</p>
+          </div>
+        </div>
+      )}
       {mode==="street" && flightCrashNotice && (
         <div role="alert" className="pointer-events-none fixed inset-0 z-[85] flex items-start justify-center px-4 pt-20">
           <div className="absolute inset-0 bg-red-600/50 motion-reduce:hidden" style={{animation:"flightCrashFlash .55s ease-out both"}} />

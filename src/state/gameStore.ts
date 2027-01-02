@@ -43,6 +43,7 @@ type GameState = {
   boatFuelOutNotice: boolean;
   boatCrashNotice: boolean;
   flightCrashNotice: boolean;
+  highwayMedicalNoticeUntil: number;
   medicalParked: MedicalParkedPose | null;
   medicalExcursion: boolean;
   setMode: (mode: GameMode) => void;
@@ -128,6 +129,7 @@ export const useGameStore = create<GameState>((set,get) => ({
   boatFuelOutNotice: false,
   boatCrashNotice: false,
   flightCrashNotice: false,
+  highwayMedicalNoticeUntil: 0,
   medicalParked: null,
   medicalExcursion: false,
   setMode: (mode) => set((state)=>({mode,medicalExcursion:mode==="street"?state.medicalExcursion:false})),

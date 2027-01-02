@@ -209,7 +209,7 @@ export default function GyroFlightControls(){
       if(medical){
         const y=site.y??HOSPITAL_ROOF_Y,remote=site.remote,c=Math.cos(site.yaw),s=Math.sin(site.yaw);
         const exit=remote?{x:site.x+c*2.65+s*1.736,z:site.z-s*2.65+c*1.736,yaw:site.yaw+Math.PI/2}:hospitalPilotExit();
-        useGameStore.setState({mode:"street",flightId:null,medicalParked:remote?{x:site.x,z:site.z,y,yaw:site.yaw,remote:true}:null,medicalExcursion:remote,streetEntry:[exit.x,townData.streetSpawn[1]+y,exit.z],streetEntryYaw:exit.yaw,fuelOutNotice:fuelOut.current});
+        useGameStore.setState({mode:"street",walkingView:"third",flightId:null,medicalParked:remote?{x:site.x,z:site.z,y,yaw:site.yaw,remote:true}:null,medicalExcursion:remote,streetEntry:[exit.x,townData.streetSpawn[1]+y,exit.z],streetEntryYaw:exit.yaw,fuelOutNotice:fuelOut.current});
       }else{
         const exit=gyroExitPoint(pose);
         useGameStore.setState({mode:"street",flightId:null,streetEntry:[exit.x,townData.streetSpawn[1],exit.z],streetEntryYaw:exit.yaw+Math.PI,fuelOutNotice:fuelOut.current});
@@ -273,7 +273,7 @@ export default function GyroFlightControls(){
         command.clear();speed.current=0;obstacleWarning.current=false;initialized.current=false;
         if(medical){
           const exit=hospitalPilotExit();
-          useGameStore.setState({mode:"street",flightId:null,medicalParked:null,medicalExcursion:false,streetEntry:[exit.x,townData.streetSpawn[1]+HOSPITAL_ROOF_Y,exit.z],streetEntryYaw:exit.yaw,fuelOutNotice:false,flightCrashNotice:true});
+          useGameStore.setState({mode:"street",walkingView:"third",flightId:null,medicalParked:null,medicalExcursion:false,streetEntry:[exit.x,townData.streetSpawn[1]+HOSPITAL_ROOF_Y,exit.z],streetEntryYaw:exit.yaw,fuelOutNotice:false,flightCrashNotice:true});
         }else{
           // Always restore the original aircraft bay, not a remote landing pad.
           setWestAirportAircraftPose(craft.id,home.x,home.z,home.yaw);
