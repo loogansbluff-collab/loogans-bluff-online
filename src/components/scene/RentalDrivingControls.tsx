@@ -14,7 +14,7 @@ import { isStreetBlocked } from "@/lib/streetCollision";
 import { marinaLaunch,marinaLot } from "@/lib/marina";
 import { resortParkingObstacle,golfRoadEndVehicleObstacle } from "@/lib/resortHighway";
 import { nearWestAirport, westBridgePitch, isOnWestBridgeDeck, westAirportAircraftBlocked } from "@/lib/westWorld";
-import { WEST_HIGHWAY_START_X,WEST_UNITS_PER_KM,westTerrainSurface,westFuelSolid,westFuelPumpNearby } from "@/lib/westHighway";
+import { WEST_HIGHWAY_START_X,WEST_UNITS_PER_KM,westTerrainSurface,westFuelSolid,westFuelPumpNearby,westHighwayVehicleFootprint } from "@/lib/westHighway";
 import { roadTravelMultiplier,travelSubsteps } from "@/lib/vehicleTravel";
 import {wildlifeVehicleContact} from "@/lib/wildlifeContact";
 import {chooseWildlifeRecovery,wildlifeRecoveryMessage} from "@/lib/wildlifeRecovery";
@@ -166,7 +166,7 @@ function CabinPillar({side}:{side:number}){
   return <RoundedCabinPart position={mid} quaternion={rotation} size={[.115,axis.length(),.13]} color="#42474c" radius={.045}/>;
 }
 function canDrive(car:RentalCar,pose:CarPose){
-  if(!onDriveSurface(pose.x,pose.z)||isStreetBlocked(pose.x,pose.z,car.id))return false;
+  if(!westHighwayVehicleFootprint(pose,car.width,car.length)||!onDriveSurface(pose.x,pose.z)||isStreetBlocked(pose.x,pose.z,car.id))return false;
   // Check the actual nose and tail against other parked rental cars, office and aircraft.
   // Road-edge checks use the centre so the limousine can navigate tight 90-degree turns.
   for(const localZ of [-car.length*.42,car.length*.42]){

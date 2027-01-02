@@ -11,7 +11,7 @@ import {appendWestSurfacePolygon,type SurfacePoint} from "@/lib/westSurfacePatch
 import { WEST_PROPERTY_SIGN as sign, propertySignLayout } from "@/lib/westPropertySign";
 import { STREET_WIDTH } from "@/lib/streetDimensions";
 import { useGameStore } from "@/state/gameStore";
-import { WEST_CHUNK_LENGTH,WEST_TERRAIN_START_X,WEST_HIGHWAY_START_X,WEST_HIGHWAY_LENGTH,WEST_TERRAIN_STEP,WEST_TERRAIN_NORTH,WEST_TERRAIN_SOUTH,WEST_LAST_CHUNK,WEST_ROADBLOCK_D,WEST_ROADBLOCK_CHUNK,WEST_OPEN_LOTS,WEST_FARM_CENTER,westFarmWeight,westTerrainHeight,westTerrainSurface,westRoadPose,westRoadCenter,westLakeAt,westLakeRadius,westLakeField,westLakes,westLotsInChunk,westLotDriveEnd,westLotStakePositions,westRandom,westHighwayTreeClear,westWingHeight,westFuelStationsInChunk,type WestLot } from "@/lib/westHighway";
+import { WEST_HIGHWAY_SURFACE_WIDTH,WEST_CHUNK_LENGTH,WEST_TERRAIN_START_X,WEST_HIGHWAY_START_X,WEST_HIGHWAY_LENGTH,WEST_TERRAIN_STEP,WEST_TERRAIN_NORTH,WEST_TERRAIN_SOUTH,WEST_LAST_CHUNK,WEST_ROADBLOCK_D,WEST_ROADBLOCK_CHUNK,WEST_OPEN_LOTS,WEST_FARM_CENTER,westFarmWeight,westTerrainHeight,westTerrainSurface,westRoadPose,westRoadCenter,westLakeAt,westLakeRadius,westLakeField,westLakes,westLotsInChunk,westLotDriveEnd,westLotStakePositions,westRandom,westHighwayTreeClear,westWingHeight,westFuelStationsInChunk,type WestLot } from "@/lib/westHighway";
 
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
 function span(chunk:number){
@@ -74,7 +74,7 @@ function stripe(start:number,end:number,width:number,offset:number,lift:number,p
 function road(chunk:number){
   const {start,end}=span(chunk),geometries:BufferGeometry[]=[];
   const strip=(width:number,offset:number,lift:number)=>{const p:number[]=[],i:number[]=[];stripe(start,end,width,offset,lift,p,i);return meshGeometry(p,i);};
-  geometries.push(strip(10.4,0,.04),strip(STREET_WIDTH,0,.08),strip(.075,-STREET_WIDTH/2+.12,.115),strip(.075,STREET_WIDTH/2-.12,.115));
+  geometries.push(strip(WEST_HIGHWAY_SURFACE_WIDTH,0,.04),strip(STREET_WIDTH,0,.08),strip(.075,-STREET_WIDTH/2+.12,.115),strip(.075,STREET_WIDTH/2-.12,.115));
   const p:number[]=[],i:number[]=[];
   for(let d=Math.floor(start/5.6)*5.6;d<end;d+=5.6)stripe(Math.max(start,d),Math.min(end,d+2.8),.105,0,.117,p,i);
   geometries.push(meshGeometry(p,i));return geometries;

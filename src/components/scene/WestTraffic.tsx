@@ -3,6 +3,7 @@ import {memo,useEffect,useMemo,useRef,useState} from "react";
 import {useFrame} from "@react-three/fiber";
 import {CanvasTexture,Group,MeshBasicMaterial,SRGBColorSpace} from "three";
 import {carGroundHeight} from "@/lib/carRentals";
+import {passingHeadlightHigh} from "@/lib/trafficPassingSignals";
 import {nearbyTraffic,TRAFFIC_RADIUS} from "@/lib/westTraffic";
 import {TRAFFIC_FLEET,type TrafficKind} from "@/lib/trafficFleet";
 import {useGameStore} from "@/state/gameStore";
@@ -38,9 +39,10 @@ export default memo(function WestTraffic(){
    green:new MeshBasicMaterial({color:"#2aff84",toneMapped:false}),
    white:new MeshBasicMaterial({color:"#fff3df",toneMapped:false}),
   };
-  return {textures,lights};
+  const headlights=Array.from({length:6},()=>new MeshBasicMaterial({color:"#b8aa85",toneMapped:false}));
+  return {textures,lights,headlights};
  },[]);
- useEffect(()=>()=>{Object.values(assets.lights).forEach(m=>m.dispose());Object.values(assets.textures).forEach(t=>t.dispose());},[assets]);
+ useEffect(()=>()=>{assets.headlights.forEach(m=>m.dispose());Object.values(assets.lights).forEach(m=>m.dispose());Object.values(assets.textures).forEach(t=>t.dispose());},[assets]);
  useFrame(({camera,clock})=>{
   const mode=useGameStore.getState().mode;
   const p=mode==="drive"||mode==="street"?useGameStore.getState().playerPosition:[camera.position.x,camera.position.y,camera.position.z];
@@ -54,6 +56,7 @@ export default memo(function WestTraffic(){
   for(let i=0;i<roots.current.length;i++){
    const root=roots.current[i],car=visible[i];if(!root)continue;
    root.visible=!!car&&same(models[i],next[i]);if(!car)continue;
+   assets.headlights[i].color.set(passingHeadlightHigh(car,p[0],p[2])?"#ffffff":"#b8aa85");
    const y=carGroundHeight(car.x,car.z)+.07,half=Math.min(3,TRAFFIC_FLEET[car.kind].length*.38);
    const ahead=westTerrainSurface(car.x-Math.sin(car.yaw)*half,car.z-Math.cos(car.yaw)*half);
    const behind=westTerrainSurface(car.x+Math.sin(car.yaw)*half,car.z+Math.cos(car.yaw)*half);
@@ -61,6 +64,6 @@ export default memo(function WestTraffic(){
   }
  });
  return <><WestTrafficAudio/>{models.map((model,i)=><group key={i} ref={g=>{roots.current[i]=g;}} visible={false}>
-  {model&&<TrafficModel key={model.kind+model.color} kind={model.kind} color={model.color} lights={assets.lights} label={assets.textures[model.kind]}/>}
+  {model&&<TrafficModel key={model.kind+model.color} kind={model.kind} color={model.color} lights={assets.lights} headlight={assets.headlights[i]} label={assets.textures[model.kind]}/>}
  </group>)}</>;
 });

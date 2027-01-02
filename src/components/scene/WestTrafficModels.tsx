@@ -21,14 +21,14 @@ function Wheels({w,l,r,axles=2}:{w:number;l:number;r:number;axles?:number}){
  <mesh position={[0,-side*.12,0]}><cylinderGeometry args={[r*.57,r*.57,.025,10]}/><meshStandardMaterial color="#a3acb3"/></mesh>
  </group>))}</>;
 }
-function Lamps({w,l,y=.61}:{w:number;l:number;y?:number}){
+function Lamps({w,l,y=.61,headlight}:{w:number;l:number;y?:number;headlight:MeshBasicMaterial}){
  return <>{[-1,1].map(s=><group key={s}>
- <Part at={[s*w*.32,y,-l/2-.009]} size={[w*.23,.15,.025]} color="#fff4cd"/>
+ <mesh position={[s*w*.32,y,-l/2-.009]} material={headlight}><boxGeometry args={[w*.23,.15,.025]}/></mesh>
  <Part at={[s*w*.32,y,l/2+.009]} size={[w*.20,.14,.025]} color="#ad2630"/>
  </group>)}<Part at={[0,y-.10,-l/2-.014]} size={[w*.45,.18,.035]} color="#182026"/></>;
 }
 // Preserve the police cruiser that was already visually approved.
-function ApprovedCruiser({lights,label}:{lights:FleetLights;label?:CanvasTexture}){
+function ApprovedCruiser({lights,label,headlight}:{lights:FleetLights;label?:CanvasTexture;headlight:MeshBasicMaterial}){
  const w=TRAFFIC_FLEET.police.width,l=TRAFFIC_FLEET.police.length;
  return <group>
   <Part at={[0,.47,0]} size={[w,.45,l]} color="#18232b"/>
@@ -40,7 +40,7 @@ function ApprovedCruiser({lights,label}:{lights:FleetLights;label?:CanvasTexture
    <Part at={[side*(w/2+.003),.66,.02]} size={[.025,.36,1.83]} color="#f4f1e9"/>
    {label&&<Label map={label} side={side} at={[side*(w/2+.018),.66,.02]} w={1.72} h={.32}/>}
    <Part at={[side*(w*.438),.97,.06]} size={[.06,.34,.075]} color="#19252d"/>
-   <Part at={[side*.55,.57,-l/2-.009]} size={[.43,.15,.025]} color="#fff4cd"/>
+   <mesh position={[side*.55,.57,-l/2-.009]} material={headlight}><boxGeometry args={[.43,.15,.025]}/></mesh>
    <Part at={[side*.55,.58,l/2+.009]} size={[.35,.14,.025]} color="#ad2630"/>
    {[-1.19,1.19].map(z=><group key={z} position={[side*(w/2-.12),.29,z]} rotation={[0,0,Math.PI/2]}>
     <mesh><cylinderGeometry args={[.29,.29,.22,12]}/><meshStandardMaterial color="#17191a"/></mesh>
@@ -52,8 +52,8 @@ function ApprovedCruiser({lights,label}:{lights:FleetLights;label?:CanvasTexture
  </group>;
 }
 // Low-poly, original bodywork at actual game scale. Negative Z is forward.
-export default function TrafficModel({kind,color,lights,label}:{kind:TrafficKind;color:string;lights:FleetLights;label?:CanvasTexture}){
- if(kind==="police")return <ApprovedCruiser lights={lights} label={label}/>;
+export default function TrafficModel({kind,color,lights,label,headlight}:{kind:TrafficKind;color:string;lights:FleetLights;label?:CanvasTexture;headlight:MeshBasicMaterial}){
+ if(kind==="police")return <ApprovedCruiser lights={lights} label={label} headlight={headlight}/>;
  const spec=TRAFFIC_FLEET[kind],w=spec.width,l=spec.length,h=spec.height;
  const sedan=kind==="sedan",suv=kind==="suv",pickup=kind==="farmer",tow=kind==="tow";
  const bus=kind==="bus",ambulance=kind==="ambulance",delivery=kind==="delivery",logging=kind==="logging",livestock=kind==="livestock";
@@ -66,7 +66,7 @@ export default function TrafficModel({kind,color,lights,label}:{kind:TrafficKind
  return <group>
   <Part at={[0,bodyY,0]} size={[w,.45,l]} color={color}/>
   <Wheels w={w} l={l} r={r} axles={logging||livestock||bus?3:2}/>
-  <Lamps w={w} l={l} y={bodyY+.12}/>
+  <Lamps w={w} l={l} y={bodyY+.12} headlight={headlight}/>
   {car||truck||ambulance||delivery?<group>
    <Part at={[0,hood-.10,-l*.36]} size={[w*.96,.20,l*.25]} color={color}/>
    <Part at={[0,(hood+cabTop)/2,cabZ]} size={[w*.88,Math.max(.27,cabTop-hood),cabL]} color="#344b58"/>

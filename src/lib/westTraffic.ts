@@ -1,6 +1,6 @@
 // The traffic clock defines positions analytically; there are no hundreds of
 // independently ticking AI vehicles. Only the nearest few slots are sampled.
-import {WEST_HIGHWAY_START_X,WEST_ROADBLOCK_X,WEST_ROADBLOCK_D,WEST_UNITS_PER_KM,westRoadPose,westRoadCenter} from "./westHighway";
+import {WEST_HIGHWAY_START_X,WEST_ROADBLOCK_X,WEST_ROADBLOCK_D,WEST_UNITS_PER_KM,westRoadPose,westRoadCenter,westRoadHit} from "./westHighway";
 import {HOSPITAL_X,HOSPITAL_Z} from "./hospitalInterior";
 import type {CarPose} from "./carRentals";
 import {TRAFFIC_FLEET,TRAFFIC_KINDS,fleetKind,trafficColor,type TrafficKind} from "./trafficFleet";
@@ -110,6 +110,17 @@ export function trafficScrapeClearance(p:CarPose,width:number,length:number,b:Co
  const shift=Math.sign(lateral||1)*Math.max(0,reach-Math.abs(lateral));
  return {...p,x:p.x+bx*shift,z:p.z+bz*shift};
 }
+// A long vehicle can graze the mathematical centreline on a bend. Do not
+// punish a driver whose entire car is on the opposite side of that line.
+export function safelySeparatedLanes(p:CarPose,width:number,length:number,car:TrafficPose){
+ if(Math.cos(p.yaw-car.yaw)>-.55)return false;
+ const c=Math.cos(p.yaw),s=Math.sin(p.yaw);
+ for(const x of [-width/2,width/2])for(const z of [-length/2,length/2]){
+  const hit=westRoadHit(p.x+c*x+s*z,p.z-s*x+c*z);
+  if(!hit||hit.cross*car.direction>0)return false;
+ }
+ return true;
+}
 export function trafficImpact(p:CarPose,width:number,length:number,traffic:readonly TrafficPose[],secondsBefore=0){
  // Frozen preview cars cannot advance backwards while waiting for W.
  if(preview&&!preview.started)secondsBefore=0;
@@ -119,18 +130,19 @@ export function trafficImpact(p:CarPose,width:number,length:number,traffic:reado
   const arc=car.arc-car.direction*TRAFFIC_SPEED*secondsBefore;
   if(arc<start||arc>end)continue;
   const b=secondsBefore===0?car:{...trafficLanePose(arc,car.direction),kind:car.kind};
-  if(!trafficOverlaps(p,width,length,b))continue;
+  if(!trafficOverlaps(p,width,length,b)||safelySeparatedLanes(p,width,length,car))continue;
   const kind=trafficContactKind(p,width,length,b),impact={car,pose:b,kind};
   if(kind==="crash")return impact;
   scrape=impact;
  }
  return scrape;
 }
-export function trafficPreview(direction:Direction,crash:boolean,bend=false,scrape=false,kind:TrafficKind="police"){
+export function trafficPreview(direction:Direction,crash:boolean,bend=false,scrape=false,kind:TrafficKind="police",shoulder=false){
  const arc=trafficArcAt(bend?290:4195),p=trafficLanePose(arc,direction);
  const t=trafficLanePose(arc,direction===1?-1:1);
  // Shift the test car toward the line just enough for a quarter-width overlap.
  const overlapMove=1-(.825+TRAFFIC_FLEET[kind].width*.25)/(2*TRAFFIC_LANE);
- const pose=crash?{...t,yaw:p.yaw}:scrape?{x:p.x+(t.x-p.x)*overlapMove,z:p.z+(t.z-p.z)*overlapMove,yaw:p.yaw}:p;
+ const road=westRoadPose(trafficDAt(arc)),shoulderPose={...p,x:road.x-road.tz*direction*3.4,z:road.z+road.tx*direction*3.4};
+ const pose=shoulder?shoulderPose:crash?{...t,yaw:p.yaw}:scrape?{x:p.x+(t.x-p.x)*overlapMove,z:p.z+(t.z-p.z)*overlapMove,yaw:p.yaw}:p;
  return {pose,trafficArc:arc+direction*TRAFFIC_PREVIEW_LEAD,trafficDirection:-direction as Direction};
 }

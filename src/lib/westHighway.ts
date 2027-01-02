@@ -6,6 +6,8 @@ import { westPropertyNames } from "../data/westPropertyNames";
 import { ruralHomeSpec,ruralHomeSolid,builtRuralLot } from "./westRuralHomes";
 
 export const WEST_HIGHWAY_START_X=-540;
+// Match the existing rendered shoulder strip; do not widen the road.
+export const WEST_HIGHWAY_SURFACE_WIDTH=10.4;
 export const WEST_TERRAIN_START_X=-648;
 export const WEST_TERRAIN_NORTH=-542;
 export const WEST_TERRAIN_SOUTH=198;
@@ -115,7 +117,18 @@ export function westLotSurface(x:number,z:number,vehicle=false){
   }
   return false;
 }
-export function westHighwayDrive(x:number,z:number){return x>=WEST_ROADBLOCK_X+2.4&&(nearWestHighway(x,z,-.40)||westLotSurface(x,z,true)||westFuelSurface(x,z,true));}
+export function westHighwayDrive(x:number,z:number){return x>=WEST_ROADBLOCK_X+2.4&&(nearWestHighway(x,z,(WEST_HIGHWAY_SURFACE_WIDTH-STREET_WIDTH)/2)||westLotSurface(x,z,true)||westFuelSurface(x,z,true));}
+// Only apply full-footprint edge checks on the highway itself. Existing
+// property entrances and fuel forecourts remain connected.
+export function westHighwayVehicleFootprint(pose:{x:number;z:number;yaw:number},width:number,length:number){
+  const hit=westRoadHit(pose.x,pose.z);
+  if(!hit||hit.d<6||hit.distance>WEST_HIGHWAY_SURFACE_WIDTH/2||hit.distance<STREET_WIDTH/2)return true;
+  const c=Math.cos(pose.yaw),s=Math.sin(pose.yaw);
+  for(const x of [-width/2,width/2])for(const z of [-length/2,length/2]){
+    if(!westHighwayDrive(pose.x+c*x+s*z,pose.z-s*x+c*z))return false;
+  }
+  return true;
+}
 export function westHighwayWalk(x:number,z:number){return x>=WEST_ROADBLOCK_X+.65&&(nearWestHighway(x,z,3.15)||westLotSurface(x,z)||westFuelSurface(x,z));}
 // Local front (+z) faces the driveway and highway. Keep the visual model and street obstacles on the same surveyed lot.
 export function firstFarmhouseYaw(lot:WestLot){return Math.atan2(-lot.nx,-lot.nz);}
