@@ -146,7 +146,7 @@ export default function HomePage() {
     if(process.env.NEXT_PUBLIC_VERCEL_ENV==="production")return;
     if(query.get("roadUsersTest")==="1"){
       void Promise.all([import("@/lib/westHighwayPeople"),import("@/lib/carRentals"),import("@/lib/rentalFuel")]).then(([h,c,f])=>{
-        const pose=h.prepareHighwayPeoplePreview(h.highwayPersonKind(query.get("person")),query.get("collision")==="1",query.get("direction")==="east"?-1:1);
+        const pose=h.prepareHighwayPeoplePreview(h.highwayPersonKind(query.get("person")),query.get("collision")==="1",query.get("direction")==="east"?-1:1,query.get("pickup")==="1");
         c.setCarPose("CAR-01",pose);f.setRentalFuel("CAR-01",1);
         useGameStore.setState({mode:"drive",rentalCarId:"CAR-01",streetEntry:null,streetEntryYaw:null,selectedId:null});setTownAwake(true);
       });return;

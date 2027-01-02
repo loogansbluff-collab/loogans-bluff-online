@@ -1,6 +1,6 @@
 // Highway residents are deterministic, independent of town residents.
 // Only the cells around the player are sampled; there are no global NPC ticks.
-import {WEST_HIGHWAY_START_X,WEST_ROADBLOCK_X,WEST_ROADBLOCK_D,WEST_HIGHWAY_SURFACE_WIDTH,westRoadPose,westRoadHit,westTerrainSurface} from "./westHighway";
+import {WEST_HIGHWAY_START_X,WEST_ROADBLOCK_X,WEST_ROADBLOCK_D,WEST_HIGHWAY_SURFACE_WIDTH,WEST_UNITS_PER_KM,westRoadPose,westRoadHit,westTerrainSurface,westLotSurface,westFuelSurface,westFuelStations} from "./westHighway";
 import {STREET_WIDTH} from "./streetDimensions";
 import {trafficArcAt,trafficDAt,TRAFFIC_GAP} from "./westTraffic";
 import type {CarPose} from "./carRentals";
@@ -27,7 +27,7 @@ const hitchhikerShirts=["#8854b0","#e44335","#297bdb","#339d52","#f0cf39","#eb82
 // catching one another or teleporting across the map. Both shoulders are used.
 type Track={id:string;kind:HighwayPersonKind;side:Side;st:number;en:number;phase:number;shirt:string};
 export type HighwayPerson=CarPose&{id:string;kind:HighwayPersonKind;side:Side;direction:Side;arc:number;shirt:string;track:Track};
-let preview:{tracks:Track[];time:number;started:boolean}|null=null;
+let preview:{tracks:Track[];time:number;started:boolean;signs:HitchWarningSign[]}|null=null;
 export const highwayPersonKind=(value:string|null):HighwayPersonKind=>HIGHWAY_PERSON_KINDS.find(k=>k===value)??"cyclist";
 function trackAt(index:number,side:Side):Track{
  const kind=HIGHWAY_PERSON_KINDS[mod(index+(side===1?0:2),4)];
@@ -109,9 +109,57 @@ export function highwayArrestMessage(kind:HighwayPersonKind){
  const name=kind==="walker"?"pedestrian":kind;
  return "You've been arrested for hitting a "+name+". Your rental has been returned. Watch the shoulders next time!";
 }
+
+export const HITCH_PICKUP_MESSAGE="Congratulations! Your act of kindness has earned you a complimentary stay at the town jail. Picking up hitchhikers is illegal. Your rental has been returned.";
+// A complete stop on the same shoulder next to a hitchhiker. The normal
+// traffic lane and the other shoulder never trigger the pickup offence.
+export function stoppedBesideHitchhiker(car:CarPose,length:number,speed:number,people:readonly HighwayPerson[]){
+ if(Math.abs(speed)>1e-6)return null;
+ const hit=westRoadHit(car.x,car.z);
+ if(!hit||Math.abs(hit.cross)<STREET_WIDTH/2||Math.abs(hit.cross)>WEST_HIGHWAY_SURFACE_WIDTH/2)return null;
+ for(const p of people){
+  if(p.kind!=="hitchhiker"||hit.cross*p.side<=0)continue;
+  const road=westRoadPose(trafficDAt(p.arc)),dx=car.x-p.x,dz=car.z-p.z;
+  if(Math.abs(dx*road.tx+dz*road.tz)<=length/2+1.25&&Math.abs(-dx*road.tz+dz*road.tx)<=2.6)return p;
+ }
+ return null;
+}
+export type HitchWarningSign=CarPose&{id:string;arc:number;side:Side};
+// Stationary warning signs repeat on both approaches throughout the open
+// highway. Hitchhikers move independently; signs must never move with them.
+export const HITCH_SIGN_GAP=WEST_UNITS_PER_KM;
+const HITCH_SIGN_OFFSET=7.15;
+function hitchWarningAt(arc:number,side:Side,id:string):HitchWarningSign{
+ const p=westRoadPose(trafficDAt(arc)),cross=side*HITCH_SIGN_OFFSET;
+ return {id,arc,side,x:p.x-p.tz*cross,z:p.z+p.tx*cross,yaw:Math.atan2(-p.tx*side,-p.tz*side)};
+}
+function safeWarning(arc:number,side:Side,id:string){
+ // Keep supports and board clear of property entrances and fuel forecourts.
+ for(const delta of [0,15,-15,30,-30,45,-45,60,-60]){
+  const a=arc+delta;if(a<8||a>end+8)continue;
+  const sign=hitchWarningAt(a,side,id);
+  const road=westRoadPose(trafficDAt(a));
+  if(westFuelStations.some(station=>Math.abs(station.d-road.d)<24))continue;
+  if([-5,0,5].every(delta=>!westLotSurface(sign.x+road.tx*delta,sign.z+road.tz*delta)&&!westFuelSurface(sign.x+road.tx*delta,sign.z+road.tz*delta)))return sign;
+ }
+ return null;
+}
+const warningCount=Math.max(1,Math.ceil((end-start)/HITCH_SIGN_GAP));
+export function nearbyHitchWarnings(x:number,radius=360):HitchWarningSign[]{
+ if(preview)return preview.signs.filter(s=>Math.abs(s.x-x)<=radius);
+ if(x>WEST_HIGHWAY_START_X+radius||x<WEST_ROADBLOCK_X-radius)return [];
+ const arc=trafficArcAt(WEST_HIGHWAY_START_X-x),i=Math.floor((arc-start)/HITCH_SIGN_GAP),n=Math.ceil(radius/HITCH_SIGN_GAP)+2,out:HitchWarningSign[]=[];
+ for(let j=Math.max(0,i-n);j<=Math.min(warningCount,i+n);j++)for(const side of [1,-1] as const){
+  const a=Math.min(end-8,Math.max(start, start+j*HITCH_SIGN_GAP+(side===1?0:HITCH_SIGN_GAP*.5)));
+  const sign=safeWarning(a,side,side+":"+j);
+  if(sign&&Math.abs(sign.x-x)<=radius&&!out.some(s=>s.side===side&&Math.abs(s.arc-sign.arc)<2))out.push(sign);
+ }
+ return out;
+}
+
 // Compact QA only: freeze until W, with a predictable target and three
 // additional moving residents. Production has no artificial spawn layout.
-export function prepareHighwayPeoplePreview(kind:HighwayPersonKind,collision:boolean,direction:Side=1){
+export function prepareHighwayPeoplePreview(kind:HighwayPersonKind,collision:boolean,direction:Side=1,pickup=false){
  const arc=trafficArcAt(4195),p=westRoadPose(trafficDAt(arc)),tracks:Track[]=[];
  for(let i=0;i<4;i++){
   const type=HIGHWAY_PERSON_KINDS[mod(HIGHWAY_PERSON_KINDS.indexOf(kind)+i,4)];
@@ -120,8 +168,8 @@ export function prepareHighwayPeoplePreview(kind:HighwayPersonKind,collision:boo
   // Initial motion toward the test driver.
   tracks.push({id:"preview-"+i,kind:type,side,st,en,phase:type==="hitchhiker"?span:direction===1?3*span:span,shirt:HIGHWAY_PERSON_SPECS[type].shirt});
  }
- preview={tracks,time:0,started:false};
- const cross=direction*(collision?HIGHWAY_PERSON_SPECS[kind].offset:1.05);
+ preview={tracks,time:0,started:false,signs:[hitchWarningAt(arc+direction*15,direction,"preview-warning")]};
+ const cross=direction*(collision?HIGHWAY_PERSON_SPECS[kind].offset:pickup&&kind==="hitchhiker"?4.10:1.05);
  return {x:p.x-p.tz*cross,z:p.z+p.tx*cross,yaw:Math.atan2(-p.tx*direction,-p.tz*direction)};
 }
 export function advanceHighwayPeoplePreview(dt:number,accelerating:boolean){

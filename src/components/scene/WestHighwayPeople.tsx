@@ -2,6 +2,7 @@
 import {memo,useRef,useState} from "react";
 import {useFrame} from "@react-three/fiber";
 import {Group} from "three";
+import HitchWarningSigns from "./HitchWarningSigns";
 import BackgroundResidentBody from "./BackgroundResidentBody";
 import {useGameStore} from "@/state/gameStore";
 import {nearbyHighwayPeople,highwayPersonGround,highwayPeoplePreviewMoving,HIGHWAY_PERSON_SPECS,type HighwayPerson} from "@/lib/westHighwayPeople";
@@ -46,5 +47,5 @@ export default memo(function WestHighwayPeople(){
   const next=visible.slice(0,6);const ids=slots.current.map((slot,i)=>{slot.current=next[i]??null;return next[i]?.id??"";});
   if(ids.some((id,i)=>id!==assignment.current[i])){assignment.current=ids;setModels(slots.current.map(slot=>slot.current));}
  });
- return <>{models.map((p,i)=>p&&<RoadUser key={i+":"+p.id} personRef={slots.current[i]} model={p}/>)}</>;
+ return <><HitchWarningSigns/>{models.map((p,i)=>p&&<RoadUser key={i+":"+p.id} personRef={slots.current[i]} model={p}/>)}</>;
 });

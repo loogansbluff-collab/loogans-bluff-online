@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import {HIGHWAY_PERSON_COUNT,HIGHWAY_PERSON_GAP,HIGHWAY_PERSON_KINDS,HIGHWAY_PERSON_SPECS,HIGHWAY_ARREST_ROOM,nearbyHighwayPeople,highwayPersonOnShoulder,highwayPersonImpact,highwayPersonTransitionBlocked,highwayArrestMessage,prepareHighwayPeoplePreview,advanceHighwayPeoplePreview} from "../src/lib/westHighwayPeople";
-import {westRoadPose,westRoadHit,westHighwayDrive,westHighwayVehicleFootprint,WEST_ROADBLOCK_D,WEST_UNITS_PER_KM} from "../src/lib/westHighway";
+import {HIGHWAY_PERSON_COUNT,HIGHWAY_PERSON_GAP,HIGHWAY_PERSON_KINDS,HIGHWAY_PERSON_SPECS,HIGHWAY_ARREST_ROOM,nearbyHighwayPeople,highwayPersonOnShoulder,highwayPersonImpact,highwayPersonTransitionBlocked,highwayArrestMessage,stoppedBesideHitchhiker,nearbyHitchWarnings,HITCH_SIGN_GAP,prepareHighwayPeoplePreview,advanceHighwayPeoplePreview} from "../src/lib/westHighwayPeople";
+import {westRoadPose,westRoadHit,westLotSurface,westFuelSurface,westHighwayDrive,westHighwayVehicleFootprint,WEST_ROADBLOCK_D,WEST_UNITS_PER_KM} from "../src/lib/westHighway";
 import {trafficArcAt,trafficDAt,trafficLanePose,TRAFFIC_GAP} from "../src/lib/westTraffic";
 import {rentalCars} from "../src/lib/carRentals";
 import {isInteriorShopId} from "../src/lib/enterInterior";
@@ -29,6 +29,15 @@ for(const clock of [0,300,1500]){
     const road=westRoadPose(trafficDAt(p.arc));
     assert.equal(p.direction,p.side,"hitchhiker travels with the lane");
     assert.ok((Math.sin(p.yaw)*road.tx+Math.cos(p.yaw)*road.tz)*p.side<-.99,"hitchhiker faces approaching traffic");
+    for(const car of rentalCars){
+     const cross=p.side*4.10,park={x:road.x-road.tz*cross,z:road.z+road.tx*cross,yaw:Math.atan2(-road.tx*p.side,-road.tz*p.side)};
+     assert.equal(stoppedBesideHitchhiker(park,car.length,0,[p])?.id,p.id,"instant arrest at full stop");
+     assert.equal(stoppedBesideHitchhiker(park,car.length,.01,[p]),null,"rolling car not arrested");
+     assert.equal(stoppedBesideHitchhiker({...park,x:park.x+road.tx*12,z:park.z+road.tz*12},car.length,0,[p]),null,"distant stop safe");
+     assert.equal(stoppedBesideHitchhiker(trafficLanePose(p.arc,p.side),car.length,0,[p]),null,"stopped in lane is safe");
+     assert.equal(stoppedBesideHitchhiker({...park,x:road.x+road.tz*cross,z:road.z-road.tx*cross},car.length,0,[p]),null,"opposite shoulder is safe");
+     assert.equal(stoppedBesideHitchhiker(park,car.length,0,[{...p,kind:"walker"}]),null,"ordinary pedestrian stop safe");
+    }
     assert.ok(((forward!.x-p.x)*road.tx+(forward!.z-p.z)*road.tz)*p.side>0,"hitchhiker walks backward along right shoulder");
    }
    for(const car of rentalCars){
@@ -44,6 +53,25 @@ assert.equal(seen.size,HIGHWAY_PERSON_COUNT);
 assert.equal(hitchShirts[1].size,10);assert.equal(hitchShirts[-1].size,10);
 assert.equal(kinds.size,4);assert.equal(sides.size,2);
 assert.equal(nearbyHighwayPeople(0,0,300,20).length,0);
+const signSeen=new Map<string,ReturnType<typeof nearbyHitchWarnings>[number]>();
+for(let arc=0;arc<=arcEnd;arc+=HITCH_SIGN_GAP){
+ const road=westRoadPose(trafficDAt(arc)),signs=nearbyHitchWarnings(road.x,520);
+ assert.ok(signs.length<20,"only local signs loaded");
+ for(const side of [1,-1])assert.ok(signs.some(s=>s.side===side),"warnings in both travel directions");
+ for(const sign of signs){
+  const hit=westRoadHit(sign.x,sign.z)!;
+  assert.ok(hit.cross*sign.side>6.9,"sign off shoulder");
+  assert.ok(!westLotSurface(sign.x,sign.z)&&!westFuelSurface(sign.x,sign.z),"sign clear of driveways");
+  assert.ok((Math.sin(sign.yaw)*hit.tx+Math.cos(sign.yaw)*hit.tz)*sign.side<-.99,"warning faces driver");
+  if(signSeen.has(sign.id))assert.deepEqual(sign,signSeen.get(sign.id),"sign stationary");
+  signSeen.set(sign.id,sign);
+ }
+}
+for(const side of [1,-1]){
+ const signs=[...signSeen.values()].filter(s=>s.side===side).sort((a,b)=>a.arc-b.arc);
+ assert.ok(signs[0].arc< HITCH_SIGN_GAP&&arcEnd-signs.at(-1)!.arc<HITCH_SIGN_GAP);
+ for(let i=1;i<signs.length;i++)assert.ok(signs[i].arc-signs[i-1].arc<HITCH_SIGN_GAP*1.6,"repeated warning coverage");
+}
 for(const kind of HIGHWAY_PERSON_KINDS)for(const direction of [1,-1] as const)for(const collision of [false,true]){
  const pose=prepareHighwayPeoplePreview(kind,collision,direction),car=rentalCars[0],dt=1/60;
  const initial=nearbyHighwayPeople(pose.x,pose.z,0,90);
@@ -67,7 +95,18 @@ for(const kind of HIGHWAY_PERSON_KINDS)for(const direction of [1,-1] as const)fo
  assert.equal(hit,collision,kind+" "+direction+" expected collision "+collision);
  assert.ok(highwayArrestMessage(kind).includes(kind==="walker"?"pedestrian":kind));
 }
+for(const direction of [1,-1] as const){
+ const pose=prepareHighwayPeoplePreview("hitchhiker",false,direction,true),car=rentalCars[0];
+ const initial=nearbyHighwayPeople(pose.x,pose.z,0,90),sign=nearbyHitchWarnings(pose.x)[0];
+ assert.ok(sign&&sign.side===direction&&direction*(initial[0].arc-sign.arc)>0,"preview sign before hitchhiker");
+ assert.equal(stoppedBesideHitchhiker(pose,car.length,0,initial),null,"no arrest at spawn");
+ const hitch=initial[0],road=westRoadPose(trafficDAt(hitch.arc)),cross=4.10*direction;
+ const park={x:road.x-road.tz*cross,z:road.z+road.tx*cross,yaw:pose.yaw};
+ assert.ok(westHighwayVehicleFootprint(park,car.width,car.length));
+ assert.equal(highwayPersonImpact(park,car.width,car.length,initial,0),null,"pickup without physical collision");
+ assert.equal(stoppedBesideHitchhiker(park,car.length,0,initial)?.id,hitch.id);
+}
 const p=nearbyHighwayPeople(...(()=>{const q=westRoadPose(4195);return [q.x,q.z,0,100] as const;})())[0];
 assert.ok(p);
 assert.ok(highwayPersonTransitionBlocked(p.x+1,p.z,p.x,p.z,0));
-console.log("Highway people: "+HIGHWAY_PERSON_COUNT+" surveyed slots on both shoulders; all four kinds, full open highway, moving previews, actual contact, safe lanes and police booking verified.");
+console.log("Highway people: "+HIGHWAY_PERSON_COUNT+" surveyed slots on both shoulders; all four kinds, full open highway, moving previews, actual contact, safe lanes, stationary warnings, instant pickup arrest and police booking verified.");

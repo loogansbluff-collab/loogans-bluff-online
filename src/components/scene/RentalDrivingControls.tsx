@@ -21,7 +21,7 @@ import {chooseWildlifeRecovery,wildlifeRecoveryMessage} from "@/lib/wildlifeReco
 import {chooseFuelRecovery,FUEL_TOW_MESSAGE} from "@/lib/fuelRecovery";
 import {getRentalFuel,setRentalFuel,resetRentalFuel,consumeRentalFuel,refillRentalFuel,RENTAL_HIGHWAY_RANGE_KM} from "@/lib/rentalFuel";
 import {nearbyTraffic,trafficImpact,TRAFFIC_HOSPITAL,TRAFFIC_CRASH_MESSAGE,TRAFFIC_SPEED,advanceTrafficPreview,trafficScrapeClearance} from "@/lib/westTraffic";
-import {nearbyHighwayPeople,highwayPersonImpact,advanceHighwayPeoplePreview,HIGHWAY_PERSON_MAX_SPEED,HIGHWAY_ARREST_ROOM,highwayArrestMessage} from "@/lib/westHighwayPeople";
+import {nearbyHighwayPeople,highwayPersonImpact,advanceHighwayPeoplePreview,HIGHWAY_PERSON_MAX_SPEED,HIGHWAY_ARREST_ROOM,highwayArrestMessage,stoppedBesideHitchhiker,HITCH_PICKUP_MESSAGE} from "@/lib/westHighwayPeople";
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
 
 const clamp=MathUtils.clamp;
@@ -223,6 +223,12 @@ export default function RentalDrivingControls(){
       recoveryHold.current=Math.max(0,recoveryHold.current-dt);
       k.clear();mouseDelta.current=0;exitRequested.current=false;
     }
+    const arrest=(notice:string)=>{
+      setCarPose(car.id,{x:car.x,z:car.z,yaw:car.yaw});resetRentalFuel(car.id);
+      speed.current=0;k.clear();mouseDelta.current=0;exitRequested.current=false;touch.current=null;
+      if(document.pointerLockElement&&document.pointerLockElement.id!=="loogans-game-root")document.exitPointerLock();
+      useGameStore.setState({mode:"interior",interiorId:HIGHWAY_ARREST_ROOM,interiorUnit:undefined,interiorExitYaw:null,walkingView:"third",rentalCarId:null,selectedId:null,streetEntry:null,streetEntryYaw:null,rentalRecoveryNotice:{reason:"arrest",station:"Police custody • booking",message:notice,until:Date.now()+11000}});
+    };
     if(exitRequested.current){
       exitRequested.current=false;
       if(Math.abs(speed.current)>.6){message.current="STOP TO EXIT";}
@@ -298,10 +304,7 @@ export default function RentalDrivingControls(){
       // No damage, gore, points loss or changes to the collected inventory.
       const person=highwayPersonImpact(next,car.width,car.length,people,sceneClock.elapsedTime,dt-(i+1)*step);
       if(person){
-        setCarPose(car.id,{x:car.x,z:car.z,yaw:car.yaw});resetRentalFuel(car.id);
-        speed.current=0;k.clear();mouseDelta.current=0;exitRequested.current=false;touch.current=null;
-        if(document.pointerLockElement&&document.pointerLockElement.id!=="loogans-game-root")document.exitPointerLock();
-        useGameStore.setState({mode:"interior",interiorId:HIGHWAY_ARREST_ROOM,interiorUnit:undefined,interiorExitYaw:null,walkingView:"third",rentalCarId:null,selectedId:null,streetEntry:null,streetEntryYaw:null,rentalRecoveryNotice:{reason:"arrest",station:"Police custody • booking",message:highwayArrestMessage(person.kind),until:Date.now()+11000}});
+        arrest(highwayArrestMessage(person.kind));
         return;
       }
       const animal=next.x<=WEST_HIGHWAY_START_X?wildlifeVehicleContact(next,car.width,car.length,()=>carGroundHeight(next.x,next.z),car.height):null;
@@ -325,6 +328,11 @@ export default function RentalDrivingControls(){
       // The complete tested fuel network is now active in every environment.
       const budget=RENTAL_HIGHWAY_RANGE_KM[car.id]*WEST_UNITS_PER_KM;
       fuel.current=consumeRentalFuel(fuel.current,travel,budget);
+    }
+    // Stop at the actual shoulder beside a hitchhiker: instant booking.
+    // Checking after movement catches the exact frame the car stops.
+    if(Math.abs(movingBefore)>1e-6&&fuel.current>0&&recoveryHold.current<=0&&stoppedBesideHitchhiker(p,car.length,movingBefore*speed.current<0?0:speed.current,people)){
+      arrest(HITCH_PICKUP_MESSAGE);return;
     }
     // The tank reached zero through ordinary movement (or an empty rental
     // was boarded). A single free tow restores the tank and keeps the player
