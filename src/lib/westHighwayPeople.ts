@@ -111,16 +111,17 @@ export function highwayArrestMessage(kind:HighwayPersonKind){
 }
 
 export const HITCH_PICKUP_MESSAGE="Congratulations! Your act of kindness has earned you a complimentary stay at the town jail. Picking up hitchhikers is illegal. Your rental has been returned.";
-// A complete stop on the same shoulder next to a hitchhiker. The normal
-// traffic lane and the other shoulder never trigger the pickup offence.
+// A stopped car alongside a hitchhiker, from either the adjacent lane or
+// shoulder. Use the dashboard zero-speed tolerance and a car-length pickup zone.
+export const HITCH_STOP_SPEED=.13;
 export function stoppedBesideHitchhiker(car:CarPose,length:number,speed:number,people:readonly HighwayPerson[]){
- if(Math.abs(speed)>1e-6)return null;
+ if(Math.abs(speed)>HITCH_STOP_SPEED)return null;
  const hit=westRoadHit(car.x,car.z);
- if(!hit||Math.abs(hit.cross)<STREET_WIDTH/2||Math.abs(hit.cross)>WEST_HIGHWAY_SURFACE_WIDTH/2)return null;
+ if(!hit||Math.abs(hit.cross)<.3||Math.abs(hit.cross)>WEST_HIGHWAY_SURFACE_WIDTH/2)return null;
  for(const p of people){
   if(p.kind!=="hitchhiker"||hit.cross*p.side<=0)continue;
   const road=westRoadPose(trafficDAt(p.arc)),dx=car.x-p.x,dz=car.z-p.z;
-  if(Math.abs(dx*road.tx+dz*road.tz)<=length/2+1.25&&Math.abs(-dx*road.tz+dz*road.tx)<=2.6)return p;
+  if(Math.abs(dx*road.tx+dz*road.tz)<=length/2+3.25&&Math.abs(-dx*road.tz+dz*road.tx)<=2.85)return p;
  }
  return null;
 }
@@ -163,13 +164,13 @@ export function prepareHighwayPeoplePreview(kind:HighwayPersonKind,collision:boo
  const arc=trafficArcAt(4195),p=westRoadPose(trafficDAt(arc)),tracks:Track[]=[];
  for(let i=0;i<4;i++){
   const type=HIGHWAY_PERSON_KINDS[mod(HIGHWAY_PERSON_KINDS.indexOf(kind)+i,4)];
-  const center=arc+direction*(36+i*67),side:Side=type==="hitchhiker"||i%2===0?direction:direction===1?-1:1;
+  const center=arc+direction*((pickup&&kind==="hitchhiker"?30:36)+i*67),side:Side=type==="hitchhiker"||i%2===0?direction:direction===1?-1:1;
   const span=100,st=center-span,en=center+span;
   // Initial motion toward the test driver.
   tracks.push({id:"preview-"+i,kind:type,side,st,en,phase:type==="hitchhiker"?span:direction===1?3*span:span,shirt:HIGHWAY_PERSON_SPECS[type].shirt});
  }
  preview={tracks,time:0,started:false,signs:[hitchWarningAt(arc+direction*15,direction,"preview-warning")]};
- const cross=direction*(collision?HIGHWAY_PERSON_SPECS[kind].offset:pickup&&kind==="hitchhiker"?4.10:1.05);
+ const cross=direction*(collision?HIGHWAY_PERSON_SPECS[kind].offset:1.05);
  return {x:p.x-p.tz*cross,z:p.z+p.tx*cross,yaw:Math.atan2(-p.tx*direction,-p.tz*direction)};
 }
 export function advanceHighwayPeoplePreview(dt:number,accelerating:boolean){

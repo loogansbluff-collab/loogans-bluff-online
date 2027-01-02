@@ -21,7 +21,7 @@ import {chooseWildlifeRecovery,wildlifeRecoveryMessage} from "@/lib/wildlifeReco
 import {chooseFuelRecovery,FUEL_TOW_MESSAGE} from "@/lib/fuelRecovery";
 import {getRentalFuel,setRentalFuel,resetRentalFuel,consumeRentalFuel,refillRentalFuel,RENTAL_HIGHWAY_RANGE_KM} from "@/lib/rentalFuel";
 import {nearbyTraffic,trafficImpact,TRAFFIC_HOSPITAL,TRAFFIC_CRASH_MESSAGE,TRAFFIC_SPEED,advanceTrafficPreview,trafficScrapeClearance} from "@/lib/westTraffic";
-import {nearbyHighwayPeople,highwayPersonImpact,advanceHighwayPeoplePreview,HIGHWAY_PERSON_MAX_SPEED,HIGHWAY_ARREST_ROOM,highwayArrestMessage,stoppedBesideHitchhiker,HITCH_PICKUP_MESSAGE} from "@/lib/westHighwayPeople";
+import {nearbyHighwayPeople,highwayPersonImpact,advanceHighwayPeoplePreview,HIGHWAY_PERSON_MAX_SPEED,HIGHWAY_ARREST_ROOM,highwayArrestMessage,stoppedBesideHitchhiker,HITCH_PICKUP_MESSAGE,HITCH_STOP_SPEED} from "@/lib/westHighwayPeople";
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
 
 const clamp=MathUtils.clamp;
@@ -230,6 +230,9 @@ export default function RentalDrivingControls(){
       useGameStore.setState({mode:"interior",interiorId:HIGHWAY_ARREST_ROOM,interiorUnit:undefined,interiorExitYaw:null,walkingView:"third",rentalCarId:null,selectedId:null,streetEntry:null,streetEntryYaw:null,rentalRecoveryNotice:{reason:"arrest",station:"Police custody • booking",message:notice,until:Date.now()+11000}});
     };
     if(exitRequested.current){
+      if(fuel.current>0&&recoveryHold.current<=0&&Math.abs(speed.current)<=HITCH_STOP_SPEED&&stoppedBesideHitchhiker(p,car.length,speed.current,nearbyHighwayPeople(p.x,p.z,sceneClock.elapsedTime,15))){
+        arrest(HITCH_PICKUP_MESSAGE);return;
+      }
       exitRequested.current=false;
       if(Math.abs(speed.current)>.6){message.current="STOP TO EXIT";}
       else{
@@ -329,9 +332,11 @@ export default function RentalDrivingControls(){
       const budget=RENTAL_HIGHWAY_RANGE_KM[car.id]*WEST_UNITS_PER_KM;
       fuel.current=consumeRentalFuel(fuel.current,travel,budget);
     }
-    // Stop at the actual shoulder beside a hitchhiker: instant booking.
-    // Checking after movement catches the exact frame the car stops.
-    if(Math.abs(movingBefore)>1e-6&&fuel.current>0&&recoveryHold.current<=0&&stoppedBesideHitchhiker(p,car.length,movingBefore*speed.current<0?0:speed.current,people)){
+    // A stopped driver alongside the hitchhiker is booked immediately,
+    // including lane-side pickups and a stop between simulation frames.
+    // Check the final pose and current person positions, not just one frame.
+    const pickupSpeed=movingBefore*speed.current<0?0:speed.current;
+    if((!accelerate||hardBrake)&&fuel.current>0&&recoveryHold.current<=0&&Math.abs(pickupSpeed)<=HITCH_STOP_SPEED&&stoppedBesideHitchhiker(p,car.length,pickupSpeed,nearbyHighwayPeople(p.x,p.z,sceneClock.elapsedTime,15))){
       arrest(HITCH_PICKUP_MESSAGE);return;
     }
     // The tank reached zero through ordinary movement (or an empty rental

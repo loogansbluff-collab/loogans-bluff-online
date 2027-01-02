@@ -32,9 +32,12 @@ for(const clock of [0,300,1500]){
     for(const car of rentalCars){
      const cross=p.side*4.10,park={x:road.x-road.tz*cross,z:road.z+road.tx*cross,yaw:Math.atan2(-road.tx*p.side,-road.tz*p.side)};
      assert.equal(stoppedBesideHitchhiker(park,car.length,0,[p])?.id,p.id,"instant arrest at full stop");
-     assert.equal(stoppedBesideHitchhiker(park,car.length,.01,[p]),null,"rolling car not arrested");
+     assert.equal(stoppedBesideHitchhiker(park,car.length,.2,[p]),null,"rolling car not arrested");
      assert.equal(stoppedBesideHitchhiker({...park,x:park.x+road.tx*12,z:park.z+road.tz*12},car.length,0,[p]),null,"distant stop safe");
-     assert.equal(stoppedBesideHitchhiker(trafficLanePose(p.arc,p.side),car.length,0,[p]),null,"stopped in lane is safe");
+     assert.equal(stoppedBesideHitchhiker(trafficLanePose(p.arc,p.side),car.length,0,[p])?.id,p.id,"stopped alongside from lane triggers arrest");
+     assert.equal(stoppedBesideHitchhiker(trafficLanePose(p.arc,p.side),car.length,.12,[p])?.id,p.id,"dashboard zero-speed tolerance");
+     assert.equal(stoppedBesideHitchhiker(trafficLanePose(p.arc,p.side),car.length,.3,[p]),null,"still moving in lane");
+     assert.equal(stoppedBesideHitchhiker(trafficLanePose(p.arc,p.side===1?-1:1),car.length,0,[p]),null,"opposite lane safe");
      assert.equal(stoppedBesideHitchhiker({...park,x:road.x+road.tz*cross,z:road.z-road.tx*cross},car.length,0,[p]),null,"opposite shoulder is safe");
      assert.equal(stoppedBesideHitchhiker(park,car.length,0,[{...p,kind:"walker"}]),null,"ordinary pedestrian stop safe");
     }
@@ -105,6 +108,26 @@ for(const direction of [1,-1] as const){
  assert.ok(westHighwayVehicleFootprint(park,car.width,car.length));
  assert.equal(highwayPersonImpact(park,car.width,car.length,initial,0),null,"pickup without physical collision");
  assert.equal(stoppedBesideHitchhiker(park,car.length,0,initial)?.id,hitch.id);
+}
+// Approach and release W or hold Space with the actual acceleration/braking
+// rates; confirm a moving hitchhiker triggers at dashboard zero, not on passing.
+for(const direction of [1,-1] as const)for(const brakeRate of [30,31,27]){
+ const pose=prepareHighwayPeoplePreview("hitchhiker",false,direction,true),car=rentalCars[0];
+ const p={...pose};let speed=0,braking=false,arrested=false;
+ const dt=1/60;
+ for(let t=0;t<8;t+=dt){
+  const users=nearbyHighwayPeople(p.x,p.z,t,80),h=users.find(q=>q.kind==="hitchhiker")!;
+  const gap=(h.x-p.x)*-Math.sin(p.yaw)+(h.z-p.z)*-Math.cos(p.yaw);
+  if(gap<5.5)braking=true;
+  advanceHighwayPeoplePreview(dt,!braking);
+  speed=braking?Math.max(0,speed-brakeRate*dt):Math.min(car.maxSpeed,speed+car.accel*dt);
+  p.x-=Math.sin(p.yaw)*speed*dt;p.z-=Math.cos(p.yaw)*speed*dt;
+  assert.ok(westHighwayDrive(p.x,p.z),"pickup test route drivable");
+  const current=nearbyHighwayPeople(p.x,p.z,t,15);
+  assert.equal(highwayPersonImpact(p,car.width,car.length,current,t),null,"pickup test does not hit hitchhiker");
+  if(braking&&stoppedBesideHitchhiker(p,car.length,speed,current)){arrested=true;break;}
+ }
+ assert.ok(arrested,"natural braking pickup "+direction+" rate "+brakeRate);
 }
 const p=nearbyHighwayPeople(...(()=>{const q=westRoadPose(4195);return [q.x,q.z,0,100] as const;})())[0];
 assert.ok(p);
