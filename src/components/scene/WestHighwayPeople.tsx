@@ -18,14 +18,14 @@ function RoadUser({personRef,model}:{personRef:{current:HighwayPerson|null};mode
   const cyclist=p.kind==="cyclist",jogger=p.kind==="jogger",hitch=p.kind==="hitchhiker";
   const moving=highwayPeoplePreviewMoving();
   speed.current=moving?HIGHWAY_PERSON_SPECS[p.kind].speed:0;
-  const phase=clock.elapsedTime*(cyclist?8.5:jogger?11.5:7.1),swing=moving?Math.sin(phase)*(cyclist?.53:jogger?.76:.43):0;
+  const phase=clock.elapsedTime*(cyclist?8.5:jogger?11.5:hitch?-7.1:7.1),swing=moving?Math.sin(phase)*(cyclist?.53:jogger?.76:.43):0;
   root.current.position.set(p.x,highwayPersonGround(p),p.z);root.current.rotation.y=p.yaw;
   leftLeg.current.rotation.x=swing;rightLeg.current.rotation.x=-swing;
   leftArm.current.rotation.set((cyclist?-1.06:jogger?-.64:0)-swing*(cyclist?0:.7),0,-.14);
   rightArm.current.rotation.set((cyclist?-1.06:jogger?-.64:0)+swing*(cyclist?0:.7),0,.14);
   if(hitch){
    // Extend the arm toward the road, independent of which way they walk.
-   const left=p.side!==p.direction;
+   const left=p.side===p.direction;
    const arm=left?leftArm.current:rightArm.current;
    arm.rotation.set(-.30,0,left?-1.32:1.32);
   }

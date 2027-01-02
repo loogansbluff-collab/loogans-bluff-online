@@ -12,7 +12,7 @@ export const HIGHWAY_PERSON_SPECS={
  cyclist:{speed:3.2,width:.50,length:1.75,offset:3.30,shirt:"#298be0"},
  jogger:{speed:2.8,width:.47,length:.46,offset:4.10,shirt:"#f39c25"},
  walker:{speed:1.35,width:.46,length:.40,offset:4.20,shirt:"#2d9474"},
- hitchhiker:{speed:1.1,width:.68,length:.43,offset:4.20,shirt:"#8854b0"},
+ hitchhiker:{speed:1.1,width:.68,length:.43,offset:4.78,shirt:"#8854b0"},
 } as const;
 const start=trafficArcAt(22),end=trafficArcAt(WEST_ROADBLOCK_D-22);
 const count=Math.max(1,Math.round((end-start)/TRAFFIC_GAP));
@@ -31,19 +31,24 @@ export const highwayPersonKind=(value:string|null):HighwayPersonKind=>HIGHWAY_PE
 function trackAt(index:number,side:Side):Track{
  const kind=HIGHWAY_PERSON_KINDS[mod(index+(side===1?0:2),4)];
  const cell=start+(index+(side===1?.26:.74))*HIGHWAY_PERSON_GAP;
+ // Hitchhikers keep moving with traffic on the right shoulder. Their
+ // continuous one-way route wraps only at the highway endpoints.
+ if(kind==="hitchhiker")return {id:side+":"+index,kind,side,st:start,en:end,phase:cell-start,shirt:palette[mod(index*3+(side===1?1:4),palette.length)]};
  const span=HIGHWAY_PERSON_GAP*.22;
  const st=Math.max(start,cell-span),en=Math.min(end,cell+span);
  return {id:side+":"+index,kind,side,st,en,phase:(en-st)*(side===1?.65:1.35),shirt:palette[mod(index*3+(side===1?1:4),palette.length)]};
 }
 function at(track:Track,time:number):HighwayPerson{
  const spec=HIGHWAY_PERSON_SPECS[track.kind],span=track.en-track.st;
- const progress=mod(track.phase+time*spec.speed,span*2);
- const direction:Side=progress<span?1:-1;
- const arc=track.st+(direction===1?progress:span*2-progress),p=westRoadPose(trafficDAt(arc));
+ const hitch=track.kind==="hitchhiker";
+ const progress=hitch?mod(track.phase+track.side*time*spec.speed,span):mod(track.phase+time*spec.speed,span*2);
+ const direction:Side=hitch?track.side:progress<span?1:-1;
+ const facing=hitch?-direction:direction;
+ const arc=track.st+(hitch?progress:direction===1?progress:span*2-progress),p=westRoadPose(trafficDAt(arc));
  const cross=track.side*spec.offset;
  // The existing character/bicycle model faces positive local Z.
  return {id:track.id,kind:track.kind,side:track.side,direction,arc,shirt:track.shirt,track,
-  x:p.x-p.tz*cross,z:p.z+p.tx*cross,yaw:Math.atan2(p.tx*direction,p.tz*direction)};
+  x:p.x-p.tz*cross,z:p.z+p.tx*cross,yaw:Math.atan2(p.tx*facing,p.tz*facing)};
 }
 export const highwayPersonGround=(person:HighwayPerson)=>westTerrainSurface(person.x,person.z)+.055;
 export function nearbyHighwayPeople(x:number,z:number,time:number,radius=HIGHWAY_PERSON_RADIUS):HighwayPerson[]{
@@ -56,7 +61,17 @@ export function nearbyHighwayPeople(x:number,z:number,time:number,radius=HIGHWAY
  if(preview){for(const track of preview.tracks)test(track);}
  else for(const side of [1,-1] as const){
   const nearest=Math.floor((arc-start)/HIGHWAY_PERSON_GAP),n=Math.ceil(radius/HIGHWAY_PERSON_GAP)+1;
-  for(let i=Math.max(0,nearest-n);i<=Math.min(count-1,nearest+n);i++)test(trackAt(i,side));
+  for(let i=Math.max(0,nearest-n);i<=Math.min(count-1,nearest+n);i++){
+   const track=trackAt(i,side);if(track.kind!=="hitchhiker")test(track);
+  }
+  // Invert the shared movement clock to find only the nearby hitchhiker
+  // origins, rather than evaluating every hitchhiker along the highway.
+  const origin=mod(arc-start-side*time*HIGHWAY_PERSON_SPECS.hitchhiker.speed,end-start);
+  const first=Math.floor(origin/HIGHWAY_PERSON_GAP),visited=new Set<number>();
+  for(let i=first-n;i<=first+n;i++){
+   const index=mod(i,count);if(visited.has(index))continue;visited.add(index);
+   const track=trackAt(index,side);if(track.kind==="hitchhiker")test(track);
+  }
  }
  return out.sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z));
 }
@@ -99,13 +114,13 @@ export function prepareHighwayPeoplePreview(kind:HighwayPersonKind,collision:boo
  const arc=trafficArcAt(4195),p=westRoadPose(trafficDAt(arc)),tracks:Track[]=[];
  for(let i=0;i<4;i++){
   const type=HIGHWAY_PERSON_KINDS[mod(HIGHWAY_PERSON_KINDS.indexOf(kind)+i,4)];
-  const center=arc+direction*(36+i*67),side:Side=i%2===0?direction:direction===1?-1:1;
+  const center=arc+direction*(36+i*67),side:Side=type==="hitchhiker"||i%2===0?direction:direction===1?-1:1;
   const span=100,st=center-span,en=center+span;
   // Initial motion toward the test driver.
-  tracks.push({id:"preview-"+i,kind:type,side,st,en,phase:direction===1?3*span:span,shirt:HIGHWAY_PERSON_SPECS[type].shirt});
+  tracks.push({id:"preview-"+i,kind:type,side,st,en,phase:type==="hitchhiker"?span:direction===1?3*span:span,shirt:HIGHWAY_PERSON_SPECS[type].shirt});
  }
  preview={tracks,time:0,started:false};
- const cross=direction*(collision?HIGHWAY_PERSON_SPECS[kind].offset:1.05);
+ const cross=direction*(collision?(kind==="hitchhiker"?4.10:HIGHWAY_PERSON_SPECS[kind].offset):1.05);
  return {x:p.x-p.tz*cross,z:p.z+p.tx*cross,yaw:Math.atan2(-p.tx*direction,-p.tz*direction)};
 }
 export function advanceHighwayPeoplePreview(dt:number,accelerating:boolean){

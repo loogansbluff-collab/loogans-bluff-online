@@ -20,6 +20,12 @@ for(const clock of [0,300,1500]){
    assert.ok(westHighwayDrive(p.x,p.z),"road user on real shoulder "+p.id);
    const forward=nearbyHighwayPeople(p.x,p.z,clock+.1,5).find(q=>q.id===p.id);
    assert.ok(forward&&Math.hypot(forward.x-p.x,forward.z-p.z)>.02,"road user moving "+p.id);
+   if(p.kind==="hitchhiker"){
+    const road=westRoadPose(trafficDAt(p.arc));
+    assert.equal(p.direction,p.side,"hitchhiker travels with the lane");
+    assert.ok((Math.sin(p.yaw)*road.tx+Math.cos(p.yaw)*road.tz)*p.side<-.99,"hitchhiker faces approaching traffic");
+    assert.ok(((forward!.x-p.x)*road.tx+(forward!.z-p.z)*road.tz)*p.side>0,"hitchhiker walks backward along right shoulder");
+   }
    for(const car of rentalCars){
     const lane=trafficLanePose(p.arc,p.side);
     assert.equal(highwayPersonImpact(lane,car.width,car.length,[p],clock),null,"lane is safe "+p.id);
@@ -36,7 +42,13 @@ for(const kind of HIGHWAY_PERSON_KINDS)for(const direction of [1,-1] as const)fo
  const pose=prepareHighwayPeoplePreview(kind,collision,direction),car=rentalCars[0],dt=1/60;
  const initial=nearbyHighwayPeople(pose.x,pose.z,0,90);
  assert.equal(initial[0]?.kind,kind);
+ if(kind==="hitchhiker"){
+  assert.equal(initial[0].side,direction);assert.equal(initial[0].direction,direction);
+  assert.ok(Math.cos(initial[0].yaw-pose.yaw)>.99,"character faces the driver");
+ }
  assert.deepEqual(nearbyHighwayPeople(pose.x,pose.z,300,90),initial);
+ const hitch=nearbyHighwayPeople(pose.x,pose.z,0,300).find(q=>q.kind==="hitchhiker");
+ assert.ok(hitch&&hitch.side===direction&&hitch.direction===direction,"mixed preview hitchhiker on driver right shoulder");
  const p={...pose};let hit=false,speed=0;
  for(let t=0;t<5;t+=dt){
   advanceHighwayPeoplePreview(dt,true);speed=Math.min(car.maxSpeed,speed+car.accel*dt);
