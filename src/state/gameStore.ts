@@ -38,7 +38,7 @@ type GameState = {
   boatId: string | null;
   golfCartId: string | null;
   fuelOutNotice: boolean;
-  rentalRecoveryNotice: {reason:"wildlife"|"fuel"|"traffic";animal?:string;station:string;message:string;until:number}|null;
+  rentalRecoveryNotice: {reason:"wildlife"|"fuel"|"traffic"|"arrest";animal?:string;station:string;message:string;until:number}|null;
   boatFuelOutNotice: boolean;
   boatCrashNotice: boolean;
   flightCrashNotice: boolean;

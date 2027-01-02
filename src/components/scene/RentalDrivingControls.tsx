@@ -14,13 +14,14 @@ import { isStreetBlocked } from "@/lib/streetCollision";
 import { marinaLaunch,marinaLot } from "@/lib/marina";
 import { resortParkingObstacle,golfRoadEndVehicleObstacle } from "@/lib/resortHighway";
 import { nearWestAirport, westBridgePitch, isOnWestBridgeDeck, westAirportAircraftBlocked } from "@/lib/westWorld";
-import { WEST_HIGHWAY_START_X,WEST_UNITS_PER_KM,westTerrainSurface,westFuelSolid,westFuelPumpNearby } from "@/lib/westHighway";
+import { WEST_HIGHWAY_START_X,WEST_UNITS_PER_KM,westTerrainSurface,westFuelSolid,westFuelPumpNearby,westHighwayVehicleFootprint } from "@/lib/westHighway";
 import { roadTravelMultiplier,travelSubsteps } from "@/lib/vehicleTravel";
 import {wildlifeVehicleContact} from "@/lib/wildlifeContact";
 import {chooseWildlifeRecovery,wildlifeRecoveryMessage} from "@/lib/wildlifeRecovery";
 import {chooseFuelRecovery,FUEL_TOW_MESSAGE} from "@/lib/fuelRecovery";
 import {getRentalFuel,setRentalFuel,resetRentalFuel,consumeRentalFuel,refillRentalFuel,RENTAL_HIGHWAY_RANGE_KM} from "@/lib/rentalFuel";
 import {nearbyTraffic,trafficImpact,TRAFFIC_HOSPITAL,TRAFFIC_CRASH_MESSAGE,TRAFFIC_SPEED,advanceTrafficPreview,trafficScrapeClearance} from "@/lib/westTraffic";
+import {nearbyHighwayPeople,highwayPersonImpact,advanceHighwayPeoplePreview,HIGHWAY_PERSON_MAX_SPEED,HIGHWAY_ARREST_ROOM,highwayArrestMessage,stoppedBesideHitchhiker,HITCH_PICKUP_MESSAGE,HITCH_STOP_SPEED} from "@/lib/westHighwayPeople";
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
 
 const clamp=MathUtils.clamp;
@@ -166,7 +167,7 @@ function CabinPillar({side}:{side:number}){
   return <RoundedCabinPart position={mid} quaternion={rotation} size={[.115,axis.length(),.13]} color="#42474c" radius={.045}/>;
 }
 function canDrive(car:RentalCar,pose:CarPose){
-  if(!onDriveSurface(pose.x,pose.z)||isStreetBlocked(pose.x,pose.z,car.id))return false;
+  if(!westHighwayVehicleFootprint(pose,car.width,car.length)||!onDriveSurface(pose.x,pose.z)||isStreetBlocked(pose.x,pose.z,car.id))return false;
   // Check the actual nose and tail against other parked rental cars, office and aircraft.
   // Road-edge checks use the centre so the limousine can navigate tight 90-degree turns.
   for(const localZ of [-car.length*.42,car.length*.42]){
@@ -222,7 +223,16 @@ export default function RentalDrivingControls(){
       recoveryHold.current=Math.max(0,recoveryHold.current-dt);
       k.clear();mouseDelta.current=0;exitRequested.current=false;
     }
+    const arrest=(notice:string)=>{
+      setCarPose(car.id,{x:car.x,z:car.z,yaw:car.yaw});resetRentalFuel(car.id);
+      speed.current=0;k.clear();mouseDelta.current=0;exitRequested.current=false;touch.current=null;
+      if(document.pointerLockElement&&document.pointerLockElement.id!=="loogans-game-root")document.exitPointerLock();
+      useGameStore.setState({mode:"interior",interiorId:HIGHWAY_ARREST_ROOM,interiorUnit:undefined,interiorExitYaw:null,walkingView:"third",rentalCarId:null,selectedId:null,streetEntry:null,streetEntryYaw:null,rentalRecoveryNotice:{reason:"arrest",station:"Police custody • booking",message:notice,until:Date.now()+11000}});
+    };
     if(exitRequested.current){
+      if(fuel.current>0&&recoveryHold.current<=0&&Math.abs(speed.current)<=HITCH_STOP_SPEED&&stoppedBesideHitchhiker(p,car.length,speed.current,nearbyHighwayPeople(p.x,p.z,sceneClock.elapsedTime,15))){
+        arrest(HITCH_PICKUP_MESSAGE);return;
+      }
       exitRequested.current=false;
       if(Math.abs(speed.current)>.6){message.current="STOP TO EXIT";}
       else{
@@ -248,6 +258,7 @@ export default function RentalDrivingControls(){
     wheelAngle.current=MathUtils.damp(wheelAngle.current,clamp(steer*.8+mouseTurn*8,-.9,.9),10,dt);
     const accelerate=k.has("KeyW")&&!k.has("KeyS")&&fuel.current>0;
     advanceTrafficPreview(dt,accelerate);
+    advanceHighwayPeoplePreview(dt,accelerate);
     trafficShake.current=Math.max(0,trafficShake.current-dt);
     scrapeNotice.current=Math.max(0,scrapeNotice.current-dt);
     for(const [id,until] of scrapeContacts.current)if(until<=sceneClock.elapsedTime)scrapeContacts.current.delete(id);
@@ -263,9 +274,10 @@ export default function RentalDrivingControls(){
       if(steer)p.yaw+=steer*Math.sign(v)*Math.min(2.5,.65+Math.abs(v)*.23)/(1+Math.max(0,Math.abs(v)-25)*.015)*dt;
     }
     const traffic=nearbyTraffic(p.x,p.z,sceneClock.elapsedTime,20+Math.abs(v)*dt);
+    const people=nearbyHighwayPeople(p.x,p.z,sceneClock.elapsedTime,20+Math.abs(v)*dt);
     // Also sample a moving cruiser against a stopped rental. Relative-motion
     // substeps prevent a high-speed head-on impact tunnelling through either car.
-    const steps=traffic.length?travelSubsteps(Math.abs(v)+TRAFFIC_SPEED,dt,.18):travelSubsteps(v,dt,.18),step=dt/steps;
+    const steps=traffic.length?travelSubsteps(Math.abs(v)+TRAFFIC_SPEED,dt,.18):travelSubsteps(Math.abs(v)+(people.length?HIGHWAY_PERSON_MAX_SPEED:0),dt,.18),step=dt/steps;
     let collision=false;
     for(let i=0;i<steps;i++){
       if((Math.abs(speed.current)<.015||fuel.current<=0)&&!traffic.length)break;
@@ -291,6 +303,13 @@ export default function RentalDrivingControls(){
         else{speed.current=0;break;}
       }
       if(Math.abs(speed.current)<.015||fuel.current<=0)continue;
+      // Only a moving vehicle with actual contact arrests the driver.
+      // No damage, gore, points loss or changes to the collected inventory.
+      const person=highwayPersonImpact(next,car.width,car.length,people,sceneClock.elapsedTime,dt-(i+1)*step);
+      if(person){
+        arrest(highwayArrestMessage(person.kind));
+        return;
+      }
       const animal=next.x<=WEST_HIGHWAY_START_X?wildlifeVehicleContact(next,car.width,car.length,()=>carGroundHeight(next.x,next.z),car.height):null;
       if(animal){
         // Keep the same rental and all earned progress. The nearest station
@@ -312,6 +331,13 @@ export default function RentalDrivingControls(){
       // The complete tested fuel network is now active in every environment.
       const budget=RENTAL_HIGHWAY_RANGE_KM[car.id]*WEST_UNITS_PER_KM;
       fuel.current=consumeRentalFuel(fuel.current,travel,budget);
+    }
+    // A stopped driver alongside the hitchhiker is booked immediately,
+    // including lane-side pickups and a stop between simulation frames.
+    // Check the final pose and current person positions, not just one frame.
+    const pickupSpeed=movingBefore*speed.current<0?0:speed.current;
+    if((!accelerate||hardBrake)&&fuel.current>0&&recoveryHold.current<=0&&Math.abs(pickupSpeed)<=HITCH_STOP_SPEED&&stoppedBesideHitchhiker(p,car.length,pickupSpeed,nearbyHighwayPeople(p.x,p.z,sceneClock.elapsedTime,15))){
+      arrest(HITCH_PICKUP_MESSAGE);return;
     }
     // The tank reached zero through ordinary movement (or an empty rental
     // was boarded). A single free tow restores the tank and keeps the player

@@ -9,7 +9,7 @@ import { onNorthFacilityDrive,northFacilityObstacle,onHospitalAccessRoad } from 
 import { bridgeSafeExit } from "./bridgePedestrian";
 import { airportHighwayRestricted,airportHighwaySafeExit,onAirportFootpath } from "./airportFootpath";
 import { townRoadSafeExits,townTrafficDepth } from "./streetLayout";
-import { westHighwayDrive,westGroundHeight,westHighwayExit } from "./westHighway";
+import { westHighwayDrive,westGroundHeight,westHighwayExit,westRoadHit,westHighwayWalk } from "./westHighway";
 
 export const rentalLot = { minX:43, maxX:69, minZ:20, maxZ:44.5, entranceZ:39, officeX:56, officeZ:22.6 };
 export const rentalCars = [
@@ -92,6 +92,14 @@ export function carGroundHeight(x:number,z:number){
   return westGroundHeight(x,z)+(isOnWestBridgeDeck(x,z)?westBridgeRise(x):0)+getEastBridgeDeckHeight(x,z)+.065;
 }
 export function exitCandidates(car:RentalCar,pose:CarPose) {
+  const highway=westRoadHit(pose.x,pose.z);
+  if(highway&&highway.distance>2.6&&highway.distance<=5.2){
+    // Parked on the shoulder: choose an actual walkable point clear of the
+    // parked vehicle rather than always spawning at the old fixed footpath.
+    const candidates=[[-car.width/2-.65,0],[car.width/2+.65,0],[0,car.length/2+.8],[0,-car.length/2-.8]]
+      .map(([x,z])=>carWorld(pose,x,z)).filter(q=>westHighwayWalk(q.x,q.z));
+    return candidates.sort((a,b)=>(westRoadHit(b.x,b.z)?.distance??0)-(westRoadHit(a.x,a.z)?.distance??0));
+  }
   const safe=westHighwayExit(pose.x,pose.z)??bridgeSafeExit(pose.x,pose.z)??airportHighwaySafeExit(pose.x,pose.z);
   if(safe)return [safe];
   const sidewalk=townRoadSafeExits(pose.x,pose.z);
