@@ -143,17 +143,6 @@ export function westHighwayExit(x:number,z:number){
   const side=p.cross>=0?1:-1;
   return {x:p.x-p.tz*side*4.1,z:p.z+p.tx*side*4.1};
 }
-export function westHighwayHeading(x:number,z:number,yaw:number,speed:number){
-  const hit=westRoadHit(x,z);if(!hit||hit.distance>3||hit.d>WEST_ROADBLOCK_D-4)return null;
-  const dot=-Math.sin(yaw)*hit.tx-Math.cos(yaw)*hit.tz;
-  if(Math.abs(dot)<.45)return null;
-  const direction=Math.sign(dot);
-  // Never steer a driver across the centre line or take over on the shoulder.
-  if(hit.cross*direction<.45||hit.cross*direction>1.7)return null;
-  const p=westRoadPose(clamp(hit.d+direction*clamp(speed*.22,4,10),0,WEST_HIGHWAY_LENGTH));
-  const lane=direction*1.05;
-  return Math.atan2(-(p.x-p.tz*lane-x),-(p.z+p.tx*lane-z));
-}
 export function westHighwayLaneAssist(x:number,z:number,dx:number,dz:number,dt:number){
   const hit=westRoadHit(x,z);if(!hit||hit.distance>2.65)return null;
   const speed=Math.hypot(dx,dz);if(speed<1e-7)return null;

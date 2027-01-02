@@ -3,7 +3,7 @@ import { RING_EDGE_X, STREET_WIDTH } from "./streetDimensions";
 import { bridgeWalkOffset } from "./bridgeWalkDimensions";
 import { CatmullRomCurve3, Vector3 } from "three";
 import { OCEAN_NORTH_SHORE } from "./ocean";
-import { WEST_HIGHWAY_END_X,WEST_ROADBLOCK_X,nearWestHighway,westRoadHit,westHighwayHeading,westHighwayLaneAssist,westHighwayWalk } from "./westHighway";
+import { WEST_HIGHWAY_END_X,WEST_ROADBLOCK_X,nearWestHighway,westRoadHit,westHighwayLaneAssist,westHighwayWalk } from "./westHighway";
 
 export const WEST_GROUND_MIN_X = -260;
 export const WEST_GROUND_MAX_X = -198;
@@ -465,15 +465,3 @@ export function isInWestRiverChannel(x: number, z: number) {
   return !isOnWestBridgeDeck(x, z) && nearRiver(x, z, RIVER_COLLISION_PADDING);
 }
 
-/** Gentle heading guidance on the winding road; manual steering overrides it.
- * Stop guiding before the airport turn so the player chooses the T-junction. */
-export function rentalHighwayHeading(x:number,z:number,yaw:number,speed:number){
-  if(x<=-540)return westHighwayHeading(x,z,yaw,speed);
-  const hit=nearestCountryWestRoad(x,z,3.1);
-  if(Math.hypot(x-hospitalJunction.x,z-hospitalJunction.z)<14||!hit||hit.along<1||Math.abs(hit.along-WEST_AIRPORT_JUNCTION_DISTANCE)<14||hit.along>countryWestRoadLength-3)return null;
-  const dot=-Math.sin(yaw)*hit.tx-Math.cos(yaw)*hit.tz;
-  if(Math.abs(dot)<.45)return null;
-  const direction=Math.sign(dot);
-  const ahead=countryWestRoadPose(hit.along+direction*Math.max(2.5,Math.min(8,speed*.32))).point;
-  return Math.atan2(-(ahead.x-x),-(ahead.z-z));
-}

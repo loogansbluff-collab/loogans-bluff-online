@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
-import {advanceSteeringSession,steeringCorrection} from "../src/lib/rentalSteeringAssist";
 import {rentalCars} from "../src/lib/carRentals";
 import {hospitalGroundSurface} from "../src/lib/hospitalInterior";
-import {westRoadHit,westHighwayDrive,westHighwayHeading,WEST_ROADBLOCK_D} from "../src/lib/westHighway";
+import {westRoadHit,westHighwayDrive,WEST_ROADBLOCK_D} from "../src/lib/westHighway";
 import {TRAFFIC_GAP,TRAFFIC_LANE,TRAFFIC_SPEED,TRAFFIC_HOSPITAL,nearbyTraffic,trafficPreview,trafficLanePose,trafficArcAt,trafficDAt,trafficImpact,trafficOverlaps,prepareTrafficPreview,advanceTrafficPreview,TRAFFIC_PREVIEW_LEAD,trafficContactKind,trafficScrapeClearance,POLICE_WIDTH,POLICE_LENGTH} from "../src/lib/westTraffic";
 assert.ok(Math.abs(TRAFFIC_GAP/232.294473/2-5)<.05);
 assert.equal(hospitalGroundSurface(TRAFFIC_HOSPITAL.x,TRAFFIC_HOSPITAL.z),true);
@@ -16,8 +15,6 @@ for(const d of [25,100,290,650,1800,10000,50000,WEST_ROADBLOCK_D-25]){
    assert.ok(!trafficOverlaps(p,car.width,car.length,other),car.id+" normal passing");
    assert.ok(trafficOverlaps({...other,yaw:p.yaw},car.width,car.length,other),car.id+" wrong lane");
   }
-  const heading=westHighwayHeading(p.x,p.z,p.yaw,40)!;
-  assert.ok(Math.abs(Math.atan2(Math.sin(heading-p.yaw),Math.cos(heading-p.yaw)))<.25);
  }
 }
 // Verify approach starts at W, not at page load, and classify first contact.
@@ -53,13 +50,11 @@ console.log("West traffic: normal lane passing, 25% sideswipe, frontal collision
 for(const dir of [1,-1] as const)for(const kind of ["safe","crash","scrape"] as const){
  const test=trafficPreview(dir,kind==="crash",false,kind==="scrape"),p={...test.pose},dt=1/60;
  prepareTrafficPreview(test.trafficArc,test.trafficDirection);
- let speed=0,actual="safe",session={manual:false,held:false,blend:0};
- for(let time=0;time<8;time+=dt){
+ let speed=0,actual="safe";
+ const originalYaw=p.yaw;
+ for(let time=0;time<5;time+=dt){
   advanceTrafficPreview(dt,true);
-  const blend=advanceSteeringSession(session,true,false,dt);
   speed=Math.min(13,speed+7.5*dt);
-  const desired=westHighwayHeading(p.x,p.z,p.yaw,speed);
-  if(desired!==null)p.yaw+=steeringCorrection(p.yaw,desired,blend,dt);
   const next={...p,x:p.x-Math.sin(p.yaw)*speed*dt,z:p.z-Math.cos(p.yaw)*speed*dt};
   const impact=trafficImpact(next,1.65,3.65,nearbyTraffic(p.x,p.z,time,20));
   if(impact){actual=impact.kind;break;}
@@ -67,4 +62,5 @@ for(const dir of [1,-1] as const)for(const kind of ["safe","crash","scrape"] as 
   Object.assign(p,next);
  }
  assert.equal(actual,kind,"moving preview "+dir+" "+kind);
+ assert.equal(p.yaw,originalYaw,"W must never change steering direction");
 }

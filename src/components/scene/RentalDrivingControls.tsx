@@ -13,7 +13,7 @@ import { carGroundHeight, carWorld, exitCandidates, getCarPose, onDriveSurface, 
 import { isStreetBlocked } from "@/lib/streetCollision";
 import { marinaLaunch,marinaLot } from "@/lib/marina";
 import { resortParkingObstacle,golfRoadEndVehicleObstacle } from "@/lib/resortHighway";
-import { rentalHighwayHeading, nearWestAirport, westBridgePitch, isOnWestBridgeDeck, westAirportAircraftBlocked } from "@/lib/westWorld";
+import { nearWestAirport, westBridgePitch, isOnWestBridgeDeck, westAirportAircraftBlocked } from "@/lib/westWorld";
 import { WEST_HIGHWAY_START_X,WEST_UNITS_PER_KM,westTerrainSurface,westFuelSolid,westFuelPumpNearby } from "@/lib/westHighway";
 import { roadTravelMultiplier,travelSubsteps } from "@/lib/vehicleTravel";
 import {wildlifeVehicleContact} from "@/lib/wildlifeContact";
@@ -21,7 +21,6 @@ import {chooseWildlifeRecovery,wildlifeRecoveryMessage} from "@/lib/wildlifeReco
 import {chooseFuelRecovery,FUEL_TOW_MESSAGE} from "@/lib/fuelRecovery";
 import {getRentalFuel,setRentalFuel,resetRentalFuel,consumeRentalFuel,refillRentalFuel,RENTAL_HIGHWAY_RANGE_KM} from "@/lib/rentalFuel";
 import {nearbyTraffic,trafficImpact,TRAFFIC_HOSPITAL,TRAFFIC_CRASH_MESSAGE,TRAFFIC_SPEED,advanceTrafficPreview,trafficScrapeClearance} from "@/lib/westTraffic";
-import {advanceSteeringSession,steeringCorrection,type SteeringSession} from "@/lib/rentalSteeringAssist";
 import { requestGameMouseLock } from "@/lib/gameMouseLock";
 
 const clamp=MathUtils.clamp;
@@ -188,12 +187,11 @@ export default function RentalDrivingControls(){
   const panel=useMemo(makeDashboard,[]);
   const cockpit=useRef<Group>(null),wheel=useRef<Group>(null),keys=useRef(new Set<string>()),pose=useRef<CarPose>({x:0,z:0,yaw:0}),speed=useRef(0),fuel=useRef(1),clock=useRef(0),initialized=useRef(false),message=useRef("READY"),exitRequested=useRef(false);
   const recoveryHold=useRef(0),trafficShake=useRef(0),scrapeNotice=useRef(0),scrapeContacts=useRef(new Map<string,number>());
-  const steeringSession=useRef<SteeringSession>({manual:false,held:false,blend:0});
   const mouseDelta=useRef(0),wheelAngle=useRef(0),touch=useRef<{id:number;x:number}|null>(null);
   useEffect(()=>()=>panel.texture.dispose(),[panel]);
   useEffect(()=>{
     if(!car){useGameStore.setState({mode:"street",rentalCarId:null});return;}
-    pose.current={...getCarPose(car)};recoveryHold.current=0;trafficShake.current=0;scrapeNotice.current=0;scrapeContacts.current.clear();steeringSession.current={manual:false,held:false,blend:0};speed.current=0;fuel.current=getRentalFuel(car.id);message.current=fuel.current<=0?"FUEL EMPTY • STOP & EXIT":"READY";clock.current=0;exitRequested.current=false;mouseDelta.current=0;wheelAngle.current=0;touch.current=null;initialized.current=true;
+    pose.current={...getCarPose(car)};recoveryHold.current=0;trafficShake.current=0;scrapeNotice.current=0;scrapeContacts.current.clear();speed.current=0;fuel.current=getRentalFuel(car.id);message.current=fuel.current<=0?"FUEL EMPTY • STOP & EXIT":"READY";clock.current=0;exitRequested.current=false;mouseDelta.current=0;wheelAngle.current=0;touch.current=null;initialized.current=true;
     camera.rotation.order="YXZ";
     if(camera instanceof PerspectiveCamera){camera.fov=76;camera.near=.075;camera.far=OUTDOOR_VIEW_DISTANCE;camera.updateProjectionMatrix();}
     paintDashboard(panel.ctx,car,{speed:0,fuel:fuel.current,steering:0,message:message.current});panel.texture.needsUpdate=true;
@@ -250,7 +248,6 @@ export default function RentalDrivingControls(){
     wheelAngle.current=MathUtils.damp(wheelAngle.current,clamp(steer*.8+mouseTurn*8,-.9,.9),10,dt);
     const accelerate=k.has("KeyW")&&!k.has("KeyS")&&fuel.current>0;
     advanceTrafficPreview(dt,accelerate);
-    const assist=advanceSteeringSession(steeringSession.current,accelerate,!!steer||mouseTurn!==0,dt);
     trafficShake.current=Math.max(0,trafficShake.current-dt);
     scrapeNotice.current=Math.max(0,scrapeNotice.current-dt);
     for(const [id,until] of scrapeContacts.current)if(until<=sceneClock.elapsedTime)scrapeContacts.current.delete(id);
@@ -259,15 +256,11 @@ export default function RentalDrivingControls(){
     const target=hardBrake?0:accelerate?car.maxSpeed:brake?(speed.current>.35?0:-4.8):0;
     const rate=hardBrake?31:accelerate?(speed.current<target?car.accel:19):brake?(speed.current>.35?27:7):30;
     speed.current+=clamp(target-speed.current,-rate*dt,rate*dt);
-    // Steering at a crawl is deliberately responsive so players can make sharp junctions.
+    // Only explicit mouse, touch or keyboard input changes driving yaw.
     const multiplier=roadTravelMultiplier(car.id,speed.current);
     const v=speed.current*multiplier;
     if(Math.abs(v)>.08){
       if(steer)p.yaw+=steer*Math.sign(v)*Math.min(2.5,.65+Math.abs(v)*.23)/(1+Math.max(0,Math.abs(v)-25)*.015)*dt;
-      else if(v>1&&p.x<-115&&assist>0&&scrapeNotice.current<=0){
-        const desired=rentalHighwayHeading(p.x,p.z,p.yaw,v);
-        if(desired!==null)p.yaw+=steeringCorrection(p.yaw,desired,assist,dt);
-      }
     }
     const traffic=nearbyTraffic(p.x,p.z,sceneClock.elapsedTime,20+Math.abs(v)*dt);
     // Also sample a moving cruiser against a stopped rental. Relative-motion
@@ -288,7 +281,6 @@ export default function RentalDrivingControls(){
         const touched=scrapeContacts.current.has(impact.car.id);
         if(!touched){
           trafficShake.current=.48;scrapeNotice.current=1.8;speed.current*=.45;
-          steeringSession.current.manual=true;steeringSession.current.blend=0;
         }
         scrapeContacts.current.set(impact.car.id,sceneClock.elapsedTime+.8);
         collision=true;message.current="SIDESWIPE • DRIVE CAREFULLY";
