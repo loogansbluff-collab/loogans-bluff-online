@@ -59,7 +59,7 @@ export default function PlayerProfileSettings({initialBio,initialSocialLinks,ini
             <span><span className="block text-sm font-semibold">{option.name}</span><span className="mt-1 block text-xs leading-relaxed text-slate-400">{option.description}</span></span>
           </label>)}
         </div>
-        <p className="mt-2 text-xs leading-relaxed text-slate-400">Saving Public makes your username, bio, photo, banner, social links, lifetime points, discovery count, challenge progress and unlocked badges visible to anyone with the link. Your private inventory details and account information are not shared. Switch to Private anytime to stop sharing.</p>
+        <p className="mt-2 text-xs leading-relaxed text-slate-400">Saving Public makes your username, bio, photo, banner, social links, lifetime Loogan Bucks earned, discovery count, challenge progress and unlocked badges visible to anyone with the link. Your private inventory details and account information are not shared. Switch to Private anytime to stop sharing.</p>
       </fieldset>
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={busy||!changed} className="rounded-lg bg-emerald-400 px-5 py-2.5 text-sm font-bold text-slate-950 disabled:opacity-40">{busy?"Saving…":"Save settings"}</button>

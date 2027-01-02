@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import {formatLegacyPointsAsLooganBucks,formatLooganBucksCents} from "../src/lib/looganBucks.ts";
+assert.equal(formatLegacyPointsAsLooganBucks(560),"$560.00");
+assert.equal(formatLegacyPointsAsLooganBucks(10),"$10.00");
+assert.equal(formatLegacyPointsAsLooganBucks(4650),"$4,650.00");
+assert.equal(formatLegacyPointsAsLooganBucks(0),"$0.00");
+assert.equal(formatLooganBucksCents(10),"$0.10");
+assert.equal(formatLooganBucksCents(15),"$0.15");
+assert.equal(formatLooganBucksCents(1015),"$10.15");
+assert.equal(formatLooganBucksCents(1575),"$15.75");
+assert.equal(formatLooganBucksCents(-25000),"-$250.00");
+assert.throws(()=>formatLegacyPointsAsLooganBucks(10.15));
+assert.throws(()=>formatLooganBucksCents(0.1));
+console.log("PASS: 1:1 legacy conversion, exact cents, zero and future expense formatting.");

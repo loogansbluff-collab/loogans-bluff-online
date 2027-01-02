@@ -449,7 +449,7 @@ export default function HomePage() {
           <div className="w-full max-w-lg rounded-lg border-2 border-red-500 bg-slate-950/95 px-5 py-4 text-center text-white shadow-xl">
             <p className="text-xl font-bold text-red-300">Nice parking job, Captain.</p>
             <p className="mt-1 text-base font-semibold">You crashed into another watercraft. Your boat has been returned to the marina.</p>
-            <p className="mt-2 text-sm text-amber-200">Future crashes will cost points. No points deducted during beta.</p>
+            <p className="mt-2 text-sm text-amber-200">No Loogan Bucks deducted during beta.</p>
           </div>
         </div>
       )}
@@ -458,7 +458,7 @@ export default function HomePage() {
           <div className="w-full max-w-lg rounded-lg border-2 border-amber-400 bg-slate-950/95 px-5 py-4 text-center text-white shadow-xl">
             <p className="text-xl font-bold text-amber-300">Congratulations, Captain.</p>
             <p className="mt-1 text-base font-semibold">You ran out of fuel. Your boat has been returned to the marina.</p>
-            <p className="mt-2 text-sm text-amber-200">Next time, keep an eye on the fuel gauge. No points deducted during beta.</p>
+            <p className="mt-2 text-sm text-amber-200">Next time, keep an eye on the fuel gauge. No Loogan Bucks deducted during beta.</p>
           </div>
         </div>
       )}

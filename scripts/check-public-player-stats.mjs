@@ -106,7 +106,7 @@ try{
     assert.equal(saved.pointsAwarded,10);
     assert.equal(saved.quantity,1);
     if(item.kind==="cave")assert.equal(saved.location,"Gold Rush Trail — Cave "+String(item.caveNumber).padStart(3,"0"));
-    else if(item.kind==="fuelShop")assert.equal(saved.location,"West Highway — Sammy's Gas & Go — Interior");
+    else if(item.kind==="fuelShop")assert.equal(saved.location,"West Highway — "+item.stationName+" — Interior");
     else if(item.kind==="residential")assert.match(saved.location,/^West Highway — Property 00[123] — .+ — Interior$/);
     else {
       const building=townData.buildings.find(b=>b.id===item.buildingId);

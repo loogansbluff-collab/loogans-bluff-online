@@ -1,3 +1,4 @@
+import {formatLegacyPointsAsLooganBucks} from "@/lib/looganBucks";
 import {notFound} from "next/navigation";
 import {getPublicProfile} from "@/lib/playerDatabase";
 import {SOCIAL_PLATFORMS} from "@/lib/playerProfileSettings";
@@ -39,8 +40,9 @@ export default async function PublicPlayerPage({params}:{params:Promise<{usernam
         <h2 id="public-game-progress" className="mb-3 text-lg font-bold">Game progress</h2>
         <div className="mb-3 grid grid-cols-2 gap-3">
           <section className="rounded-xl border border-slate-700/80 bg-slate-900 p-5">
-            <h3 className="text-sm font-semibold text-slate-300">Lifetime points</h3>
-            <p className="mt-2 text-2xl font-bold tabular-nums text-emerald-300">{profile.stats.points.toLocaleString("en-CA")}</p>
+            <h3 className="text-sm font-semibold text-slate-300">Lifetime Loogan Bucks</h3>
+            <p className="mt-2 text-2xl font-bold tabular-nums text-emerald-300">{formatLegacyPointsAsLooganBucks(profile.stats.points)}</p>
+            <p className="mt-1 text-xs text-slate-400">Virtual play money. No real-world value.</p>
           </section>
           <section className="rounded-xl border border-slate-700/80 bg-slate-900 p-5">
             <h3 className="text-sm font-semibold text-slate-300">Items discovered</h3>

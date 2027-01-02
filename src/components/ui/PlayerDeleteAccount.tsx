@@ -35,7 +35,7 @@ export default function PlayerDeleteAccount({deleteAccountAction}:{deleteAccount
         <ul className="list-disc space-y-1 pl-5">
           <li>Your username, profile, photo, banner and social links</li>
           <li>Linked sign-in information</li>
-          <li>Any saved game history, points, items, missions and achievements associated with your account</li>
+          <li>Any saved game history, Loogan Bucks, items, missions and achievements associated with your account</li>
         </ul>
         <p className="font-bold text-red-300">This action cannot be undone.</p>
         <p>Are you sure you want to continue?</p>

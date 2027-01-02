@@ -1,3 +1,4 @@
+import {formatLegacyPointsAsLooganBucks} from "@/lib/looganBucks";
 import { create } from "zustand";
 import type { ForestGoodId } from "@/lib/forestEncounters";
 import { inventoryItemBySource, type InventoryToolImpact } from "@/lib/playerInventory";
@@ -101,7 +102,7 @@ export const useGameStore = create<GameState>((set,get) => ({
           set({inventoryClaimed:result.items.map((entry:{key:string})=>entry.key)});
           const badges=Array.isArray(result.badges)?result.badges.flatMap((b:{name?:string})=>typeof b?.name==="string"&&b.name?[b.name]:[]):[];
           notice(result.collected
-            ?"Collected: "+item.name+(Number.isSafeInteger(result.pointsAwarded)&&result.pointsAwarded>0?" · +"+result.pointsAwarded+" points":"")+". Saved to your inventory."+(badges.length?" Badge unlocked: "+badges.join(", ")+".":"")
+            ?"Collected: "+item.name+(Number.isSafeInteger(result.pointsAwarded)&&result.pointsAwarded>0?" · +"+formatLegacyPointsAsLooganBucks(result.pointsAwarded)+" Loogan Bucks":"")+". Saved to your inventory."+(badges.length?" Badge unlocked: "+badges.join(", ")+".":"")
             :"Already collected: "+item.name+". It is in your inventory.");
         }catch{notice("Could not save item. Please try again.");}
         finally{set({inventoryBusy:false});}

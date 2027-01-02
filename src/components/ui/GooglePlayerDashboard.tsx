@@ -1,3 +1,4 @@
+import {formatLegacyPointsAsLooganBucks} from "@/lib/looganBucks";
 import PlayerInventoryList from "@/components/ui/PlayerInventoryList";
 import {getPlayerInventory,getPlayerPoints,getTownChallenges} from "@/lib/playerDatabase";
 import TownChallengeList from "@/components/ui/TownMissionList";
@@ -45,9 +46,10 @@ export default async function GooglePlayerDashboard({player,avatarEnabled,onSign
       <section className="mt-7" aria-labelledby="game-progress">
         <h2 id="game-progress" className="mb-3 text-lg font-bold">Game progress</h2>
         <section className="mb-3 rounded-xl border border-emerald-400/30 bg-slate-900 p-5" aria-labelledby="player-points">
-          <h3 id="player-points" className="font-bold text-white">Points</h3>
-          {points===null?<p role="alert" className="mt-2 text-sm text-amber-200">Points temporarily unavailable. Refresh to retry.</p>:<p className="mt-2 text-3xl font-bold tabular-nums text-emerald-300">{points.toLocaleString("en-CA")} <span className="text-sm font-normal text-slate-400">total points</span></p>}
-          <p className="mt-1 text-xs text-slate-400">Lifetime points earned through gameplay. No monetary value.</p>
+          <h3 id="player-points" className="font-bold text-white">Loogan Bucks</h3>
+          {points===null?<p role="alert" className="mt-2 text-sm text-amber-200">Balance temporarily unavailable. Refresh to retry.</p>:<p className="mt-2 text-3xl font-bold tabular-nums text-emerald-300">{formatLegacyPointsAsLooganBucks(points)} <span className="text-sm font-normal text-slate-400">available balance</span></p>}
+          {points!==null&&<p className="mt-2 text-sm text-slate-300">Lifetime earned: {formatLegacyPointsAsLooganBucks(points)}</p>}
+          <p className="mt-1 text-xs text-slate-400">Virtual play money earned through gameplay. No real-world monetary value.</p>
         </section>
         <PlayerInventoryList inventory={inventory}/>
         <TownChallengeList challenges={challenges}/>
