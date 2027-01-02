@@ -138,7 +138,7 @@ function forecourt(s:Station){
  FUEL_STATION_LAYOUT.driveways.forEach(r=>rect([r[0],r[1],r[2],7],.074));
  const g=new BufferGeometry();g.setAttribute("position",new Float32BufferAttribute(p,3));g.setIndex(idx);g.computeVertexNormals();return g;
 }
-function RecoveryGarage({station:s}:{station:Station}){
+function RecoveryGarage({station:s,detail=true}:{station:Station;detail?:boolean}){
  const layout=FUEL_GARAGE_LAYOUT,[left,right,front,back]=layout.floor;
  const [title,joke]=westFuelGarageSign(s);
  const ground=(a:number,b:number)=>{const p=westFuelPoint(s,a,b);return westTerrainSurface(p.x,p.z)+.085;};
@@ -155,6 +155,15 @@ function RecoveryGarage({station:s}:{station:Station}){
   const g=new BufferGeometry();g.setAttribute("position",new Float32BufferAttribute(p,3));g.setIndex(idx);g.computeVertexNormals();return g;
  },[s,left,right,front,back]);
  useEffect(()=>()=>surface.dispose(),[surface]);
+ // Distant garages keep the same roof, walls and terrain-following floor.
+ // Avoid signs, equipment, collision registration and light meshes at this range.
+ if(!detail)return <>
+  <mesh geometry={surface} raycast={()=>null}><meshStandardMaterial color="#a6a6a0" roughness={.95} polygonOffset polygonOffsetFactor={-3} polygonOffsetUnits={-3}/></mesh>
+  <group position={[s.x,0,s.z]} rotation={[0,Math.atan2(-s.tz,s.tx),0]}>
+   {layout.walls.map(([a,b,c,d],i)=><Box key={i} p={[(a+b)/2,(baseY+roofY)/2,(c+d)/2]} size={[b-a,roofY-baseY,d-c]} color="#e1dbc8"/>)}
+   <Box p={[center,roofY+.12,depth]} size={[right-left+.30,.28,back-front+.30]} color={s.color}/>
+  </group>
+ </>;
  // floor is world-space; all upright pieces use the surveyed station frame.
  return <>
   <mesh geometry={surface} raycast={()=>null}><meshStandardMaterial color="#a6a6a0" roughness={.95} polygonOffset polygonOffsetFactor={-3} polygonOffsetUnits={-3}/></mesh>
@@ -192,7 +201,7 @@ function RecoveryGarage({station:s}:{station:Station}){
   </group></FlightObstacleGroup>
  </>;
 }
-export default function WestFuelStation({station:s}:{station:Station}){
+export default function WestFuelStation({station:s,detail=true}:{station:Station;detail?:boolean}){
  const surface=useMemo(()=>forecourt(s),[s]);useEffect(()=>()=>surface.dispose(),[surface]);
  const ground=(a:number,b:number)=>{const w=westFuelPoint(s,a,b);return westTerrainSurface(w.x,w.z)+.085;};
  const yaw=Math.atan2(-s.tz,s.tx),pumpB=FUEL_STATION_LAYOUT.pumpOffset;
@@ -200,6 +209,24 @@ export default function WestFuelStation({station:s}:{station:Station}){
  const shopHeights=[-9,9].flatMap(a=>[25,32].map(b=>ground(a,b)));
  const shopY=Math.max(...shopHeights),shopBase=Math.min(...shopHeights);
  const signY=ground(0,FUEL_STATION_LAYOUT.signOffset);
+ // The canopy, pumps, branded roof, building and apron remain recognizable
+ // from both aircraft (and from the road) outside the detailed chunk radius.
+ if(!detail)return <group>
+  <mesh geometry={surface} raycast={()=>null}><meshStandardMaterial color="#555c60" roughness={1} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2}/></mesh>
+  <group position={[s.x,0,s.z]} rotation={[0,yaw,0]}>
+   <Box p={[0,canopyY+.13,pumpB]} size={[23,.74,8.2]} color={s.color}/>
+   <Box p={[0,canopyY-.26,pumpB]} size={[23,.14,8.2]} color={s.accent}/>
+   {[-10,10].map(a=>{const y=ground(a,pumpB);return <Box key={a} p={[a,(y+canopyY)/2,pumpB]} size={[.45,canopyY-y,.45]} color={s.accent}/>;})}
+   {FUEL_STATION_LAYOUT.pumps.map(a=><Box key={a} p={[a,ground(a,pumpB)+.91,pumpB]} size={[.86,1.68,.70]} color={s.color}/>)}
+   <Box p={[0,(shopY+shopBase)/2-.1,28.5]} size={[18,shopY-shopBase+.3,7]} color="#a7a399"/>
+   <Box p={[0,shopY+1.7,28.5]} size={[18,3.6,7]} color="#e9dfbf"/>
+   <Box p={[0,shopY+3.62,28.5]} size={[18.5,.38,7.4]} color={s.color}/>
+   <Box p={[0,shopY+2.85,24.98]} size={[18,.65,.11]} color={s.accent}/>
+   <Box p={[0,signY+.975,FUEL_STATION_LAYOUT.signOffset]} size={[.30,1.95,.30]} color="#888d8d"/>
+   <Box p={[0,signY+2.8,FUEL_STATION_LAYOUT.signOffset]} size={[.12,1.7,3.6]} color="#18543c"/>
+  </group>
+  {westFuelGarageEnabled(s)&&<RecoveryGarage station={s} detail={false}/>}
+ </group>;
  return <group>
   <mesh geometry={surface} raycast={()=>null}><meshStandardMaterial color="#555c60" roughness={1} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2}/></mesh>
   <FlightObstacleGroup><group position={[s.x,0,s.z]} rotation={[0,yaw,0]}>

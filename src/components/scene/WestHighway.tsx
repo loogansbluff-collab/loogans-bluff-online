@@ -181,7 +181,8 @@ function Segment({chunk,detail}:{chunk:number;detail:boolean}){
     {roads.map((g,i)=><mesh key={i} geometry={g} raycast={()=>null}><meshStandardMaterial color={paints[i]} roughness={.96} polygonOffset polygonOffsetFactor={-1-i} polygonOffsetUnits={-1-i}/></mesh>)}
     <Lake chunk={chunk}/>
     <RuralHomes chunk={chunk} detail={detail}/>
-    {detail&&westFuelStationsInChunk(chunk).map(station=><WestFuelStation key={station.id} station={station}/>)}
+    {/* Keep landmarks visible throughout the loaded highway, like rural homes. */}
+    {westFuelStationsInChunk(chunk).map(station=><WestFuelStation key={station.id} station={station} detail={detail}/>)}
     {detail&&<TreeScenery trees={trees} tileSize={160}/>}
     {detail&&westLotsInChunk(chunk).filter(lot=>lot.id<=WEST_OPEN_LOTS).map(lot=><LotMarker key={lot.id} lot={lot}/>)}
     {chunk===WEST_ROADBLOCK_CHUNK&&<EndMarker/>}
