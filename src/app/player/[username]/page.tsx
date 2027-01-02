@@ -42,7 +42,7 @@ export default async function PublicPlayerPage({params}:{params:Promise<{usernam
           <section className="rounded-xl border border-slate-700/80 bg-slate-900 p-5">
             <h3 className="text-sm font-semibold text-slate-300">Lifetime Loogan Bucks</h3>
             <p className="mt-2 text-2xl font-bold tabular-nums text-emerald-300">{formatLegacyPointsAsLooganBucks(profile.stats.points)}</p>
-            <p className="mt-1 text-xs text-slate-400">Virtual play money. No real-world value.</p>
+            <p className="mt-1 text-xs text-slate-400">Game Play Currency. No cash value.</p>
           </section>
           <section className="rounded-xl border border-slate-700/80 bg-slate-900 p-5">
             <h3 className="text-sm font-semibold text-slate-300">Items discovered</h3>

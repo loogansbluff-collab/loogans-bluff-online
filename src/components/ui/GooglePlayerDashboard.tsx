@@ -49,7 +49,7 @@ export default async function GooglePlayerDashboard({player,avatarEnabled,onSign
           <h3 id="player-points" className="font-bold text-white">Loogan Bucks</h3>
           {points===null?<p role="alert" className="mt-2 text-sm text-amber-200">Balance temporarily unavailable. Refresh to retry.</p>:<p className="mt-2 text-3xl font-bold tabular-nums text-emerald-300">{formatLegacyPointsAsLooganBucks(points)} <span className="text-sm font-normal text-slate-400">available balance</span></p>}
           {points!==null&&<p className="mt-2 text-sm text-slate-300">Lifetime earned: {formatLegacyPointsAsLooganBucks(points)}</p>}
-          <p className="mt-1 text-xs text-slate-400">Virtual play money earned through gameplay. No real-world monetary value.</p>
+          <p className="mt-1 text-xs text-slate-400">Game Play Currency. No cash value.</p>
         </section>
         <PlayerInventoryList inventory={inventory}/>
         <TownChallengeList challenges={challenges}/>
