@@ -145,9 +145,10 @@ export default function HomePage() {
     if(query.get("play")==="1"||query.get("inventoryTest")==="1"||query.has("dumpsterTest")||query.has("interiorTest")||query.has("goldCaveTest")||query.has("houseTest")||query.has("fuelShopTest"))return;
     if(process.env.NEXT_PUBLIC_VERCEL_ENV==="production")return;
     if(query.get("trafficTest")==="1"){
-      void Promise.all([import("@/lib/westTraffic"),import("@/lib/carRentals"),import("@/lib/rentalFuel")]).then(([t,c,f])=>{
-        const test=t.trafficPreview(query.get("direction")==="east"?-1:1,query.get("crash")==="1",query.get("bend")==="1",query.get("scrape")==="1");
-        t.prepareTrafficPreview(test.trafficArc,test.trafficDirection);
+      void Promise.all([import("@/lib/westTraffic"),import("@/lib/carRentals"),import("@/lib/rentalFuel"),import("@/lib/trafficFleet")]).then(([t,c,f,v])=>{
+        const kind=v.trafficKind(query.get("vehicle"));
+        const test=t.trafficPreview(query.get("direction")==="east"?-1:1,query.get("crash")==="1",query.get("bend")==="1",query.get("scrape")==="1",kind);
+        t.prepareTrafficPreview(test.trafficArc,test.trafficDirection,kind,query.get("fleet")==="1");
         c.setCarPose("CAR-01",test.pose);f.setRentalFuel("CAR-01",1);
         useGameStore.setState({mode:"drive",rentalCarId:"CAR-01",streetEntry:null,streetEntryYaw:null,selectedId:null});setTownAwake(true);
       });return;

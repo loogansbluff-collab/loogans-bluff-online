@@ -1,66 +1,66 @@
 "use client";
-import {memo,useEffect,useMemo,useRef} from "react";
+import {memo,useEffect,useMemo,useRef,useState} from "react";
 import {useFrame} from "@react-three/fiber";
 import {CanvasTexture,Group,MeshBasicMaterial,SRGBColorSpace} from "three";
 import {carGroundHeight} from "@/lib/carRentals";
-import {nearbyTraffic,POLICE_LENGTH,POLICE_WIDTH,TRAFFIC_RADIUS} from "@/lib/westTraffic";
+import {nearbyTraffic,TRAFFIC_RADIUS} from "@/lib/westTraffic";
+import {TRAFFIC_FLEET,type TrafficKind} from "@/lib/trafficFleet";
 import {useGameStore} from "@/state/gameStore";
 import {westTerrainSurface} from "@/lib/westHighway";
+import TrafficModel,{type FleetLights} from "./WestTrafficModels";
+import WestTrafficAudio from "./WestTrafficAudio";
 
-type Vec=[number,number,number];
-function Part({at,size,color}:{at:Vec;size:Vec;color:string}){
- return <mesh position={at}><boxGeometry args={size}/><meshStandardMaterial color={color} roughness={.55}/></mesh>;
-}
-function Cruiser({root,red,blue,sign}:{root:(g:Group|null)=>void;red:MeshBasicMaterial;blue:MeshBasicMaterial;sign:CanvasTexture}){
- const w=POLICE_WIDTH,l=POLICE_LENGTH;
- return <group ref={root} visible={false}>
-  <Part at={[0,.47,0]} size={[w,.45,l]} color="#18232b"/>
-  <Part at={[0,.73,-1.28]} size={[w*.96,.20,1.27]} color="#19252d"/>
-  <Part at={[0,.73,1.36]} size={[w*.96,.19,1.15]} color="#19252d"/>
-  <Part at={[0,.88,.05]} size={[w*.88,.49,1.88]} color="#344d60"/>
-  <Part at={[0,1.15,.08]} size={[w*.83,.09,1.52]} color="#19252d"/>
-  {[-1,1].map(side=><group key={side}>
-   <Part at={[side*(w/2+.003),.66,.02]} size={[.025,.36,1.83]} color="#f4f1e9"/>
-   <mesh position={[side*(w/2+.018),.66,.02]} rotation={[0,side*Math.PI/2,0]}><planeGeometry args={[1.72,.32]}/><meshBasicMaterial map={sign} toneMapped={false}/></mesh>
-   <Part at={[side*(w*.438),.97,.06]} size={[.06,.34,.075]} color="#19252d"/>
-   <Part at={[side*.55,.57,-l/2-.009]} size={[.43,.15,.025]} color="#fff4cd"/>
-   <Part at={[side*.55,.58,l/2+.009]} size={[.35,.14,.025]} color="#ad2630"/>
-   {[-1.19,1.19].map(z=><group key={z} position={[side*(w/2-.12),.29,z]} rotation={[0,0,Math.PI/2]}>
-    <mesh><cylinderGeometry args={[.29,.29,.22,12]}/><meshStandardMaterial color="#17191a"/></mesh>
-    <mesh position={[0,side===1?-.12:.12,0]}><cylinderGeometry args={[.17,.17,.025,10]}/><meshStandardMaterial color="#a3acb3"/></mesh>
-   </group>)}
-  </group>)}
-  <Part at={[0,.46,-l/2-.01]} size={[.72,.20,.035]} color="#11191d"/>
-  <Part at={[0,1.23,.04]} size={[.99,.08,.24]} color="#242c35"/>
-  <mesh position={[-.245,1.34,.04]} material={red}><boxGeometry args={[.46,.13,.22]}/></mesh>
-  <mesh position={[.245,1.34,.04]} material={blue}><boxGeometry args={[.46,.13,.22]}/></mesh>
- </group>;
-}
-// Six reusable meshes cover the bounded visibility window, not the full route.
+const labels:Partial<Record<TrafficKind,[string,string,string,string?]>>={
+ police:["POLICE","#f4f1e9","#172b3f"],
+ ambulance:["AMBULANCE","#f5f1e7","#bc2939","+  LOOGANS MEDICAL"],
+ bus:["LOOGANS TRANSIT","#e9b74a","#18323a"],
+ delivery:["BLAIR'S EXPRESS","#ece4cc","#20645b","WE DELIVER EVENTUALLY."],
+ livestock:["MOO-VING COMPANY","#aeb1a7","#293a32"],
+};
+type Assignment={kind:TrafficKind;color:string};
+const same=(a:Assignment|null,b:Assignment|null)=>a?.kind===b?.kind&&a?.color===b?.color;
+// A bounded six-slot pool. Each slot mounts only its currently visible model;
+// there are no hundreds of rendered trucks or per-vehicle AI updates.
 export default memo(function WestTraffic(){
- const roots=useRef<(Group|null)[]>([]);
- const lights=useMemo(()=>{
-  const canvas=document.createElement("canvas");canvas.width=512;canvas.height=96;
-  const ctx=canvas.getContext("2d")!;ctx.fillStyle="#f4f1e9";ctx.fillRect(0,0,512,96);
-  ctx.fillStyle="#172b3f";ctx.font="bold 70px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("POLICE",256,48);
-  const sign=new CanvasTexture(canvas);sign.colorSpace=SRGBColorSpace;sign.anisotropy=4;
-  return {red:new MeshBasicMaterial({color:"#ee283c",toneMapped:false}),blue:new MeshBasicMaterial({color:"#1555ff",toneMapped:false}),sign};
+ const roots=useRef<(Group|null)[]>([]),assigned=useRef<(Assignment|null)[]>(Array(6).fill(null)),[models,setModels]=useState<(Assignment|null)[]>(()=>Array(6).fill(null));
+ const assets=useMemo(()=>{
+  const textures:Partial<Record<TrafficKind,CanvasTexture>>={};
+  for(const [kind,lines] of Object.entries(labels)){
+   const [text,bg,fg,sub]=lines,canvas=document.createElement("canvas");canvas.width=768;canvas.height=180;
+   const ctx=canvas.getContext("2d")!;ctx.fillStyle=bg;ctx.fillRect(0,0,768,180);ctx.fillStyle=fg;ctx.textAlign="center";ctx.textBaseline="middle";
+   ctx.font="bold 74px Arial";ctx.fillText(text,384,sub?62:90,730);
+   if(sub){ctx.font="bold 34px Arial";ctx.fillText(sub,384,135,730);}
+   const texture=new CanvasTexture(canvas);texture.colorSpace=SRGBColorSpace;texture.anisotropy=4;textures[kind as TrafficKind]=texture;
+  }
+  const lights:FleetLights={
+   red:new MeshBasicMaterial({color:"#ee283c",toneMapped:false}),
+   blue:new MeshBasicMaterial({color:"#1555ff",toneMapped:false}),
+   green:new MeshBasicMaterial({color:"#2aff84",toneMapped:false}),
+   white:new MeshBasicMaterial({color:"#fff3df",toneMapped:false}),
+  };
+  return {textures,lights};
  },[]);
- useEffect(()=>()=>{lights.red.dispose();lights.blue.dispose();lights.sign.dispose();},[lights]);
+ useEffect(()=>()=>{Object.values(assets.lights).forEach(m=>m.dispose());Object.values(assets.textures).forEach(t=>t.dispose());},[assets]);
  useFrame(({camera,clock})=>{
   const mode=useGameStore.getState().mode;
-  const p=mode==="drive"||mode==="street"?useGameStore.getState().playerPosition: [camera.position.x,camera.position.y,camera.position.z];
+  const p=mode==="drive"||mode==="street"?useGameStore.getState().playerPosition:[camera.position.x,camera.position.y,camera.position.z];
   const visible=mode==="aerial"?[]:nearbyTraffic(p[0],p[2],clock.elapsedTime,TRAFFIC_RADIUS);
   const phase=Math.floor(clock.elapsedTime*4)%2===0;
-  lights.red.color.set(phase?"#ff3049":"#741821");lights.blue.color.set(phase?"#182260":"#348dff");
+  assets.lights.red.color.set(phase?"#ff3049":"#741821");assets.lights.blue.color.set(phase?"#182260":"#348dff");
+  assets.lights.green.color.set(phase?"#2aff84":"#175a35");assets.lights.white.color.set(phase?"#bfb4a3":"#fffdf5");
+  const next=visible.slice(0,6).map(c=>({kind:c.kind,color:c.color}) as Assignment|null);
+  while(next.length<6)next.push(null);
+  if(next.some((a,i)=>!same(a,assigned.current[i]))){assigned.current=next;setModels(next);}
   for(let i=0;i<roots.current.length;i++){
    const root=roots.current[i],car=visible[i];if(!root)continue;
-   root.visible=!!car;if(!car)continue;
-   const y=carGroundHeight(car.x,car.z)+.07;
-   const ahead=westTerrainSurface(car.x-Math.sin(car.yaw)*1.5,car.z-Math.cos(car.yaw)*1.5);
-   const behind=westTerrainSurface(car.x+Math.sin(car.yaw)*1.5,car.z+Math.cos(car.yaw)*1.5);
-   root.position.set(car.x,y,car.z);root.rotation.set(Math.atan2(ahead-behind,3),car.yaw,0,"YXZ");
+   root.visible=!!car&&same(models[i],next[i]);if(!car)continue;
+   const y=carGroundHeight(car.x,car.z)+.07,half=Math.min(3,TRAFFIC_FLEET[car.kind].length*.38);
+   const ahead=westTerrainSurface(car.x-Math.sin(car.yaw)*half,car.z-Math.cos(car.yaw)*half);
+   const behind=westTerrainSurface(car.x+Math.sin(car.yaw)*half,car.z+Math.cos(car.yaw)*half);
+   root.position.set(car.x,y,car.z);root.rotation.set(Math.atan2(ahead-behind,2*half),car.yaw,0,"YXZ");
   }
  });
- return <>{Array.from({length:6},(_,i)=><Cruiser key={i} root={g=>{roots.current[i]=g;}} {...lights}/>)}</>;
+ return <><WestTrafficAudio/>{models.map((model,i)=><group key={i} ref={g=>{roots.current[i]=g;}} visible={false}>
+  {model&&<TrafficModel key={model.kind+model.color} kind={model.kind} color={model.color} lights={assets.lights} label={assets.textures[model.kind]}/>}
+ </group>)}</>;
 });
